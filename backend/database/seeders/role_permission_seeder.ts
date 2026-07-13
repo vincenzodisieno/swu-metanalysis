@@ -6,6 +6,7 @@ const PERMISSIONS = [
   { name: 'View users', slug: 'users.view' },
   { name: 'Manage users', slug: 'users.manage' },
   { name: 'Manage roles', slug: 'roles.manage' },
+  { name: 'View job runs', slug: 'jobs.view' },
 ]
 
 export default class extends BaseSeeder {

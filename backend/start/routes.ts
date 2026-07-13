@@ -19,16 +19,16 @@ router
   .group(() => {
     router
       .group(() => {
-        router.post('signup', [controllers.NewAccount, 'store'])
-        router.post('login', [controllers.AccessTokens, 'store'])
+        router.post('signup', [controllers.Auth, 'signup'])
+        router.post('login', [controllers.Auth, 'login'])
       })
       .prefix('auth')
       .as('auth')
 
     router
       .group(() => {
-        router.get('profile', [controllers.Profile, 'show'])
-        router.post('logout', [controllers.AccessTokens, 'destroy'])
+        router.get('profile', [controllers.Auth, 'profile'])
+        router.post('logout', [controllers.Auth, 'logout'])
       })
       .prefix('account')
       .as('profile')
@@ -45,5 +45,47 @@ router
       .prefix('roles')
       .as('roles')
       .use([middleware.auth(), middleware.permission({ permissions: ['roles.manage'] })])
+
+    router
+      .group(() => {
+        router.get('/', [controllers.Permissions, 'index'])
+        router.get(':id', [controllers.Permissions, 'show'])
+        router.post('/', [controllers.Permissions, 'store'])
+        router.put(':id', [controllers.Permissions, 'update'])
+        router.delete(':id', [controllers.Permissions, 'destroy'])
+      })
+      .prefix('permissions')
+      .as('permissions')
+      .use([middleware.auth(), middleware.permission({ permissions: ['roles.manage'] })])
+
+    router
+      .group(() => {
+        router
+          .group(() => {
+            router.get('/', [controllers.Users, 'index'])
+            router.get(':id', [controllers.Users, 'show'])
+          })
+          .use(middleware.permission({ permissions: ['users.view'] }))
+
+        router
+          .group(() => {
+            router.post('/', [controllers.Users, 'store'])
+            router.put(':id', [controllers.Users, 'update'])
+            router.delete(':id', [controllers.Users, 'destroy'])
+          })
+          .use(middleware.permission({ permissions: ['users.manage'] }))
+      })
+      .prefix('users')
+      .as('users')
+      .use(middleware.auth())
+
+    router
+      .group(() => {
+        router.get('/', [controllers.JobRuns, 'index'])
+        router.get(':id', [controllers.JobRuns, 'show'])
+      })
+      .prefix('job-runs')
+      .as('jobRuns')
+      .use([middleware.auth(), middleware.permission({ permissions: ['jobs.view'] })])
   })
   .prefix('/api/v1')
