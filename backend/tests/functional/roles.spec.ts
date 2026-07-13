@@ -1,24 +1,6 @@
 import { test } from '@japa/runner'
 import User from '#models/user'
-import Role from '#models/role'
-import Permission from '#models/permission'
-
-async function createUserWithPermission(slug: string) {
-  const user = await User.create({
-    fullName: 'Rex Base',
-    email: `${slug.replace(/\./g, '-')}@example.com`,
-    password: 'password123',
-  })
-  const permission = await Permission.firstOrCreate({ slug }, { name: slug, slug })
-  const role = await Role.firstOrCreate(
-    { slug: `${slug}-role` },
-    { name: slug, slug: `${slug}-role` }
-  )
-  await role.related('permissions').attach([permission.id])
-  await user.related('roles').attach([role.id])
-
-  return user
-}
+import { createUserWithPermission } from '#tests/functional/helpers'
 
 test.group('Roles', () => {
   test('requires authentication', async ({ client }) => {
@@ -71,5 +53,13 @@ test.group('Roles', () => {
 
     const getResponse = await client.get(`/api/v1/roles/${roleId}`).loginAs(user)
     getResponse.assertStatus(404)
+  })
+
+  test('rejects a non-numeric id as a validation error, not a DB error', async ({ client }) => {
+    const user = await createUserWithPermission('roles.manage')
+
+    const response = await client.get('/api/v1/roles/not-a-number').loginAs(user)
+
+    response.assertStatus(422)
   })
 })

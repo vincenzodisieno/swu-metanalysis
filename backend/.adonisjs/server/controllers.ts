@@ -4,8 +4,9 @@
  */
 
 export const controllers = {
-  AccessTokens: () => import('#controllers/access_tokens_controller'),
-  NewAccount: () => import('#controllers/new_account_controller'),
-  Profile: () => import('#controllers/profile_controller'),
+  Auth: () => import('#controllers/auth_controller'),
+  JobRuns: () => import('#controllers/job_runs_controller'),
+  Permissions: () => import('#controllers/permissions_controller'),
   Roles: () => import('#controllers/roles_controller'),
+  Users: () => import('#controllers/users_controller'),
 }

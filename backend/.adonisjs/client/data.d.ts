@@ -5,11 +5,16 @@
 
 /// <reference path="./manifest.d.ts" />
 import type { InferData, InferVariants } from '@adonisjs/core/types/transformers'
+import type JobRunTransformer from '#transformers/job_run_transformer'
 import type PermissionTransformer from '#transformers/permission_transformer'
 import type RoleTransformer from '#transformers/role_transformer'
 import type UserTransformer from '#transformers/user_transformer'
 
 export namespace Data {
+  export type JobRun = InferData<JobRunTransformer>
+  export namespace JobRun {
+    export type Variants = InferVariants<JobRunTransformer>
+  }
   export type Permission = InferData<PermissionTransformer>
   export namespace Permission {
     export type Variants = InferVariants<PermissionTransformer>
