@@ -10,18 +10,8 @@ export default class Permission extends PermissionSchema {
   declare roles: ManyToMany<typeof Role>
 }
 
-/**
- * Fields a client must send to create/update a permission. Single source
- * of truth for PermissionCreateInput/PermissionUpdateInput below and for
- * PermissionManager.
- */
 export const PERMISSION_CREATE_FIELDS = ['name', 'slug'] as const
 
-/**
- * Fields exposed to clients. Single source of truth for PermissionRead
- * below and for PermissionTransformer#toObject - never hardcode this key
- * list elsewhere.
- */
 export const PERMISSION_READ_FIELDS = ['id', 'name', 'slug', 'createdAt', 'updatedAt'] as const
 
 export type PermissionCreateInput = Pick<Permission, (typeof PERMISSION_CREATE_FIELDS)[number]>

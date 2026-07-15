@@ -21,12 +21,28 @@ test.group('Roles', () => {
     response.assertStatus(403)
   })
 
-  test('lists roles for a user with roles.manage', async ({ client }) => {
+  test('lists roles for a user with roles.manage', async ({ client, assert }) => {
     const user = await createUserWithPermission('roles.manage')
 
     const response = await client.get('/api/v1/roles').loginAs(user)
 
     response.assertStatus(200)
+    const body = response.body() as unknown as { data: unknown[]; metadata: { total: number } }
+    assert.isArray(body.data)
+    assert.isNumber(body.metadata.total)
+  })
+
+  test('paginates with page/perPage query params', async ({ client, assert }) => {
+    const user = await createUserWithPermission('roles.manage')
+
+    const response = await client.get('/api/v1/roles?page=1&perPage=1').loginAs(user)
+
+    response.assertStatus(200)
+    const body = response.body() as unknown as {
+      metadata: { perPage: number; currentPage: number }
+    }
+    assert.equal(body.metadata.perPage, 1)
+    assert.equal(body.metadata.currentPage, 1)
   })
 
   test('creates, updates and deletes a role', async ({ client, assert }) => {
@@ -59,6 +75,19 @@ test.group('Roles', () => {
     const user = await createUserWithPermission('roles.manage')
 
     const response = await client.get('/api/v1/roles/not-a-number').loginAs(user)
+
+    response.assertStatus(422)
+  })
+
+  test('rejects a non-numeric id on update as a validation error, not a DB error', async ({
+    client,
+  }) => {
+    const user = await createUserWithPermission('roles.manage')
+
+    const response = await client
+      .put('/api/v1/roles/not-a-number')
+      .loginAs(user)
+      .json({ slug: 'whatever' })
 
     response.assertStatus(422)
   })

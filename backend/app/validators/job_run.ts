@@ -1,10 +1,5 @@
 import vine from '@vinejs/vine'
 
-/**
- * job_runs is written exclusively by BaseJob's bookkeeping - these
- * validators exist only to satisfy BaseManager's generic contract.
- * JobRunsController never routes create/update; do not wire them.
- */
 export const createJobRunValidator = vine.create({
   jobId: vine.string().maxLength(255),
   jobName: vine.string().maxLength(255),
