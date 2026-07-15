@@ -4,37 +4,67 @@ type ParamValue = string | number | bigint | boolean
 
 export type ScannedRoutes = {
   ALL: {
-    'auth.new_account.store': { paramsTuple?: []; params?: {} }
-    'auth.access_tokens.store': { paramsTuple?: []; params?: {} }
-    'profile.profile.show': { paramsTuple?: []; params?: {} }
-    'profile.access_tokens.destroy': { paramsTuple?: []; params?: {} }
+    'auth.auth.signup': { paramsTuple?: []; params?: {} }
+    'auth.auth.login': { paramsTuple?: []; params?: {} }
+    'profile.auth.profile': { paramsTuple?: []; params?: {} }
+    'profile.auth.logout': { paramsTuple?: []; params?: {} }
     'roles.roles.index': { paramsTuple?: []; params?: {} }
     'roles.roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'roles.roles.store': { paramsTuple?: []; params?: {} }
     'roles.roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'roles.roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'permissions.permissions.index': { paramsTuple?: []; params?: {} }
+    'permissions.permissions.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'permissions.permissions.store': { paramsTuple?: []; params?: {} }
+    'permissions.permissions.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'permissions.permissions.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'users.users.index': { paramsTuple?: []; params?: {} }
+    'users.users.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'users.users.store': { paramsTuple?: []; params?: {} }
+    'users.users.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'users.users.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'jobRuns.job_runs.index': { paramsTuple?: []; params?: {} }
+    'jobRuns.job_runs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
-    'profile.profile.show': { paramsTuple?: []; params?: {} }
+    'profile.auth.profile': { paramsTuple?: []; params?: {} }
     'roles.roles.index': { paramsTuple?: []; params?: {} }
     'roles.roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'permissions.permissions.index': { paramsTuple?: []; params?: {} }
+    'permissions.permissions.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'users.users.index': { paramsTuple?: []; params?: {} }
+    'users.users.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'jobRuns.job_runs.index': { paramsTuple?: []; params?: {} }
+    'jobRuns.job_runs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   HEAD: {
-    'profile.profile.show': { paramsTuple?: []; params?: {} }
+    'profile.auth.profile': { paramsTuple?: []; params?: {} }
     'roles.roles.index': { paramsTuple?: []; params?: {} }
     'roles.roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'permissions.permissions.index': { paramsTuple?: []; params?: {} }
+    'permissions.permissions.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'users.users.index': { paramsTuple?: []; params?: {} }
+    'users.users.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'jobRuns.job_runs.index': { paramsTuple?: []; params?: {} }
+    'jobRuns.job_runs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   POST: {
-    'auth.new_account.store': { paramsTuple?: []; params?: {} }
-    'auth.access_tokens.store': { paramsTuple?: []; params?: {} }
-    'profile.access_tokens.destroy': { paramsTuple?: []; params?: {} }
+    'auth.auth.signup': { paramsTuple?: []; params?: {} }
+    'auth.auth.login': { paramsTuple?: []; params?: {} }
+    'profile.auth.logout': { paramsTuple?: []; params?: {} }
     'roles.roles.store': { paramsTuple?: []; params?: {} }
+    'permissions.permissions.store': { paramsTuple?: []; params?: {} }
+    'users.users.store': { paramsTuple?: []; params?: {} }
   }
   PUT: {
     'roles.roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'permissions.permissions.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'users.users.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
     'roles.roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'permissions.permissions.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'users.users.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

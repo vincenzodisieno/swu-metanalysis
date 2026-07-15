@@ -3,19 +3,15 @@ import type { routes } from './index.ts'
 
 export interface ApiDefinition {
   auth: {
-    newAccount: {
-      store: typeof routes['auth.new_account.store']
-    }
-    accessTokens: {
-      store: typeof routes['auth.access_tokens.store']
+    auth: {
+      signup: typeof routes['auth.auth.signup']
+      login: typeof routes['auth.auth.login']
     }
   }
   profile: {
-    profile: {
-      show: typeof routes['profile.profile.show']
-    }
-    accessTokens: {
-      destroy: typeof routes['profile.access_tokens.destroy']
+    auth: {
+      profile: typeof routes['profile.auth.profile']
+      logout: typeof routes['profile.auth.logout']
     }
   }
   roles: {
@@ -25,6 +21,30 @@ export interface ApiDefinition {
       store: typeof routes['roles.roles.store']
       update: typeof routes['roles.roles.update']
       destroy: typeof routes['roles.roles.destroy']
+    }
+  }
+  permissions: {
+    permissions: {
+      index: typeof routes['permissions.permissions.index']
+      show: typeof routes['permissions.permissions.show']
+      store: typeof routes['permissions.permissions.store']
+      update: typeof routes['permissions.permissions.update']
+      destroy: typeof routes['permissions.permissions.destroy']
+    }
+  }
+  users: {
+    users: {
+      index: typeof routes['users.users.index']
+      show: typeof routes['users.users.show']
+      store: typeof routes['users.users.store']
+      update: typeof routes['users.users.update']
+      destroy: typeof routes['users.users.destroy']
+    }
+  }
+  jobRuns: {
+    jobRuns: {
+      index: typeof routes['jobRuns.job_runs.index']
+      show: typeof routes['jobRuns.job_runs.show']
     }
   }
 }

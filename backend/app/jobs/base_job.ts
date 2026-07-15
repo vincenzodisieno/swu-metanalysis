@@ -2,18 +2,6 @@ import { Job } from '@adonisjs/queue'
 import { DateTime } from 'luxon'
 import JobRun from '#models/job_run'
 
-/**
- * Every job's execution is tracked in the job_runs table automatically -
- * status, attempt count, payload, timing and error. Subclasses implement
- * perform() with their business logic and never write this bookkeeping
- * themselves.
- *
- *   export default class SendWelcomeEmail extends BaseJob<Payload> {
- *     async perform() {
- *       // business logic here
- *     }
- *   }
- */
 export default abstract class BaseJob<Payload = unknown> extends Job<Payload> {
   async execute(): Promise<void> {
     const existing = await JobRun.findBy('jobId', this.context.jobId)
@@ -43,8 +31,6 @@ export default abstract class BaseJob<Payload = unknown> extends Job<Payload> {
       run.durationMs = Math.round(finishedAt.diff(run.startedAt).toMillis())
       await run.save()
     } catch (error) {
-      // Attempt failed but the queue may still retry - final status is
-      // only ever set by failed(), once retries are exhausted.
       run.error = error instanceof Error ? error.message : String(error)
       await run.save()
       throw error

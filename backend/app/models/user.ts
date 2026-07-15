@@ -46,16 +46,8 @@ export default class User extends compose(UserSchema, withAuthFinder(hash)) {
   }
 }
 
-/**
- * Fields a client must send to create/update a user. Single source of
- * truth for UserCreateInput/UserUpdateInput below and for UserManager.
- */
 export const USER_CREATE_FIELDS = ['fullName', 'email', 'password'] as const
 
-/**
- * Fields exposed to clients. Single source of truth for UserRead below
- * and for UserTransformer#toObject - never hardcode this key list elsewhere.
- */
 export const USER_READ_FIELDS = [
   'id',
   'fullName',

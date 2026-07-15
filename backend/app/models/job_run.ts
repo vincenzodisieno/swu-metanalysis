@@ -7,11 +7,6 @@ export default class JobRun extends JobRunSchema {
   declare payload: Record<string, unknown> | null
 }
 
-/**
- * Fields exposed to clients. Single source of truth for JobRunRead below
- * and for JobRunTransformer#toObject - never hardcode this key list
- * elsewhere.
- */
 export const JOB_RUN_READ_FIELDS = [
   'id',
   'jobId',
