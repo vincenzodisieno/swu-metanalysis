@@ -11,14 +11,17 @@
   "scripts": {
     "start": "node bin/server.js",
     "build": "node ace build",
-    "dev": "node ace serve --hmr",
+    "dev": "node ace serve --hmr --no-clear",
+    "worker": "node ace queue:work",
     "test": "node ace test",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:setup": "node ace migration:run --force && node ace db:seed"
   },
   "imports": {
     "#controllers/*": "./app/controllers/*.js",
+    "#constants/*": "./app/constants/*.js",
     "#exceptions/*": "./app/exceptions/*.js",
     "#models/*": "./app/models/*.js",
     "#managers/*": "./app/managers/*.js",

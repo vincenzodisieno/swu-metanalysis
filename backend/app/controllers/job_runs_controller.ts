@@ -1,6 +1,6 @@
 import JobRunManager from '#managers/job_run_manager'
 import JobRunTransformer from '#transformers/job_run_transformer'
-import { paginationValidator } from '#validators/common'
+import { listJobRunsValidator } from '#validators/job_run'
 import type { HttpContext } from '@adonisjs/core/http'
 
 /**
@@ -9,7 +9,7 @@ import type { HttpContext } from '@adonisjs/core/http'
  */
 export default class JobRunsController {
   async index({ request, serialize }: HttpContext) {
-    const params = await request.validateUsing(paginationValidator)
+    const params = await request.validateUsing(listJobRunsValidator)
     const manager = new JobRunManager()
     const jobRuns = await manager.list(params)
 

@@ -1,13 +1,7 @@
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import Role from '#models/role'
 import Permission from '#models/permission'
-
-const PERMISSIONS = [
-  { name: 'View users', slug: 'users.view' },
-  { name: 'Manage users', slug: 'users.manage' },
-  { name: 'Manage roles', slug: 'roles.manage' },
-  { name: 'View job runs', slug: 'jobs.view' },
-]
+import { PERMISSIONS } from '#constants/permissions'
 
 export default class extends BaseSeeder {
   async run() {

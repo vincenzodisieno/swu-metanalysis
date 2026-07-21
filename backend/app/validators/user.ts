@@ -1,7 +1,13 @@
 import vine from '@vinejs/vine'
+import { paginationFields } from '#validators/common'
 
 const email = () => vine.string().email().maxLength(254)
 const password = () => vine.string().minLength(8).maxLength(32)
+
+export const listUsersValidator = vine.create({
+  ...paginationFields,
+  search: vine.string().trim().optional(),
+})
 
 export const signupValidator = vine.create({
   fullName: vine.string().nullable(),

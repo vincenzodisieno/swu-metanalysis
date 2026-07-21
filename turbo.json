@@ -1,0 +1,39 @@
+{
+	"$schema": "https://turborepo.com/schema.json",
+	"tasks": {
+		"db:setup": {
+			"cache": false
+		},
+		"dev": {
+			"dependsOn": ["db:setup"],
+			"cache": false,
+			"persistent": true
+		},
+		"worker": {
+			"dependsOn": ["db:setup"],
+			"cache": false,
+			"persistent": true
+		},
+		"build": {
+			"dependsOn": ["^build"],
+			"outputs": ["build/**", ".svelte-kit/**", "dist/**"]
+		},
+		"lint": {
+			"outputs": []
+		},
+		"format": {
+			"cache": false,
+			"outputs": []
+		},
+		"check": {
+			"outputs": []
+		},
+		"typecheck": {
+			"outputs": []
+		},
+		"test": {
+			"cache": false,
+			"outputs": []
+		}
+	}
+}

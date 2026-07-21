@@ -1,20 +1,45 @@
 import { HttpContext } from '@adonisjs/core/http'
 import { BaseSerializer } from '@adonisjs/core/transformers'
-import { type SimplePaginatorMetaKeys } from '@adonisjs/lucid/types/querybuilder'
+
+/**
+ * The actual runtime shape of Lucid's paginator meta (verified against
+ * SimplePaginator#getMeta()) - total/perPage/currentPage/lastPage/firstPage
+ * are numbers, the rest are URLs or null. @adonisjs/lucid's own
+ * SimplePaginatorMetaKeys type describes the *key names* the naming
+ * strategy maps to, not these value types - do not reuse it here.
+ */
+type PaginationMetaData = {
+  total: number
+  perPage: number
+  currentPage: number
+  lastPage: number
+  firstPage: number
+  firstPageUrl: string
+  lastPageUrl: string
+  nextPageUrl: string | null
+  previousPageUrl: string | null
+}
 
 class ApiSerializer extends BaseSerializer<{
   Wrap: 'data'
-  PaginationMetaData: SimplePaginatorMetaKeys
+  PaginationMetaData: PaginationMetaData
 }> {
   wrap: 'data' = 'data'
 
-  definePaginationMetaData(metaData: unknown): SimplePaginatorMetaKeys {
+  definePaginationMetaData(metaData: unknown): PaginationMetaData {
     if (!this.isLucidPaginatorMetaData(metaData)) {
       throw new Error(
         'Invalid pagination metadata. Expected metadata to contain Lucid pagination keys'
       )
     }
-    return metaData
+    return {
+      ...metaData,
+      total: Number(metaData.total),
+      perPage: Number(metaData.perPage),
+      currentPage: Number(metaData.currentPage),
+      lastPage: Number(metaData.lastPage),
+      firstPage: Number(metaData.firstPage),
+    }
   }
 }
 

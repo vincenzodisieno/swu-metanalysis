@@ -1,12 +1,11 @@
 import RoleManager from '#managers/role_manager'
 import RoleTransformer from '#transformers/role_transformer'
-import { createRoleValidator, updateRoleValidator } from '#validators/role'
-import { paginationValidator } from '#validators/common'
+import { createRoleValidator, updateRoleValidator, listRolesValidator } from '#validators/role'
 import type { HttpContext } from '@adonisjs/core/http'
 
 export default class RolesController {
   async index({ request, serialize }: HttpContext) {
-    const params = await request.validateUsing(paginationValidator)
+    const params = await request.validateUsing(listRolesValidator)
     const manager = new RoleManager()
     const roles = await manager.list(params)
 

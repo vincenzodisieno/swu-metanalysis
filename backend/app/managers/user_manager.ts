@@ -1,5 +1,7 @@
+import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import User from '#models/user'
 import BaseManager from '#managers/base_manager'
+import { applySearch } from '#managers/filters'
 import transactionService from '#services/transaction_service'
 import {
   createUserValidator,
@@ -16,6 +18,13 @@ export default class UserManager extends BaseManager<
   protected model = User
   protected createValidator = createUserValidator
   protected updateValidator = updateUserValidator
+
+  protected applyFilters(
+    query: ModelQueryBuilderContract<typeof User, User>,
+    filters: Record<string, unknown>
+  ) {
+    return applySearch(query, filters.search as string | undefined, ['fullName', 'email'])
+  }
 
   async signup(payload: unknown) {
     const { fullName, email, password } = await signupValidator.validate(payload)
