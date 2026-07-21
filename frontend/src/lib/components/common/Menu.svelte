@@ -1,0 +1,87 @@
+<script lang="ts" module>
+	import type { Snippet } from 'svelte';
+	import type { Placement } from '@floating-ui/dom';
+</script>
+
+<script lang="ts">
+	import { computePosition, autoUpdate, offset, flip, shift } from '@floating-ui/dom';
+	import { portal } from '$lib/actions/portal';
+	import { cn } from '$lib/utils';
+
+	interface Props {
+		trigger: Snippet<[{ open: boolean; toggle: () => void }]>;
+		children: Snippet<[{ close: () => void }]>;
+		placement?: Placement;
+		offsetPx?: number;
+		class?: string;
+	}
+
+	let {
+		trigger,
+		children,
+		placement = 'bottom-end',
+		offsetPx = 4,
+		class: className
+	}: Props = $props();
+
+	let open = $state(false);
+	let triggerEl = $state<HTMLElement>();
+	let panelEl = $state<HTMLElement>();
+
+	function toggle() {
+		open = !open;
+	}
+
+	function close() {
+		open = false;
+	}
+
+	$effect(() => {
+		if (!open || !triggerEl || !panelEl) return;
+
+		return autoUpdate(triggerEl, panelEl, async () => {
+			if (!triggerEl || !panelEl) return;
+			const { x, y } = await computePosition(triggerEl, panelEl, {
+				strategy: 'fixed',
+				placement,
+				middleware: [offset(offsetPx), flip(), shift({ padding: 8 })]
+			});
+			panelEl.style.left = `${x}px`;
+			panelEl.style.top = `${y}px`;
+		});
+	});
+
+	function handleOutsideClick(event: MouseEvent) {
+		if (!open) return;
+		const target = event.target as Node;
+		if (triggerEl?.contains(target) || panelEl?.contains(target)) return;
+		close();
+	}
+
+	function handleKeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape' && open) {
+			close();
+			triggerEl?.focus();
+		}
+	}
+</script>
+
+<svelte:window onclick={handleOutsideClick} onkeydown={handleKeydown} />
+
+<div bind:this={triggerEl} class="inline-block">
+	{@render trigger({ open, toggle })}
+</div>
+
+{#if open}
+	<div
+		use:portal
+		bind:this={panelEl}
+		data-menu-panel
+		class={cn(
+			'fixed z-50 min-w-40 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg',
+			className
+		)}
+	>
+		{@render children({ close })}
+	</div>
+{/if}

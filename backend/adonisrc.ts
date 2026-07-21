@@ -116,6 +116,14 @@ export default defineConfig({
       indexEntities({
         transformers: { enabled: true },
       }),
+      // Stays at the default .adonisjs/client/registry location - the
+      // generated files use #controllers/*, #validators/* etc. type-only
+      // imports that only resolve relative to *this* package.json. The
+      // frontend imports the registry via a path alias instead of a
+      // relocated copy (see frontend/svelte.config.js). Regenerates
+      // whenever the backend dev server (`node ace serve`) does a route
+      // scan; run it at least once before the frontend picks up new or
+      // changed routes.
       generateRegistry(),
     ],
   },

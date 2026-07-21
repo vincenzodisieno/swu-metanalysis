@@ -1,6 +1,7 @@
 import { middleware } from '#start/kernel'
 import router from '@adonisjs/core/services/router'
 import { controllers } from '#generated/controllers'
+import { PERMISSION_SLUGS } from '#constants/permissions'
 
 router.get('/', () => {
   return { hello: 'world' }
@@ -35,7 +36,10 @@ router
       })
       .prefix('roles')
       .as('roles')
-      .use([middleware.auth(), middleware.permission({ permissions: ['roles.manage'] })])
+      .use([
+        middleware.auth(),
+        middleware.permission({ permissions: [PERMISSION_SLUGS.ROLES_MANAGE] }),
+      ])
 
     router
       .group(() => {
@@ -47,7 +51,10 @@ router
       })
       .prefix('permissions')
       .as('permissions')
-      .use([middleware.auth(), middleware.permission({ permissions: ['roles.manage'] })])
+      .use([
+        middleware.auth(),
+        middleware.permission({ permissions: [PERMISSION_SLUGS.ROLES_MANAGE] }),
+      ])
 
     router
       .group(() => {
@@ -56,7 +63,7 @@ router
             router.get('/', [controllers.Users, 'index'])
             router.get(':id', [controllers.Users, 'show'])
           })
-          .use(middleware.permission({ permissions: ['users.view'] }))
+          .use(middleware.permission({ permissions: [PERMISSION_SLUGS.USERS_VIEW] }))
 
         router
           .group(() => {
@@ -64,7 +71,7 @@ router
             router.put(':id', [controllers.Users, 'update'])
             router.delete(':id', [controllers.Users, 'destroy'])
           })
-          .use(middleware.permission({ permissions: ['users.manage'] }))
+          .use(middleware.permission({ permissions: [PERMISSION_SLUGS.USERS_MANAGE] }))
       })
       .prefix('users')
       .as('users')
@@ -77,6 +84,9 @@ router
       })
       .prefix('job-runs')
       .as('jobRuns')
-      .use([middleware.auth(), middleware.permission({ permissions: ['jobs.view'] })])
+      .use([
+        middleware.auth(),
+        middleware.permission({ permissions: [PERMISSION_SLUGS.JOBS_VIEW] }),
+      ])
   })
   .prefix('/api/v1')

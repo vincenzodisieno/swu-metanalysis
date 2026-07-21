@@ -8,9 +8,11 @@ export default class AuthController {
     const payload = await request.validateUsing(signupValidator)
     const manager = new UserManager()
     const { user, token } = await manager.signup(payload)
+    const permissions = await user.loadPermissions()
 
     return serialize({
       user: UserTransformer.transform(user),
+      permissions: Array.from(permissions),
       token: token.value!.release(),
     })
   }
@@ -19,9 +21,11 @@ export default class AuthController {
     const payload = await request.validateUsing(loginValidator)
     const manager = new UserManager()
     const { user, token } = await manager.login(payload)
+    const permissions = await user.loadPermissions()
 
     return serialize({
       user: UserTransformer.transform(user),
+      permissions: Array.from(permissions),
       token: token.value!.release(),
     })
   }
@@ -36,6 +40,12 @@ export default class AuthController {
   }
 
   async profile({ auth, serialize }: HttpContext) {
-    return serialize(UserTransformer.transform(auth.getUserOrFail()))
+    const user = auth.getUserOrFail()
+    const permissions = await user.loadPermissions()
+
+    return serialize({
+      user: UserTransformer.transform(user),
+      permissions: Array.from(permissions),
+    })
   }
 }

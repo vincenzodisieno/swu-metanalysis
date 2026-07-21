@@ -1,12 +1,15 @@
 import PermissionManager from '#managers/permission_manager'
 import PermissionTransformer from '#transformers/permission_transformer'
-import { createPermissionValidator, updatePermissionValidator } from '#validators/permission'
-import { paginationValidator } from '#validators/common'
+import {
+  createPermissionValidator,
+  updatePermissionValidator,
+  listPermissionsValidator,
+} from '#validators/permission'
 import type { HttpContext } from '@adonisjs/core/http'
 
 export default class PermissionsController {
   async index({ request, serialize }: HttpContext) {
-    const params = await request.validateUsing(paginationValidator)
+    const params = await request.validateUsing(listPermissionsValidator)
     const manager = new PermissionManager()
     const permissions = await manager.list(params)
 

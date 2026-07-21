@@ -1,12 +1,11 @@
 import UserManager from '#managers/user_manager'
 import UserTransformer from '#transformers/user_transformer'
-import { createUserValidator, updateUserValidator } from '#validators/user'
-import { paginationValidator } from '#validators/common'
+import { createUserValidator, updateUserValidator, listUsersValidator } from '#validators/user'
 import type { HttpContext } from '@adonisjs/core/http'
 
 export default class UsersController {
   async index({ request, serialize }: HttpContext) {
-    const params = await request.validateUsing(paginationValidator)
+    const params = await request.validateUsing(listUsersValidator)
     const manager = new UserManager()
     const users = await manager.list(params)
 

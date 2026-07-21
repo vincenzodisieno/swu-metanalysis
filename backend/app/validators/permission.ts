@@ -1,4 +1,10 @@
 import vine from '@vinejs/vine'
+import { paginationFields } from '#validators/common'
+
+export const listPermissionsValidator = vine.create({
+  ...paginationFields,
+  search: vine.string().trim().optional(),
+})
 
 export const createPermissionValidator = vine.create({
   name: vine.string().maxLength(255),

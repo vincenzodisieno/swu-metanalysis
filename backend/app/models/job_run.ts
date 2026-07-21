@@ -1,6 +1,7 @@
 import { JobRunSchema } from '#database/schema'
+import type { JobRunStatus } from '#constants/job_runs'
 
-export type JobRunStatus = 'running' | 'completed' | 'failed'
+export type { JobRunStatus } from '#constants/job_runs'
 
 export default class JobRun extends JobRunSchema {
   declare status: JobRunStatus

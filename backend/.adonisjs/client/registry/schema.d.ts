@@ -62,7 +62,7 @@ export interface Registry {
       body: {}
       paramsTuple: []
       params: {}
-      query: ExtractQueryForGet<InferInput<(typeof import('#validators/common').paginationValidator)>>
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/role').listRolesValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/roles_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/roles_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
@@ -122,7 +122,7 @@ export interface Registry {
       body: {}
       paramsTuple: []
       params: {}
-      query: ExtractQueryForGet<InferInput<(typeof import('#validators/common').paginationValidator)>>
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/permission').listPermissionsValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/permissions_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/permissions_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
@@ -182,7 +182,7 @@ export interface Registry {
       body: {}
       paramsTuple: []
       params: {}
-      query: ExtractQueryForGet<InferInput<(typeof import('#validators/common').paginationValidator)>>
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/user').listUsersValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/users_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/users_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
@@ -242,7 +242,7 @@ export interface Registry {
       body: {}
       paramsTuple: []
       params: {}
-      query: ExtractQueryForGet<InferInput<(typeof import('#validators/common').paginationValidator)>>
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/job_run').listJobRunsValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/job_runs_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/job_runs_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }

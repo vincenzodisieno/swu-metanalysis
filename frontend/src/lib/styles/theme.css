@@ -1,0 +1,147 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens - this is the one file to edit to reskin the whole app.
+ * Change a value here and every component using the matching Tailwind
+ * utility (bg-primary, rounded-lg, font-sans, ...) updates everywhere.
+ */
+
+:root {
+	/* Radius scale - change --radius alone to resize every rounded corner. */
+	--radius: 0.625rem;
+
+	/* Font stacks */
+	--font-sans:
+		'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif, 'Apple Color Emoji',
+		'Segoe UI Emoji';
+	--font-mono: ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, monospace;
+
+	/* Light theme (default) */
+	--background: oklch(1 0 0);
+	--foreground: oklch(0.18 0 0);
+
+	--card: oklch(1 0 0);
+	--card-foreground: oklch(0.18 0 0);
+
+	--popover: oklch(1 0 0);
+	--popover-foreground: oklch(0.18 0 0);
+
+	--primary: oklch(0.55 0.2 263);
+	--primary-foreground: oklch(0.98 0.005 263);
+
+	--secondary: oklch(0.96 0.005 263);
+	--secondary-foreground: oklch(0.25 0.02 263);
+
+	--muted: oklch(0.96 0.005 263);
+	--muted-foreground: oklch(0.5 0.01 263);
+
+	--accent: oklch(0.94 0.03 263);
+	--accent-foreground: oklch(0.25 0.05 263);
+
+	--destructive: oklch(0.58 0.24 27);
+	--destructive-foreground: oklch(0.98 0.005 27);
+
+	--success: oklch(0.6 0.17 145);
+	--success-foreground: oklch(0.98 0.01 145);
+
+	--warning: oklch(0.75 0.16 80);
+	--warning-foreground: oklch(0.2 0.02 80);
+
+	--border: oklch(0.9 0.005 263);
+	--input: oklch(0.9 0.005 263);
+	--ring: oklch(0.55 0.2 263);
+}
+
+:root[data-theme='dark'] {
+	--background: oklch(0.16 0.005 263);
+	--foreground: oklch(0.95 0.005 263);
+
+	--card: oklch(0.2 0.006 263);
+	--card-foreground: oklch(0.95 0.005 263);
+
+	--popover: oklch(0.2 0.006 263);
+	--popover-foreground: oklch(0.95 0.005 263);
+
+	--primary: oklch(0.7 0.18 263);
+	--primary-foreground: oklch(0.16 0.02 263);
+
+	--secondary: oklch(0.27 0.008 263);
+	--secondary-foreground: oklch(0.95 0.005 263);
+
+	--muted: oklch(0.27 0.008 263);
+	--muted-foreground: oklch(0.65 0.01 263);
+
+	--accent: oklch(0.3 0.03 263);
+	--accent-foreground: oklch(0.95 0.02 263);
+
+	--destructive: oklch(0.65 0.22 27);
+	--destructive-foreground: oklch(0.16 0.01 27);
+
+	--success: oklch(0.65 0.16 145);
+	--success-foreground: oklch(0.16 0.01 145);
+
+	--warning: oklch(0.78 0.15 80);
+	--warning-foreground: oklch(0.18 0.02 80);
+
+	--border: oklch(0.3 0.008 263);
+	--input: oklch(0.3 0.008 263);
+	--ring: oklch(0.7 0.18 263);
+}
+
+/* Wire the raw variables above into Tailwind utilities (bg-primary, text-foreground, ...). */
+@theme inline {
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+
+	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+
+	--color-success: var(--success);
+	--color-success-foreground: var(--success-foreground);
+
+	--color-warning: var(--warning);
+	--color-warning-foreground: var(--warning-foreground);
+
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+
+	--font-sans: var(--font-sans);
+	--font-mono: var(--font-mono);
+
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+	* {
+		border-color: var(--color-border);
+		outline-color: color-mix(in oklch, var(--color-ring) 50%, transparent);
+	}
+
+	body {
+		background-color: var(--color-background);
+		color: var(--color-foreground);
+		font-family: var(--font-sans);
+	}
+}

@@ -4,52 +4,77 @@ Base project to clone for every new project. AdonisJS 7 API backend + PostgreSQL
 with the boring stuff (auth, RBAC, transactions, background jobs) already wired
 up so a new project starts from a working foundation instead of scaffolding.
 
-A SvelteKit frontend (`frontend/`) is planned but not started yet - today this
-repo is backend-only.
+A SvelteKit frontend (`frontend/`) is included too, wired to the backend via
+generated types (Tuyau) - see `frontend/src/lib` for its conventions
+(services, `.svelte.ts` state files, common components).
+
+Backend and frontend live in one pnpm workspace, orchestrated by Turborepo -
+one `pnpm install` and one `pnpm dev` is all you need.
 
 ## Stack
 
 - **Backend**: AdonisJS 7 (`backend/`), TypeScript, VineJS validators
+- **Frontend**: SvelteKit / Svelte 5 (`frontend/`), Tailwind v4, Paraglide i18n
 - **Database**: PostgreSQL, Lucid ORM
 - **Jobs**: `@adonisjs/queue` (database-backed by default, see [Background jobs](#background-jobs))
 - **Tests**: Japa, functional tests run against the real DB inside a rolled-back transaction
+- **Monorepo**: pnpm workspaces + Turborepo (`turbo.json`)
 
 ## Setup
 
-Requires Node 22+ and a running PostgreSQL instance.
+Requires Node 22+, [pnpm](https://pnpm.io/installation), and a running PostgreSQL instance.
 
 ```bash
-cd backend
-npm install
-cp .env.example .env
-node ace generate:key          # writes APP_KEY into .env
+pnpm install
+cp backend/.env.example backend/.env
+(cd backend && node ace generate:key)   # writes APP_KEY into backend/.env
 ```
 
-Fill in `.env`: `DB_*` (must point at an existing database), `QUEUE_DRIVER`
-(`database` unless you've set up Redis), `ADMIN_EMAIL`/`ADMIN_PASSWORD` (the
-seeded superuser's login).
+Fill in `backend/.env`: `DB_*` (must point at an existing database),
+`QUEUE_DRIVER` (`database` unless you've set up Redis), `ADMIN_EMAIL`/
+`ADMIN_PASSWORD` (the seeded superuser's login). Copy `frontend/.env.example`
+to `frontend/.env` too if `PUBLIC_API_URL` needs to change.
 
 ```bash
-node ace migration:run
-node ace db:seed               # creates the "admin" role + superuser login
-npm run dev                    # http://localhost:3333
+pnpm dev
 ```
 
-Log in with `ADMIN_EMAIL`/`ADMIN_PASSWORD` via `POST /api/v1/auth/login` to get
-a bearer token - the seeded user has every permission.
+That's the only command you need. Turborepo runs the backend's `db:setup`
+task first (migrations, then seeders), then starts the API server, the queue
+worker, and the frontend dev server in parallel - API on
+`http://localhost:3333`, frontend on `http://localhost:5173`.
+
+Log in with `ADMIN_EMAIL`/`ADMIN_PASSWORD` via `POST /api/v1/auth/login` (or
+through the frontend's login page) to get a bearer token - the seeded user
+has every permission.
 
 **After adding a new controller and wiring it into `start/routes.ts`**, run
-`node ace test` or `npm run dev` at least once before running `node ace
-migration:run` or other one-off commands. The generated controller registry
-(`.adonisjs/server/controllers.ts`, used by `#generated/controllers` in
-routes) only regenerates on commands that fully boot the app (`test`,
-`serve`) - other ace commands can crash on a route referencing a controller
-the registry doesn't know about yet.
+`pnpm --filter backend test` or `pnpm dev` at least once before running
+`node ace migration:run` or other one-off ace commands directly. The
+generated controller registry (`.adonisjs/server/controllers.ts`, used by
+`#generated/controllers` in routes) only regenerates on commands that fully
+boot the app (`test`, `serve`) - other ace commands can crash on a route
+referencing a controller the registry doesn't know about yet.
+
+### Other commands
+
+Turborepo fans these out to whichever workspace package defines them:
+
+```bash
+pnpm build       # production build, both packages
+pnpm lint        # eslint + prettier --check, both packages
+pnpm check       # svelte-check (frontend) + tsc --noEmit (backend)
+pnpm test        # backend Japa tests
+```
+
+Scope any command to one package with `--filter`, e.g. `pnpm --filter backend
+db:setup` to just (re)run migrations + seeders, or run ace commands directly
+with `pnpm --filter backend exec node ace <command>`.
 
 ### Tests
 
 ```bash
-npm test
+pnpm --filter backend test
 ```
 
 Every test runs inside its own DB transaction (`tests/bootstrap.ts`, via
@@ -163,8 +188,9 @@ export default class SendWelcomeEmail extends BaseJob<Payload> {
 `node ace make:job` scaffolds a job extending `Job` directly - change that to
 `BaseJob` and rename `execute()` to `perform()`.
 
-Run the worker as a separate long-lived process: `node ace queue:work`.
-`app/jobs/ping_job.ts` is a minimal reference example.
+`pnpm dev` already runs the worker alongside the API server and frontend
+(`backend`'s `worker` script, `node ace queue:work`) - no separate process to
+start by hand. `app/jobs/ping_job.ts` is a minimal reference example.
 
 ## Directory layout
 
