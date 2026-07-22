@@ -25,7 +25,12 @@
 				loadError = m.common_error_loading();
 				return;
 			}
-			form = createRoleForm({ id, name: result.data.name, slug: result.data.slug });
+			form = createRoleForm({
+				id,
+				name: result.data.name,
+				slug: result.data.slug,
+				permissions: result.data.permissions
+			});
 		});
 	});
 </script>

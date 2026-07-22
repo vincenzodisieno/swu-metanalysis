@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import User from '#models/user'
+import Permission from '#models/permission'
 import { createUserWithPermission } from '#tests/functional/helpers'
 
 test.group('Roles', () => {
@@ -69,6 +70,51 @@ test.group('Roles', () => {
 
     const getResponse = await client.get(`/api/v1/roles/${roleId}`).loginAs(user)
     getResponse.assertStatus(404)
+  })
+
+  test('assigns permissions on create and replaces them on update', async ({ client, assert }) => {
+    const user = await createUserWithPermission('roles.manage')
+    const view = await Permission.firstOrCreate(
+      { slug: 'posts.view' },
+      { name: 'View posts', slug: 'posts.view' }
+    )
+    const edit = await Permission.firstOrCreate(
+      { slug: 'posts.edit' },
+      { name: 'Edit posts', slug: 'posts.edit' }
+    )
+
+    const createResponse = await client
+      .post('/api/v1/roles')
+      .loginAs(user)
+      .json({ name: 'Editor', slug: 'editor-perms', permissionIds: [view.id] })
+    createResponse.assertStatus(200)
+    const created = createResponse.body() as { data: { id: number; permissions: { id: number }[] } }
+    assert.deepEqual(
+      created.data.permissions.map((permission) => permission.id),
+      [view.id]
+    )
+
+    const updateResponse = await client
+      .put(`/api/v1/roles/${created.data.id}`)
+      .loginAs(user)
+      .json({ permissionIds: [edit.id] })
+    updateResponse.assertStatus(200)
+    const updated = updateResponse.body() as { data: { permissions: { id: number }[] } }
+    assert.deepEqual(
+      updated.data.permissions.map((permission) => permission.id),
+      [edit.id]
+    )
+  })
+
+  test('rejects a non-existent permission id', async ({ client }) => {
+    const user = await createUserWithPermission('roles.manage')
+
+    const response = await client
+      .post('/api/v1/roles')
+      .loginAs(user)
+      .json({ name: 'Bad', slug: 'bad-role', permissionIds: [999999] })
+
+    response.assertStatus(422)
   })
 
   test('rejects a non-numeric id as a validation error, not a DB error', async ({ client }) => {

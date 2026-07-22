@@ -13,11 +13,14 @@ export const usersService = {
 		return api.request('users.users.show', { params: { id } }).safe();
 	},
 
-	create(body: { fullName: string | null; email: string; password: string }) {
+	create(body: { fullName: string | null; email: string; password: string; roleIds?: number[] }) {
 		return api.request('users.users.store', { body }).safe();
 	},
 
-	update(id: number, body: { fullName?: string | null; email?: string; password?: string }) {
+	update(
+		id: number,
+		body: { fullName?: string | null; email?: string; password?: string; roleIds?: number[] }
+	) {
 		return api.request('users.users.update', { params: { id }, body }).safe();
 	},
 

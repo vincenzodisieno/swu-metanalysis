@@ -15,9 +15,6 @@ export type ScannedRoutes = {
     'roles.roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'permissions.permissions.index': { paramsTuple?: []; params?: {} }
     'permissions.permissions.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'permissions.permissions.store': { paramsTuple?: []; params?: {} }
-    'permissions.permissions.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'permissions.permissions.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.index': { paramsTuple?: []; params?: {} }
     'users.users.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.store': { paramsTuple?: []; params?: {} }
@@ -53,17 +50,14 @@ export type ScannedRoutes = {
     'auth.auth.login': { paramsTuple?: []; params?: {} }
     'profile.auth.logout': { paramsTuple?: []; params?: {} }
     'roles.roles.store': { paramsTuple?: []; params?: {} }
-    'permissions.permissions.store': { paramsTuple?: []; params?: {} }
     'users.users.store': { paramsTuple?: []; params?: {} }
   }
   PUT: {
     'roles.roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'permissions.permissions.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
     'roles.roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'permissions.permissions.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }

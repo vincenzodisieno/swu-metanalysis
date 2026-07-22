@@ -27,9 +27,6 @@ export interface ApiDefinition {
     permissions: {
       index: typeof routes['permissions.permissions.index']
       show: typeof routes['permissions.permissions.show']
-      store: typeof routes['permissions.permissions.store']
-      update: typeof routes['permissions.permissions.update']
-      destroy: typeof routes['permissions.permissions.destroy']
     }
   }
   users: {

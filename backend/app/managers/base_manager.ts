@@ -19,9 +19,42 @@ export default abstract class BaseManager<
 
   protected filters: Filter<Model>[] = []
 
+  protected relations: Record<string, string> = {}
+
   protected query(): Query<Model> {
     const trx = transactionService.getTransaction()
-    return this.model.query({ client: trx })
+    return this.preload(this.model.query({ client: trx }))
+  }
+
+  protected preload(query: Query<Model>): Query<Model> {
+    for (const relation of Object.values(this.relations)) {
+      query.preload(relation as never)
+    }
+    return query
+  }
+
+  private splitRelations(data: Record<string, unknown>) {
+    const attributes: Record<string, unknown> = {}
+    const relations: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(data)) {
+      if (key in this.relations) relations[key] = value
+      else attributes[key] = value
+    }
+    return { attributes, relations }
+  }
+
+  private async syncRelations(record: InstanceType<Model>, relations: Record<string, unknown>) {
+    for (const [key, relation] of Object.entries(this.relations)) {
+      const ids = relations[key]
+      if (ids === undefined) continue
+      await (record as any).related(relation).sync(ids)
+    }
+  }
+
+  private async loadRelations(record: InstanceType<Model>) {
+    for (const relation of Object.values(this.relations)) {
+      await (record as any).load(relation)
+    }
   }
 
   protected async validateId(id: unknown): Promise<number> {
@@ -42,16 +75,25 @@ export default abstract class BaseManager<
 
   async create(payload: unknown) {
     const data = await this.createValidator.validate(payload)
+    const { attributes, relations } = this.splitRelations(data as Record<string, unknown>)
     const trx = transactionService.getTransaction()
-    return this.model.create(data as Partial<InstanceType<Model>>, { client: trx })
+    const record = await this.model.create(attributes as Partial<InstanceType<Model>>, {
+      client: trx,
+    })
+    await this.syncRelations(record, relations)
+    await this.loadRelations(record)
+    return record
   }
 
   async update(id: number | string, payload: unknown) {
     const validId = await this.validateId(id)
     const data = await this.updateValidator.validate(payload, { meta: { id: validId } })
+    const { attributes, relations } = this.splitRelations(data as Record<string, unknown>)
     const record = await this.get(validId)
-    record.merge(data as Partial<InstanceType<Model>>)
+    record.merge(attributes as Partial<InstanceType<Model>>)
     await record.save()
+    await this.syncRelations(record, relations)
+    await this.loadRelations(record)
     return record
   }
 

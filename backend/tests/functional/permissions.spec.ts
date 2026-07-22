@@ -29,29 +29,36 @@ test.group('Permissions', () => {
     response.assertStatus(200)
   })
 
-  test('creates, updates and deletes a permission', async ({ client, assert }) => {
+  test('shows a single permission', async ({ client, assert }) => {
+    const user = await createUserWithPermission('roles.manage')
+
+    const listResponse = await client.get('/api/v1/permissions').loginAs(user)
+    listResponse.assertStatus(200)
+    const list = listResponse.body() as { data: { id: number }[] }
+    const permissionId = list.data[0].id
+
+    const showResponse = await client.get(`/api/v1/permissions/${permissionId}`).loginAs(user)
+    showResponse.assertStatus(200)
+    const shown = showResponse.body() as { data: { id: number } }
+    assert.equal(shown.data.id, permissionId)
+  })
+
+  test('does not expose write endpoints (permissions are code-defined)', async ({ client }) => {
     const user = await createUserWithPermission('roles.manage')
 
     const createResponse = await client
       .post('/api/v1/permissions')
       .loginAs(user)
       .json({ name: 'Publish posts', slug: 'posts.publish' })
-    createResponse.assertStatus(200)
-    const created = createResponse.body() as { data: { id: number } }
-    const permissionId = created.data.id
+    createResponse.assertStatus(404)
 
     const updateResponse = await client
-      .put(`/api/v1/permissions/${permissionId}`)
+      .put('/api/v1/permissions/1')
       .loginAs(user)
       .json({ name: 'Publish blog posts' })
-    updateResponse.assertStatus(200)
-    const updated = updateResponse.body() as { data: { name: string } }
-    assert.equal(updated.data.name, 'Publish blog posts')
+    updateResponse.assertStatus(404)
 
-    const deleteResponse = await client.delete(`/api/v1/permissions/${permissionId}`).loginAs(user)
-    deleteResponse.assertStatus(200)
-
-    const getResponse = await client.get(`/api/v1/permissions/${permissionId}`).loginAs(user)
-    getResponse.assertStatus(404)
+    const deleteResponse = await client.delete('/api/v1/permissions/1').loginAs(user)
+    deleteResponse.assertStatus(404)
   })
 })

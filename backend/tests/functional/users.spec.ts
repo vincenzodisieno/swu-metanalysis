@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import User from '#models/user'
+import Role from '#models/role'
 import { createUserWithPermission } from '#tests/functional/helpers'
 
 test.group('Users', () => {
@@ -65,5 +66,54 @@ test.group('Users', () => {
 
     const deleteResponse = await client.delete(`/api/v1/users/${userId}`).loginAs(user)
     deleteResponse.assertStatus(200)
+  })
+
+  test('assigns roles on create and replaces them on update', async ({ client, assert }) => {
+    const user = await createUserWithPermission('users.manage')
+    const editor = await Role.firstOrCreate({ slug: 'editor' }, { name: 'Editor', slug: 'editor' })
+    const viewer = await Role.firstOrCreate({ slug: 'viewer' }, { name: 'Viewer', slug: 'viewer' })
+
+    const createResponse = await client
+      .post('/api/v1/users')
+      .loginAs(user)
+      .json({
+        fullName: 'Roled User',
+        email: 'roled-user@example.com',
+        password: 'password123',
+        roleIds: [editor.id],
+      })
+    createResponse.assertStatus(200)
+    const created = createResponse.body() as { data: { id: number; roles: { id: number }[] } }
+    assert.deepEqual(
+      created.data.roles.map((role) => role.id),
+      [editor.id]
+    )
+
+    const updateResponse = await client
+      .put(`/api/v1/users/${created.data.id}`)
+      .loginAs(user)
+      .json({ roleIds: [viewer.id] })
+    updateResponse.assertStatus(200)
+    const updated = updateResponse.body() as { data: { roles: { id: number }[] } }
+    assert.deepEqual(
+      updated.data.roles.map((role) => role.id),
+      [viewer.id]
+    )
+  })
+
+  test('rejects a non-existent role id', async ({ client }) => {
+    const user = await createUserWithPermission('users.manage')
+
+    const response = await client
+      .post('/api/v1/users')
+      .loginAs(user)
+      .json({
+        fullName: 'Bad',
+        email: 'bad-role-user@example.com',
+        password: 'password123',
+        roleIds: [999999],
+      })
+
+    response.assertStatus(422)
   })
 })

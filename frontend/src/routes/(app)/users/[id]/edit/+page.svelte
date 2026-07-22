@@ -25,7 +25,12 @@
 				loadError = m.common_error_loading();
 				return;
 			}
-			form = createUserForm({ id, fullName: result.data.fullName, email: result.data.email });
+			form = createUserForm({
+				id,
+				fullName: result.data.fullName,
+				email: result.data.email,
+				roles: result.data.roles
+			});
 		});
 	});
 </script>

@@ -23,10 +23,7 @@ export function search<Model extends LucidModel>(
   }
 }
 
-export function equals<Model extends LucidModel>(
-  key: string,
-  column: string = key
-): Filter<Model> {
+export function equals<Model extends LucidModel>(key: string, column: string = key): Filter<Model> {
   return (query, filters) => {
     const value = filters[key]
     if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {

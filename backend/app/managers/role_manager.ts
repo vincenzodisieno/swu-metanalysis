@@ -12,4 +12,5 @@ export default class RoleManager extends BaseManager<
   protected createValidator = createRoleValidator
   protected updateValidator = updateRoleValidator
   protected filters = [search<typeof Role>(['name', 'slug'])]
+  protected relations = { permissionIds: 'permissions' }
 }
