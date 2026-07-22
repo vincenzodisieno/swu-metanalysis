@@ -1,6 +1,6 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
-import { usersService } from '$lib/services/users.service';
+import { api } from '$lib/services/client';
 import { toastState } from '$lib/toast.svelte';
 import { m } from '$lib/paraglide/messages';
 
@@ -10,12 +10,6 @@ type Option = { id: number; name: string };
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
-/**
- * Form state for creating/editing a user - same shape as role-form.svelte.ts.
- * Pass an id to edit that user (password becomes optional: leave blank to
- * keep the current one), omit it to create a new one. `roles` seeds the
- * assigned-roles autocomplete when editing.
- */
 export function createUserForm(
 	initial: { id?: number; fullName?: string | null; email?: string; roles?: Option[] } = {}
 ) {
@@ -62,18 +56,27 @@ export function createUserForm(
 		submitting = true;
 		const roleIds = roles.map((role) => role.id);
 		const [, error] = isEditing
-			? await usersService.update(initial.id!, {
-					fullName: fullName.trim().length > 0 ? fullName : null,
-					email,
-					roleIds,
-					...(password.length > 0 ? { password } : {})
-				})
-			: await usersService.create({
-					fullName: fullName.trim().length > 0 ? fullName : null,
-					email,
-					password,
-					roleIds
-				});
+			? await api
+					.request('users.users.update', {
+						params: { id: initial.id! },
+						body: {
+							fullName: fullName.trim().length > 0 ? fullName : null,
+							email,
+							roleIds,
+							...(password.length > 0 ? { password } : {})
+						}
+					})
+					.safe()
+			: await api
+					.request('users.users.store', {
+						body: {
+							fullName: fullName.trim().length > 0 ? fullName : null,
+							email,
+							password,
+							roleIds
+						}
+					})
+					.safe();
 		submitting = false;
 
 		if (error) {

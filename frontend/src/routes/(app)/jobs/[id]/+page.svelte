@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { jobRunsService } from '$lib/services/job-runs.service';
+	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Card from '$lib/components/common/Card.svelte';
 	import Badge from '$lib/components/common/Badge.svelte';
@@ -17,13 +17,16 @@
 	let loadError = $state(false);
 
 	$effect(() => {
-		jobRunsService.get(id).then(([result, error]) => {
-			if (error) {
-				loadError = true;
-				return;
-			}
-			jobRun = result.data;
-		});
+		api
+			.request('jobRuns.job_runs.show', { params: { id } })
+			.safe()
+			.then(([result, error]) => {
+				if (error) {
+					loadError = true;
+					return;
+				}
+				jobRun = result.data;
+			});
 	});
 
 	const statusVariant = {

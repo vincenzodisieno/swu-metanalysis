@@ -2,7 +2,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import Badge from '$lib/components/common/Badge.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
-	import { jobRunsService } from '$lib/services/job-runs.service';
+	import { api } from '$lib/services/client';
 	import type { JobRunStatus } from '$shared/job_runs';
 	import type { BadgeVariant } from '$lib/components/common/Badge.svelte';
 	import type { Registry } from '$api-registry/schema';
@@ -10,15 +10,11 @@
 	type IndexResponse = Registry['jobRuns.job_runs.index']['types']['response'];
 	type JobRun = IndexResponse['data'][number];
 
-	/**
-	 * Feeds InfiniteTable from the real paginated job-runs endpoint. The table
-	 * asks for a contiguous window (startIndex, count); since it always advances
-	 * by a full page, startIndex / count maps cleanly to the 1-based page
-	 * number. An empty batch (past the last page) signals the end.
-	 */
 	async function loadMoreJobRuns(startIndex: number, count: number): Promise<JobRun[]> {
 		const nextPage = Math.floor(startIndex / count) + 1;
-		const [result, error] = await jobRunsService.list({ page: nextPage, perPage: count });
+		const [result, error] = await api
+			.request('jobRuns.job_runs.index', { query: { page: nextPage, perPage: count } })
+			.safe();
 		if (error) return [];
 		return result.data;
 	}

@@ -2,14 +2,16 @@
 	import Input from '$lib/components/common/Input.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
-	import { rolesService } from '$lib/services/roles.service';
+	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import type { createUserForm } from './user-form.svelte';
 
 	let { form }: { form: ReturnType<typeof createUserForm> } = $props();
 
 	async function fetchRoles(search: string) {
-		const [result, error] = await rolesService.list({ search, perPage: 20 });
+		const [result, error] = await api
+			.request('roles.roles.index', { query: { search, perPage: 20 } })
+			.safe();
 		if (error) return [];
 		return result.data.map((role) => ({ id: role.id, name: role.name }));
 	}

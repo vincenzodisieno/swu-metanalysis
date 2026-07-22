@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { usersService } from '$lib/services/users.service';
+	import { api } from '$lib/services/client';
 	import Card from '$lib/components/common/Card.svelte';
 	import UserForm from '$lib/components/users/UserForm.svelte';
 	import { createUserForm } from '$lib/components/users/user-form.svelte';
@@ -20,18 +20,21 @@
 	});
 
 	$effect(() => {
-		usersService.get(id).then(([result, error]) => {
-			if (error) {
-				loadError = m.common_error_loading();
-				return;
-			}
-			form = createUserForm({
-				id,
-				fullName: result.data.fullName,
-				email: result.data.email,
-				roles: result.data.roles
+		api
+			.request('users.users.show', { params: { id } })
+			.safe()
+			.then(([result, error]) => {
+				if (error) {
+					loadError = m.common_error_loading();
+					return;
+				}
+				form = createUserForm({
+					id,
+					fullName: result.data.fullName,
+					email: result.data.email,
+					roles: result.data.roles
+				});
 			});
-		});
 	});
 </script>
 

@@ -2,14 +2,16 @@
 	import Input from '$lib/components/common/Input.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
-	import { permissionsService } from '$lib/services/permissions.service';
+	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import type { createRoleForm } from './role-form.svelte';
 
 	let { form }: { form: ReturnType<typeof createRoleForm> } = $props();
 
 	async function fetchPermissions(search: string) {
-		const [result, error] = await permissionsService.list({ search, perPage: 20 });
+		const [result, error] = await api
+			.request('permissions.permissions.index', { query: { search, perPage: 20 } })
+			.safe();
 		if (error) return [];
 		return result.data.map((permission) => ({ id: permission.id, name: permission.name }));
 	}

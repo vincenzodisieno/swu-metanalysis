@@ -1,6 +1,6 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
-import { authService } from '$lib/services/auth.service';
+import { api } from '$lib/services/client';
 import { authState } from '$lib/auth.svelte';
 import { m } from '$lib/paraglide/messages';
 
@@ -9,11 +9,6 @@ const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 type Field = 'email' | 'password';
 type ValidationData = Partial<Record<Field, { error: boolean; message: string }>>;
 
-/**
- * Form state for the login screen: fields, per-field validation (only
- * shown once a field has been touched), and submit(). One instance per
- * <form> - call createLoginForm() from the component, don't share it.
- */
 export function createLoginForm() {
 	let email = $state('');
 	let password = $state('');
@@ -48,7 +43,9 @@ export function createLoginForm() {
 		if (!isValid) return;
 
 		submitting = true;
-		const [result, error] = await authService.login({ email, password });
+		const [result, error] = await api
+			.request('auth.auth.login', { body: { email, password } })
+			.safe();
 		submitting = false;
 
 		if (error) {

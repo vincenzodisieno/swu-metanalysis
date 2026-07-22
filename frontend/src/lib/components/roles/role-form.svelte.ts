@@ -1,6 +1,6 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
-import { rolesService } from '$lib/services/roles.service';
+import { api } from '$lib/services/client';
 import { toastState } from '$lib/toast.svelte';
 import { m } from '$lib/paraglide/messages';
 
@@ -54,8 +54,13 @@ export function createRoleForm(
 		submitting = true;
 		const permissionIds = permissions.map((permission) => permission.id);
 		const [, error] = initial.id
-			? await rolesService.update(initial.id, { name, slug, permissionIds })
-			: await rolesService.create({ name, slug, permissionIds });
+			? await api
+					.request('roles.roles.update', {
+						params: { id: initial.id },
+						body: { name, slug, permissionIds }
+					})
+					.safe()
+			: await api.request('roles.roles.store', { body: { name, slug, permissionIds } }).safe();
 		submitting = false;
 
 		if (error) {

@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { rolesService } from '$lib/services/roles.service';
+	import { api } from '$lib/services/client';
 	import Card from '$lib/components/common/Card.svelte';
 	import RoleForm from '$lib/components/roles/RoleForm.svelte';
 	import { createRoleForm } from '$lib/components/roles/role-form.svelte';
@@ -20,18 +20,21 @@
 	});
 
 	$effect(() => {
-		rolesService.get(id).then(([result, error]) => {
-			if (error) {
-				loadError = m.common_error_loading();
-				return;
-			}
-			form = createRoleForm({
-				id,
-				name: result.data.name,
-				slug: result.data.slug,
-				permissions: result.data.permissions
+		api
+			.request('roles.roles.show', { params: { id } })
+			.safe()
+			.then(([result, error]) => {
+				if (error) {
+					loadError = m.common_error_loading();
+					return;
+				}
+				form = createRoleForm({
+					id,
+					name: result.data.name,
+					slug: result.data.slug,
+					permissions: result.data.permissions
+				});
 			});
-		});
 	});
 </script>
 
