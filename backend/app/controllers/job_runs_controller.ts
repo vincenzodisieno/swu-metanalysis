@@ -3,10 +3,6 @@ import JobRunTransformer from '#transformers/job_run_transformer'
 import { listJobRunsValidator } from '#validators/job_run'
 import type { HttpContext } from '@adonisjs/core/http'
 
-/**
- * Read-only: job_runs is a system-managed audit trail (written by
- * BaseJob), never created/updated/deleted through the API.
- */
 export default class JobRunsController {
   async index({ request, serialize }: HttpContext) {
     const params = await request.validateUsing(listJobRunsValidator)
