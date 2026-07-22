@@ -1,20 +1,16 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { authState } from '$lib/auth.svelte';
-	import { m } from '$lib/paraglide/messages';
+	import type { LayoutProps } from './$types';
 
-	let { children } = $props();
+	let { data, children }: LayoutProps = $props();
 
+	// Auth itself is already guaranteed by +layout.server.ts (redirects
+	// before this ever renders) - this just seeds the client-side store so
+	// permissionsState/authState.user are available immediately, without
+	// waiting on authState's own client-side profile() call to resolve.
 	$effect(() => {
-		if (!authState.initializing && !authState.isAuthenticated) {
-			goto(resolve('/login'));
-		}
+		authState.setSession({ ...data.user, permissions: data.permissions });
 	});
 </script>
 
-{#if authState.initializing}
-	<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
-{:else if authState.isAuthenticated}
-	{@render children()}
-{/if}
+{@render children()}

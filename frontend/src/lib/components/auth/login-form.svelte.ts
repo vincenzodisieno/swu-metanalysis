@@ -57,7 +57,7 @@ export function createLoginForm() {
 			return;
 		}
 
-		authState.setSession(result.data.token, {
+		authState.setSession({
 			...result.data.user,
 			permissions: result.data.permissions
 		});
