@@ -13,11 +13,11 @@ export const rolesService = {
 		return api.request('roles.roles.show', { params: { id } }).safe();
 	},
 
-	create(body: { name: string; slug: string }) {
+	create(body: { name: string; slug: string; permissionIds?: number[] }) {
 		return api.request('roles.roles.store', { body }).safe();
 	},
 
-	update(id: number, body: { name?: string; slug?: string }) {
+	update(id: number, body: { name?: string; slug?: string; permissionIds?: number[] }) {
 		return api.request('roles.roles.update', { params: { id }, body }).safe();
 	},
 

@@ -72,24 +72,6 @@ const routes = {
     tokens: [{"old":"/api/v1/permissions/:id","type":0,"val":"api","end":""},{"old":"/api/v1/permissions/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/permissions/:id","type":0,"val":"permissions","end":""},{"old":"/api/v1/permissions/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['permissions.permissions.show']['types'],
   },
-  'permissions.permissions.store': {
-    methods: ["POST"],
-    pattern: '/api/v1/permissions',
-    tokens: [{"old":"/api/v1/permissions","type":0,"val":"api","end":""},{"old":"/api/v1/permissions","type":0,"val":"v1","end":""},{"old":"/api/v1/permissions","type":0,"val":"permissions","end":""}],
-    types: placeholder as Registry['permissions.permissions.store']['types'],
-  },
-  'permissions.permissions.update': {
-    methods: ["PUT"],
-    pattern: '/api/v1/permissions/:id',
-    tokens: [{"old":"/api/v1/permissions/:id","type":0,"val":"api","end":""},{"old":"/api/v1/permissions/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/permissions/:id","type":0,"val":"permissions","end":""},{"old":"/api/v1/permissions/:id","type":1,"val":"id","end":""}],
-    types: placeholder as Registry['permissions.permissions.update']['types'],
-  },
-  'permissions.permissions.destroy': {
-    methods: ["DELETE"],
-    pattern: '/api/v1/permissions/:id',
-    tokens: [{"old":"/api/v1/permissions/:id","type":0,"val":"api","end":""},{"old":"/api/v1/permissions/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/permissions/:id","type":0,"val":"permissions","end":""},{"old":"/api/v1/permissions/:id","type":1,"val":"id","end":""}],
-    types: placeholder as Registry['permissions.permissions.destroy']['types'],
-  },
   'users.users.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/users',

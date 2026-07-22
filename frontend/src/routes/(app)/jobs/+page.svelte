@@ -2,48 +2,25 @@
 	import { m } from '$lib/paraglide/messages';
 	import Badge from '$lib/components/common/Badge.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
-	import { JOB_RUN_STATUSES, type JobRunStatus } from '$shared/job_runs';
+	import { jobRunsService } from '$lib/services/job-runs.service';
+	import type { JobRunStatus } from '$shared/job_runs';
 	import type { BadgeVariant } from '$lib/components/common/Badge.svelte';
+	import type { Registry } from '$api-registry/schema';
+
+	type IndexResponse = Registry['jobRuns.job_runs.index']['types']['response'];
+	type JobRun = IndexResponse['data'][number];
 
 	/**
-	 * Demo data for InfiniteTable: a never-ending generator, not the real
-	 * job-runs API. Proves the virtual-scroll mechanism (DOM stays small no
-	 * matter how far you scroll) before wiring it to a real paginated
-	 * endpoint. Swap `loadMoreDummyJobRuns` for a real service call to use
-	 * this for actual data.
+	 * Feeds InfiniteTable from the real paginated job-runs endpoint. The table
+	 * asks for a contiguous window (startIndex, count); since it always advances
+	 * by a full page, startIndex / count maps cleanly to the 1-based page
+	 * number. An empty batch (past the last page) signals the end.
 	 */
-	interface DummyJobRun {
-		id: number;
-		jobName: string;
-		queue: string;
-		status: JobRunStatus;
-		attempt: number;
-		startedAt: string;
-	}
-
-	const JOB_NAMES = [
-		'send_email',
-		'generate_report',
-		'sync_inventory',
-		'cleanup_tmp',
-		'process_upload'
-	];
-	const QUEUES = ['default', 'emails', 'reports'];
-
-	function generateDummyJobRun(id: number): DummyJobRun {
-		return {
-			id,
-			jobName: JOB_NAMES[id % JOB_NAMES.length],
-			queue: QUEUES[id % QUEUES.length],
-			status: JOB_RUN_STATUSES[Math.floor(Math.random() * JOB_RUN_STATUSES.length)],
-			attempt: 1 + Math.floor(Math.random() * 3),
-			startedAt: new Date(Date.now() - id * 60_000).toISOString()
-		};
-	}
-
-	async function loadMoreDummyJobRuns(startIndex: number, count: number): Promise<DummyJobRun[]> {
-		await new Promise((resolve) => setTimeout(resolve, 400));
-		return Array.from({ length: count }, (_, i) => generateDummyJobRun(startIndex + i + 1));
+	async function loadMoreJobRuns(startIndex: number, count: number): Promise<JobRun[]> {
+		const nextPage = Math.floor(startIndex / count) + 1;
+		const [result, error] = await jobRunsService.list({ page: nextPage, perPage: count });
+		if (error) return [];
+		return result.data;
 	}
 
 	const statusVariant = {
@@ -59,24 +36,24 @@
 	} satisfies Record<JobRunStatus, string>;
 </script>
 
-{#snippet jobNameCell(jobRun: DummyJobRun)}
+{#snippet jobNameCell(jobRun: JobRun)}
 	{jobRun.jobName}
 {/snippet}
 
-{#snippet queueCell(jobRun: DummyJobRun)}
+{#snippet queueCell(jobRun: JobRun)}
 	{jobRun.queue}
 {/snippet}
 
-{#snippet statusCell(jobRun: DummyJobRun)}
+{#snippet statusCell(jobRun: JobRun)}
 	<Badge variant={statusVariant[jobRun.status]}>{statusLabel[jobRun.status]}</Badge>
 {/snippet}
 
-{#snippet attemptCell(jobRun: DummyJobRun)}
+{#snippet attemptCell(jobRun: JobRun)}
 	{jobRun.attempt}
 {/snippet}
 
-{#snippet startedAtCell(jobRun: DummyJobRun)}
-	{jobRun.startedAt}
+{#snippet startedAtCell(jobRun: JobRun)}
+	{jobRun.startedAt ?? '—'}
 {/snippet}
 
 <div class="flex flex-col gap-6">
@@ -90,6 +67,6 @@
 			{ key: 'attempt', header: m.jobs_column_attempt(), cell: attemptCell },
 			{ key: 'startedAt', header: m.jobs_column_started_at(), cell: startedAtCell }
 		]}
-		loadMore={loadMoreDummyJobRuns}
+		loadMore={loadMoreJobRuns}
 	/>
 </div>

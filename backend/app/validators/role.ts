@@ -6,9 +6,13 @@ export const listRolesValidator = vine.create({
   search: vine.string().trim().optional(),
 })
 
+const permissionIds = () =>
+  vine.array(vine.number().exists({ table: 'permissions', column: 'id' })).optional()
+
 export const createRoleValidator = vine.create({
   name: vine.string().maxLength(255),
   slug: vine.string().maxLength(255).unique({ table: 'roles', column: 'slug' }),
+  permissionIds: permissionIds(),
 })
 
 export const updateRoleValidator = vine.create({
@@ -25,4 +29,5 @@ export const updateRoleValidator = vine.create({
       },
     })
     .optional(),
+  permissionIds: permissionIds(),
 })

@@ -2,7 +2,9 @@ import { api } from './client';
 
 /**
  * All permissions API calls in one place - routes/types come straight from
- * the backend's Tuyau registry, nothing hand-declared.
+ * the backend's Tuyau registry, nothing hand-declared. Permissions are
+ * code-defined (seeded from constants), so the API is read-only: no
+ * create/update/delete.
  */
 export const permissionsService = {
 	list(params: { page?: number; perPage?: number; search?: string } = {}) {
@@ -11,17 +13,5 @@ export const permissionsService = {
 
 	get(id: number) {
 		return api.request('permissions.permissions.show', { params: { id } }).safe();
-	},
-
-	create(body: { name: string; slug: string }) {
-		return api.request('permissions.permissions.store', { body }).safe();
-	},
-
-	update(id: number, body: { name?: string; slug?: string }) {
-		return api.request('permissions.permissions.update', { params: { id }, body }).safe();
-	},
-
-	remove(id: number) {
-		return api.request('permissions.permissions.destroy', { params: { id } }).safe();
 	}
 };

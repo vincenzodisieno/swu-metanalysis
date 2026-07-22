@@ -139,42 +139,6 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/permissions_controller').default['show']>>>
     }
   }
-  'permissions.permissions.store': {
-    methods: ["POST"]
-    pattern: '/api/v1/permissions'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/permission').createPermissionValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/permission').createPermissionValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/permissions_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/permissions_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'permissions.permissions.update': {
-    methods: ["PUT"]
-    pattern: '/api/v1/permissions/:id'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/permission').updatePermissionValidator)>>
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/permission').updatePermissionValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/permissions_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/permissions_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'permissions.permissions.destroy': {
-    methods: ["DELETE"]
-    pattern: '/api/v1/permissions/:id'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/permissions_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/permissions_controller').default['destroy']>>>
-    }
-  }
   'users.users.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/users'

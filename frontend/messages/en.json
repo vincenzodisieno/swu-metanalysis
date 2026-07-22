@@ -23,6 +23,7 @@
 	"common_error_generic": "Something went wrong. Please try again.",
 	"common_search": "Search…",
 	"common_actions": "Actions",
+	"common_remove": "Remove",
 
 	"auth_login_title": "Log in",
 	"auth_login_subtitle": "Welcome back to {appName}.",
@@ -33,6 +34,7 @@
 	"auth_email_invalid": "Enter a valid email address",
 	"auth_password_required": "Password is required",
 
+	"nav_menu": "Menu",
 	"nav_dashboard": "Dashboard",
 	"nav_roles": "Roles",
 	"nav_permissions": "Permissions",
@@ -57,6 +59,9 @@
 	"roles_slug_hint": "Lowercase, hyphen-separated (e.g. my-role)",
 	"roles_name_required": "Name is required",
 	"roles_slug_invalid": "Slug must be lowercase, hyphen-separated (e.g. my-role)",
+	"roles_permissions": "Permissions",
+	"roles_permissions_hint": "Permissions granted by this role",
+	"roles_permissions_placeholder": "Search permissions…",
 	"roles_column_name": "Name",
 	"roles_column_slug": "Slug",
 
@@ -83,6 +88,9 @@
 	"users_password_hint_edit": "Leave blank to keep the current password",
 	"users_email_invalid": "Enter a valid email address",
 	"users_password_required": "Password is required",
+	"users_roles": "Roles",
+	"users_roles_hint": "Roles assigned to this user",
+	"users_roles_placeholder": "Search roles…",
 	"users_column_name": "Name",
 	"users_column_email": "Email",
 

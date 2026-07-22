@@ -6,16 +6,21 @@ import { m } from '$lib/paraglide/messages';
 
 type Field = 'name' | 'slug';
 type ValidationData = Partial<Record<Field, { error: boolean; message: string }>>;
+type Option = { id: number; name: string };
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /**
  * Form state for creating/editing a role - same shape as login-form.svelte.ts.
- * Pass an id to edit that role, omit it to create a new one.
+ * Pass an id to edit that role, omit it to create a new one. `permissions`
+ * seeds the assigned-permissions autocomplete when editing.
  */
-export function createRoleForm(initial: { id?: number; name?: string; slug?: string } = {}) {
+export function createRoleForm(
+	initial: { id?: number; name?: string; slug?: string; permissions?: Option[] } = {}
+) {
 	let name = $state(initial.name ?? '');
 	let slug = $state(initial.slug ?? '');
+	let permissions = $state<Option[]>(initial.permissions ?? []);
 	let touched = $state<Record<Field, boolean>>({ name: false, slug: false });
 	let submitting = $state(false);
 	let formError = $state<string | null>(null);
@@ -47,9 +52,10 @@ export function createRoleForm(initial: { id?: number; name?: string; slug?: str
 		if (!isValid) return;
 
 		submitting = true;
+		const permissionIds = permissions.map((permission) => permission.id);
 		const [, error] = initial.id
-			? await rolesService.update(initial.id, { name, slug })
-			: await rolesService.create({ name, slug });
+			? await rolesService.update(initial.id, { name, slug, permissionIds })
+			: await rolesService.create({ name, slug, permissionIds });
 		submitting = false;
 
 		if (error) {
@@ -74,6 +80,12 @@ export function createRoleForm(initial: { id?: number; name?: string; slug?: str
 		},
 		set slug(value: string) {
 			slug = value;
+		},
+		get permissions() {
+			return permissions;
+		},
+		set permissions(value: Option[]) {
+			permissions = value;
 		},
 		get isValid() {
 			return isValid;
