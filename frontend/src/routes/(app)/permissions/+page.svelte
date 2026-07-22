@@ -1,42 +1,32 @@
 <script lang="ts">
-	import { permissionsService } from '$lib/services/permissions.service';
+	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
-	import Table, { type FilterDef } from '$lib/components/common/Table.svelte';
+	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
+	import type { FilterDef } from '$lib/components/common/Table.svelte';
 	import type { Registry } from '$api-registry/schema';
 
-	type IndexResponse = Registry['permissions.permissions.index']['types']['response'];
-	type Permission = IndexResponse['data'][number];
-	type Meta = IndexResponse['metadata'];
+	type Permission = Registry['permissions.permissions.index']['types']['response']['data'][number];
 
-	let page = $state(1);
-	let permissions = $state<Permission[]>([]);
-	let meta = $state<Meta | null>(null);
-	let loading = $state(true);
 	let loadError = $state(false);
 	let filterValues = $state<Record<string, string>>({});
 
 	const filters: FilterDef[] = [{ key: 'search', label: m.common_search(), type: 'text' }];
+	const resetKey = $derived(filterValues.search ?? '');
 
-	async function load() {
-		loading = true;
-		loadError = false;
-		const [result, error] = await permissionsService.list({
-			page,
-			search: filterValues.search || undefined
-		});
-		loading = false;
-
+	async function loadMore(startIndex: number, count: number): Promise<Permission[]> {
+		const page = Math.floor(startIndex / count) + 1;
+		const [result, error] = await api
+			.request('permissions.permissions.index', {
+				query: { page, perPage: count, search: filterValues.search || undefined }
+			})
+			.safe();
 		if (error) {
 			loadError = true;
-			return;
+			return [];
 		}
-		permissions = result.data;
-		meta = result.metadata;
+		loadError = false;
+		return result.data;
 	}
-
-	$effect(() => {
-		load();
-	});
 </script>
 
 {#snippet nameCell(permission: Permission)}
@@ -50,23 +40,16 @@
 <div class="flex flex-col gap-6">
 	<h1 class="text-2xl font-bold tracking-tight">{m.permissions_title()}</h1>
 
-	<Table
+	<InfiniteTable
 		columns={[
 			{ key: 'name', header: m.permissions_column_name(), cell: nameCell },
 			{ key: 'slug', header: m.permissions_column_slug(), cell: slugCell }
 		]}
-		rows={permissions}
-		rowKey={(permission) => permission.id}
-		{loading}
+		{loadMore}
+		{resetKey}
 		error={loadError}
 		{filters}
 		{filterValues}
-		onFilterChange={(values) => {
-			filterValues = values;
-			page = 1;
-		}}
-		page={meta ? meta.currentPage : undefined}
-		lastPage={meta ? meta.lastPage : undefined}
-		onPageChange={(next) => (page = next)}
+		onFilterChange={(values) => (filterValues = values)}
 	/>
 </div>

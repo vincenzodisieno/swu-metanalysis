@@ -2,28 +2,53 @@
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
 	import { get } from 'svelte/store';
 	import { m } from '$lib/paraglide/messages';
-	import type { Column } from './Table.svelte';
+	import { debounce } from '$lib/utils';
+	import Input from './Input.svelte';
+	import type { Column, FilterDef } from './Table.svelte';
 
 	interface Props {
 		columns: Column<T>[];
-		/**
-		 * Called whenever the virtualizer scrolls close to the last loaded
-		 * row. Return the next batch - as many or as few as you want. Keep
-		 * returning non-empty batches and the list scrolls forever; return an
-		 * empty array to signal the end.
-		 */
 		loadMore: (startIndex: number, count: number) => Promise<T[]> | T[];
+		resetKey?: unknown;
+		error?: boolean;
+		filters?: FilterDef[];
+		filterValues?: Record<string, string>;
+		onFilterChange?: (values: Record<string, string>) => void;
 		pageSize?: number;
 		rowHeight?: number;
 		maxHeight?: string;
 	}
 
-	let { columns, loadMore, pageSize = 30, rowHeight = 44, maxHeight = '24rem' }: Props = $props();
+	let {
+		columns,
+		loadMore,
+		resetKey = undefined,
+		error = false,
+		filters = [],
+		filterValues = {},
+		onFilterChange,
+		pageSize = 30,
+		rowHeight = 44,
+		maxHeight = '32rem'
+	}: Props = $props();
 
 	let items = $state<T[]>([]);
 	let exhausted = $state(false);
 	let fetching = $state(false);
 	let scrollEl = $state<HTMLDivElement>();
+
+	const emitFilterChange = debounce(
+		(values: Record<string, string>) => onFilterChange?.(values),
+		300
+	);
+
+	function updateTextFilter(key: string, value: string) {
+		emitFilterChange({ ...filterValues, [key]: value });
+	}
+
+	function updateSelectFilter(key: string, value: string) {
+		onFilterChange?.({ ...filterValues, [key]: value });
+	}
 
 	const virtualizerStore = createVirtualizer<HTMLDivElement, HTMLDivElement>({
 		count: 1,
@@ -36,21 +61,32 @@
 		get(virtualizerStore).measureElement(node);
 	}
 
+	let generation = 0;
+
 	async function fetchNextBatch() {
 		if (fetching || exhausted) return;
 		fetching = true;
+		const gen = generation;
 		const startIndex = items.length;
 		const batch = await loadMore(startIndex, pageSize);
+		if (gen !== generation) return;
 		if (batch.length === 0) exhausted = true;
 		items = [...items, ...batch];
 		fetching = false;
 	}
 
+	let lastResetKey: unknown;
 	$effect(() => {
-		// Uses get() rather than the auto-subscribing $virtualizerStore here:
-		// setOptions() makes the virtualizer notify its store, and this
-		// effect would otherwise be subscribed to that same notification -
-		// reading and writing the same store in one effect is a sync loop.
+		if (resetKey === lastResetKey) return;
+		lastResetKey = resetKey;
+		generation++;
+		items = [];
+		exhausted = false;
+		fetching = false;
+		scrollEl?.scrollTo({ top: 0 });
+	});
+
+	$effect(() => {
 		get(virtualizerStore).setOptions({
 			count: exhausted ? items.length : items.length + 1,
 			getScrollElement: () => scrollEl ?? null,
@@ -69,6 +105,33 @@
 </script>
 
 <div class="overflow-hidden rounded-lg border border-border">
+	{#if filters.length > 0}
+		<div class="flex flex-wrap items-center gap-3 border-b border-border p-4">
+			{#each filters as filter (filter.key)}
+				{#if filter.type === 'text'}
+					<Input
+						aria-label={filter.label}
+						placeholder={filter.placeholder ?? filter.label}
+						value={filterValues[filter.key] ?? ''}
+						oninput={(event) => updateTextFilter(filter.key, event.currentTarget.value)}
+						class="max-w-2xs"
+					/>
+				{:else}
+					<select
+						aria-label={filter.label}
+						class="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+						value={filterValues[filter.key] ?? ''}
+						onchange={(event) => updateSelectFilter(filter.key, event.currentTarget.value)}
+					>
+						<option value="">{filter.placeholder ?? filter.label}</option>
+						{#each filter.options as option (option.value)}
+							<option value={option.value}>{option.label}</option>
+						{/each}
+					</select>
+				{/if}
+			{/each}
+		</div>
+	{/if}
 	<div
 		class="overflow-x-auto"
 		style="max-height: {maxHeight}; overflow-y: auto;"
@@ -83,7 +146,13 @@
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-border">
-				{#if items.length === 0 && fetching}
+				{#if error && items.length === 0}
+					<tr
+						><td class="px-4 py-6 text-destructive" colspan={columns.length}
+							>{m.common_error_loading()}</td
+						></tr
+					>
+				{:else if items.length === 0 && fetching}
 					<tr
 						><td class="px-4 py-6 text-muted-foreground" colspan={columns.length}
 							>{m.common_loading()}</td

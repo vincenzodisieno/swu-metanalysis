@@ -1,7 +1,7 @@
 import { browser } from '$app/environment';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
-import { authService } from '$lib/services/auth.service';
+import { api } from '$lib/services/client';
 import type { Registry } from '$api-registry/schema';
 
 type ProfileData = Registry['profile.auth.profile']['types']['response']['data'];
@@ -12,10 +12,7 @@ function createAuthState() {
 	let initializing = $state(true);
 
 	async function loadUser() {
-		// No client-readable token to check anymore (httpOnly cookie) - just
-		// ask the backend. A logged-out visitor gets a 401 here, which is
-		// the same request they'd make anyway to find that out.
-		const [result, error] = await authService.profile();
+		const [result, error] = await api.request('profile.auth.profile', {}).safe();
 		user = error ? null : { ...result.data.user, permissions: result.data.permissions };
 		initializing = false;
 	}
@@ -37,7 +34,7 @@ function createAuthState() {
 			initializing = false;
 		},
 		async logout() {
-			await authService.logout();
+			await api.request('profile.auth.logout', {}).safe();
 			user = null;
 			await goto(resolve('/login'));
 		}

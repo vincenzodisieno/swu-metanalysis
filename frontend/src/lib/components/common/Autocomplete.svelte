@@ -3,14 +3,7 @@
 	import { m } from '$lib/paraglide/messages';
 
 	interface Props {
-		/** Currently selected items (bindable). */
 		selected: T[];
-		/**
-		 * Async source. Called with the current query - return the matching
-		 * items. Invoked once with '' on first focus to seed the initial list
-		 * (the backend caps it, e.g. 20), then again (debounced) on each
-		 * keystroke so filtering happens server-side.
-		 */
 		fetcher: (search: string) => Promise<T[]>;
 		getId: (item: T) => number | string;
 		getLabel: (item: T) => string;

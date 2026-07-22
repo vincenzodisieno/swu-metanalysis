@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { rolesService } from '$lib/services/roles.service';
+	import { api } from '$lib/services/client';
 	import { toastState } from '$lib/toast.svelte';
 	import { permissionsState } from '$lib/permissions.svelte';
 	import { PERMISSION_SLUGS } from '$shared/permissions';
@@ -9,54 +9,46 @@
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 	import Menu from '$lib/components/common/Menu.svelte';
 	import MenuItem from '$lib/components/common/MenuItem.svelte';
-	import Table, { type Column, type FilterDef } from '$lib/components/common/Table.svelte';
+	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
+	import type { Column, FilterDef } from '$lib/components/common/Table.svelte';
 	import type { Registry } from '$api-registry/schema';
 
-	type IndexResponse = Registry['roles.roles.index']['types']['response'];
-	type Role = IndexResponse['data'][number];
-	type Meta = IndexResponse['metadata'];
+	type Role = Registry['roles.roles.index']['types']['response']['data'][number];
 
-	let page = $state(1);
-	let roles = $state<Role[]>([]);
-	let meta = $state<Meta | null>(null);
-	let loading = $state(true);
 	let loadError = $state(false);
 	let pendingDelete = $state<Role | null>(null);
 	let filterValues = $state<Record<string, string>>({});
+	let reloadNonce = $state(0);
 
 	const canManage = $derived(permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE));
-
 	const filters: FilterDef[] = [{ key: 'search', label: m.common_search(), type: 'text' }];
+	const resetKey = $derived(`${filterValues.search ?? ''}:${reloadNonce}`);
 
-	async function load() {
-		loading = true;
-		loadError = false;
-		const [result, error] = await rolesService.list({
-			page,
-			search: filterValues.search || undefined
-		});
-		loading = false;
-
+	async function loadMore(startIndex: number, count: number): Promise<Role[]> {
+		const page = Math.floor(startIndex / count) + 1;
+		const [result, error] = await api
+			.request('roles.roles.index', {
+				query: { page, perPage: count, search: filterValues.search || undefined }
+			})
+			.safe();
 		if (error) {
 			loadError = true;
-			return;
+			return [];
 		}
-		roles = result.data;
-		meta = result.metadata;
+		loadError = false;
+		return result.data;
 	}
-
-	$effect(() => {
-		load();
-	});
 
 	async function confirmDelete() {
 		if (!pendingDelete) return;
-		const [, error] = await rolesService.remove(pendingDelete.id);
+		const [, error] = await api
+			.request('roles.roles.destroy', { params: { id: pendingDelete.id } })
+			.safe();
 		if (error) {
 			toastState.error(m.common_error_generic());
 		} else {
 			toastState.success(m.toast_role_deleted());
-			await load();
+			reloadNonce++;
 		}
 		pendingDelete = null;
 	}
@@ -113,7 +105,7 @@
 		{/if}
 	</div>
 
-	<Table
+	<InfiniteTable
 		columns={[
 			{ key: 'name', header: m.roles_column_name(), cell: nameCell },
 			{ key: 'slug', header: m.roles_column_slug(), cell: slugCell },
@@ -128,19 +120,12 @@
 					]
 				: [])
 		]}
-		rows={roles}
-		rowKey={(role) => role.id}
-		{loading}
+		{loadMore}
+		{resetKey}
 		error={loadError}
 		{filters}
 		{filterValues}
-		onFilterChange={(values) => {
-			filterValues = values;
-			page = 1;
-		}}
-		page={meta ? meta.currentPage : undefined}
-		lastPage={meta ? meta.lastPage : undefined}
-		onPageChange={(next) => (page = next)}
+		onFilterChange={(values) => (filterValues = values)}
 	/>
 </div>
 
