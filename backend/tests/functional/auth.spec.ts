@@ -68,7 +68,7 @@ test.group('Auth', () => {
     const response = await client.get('/api/v1/account/profile').loginAs(user)
 
     response.assertStatus(200)
-    response.assertBodyContains({ data: { email: 'profile@example.com' } })
+    response.assertBodyContains({ data: { user: { email: 'profile@example.com' } } })
   })
 
   test('profile requires authentication', async ({ client }) => {
