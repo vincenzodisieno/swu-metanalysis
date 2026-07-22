@@ -70,8 +70,8 @@
 		const startIndex = items.length;
 		const batch = await loadMore(startIndex, pageSize);
 		if (gen !== generation) return;
-		if (batch.length === 0) exhausted = true;
 		items = [...items, ...batch];
+		if (batch.length < pageSize) exhausted = true;
 		fetching = false;
 	}
 
