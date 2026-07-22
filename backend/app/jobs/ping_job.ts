@@ -1,7 +1,7 @@
 import BaseJob from '#jobs/base_job'
 import type { JobOptions } from '@adonisjs/queue/types'
 
-interface PingJobPayload {
+type PingJobPayload = {
   message: string
 }
 

@@ -2,7 +2,9 @@ import { Job } from '@adonisjs/queue'
 import { DateTime } from 'luxon'
 import JobRun from '#models/job_run'
 
-export default abstract class BaseJob<Payload = unknown> extends Job<Payload> {
+export default abstract class BaseJob<
+  Payload extends Record<string, unknown> = Record<string, unknown>,
+> extends Job<Payload> {
   async execute(): Promise<void> {
     const existing = await JobRun.findBy('jobId', this.context.jobId)
     const startedAt = existing?.startedAt ?? DateTime.now()
@@ -14,7 +16,7 @@ export default abstract class BaseJob<Payload = unknown> extends Job<Payload> {
         queue: this.context.queue,
         status: 'running',
         attempt: this.context.attempt,
-        payload: this.payload as Record<string, unknown>,
+        payload: this.payload,
         error: null,
         startedAt,
         finishedAt: null,

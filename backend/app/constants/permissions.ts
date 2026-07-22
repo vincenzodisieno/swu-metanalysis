@@ -1,9 +1,3 @@
-/**
- * Single source of truth for permission slugs - used by route middleware,
- * the role/permission seeder, and the frontend (via the `$shared` alias)
- * for UI permission gating. Framework-free: safe to import at runtime
- * from the frontend bundle, not just as types.
- */
 export const PERMISSION_SLUGS = {
   ROLES_MANAGE: 'roles.manage',
   USERS_VIEW: 'users.view',

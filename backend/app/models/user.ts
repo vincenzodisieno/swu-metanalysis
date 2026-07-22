@@ -2,13 +2,14 @@ import { UserSchema } from '#database/schema'
 import hash from '@adonisjs/core/services/hash'
 import { compose } from '@adonisjs/core/helpers'
 import { withAuthFinder } from '@adonisjs/auth/mixins/lucid'
-import { type AccessToken, DbAccessTokensProvider } from '@adonisjs/auth/access_tokens'
+import type { AccessToken } from '@adonisjs/auth/access_tokens'
 import { manyToMany } from '@adonisjs/lucid/orm'
 import type { ManyToMany } from '@adonisjs/lucid/types/relations'
 import Role from '#models/role'
+import { TransactionalAccessTokensProvider } from '#services/access_tokens_provider'
 
 export default class User extends compose(UserSchema, withAuthFinder(hash)) {
-  static accessTokens = DbAccessTokensProvider.forModel(User)
+  static accessTokens = new TransactionalAccessTokensProvider({ tokenableModel: User })
   declare currentAccessToken?: AccessToken
 
   @manyToMany(() => Role, {
@@ -34,19 +35,7 @@ export default class User extends compose(UserSchema, withAuthFinder(hash)) {
     }
     return slugs
   }
-
-  async hasPermission(slug: string) {
-    const slugs = await this.loadPermissions()
-    return slugs.has(slug)
-  }
-
-  async hasRole(slug: string) {
-    await (this as User).load('roles')
-    return this.roles.some((role) => role.slug === slug)
-  }
 }
-
-export const USER_CREATE_FIELDS = ['fullName', 'email', 'password'] as const
 
 export const USER_READ_FIELDS = [
   'id',
@@ -56,7 +45,3 @@ export const USER_READ_FIELDS = [
   'updatedAt',
   'initials',
 ] as const
-
-export type UserCreateInput = Pick<User, (typeof USER_CREATE_FIELDS)[number]>
-export type UserUpdateInput = Partial<UserCreateInput>
-export type UserRead = Pick<User, (typeof USER_READ_FIELDS)[number]>

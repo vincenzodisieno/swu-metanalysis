@@ -21,6 +21,10 @@ class TransactionService {
     }
     return trx
   }
+
+  getTransactionOrNull(): TransactionClientContract | null {
+    return transactionStorage.getStore() ?? null
+  }
 }
 
 export default new TransactionService()

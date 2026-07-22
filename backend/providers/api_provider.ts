@@ -1,13 +1,6 @@
 import { HttpContext } from '@adonisjs/core/http'
 import { BaseSerializer } from '@adonisjs/core/transformers'
 
-/**
- * The actual runtime shape of Lucid's paginator meta (verified against
- * SimplePaginator#getMeta()) - total/perPage/currentPage/lastPage/firstPage
- * are numbers, the rest are URLs or null. @adonisjs/lucid's own
- * SimplePaginatorMetaKeys type describes the *key names* the naming
- * strategy maps to, not these value types - do not reuse it here.
- */
 type PaginationMetaData = {
   total: number
   perPage: number

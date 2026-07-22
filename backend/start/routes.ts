@@ -45,9 +45,6 @@ router
       .group(() => {
         router.get('/', [controllers.Permissions, 'index'])
         router.get(':id', [controllers.Permissions, 'show'])
-        router.post('/', [controllers.Permissions, 'store'])
-        router.put(':id', [controllers.Permissions, 'update'])
-        router.delete(':id', [controllers.Permissions, 'destroy'])
       })
       .prefix('permissions')
       .as('permissions')

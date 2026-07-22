@@ -1,21 +1,38 @@
-import type { LucidModel } from '@adonisjs/lucid/types/model'
-import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
+import type { LucidModel, ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 
-/**
- * OR's a case-insensitive LIKE across `columns`. Shared by managers whose
- * list filters include a free-text `search` field (roles, permissions,
- * users) so the matching logic stays identical across all of them.
- */
-export function applySearch<Model extends LucidModel>(
-  query: ModelQueryBuilderContract<Model, InstanceType<Model>>,
-  search: string | undefined,
-  columns: string[]
-): ModelQueryBuilderContract<Model, InstanceType<Model>> {
-  if (!search) return query
+type Query<Model extends LucidModel> = ModelQueryBuilderContract<Model, InstanceType<Model>>
 
-  return query.where((builder) => {
-    for (const column of columns) {
-      builder.orWhereILike(column, `%${search}%`)
+export type Filter<Model extends LucidModel> = (
+  query: Query<Model>,
+  filters: Record<string, unknown>
+) => Query<Model>
+
+export function search<Model extends LucidModel>(
+  columns: string[],
+  key: string = 'search'
+): Filter<Model> {
+  return (query, filters) => {
+    const value = filters[key]
+    if (typeof value !== 'string' || value === '') return query
+
+    return query.where((builder) => {
+      for (const column of columns) {
+        builder.orWhereILike(column, `%${value}%`)
+      }
+    })
+  }
+}
+
+export function equals<Model extends LucidModel>(
+  key: string,
+  column: string = key
+): Filter<Model> {
+  return (query, filters) => {
+    const value = filters[key]
+    if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
+      return query
     }
-  })
+
+    return query.where(column, value)
+  }
 }
