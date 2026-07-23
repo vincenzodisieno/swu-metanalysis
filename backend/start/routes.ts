@@ -85,5 +85,14 @@ router
         middleware.auth(),
         middleware.permission({ permissions: [PERMISSION_SLUGS.JOBS_VIEW] }),
       ])
+
+    router
+      .group(() => {
+        router.get('/', [controllers.Tournaments, 'index'])
+        router.get(':id', [controllers.Tournaments, 'show'])
+      })
+      .prefix('tournaments')
+      .as('tournaments')
+      .use(middleware.auth())
   })
   .prefix('/api/v1')

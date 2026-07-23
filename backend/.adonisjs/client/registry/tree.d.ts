@@ -44,4 +44,10 @@ export interface ApiDefinition {
       show: typeof routes['jobRuns.job_runs.show']
     }
   }
+  tournaments: {
+    tournaments: {
+      index: typeof routes['tournaments.tournaments.index']
+      show: typeof routes['tournaments.tournaments.show']
+    }
+  }
 }

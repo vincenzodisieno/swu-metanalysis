@@ -40,6 +40,7 @@
 	"nav_permissions": "Permissions",
 	"nav_users": "Users",
 	"nav_jobs": "Jobs",
+	"nav_tournaments": "Tournaments",
 	"nav_log_in": "Log in",
 	"nav_log_out": "Log out",
 
@@ -124,5 +125,29 @@
 	"toast_permission_deleted": "Permission deleted",
 	"toast_user_created": "User created",
 	"toast_user_updated": "User updated",
-	"toast_user_deleted": "User deleted"
+	"toast_user_deleted": "User deleted",
+
+	"common_view": "View",
+
+	"tournaments_title": "Tournaments",
+	"tournaments_detail_title": "Tournament",
+	"tournaments_column_date": "Date",
+	"tournaments_column_type": "Type",
+	"tournaments_column_format": "Format",
+	"tournaments_column_country": "Country",
+	"tournaments_column_players": "Players",
+	"tournaments_column_set": "Set",
+	"tournaments_location": "Location",
+	"tournaments_structure": "Structure",
+	"tournaments_melee_link": "Melee link",
+	"tournaments_leaderboard": "Leaderboard",
+	"tournaments_rank": "Rank",
+	"tournaments_player": "Player",
+	"tournaments_leader": "Leader",
+	"tournaments_base": "Base",
+
+	"matches_column_player": "Player",
+	"matches_column_opponent": "Opponent",
+	"matches_column_score": "Score",
+	"matches_draw": "Draw"
 }
