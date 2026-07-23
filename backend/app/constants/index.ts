@@ -1,3 +1,6 @@
 export * from './permissions.js'
 export * from './job_runs.js'
 export * from './pagination.js'
+export * from './star_wars.js'
+export * from './tournaments.js'
+export * from './matches.js'

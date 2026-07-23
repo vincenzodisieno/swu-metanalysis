@@ -114,6 +114,18 @@ const routes = {
     tokens: [{"old":"/api/v1/job-runs/:id","type":0,"val":"api","end":""},{"old":"/api/v1/job-runs/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/job-runs/:id","type":0,"val":"job-runs","end":""},{"old":"/api/v1/job-runs/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['jobRuns.job_runs.show']['types'],
   },
+  'tournaments.tournaments.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/tournaments',
+    tokens: [{"old":"/api/v1/tournaments","type":0,"val":"api","end":""},{"old":"/api/v1/tournaments","type":0,"val":"v1","end":""},{"old":"/api/v1/tournaments","type":0,"val":"tournaments","end":""}],
+    types: placeholder as Registry['tournaments.tournaments.index']['types'],
+  },
+  'tournaments.tournaments.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/tournaments/:id',
+    tokens: [{"old":"/api/v1/tournaments/:id","type":0,"val":"api","end":""},{"old":"/api/v1/tournaments/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/tournaments/:id","type":0,"val":"tournaments","end":""},{"old":"/api/v1/tournaments/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['tournaments.tournaments.show']['types'],
+  },
 } as const satisfies Record<string, AdonisEndpoint>
 
 export { routes }

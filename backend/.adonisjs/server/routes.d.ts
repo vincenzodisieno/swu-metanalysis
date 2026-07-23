@@ -22,6 +22,8 @@ export type ScannedRoutes = {
     'users.users.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobRuns.job_runs.index': { paramsTuple?: []; params?: {} }
     'jobRuns.job_runs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'tournaments.tournaments.index': { paramsTuple?: []; params?: {} }
+    'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
     'profile.auth.profile': { paramsTuple?: []; params?: {} }
@@ -33,6 +35,8 @@ export type ScannedRoutes = {
     'users.users.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobRuns.job_runs.index': { paramsTuple?: []; params?: {} }
     'jobRuns.job_runs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'tournaments.tournaments.index': { paramsTuple?: []; params?: {} }
+    'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   HEAD: {
     'profile.auth.profile': { paramsTuple?: []; params?: {} }
@@ -44,6 +48,8 @@ export type ScannedRoutes = {
     'users.users.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobRuns.job_runs.index': { paramsTuple?: []; params?: {} }
     'jobRuns.job_runs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'tournaments.tournaments.index': { paramsTuple?: []; params?: {} }
+    'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   POST: {
     'auth.auth.signup': { paramsTuple?: []; params?: {} }

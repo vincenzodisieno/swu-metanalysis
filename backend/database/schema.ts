@@ -63,6 +63,49 @@ export class JobRunSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class MatchSchema extends BaseModel {
+  static $columns = ['createdAt', 'draws', 'id', 'losses', 'opponentBase', 'opponentDecklistData', 'opponentDecklistUrl', 'opponentLeader', 'opponentName', 'original', 'playerBase', 'playerDecklistData', 'playerDecklistUrl', 'playerLeader', 'playerName', 'roundId', 'updatedAt', 'winner', 'wins'] as const
+  $columns = MatchSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare draws: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare losses: number
+  @column()
+  declare opponentBase: string
+  @column()
+  declare opponentDecklistData: any | null
+  @column()
+  declare opponentDecklistUrl: string | null
+  @column()
+  declare opponentLeader: string
+  @column()
+  declare opponentName: string
+  @column()
+  declare original: boolean
+  @column()
+  declare playerBase: string
+  @column()
+  declare playerDecklistData: any | null
+  @column()
+  declare playerDecklistUrl: string | null
+  @column()
+  declare playerLeader: string
+  @column()
+  declare playerName: string
+  @column()
+  declare roundId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare winner: string
+  @column()
+  declare wins: number
+}
+
 export class PermissionSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'name', 'slug', 'updatedAt'] as const
   $columns = PermissionSchema.$columns
@@ -173,6 +216,52 @@ export class RoleSchema extends BaseModel {
   declare slug: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class RoundSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'name', 'tournamentId', 'updatedAt'] as const
+  $columns = RoundSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare tournamentId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class TournamentSchema extends BaseModel {
+  static $columns = ['country', 'createdAt', 'date', 'format', 'id', 'leaderboard', 'location', 'meleeLink', 'players', 'set', 'structure', 'type', 'updatedAt'] as const
+  $columns = TournamentSchema.$columns
+  @column()
+  declare country: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare date: DateTime
+  @column()
+  declare format: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare leaderboard: any
+  @column()
+  declare location: string
+  @column()
+  declare meleeLink: string
+  @column()
+  declare players: number
+  @column()
+  declare set: string
+  @column()
+  declare structure: string
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
 }
 
 export class UserSchema extends BaseModel {
