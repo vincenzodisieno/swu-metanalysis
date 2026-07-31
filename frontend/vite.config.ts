@@ -13,7 +13,8 @@ export default defineConfig({
 			// Same-origin from the browser's perspective, so the httpOnly auth
 			// cookie set by the backend is scoped to this app's own origin -
 			// SSR (+layout.server.ts) can then read it back via event.cookies.
-			'/api': { target: PUBLIC_API_URL, changeOrigin: true }
+			'/api': { target: PUBLIC_API_URL, changeOrigin: true },
+			'/__transmit': { target: PUBLIC_API_URL, changeOrigin: true }
 		}
 	},
 	plugins: [

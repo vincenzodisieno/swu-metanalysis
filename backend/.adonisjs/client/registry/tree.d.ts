@@ -50,4 +50,21 @@ export interface ApiDefinition {
       show: typeof routes['tournaments.tournaments.show']
     }
   }
+  meta: {
+    meta: {
+      deckScores: typeof routes['meta.meta.deck_scores']
+    }
+  }
+  jobs: {
+    jobs: {
+      definitions: typeof routes['jobs.jobs.definitions']
+      dispatch: typeof routes['jobs.jobs.dispatch']
+      indexSchedules: typeof routes['jobs.jobs.index_schedules']
+      storeSchedule: typeof routes['jobs.jobs.store_schedule']
+      destroySchedule: typeof routes['jobs.jobs.destroy_schedule']
+    }
+  }
+  eventStream: typeof routes['event_stream']
+  subscribe: typeof routes['subscribe']
+  unsubscribe: typeof routes['unsubscribe']
 }

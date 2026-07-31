@@ -247,4 +247,112 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/tournaments_controller').default['show']>>>
     }
   }
+  'meta.meta.deck_scores': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/meta/deck-scores'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckScores']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckScores']>>>
+    }
+  }
+  'jobs.jobs.definitions': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/jobs/definitions'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['definitions']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['definitions']>>>
+    }
+  }
+  'jobs.jobs.dispatch': {
+    methods: ["POST"]
+    pattern: '/api/v1/jobs/dispatch'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/job').dispatchJobValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/job').dispatchJobValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['dispatch']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['dispatch']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'jobs.jobs.index_schedules': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/jobs/schedules'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['indexSchedules']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['indexSchedules']>>>
+    }
+  }
+  'jobs.jobs.store_schedule': {
+    methods: ["POST"]
+    pattern: '/api/v1/jobs/schedules'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/job').scheduleJobValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/job').scheduleJobValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['storeSchedule']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['storeSchedule']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'jobs.jobs.destroy_schedule': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/jobs/schedules/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['destroySchedule']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['destroySchedule']>>>
+    }
+  }
+  'event_stream': {
+    methods: ["GET","HEAD"]
+    pattern: '/__transmit/events'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: unknown
+      errorResponse: unknown
+    }
+  }
+  'subscribe': {
+    methods: ["POST"]
+    pattern: '/__transmit/subscribe'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: unknown
+      errorResponse: unknown
+    }
+  }
+  'unsubscribe': {
+    methods: ["POST"]
+    pattern: '/__transmit/unsubscribe'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: unknown
+      errorResponse: unknown
+    }
+  }
 }

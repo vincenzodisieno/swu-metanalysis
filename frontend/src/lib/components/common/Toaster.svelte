@@ -16,19 +16,73 @@
 		<div
 			role="alert"
 			class={cn(
-				'pointer-events-auto flex w-full max-w-sm items-start justify-between gap-3 rounded-md border px-4 py-3 text-sm shadow-lg',
+				'pointer-events-auto flex w-full max-w-md flex-col gap-2 rounded-lg border px-4 py-3.5 shadow-lg',
 				variantClasses[toast.variant]
 			)}
 		>
-			<span>{toast.message}</span>
-			<button
-				type="button"
-				aria-label="Dismiss"
-				class="shrink-0 opacity-70 hover:opacity-100"
-				onclick={() => toastState.dismiss(toast.id)}
-			>
-				&times;
-			</button>
+			<div class="flex items-start justify-between gap-3">
+				<span class="text-sm leading-snug whitespace-pre-line">{toast.message}</span>
+				<button
+					type="button"
+					aria-label="Dismiss"
+					class="shrink-0 text-lg leading-none opacity-70 hover:opacity-100"
+					onclick={() => toastState.dismiss(toast.id)}
+				>
+					&times;
+				</button>
+			</div>
+
+			{#if toast.progress !== null}
+				<div class="flex items-center gap-2">
+					<div class="h-2 flex-1 overflow-hidden rounded-full bg-current/15">
+						<div
+							class="progress-fill h-full rounded-full"
+							style="width: {Math.max(2, Math.min(100, toast.progress))}%"
+						></div>
+					</div>
+					<span class="text-xs tabular-nums opacity-80">{Math.round(toast.progress)}%</span>
+				</div>
+			{/if}
 		</div>
 	{/each}
 </div>
+
+<style>
+	.progress-fill {
+		background-color: currentColor;
+		background-image: repeating-linear-gradient(
+			45deg,
+			rgba(255, 255, 255, 0.28) 0,
+			rgba(255, 255, 255, 0.28) 0.5rem,
+			transparent 0.5rem,
+			transparent 1rem
+		);
+		background-size: 1rem 1rem;
+		animation:
+			progress-stripes 0.7s linear infinite,
+			progress-pulse 1.6s ease-in-out infinite;
+		transition: width 0.4s ease-out;
+	}
+
+	@keyframes progress-stripes {
+		to {
+			background-position: -1rem 0;
+		}
+	}
+
+	@keyframes progress-pulse {
+		0%,
+		100% {
+			filter: brightness(1);
+		}
+		50% {
+			filter: brightness(1.18);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.progress-fill {
+			animation: none;
+		}
+	}
+</style>

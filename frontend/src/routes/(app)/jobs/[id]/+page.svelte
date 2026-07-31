@@ -40,6 +40,22 @@
 		completed: m.jobs_status_completed(),
 		failed: m.jobs_status_failed()
 	} satisfies Record<JobRunStatus, string>;
+
+	function fmtDate(iso: string | null | undefined): string {
+		if (!iso) return '—';
+		const d = new Date(iso);
+		return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+	}
+
+	function fmtDuration(ms: number | null): string {
+		if (ms === null) return '—';
+		if (ms < 1000) return `${ms} ms`;
+		const totalSeconds = Math.round(ms / 1000);
+		if (totalSeconds < 60) return `${totalSeconds}s`;
+		const minutes = Math.floor(totalSeconds / 60);
+		const seconds = totalSeconds % 60;
+		return `${minutes}m ${seconds}s`;
+	}
 </script>
 
 <div class="mx-auto flex max-w-2xl flex-col gap-6">
@@ -74,15 +90,15 @@
 				</div>
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.jobs_started_at()}</dt>
-					<dd>{jobRun.startedAt ?? '—'}</dd>
+					<dd>{fmtDate(jobRun.startedAt)}</dd>
 				</div>
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.jobs_finished_at()}</dt>
-					<dd>{jobRun.finishedAt ?? '—'}</dd>
+					<dd>{fmtDate(jobRun.finishedAt)}</dd>
 				</div>
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.jobs_duration()}</dt>
-					<dd>{jobRun.durationMs !== null ? `${jobRun.durationMs}ms` : '—'}</dd>
+					<dd>{fmtDuration(jobRun.durationMs)}</dd>
 				</div>
 				{#if jobRun.error}
 					<div class="flex flex-col gap-1">
@@ -99,6 +115,16 @@
 						<dt class="text-muted-foreground">{m.jobs_payload()}</dt>
 						<dd class="overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs">
 							{JSON.stringify(jobRun.payload, null, 2)}
+						</dd>
+					</div>
+				{/if}
+				{#if jobRun.result}
+					<div class="flex flex-col gap-1">
+						<dt class="text-muted-foreground">{m.jobs_result()}</dt>
+						<dd
+							class="overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre-wrap"
+						>
+							{JSON.stringify(jobRun.result, null, 2)}
 						</dd>
 					</div>
 				{/if}

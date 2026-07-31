@@ -1,0 +1,53 @@
+import type { Schedule } from '@adonisjs/queue'
+import JobManager from '#managers/job_manager'
+import { dispatchJobValidator, scheduleJobValidator } from '#validators/job'
+import type { HttpContext } from '@adonisjs/core/http'
+
+function serializeSchedule(schedule: Schedule) {
+  return {
+    id: schedule.id,
+    name: schedule.name,
+    cronExpression: schedule.cronExpression,
+    everyMs: schedule.everyMs,
+    timezone: schedule.timezone,
+    status: schedule.status,
+    runCount: schedule.runCount,
+    nextRunAt: schedule.nextRunAt,
+    lastRunAt: schedule.lastRunAt,
+    createdAt: schedule.createdAt,
+    payload: schedule.payload,
+  }
+}
+
+export default class JobsController {
+  async definitions({}: HttpContext) {
+    return { data: new JobManager().definitions() }
+  }
+
+  async dispatch({ request }: HttpContext) {
+    const { key, payload } = await request.validateUsing(dispatchJobValidator)
+
+    return new JobManager().dispatch(key, payload ?? {})
+  }
+
+  async indexSchedules({}: HttpContext) {
+    const schedules = await new JobManager().listSchedules()
+
+    return { data: schedules.map(serializeSchedule) }
+  }
+
+  async storeSchedule({ request }: HttpContext) {
+    const { key, cron, timezone, payload } = await request.validateUsing(scheduleJobValidator)
+    const manager = new JobManager()
+    await manager.schedule(key, cron, timezone, payload ?? {})
+    const schedules = await manager.listSchedules()
+
+    return { data: schedules.map(serializeSchedule) }
+  }
+
+  async destroySchedule({ params }: HttpContext) {
+    await new JobManager().deleteSchedule(params.id)
+
+    return { message: 'Schedule deleted successfully' }
+  }
+}

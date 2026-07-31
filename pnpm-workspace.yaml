@@ -3,3 +3,6 @@ packages:
   - frontend
 allowBuilds:
   '@swc/core': true
+overrides:
+  '@poppinss/utils': '7.0.1'
+  '@boringnode/bus>@poppinss/utils': '6.10.1'

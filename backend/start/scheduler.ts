@@ -1,1 +1,9 @@
-export {}
+import transmit from '@adonisjs/transmit/services/main'
+import { middleware } from '#start/kernel'
+import jobEvents from '#services/job_events_service'
+
+transmit.registerRoutes((route) => {
+  route.use(middleware.auth())
+})
+
+await jobEvents.startListener()

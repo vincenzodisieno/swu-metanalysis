@@ -1,0 +1,180 @@
+<script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { api } from '$lib/services/client';
+	import { toastState } from '$lib/toast.svelte';
+	import Badge from '$lib/components/common/Badge.svelte';
+	import Button from '$lib/components/common/Button.svelte';
+	import Card from '$lib/components/common/Card.svelte';
+	import Input from '$lib/components/common/Input.svelte';
+	import type { Registry } from '$api-registry/schema';
+
+	type JobDefinition = Registry['jobs.jobs.definitions']['types']['response']['data'][number];
+	type Schedule = Registry['jobs.jobs.index_schedules']['types']['response']['data'][number];
+
+	let definitions = $state<JobDefinition[]>([]);
+	let selectedKey = $state('');
+	let values = $state<Record<string, string>>({});
+	let running = $state(false);
+
+	let cron = $state('0 6 * * *');
+	let timezone = $state('');
+	let scheduling = $state(false);
+
+	let schedules = $state<Schedule[]>([]);
+
+	const selected = $derived(definitions.find((d) => d.key === selectedKey) ?? null);
+
+	async function loadDefinitions() {
+		const [result, error] = await api.request('jobs.jobs.definitions', {}).safe();
+		if (error) return;
+		definitions = result.data;
+		if (!selectedKey && definitions.length > 0) selectedKey = definitions[0].key;
+	}
+
+	async function loadSchedules() {
+		const [result, error] = await api.request('jobs.jobs.index_schedules', {}).safe();
+		if (!error) schedules = result.data;
+	}
+
+	$effect(() => {
+		loadDefinitions();
+		loadSchedules();
+	});
+
+	$effect(() => {
+		const fields = selected?.fields ?? [];
+		values = Object.fromEntries(fields.map((field) => [field.name, '']));
+	});
+
+	function buildPayload(): Record<string, string> {
+		const payload: Record<string, string> = {};
+		for (const field of selected?.fields ?? []) {
+			const value = values[field.name]?.trim();
+			if (value) payload[field.name] = value;
+		}
+		return payload;
+	}
+
+	async function runNow() {
+		running = true;
+		const [, error] = await api
+			.request('jobs.jobs.dispatch', { body: { key: selectedKey, payload: buildPayload() } })
+			.safe();
+		running = false;
+		if (error) toastState.error(m.common_error_generic());
+	}
+
+	async function createSchedule() {
+		scheduling = true;
+		const [, error] = await api
+			.request('jobs.jobs.store_schedule', {
+				body: {
+					key: selectedKey,
+					cron,
+					timezone: timezone || undefined,
+					payload: buildPayload()
+				}
+			})
+			.safe();
+		scheduling = false;
+		if (error) {
+			toastState.error(m.common_error_generic());
+			return;
+		}
+		toastState.success(m.toast_schedule_created());
+		await loadSchedules();
+	}
+
+	async function removeSchedule(id: string) {
+		const [, error] = await api.request('jobs.jobs.destroy_schedule', { params: { id } }).safe();
+		if (error) toastState.error(m.common_error_generic());
+		else {
+			toastState.success(m.toast_schedule_deleted());
+			await loadSchedules();
+		}
+	}
+</script>
+
+<div class="mx-auto flex max-w-2xl flex-col gap-6">
+	<h1 class="text-2xl font-bold tracking-tight">{m.jobs_new_title()}</h1>
+
+	<Card>
+		<div class="flex flex-col gap-4">
+			<div class="flex flex-col gap-1.5">
+				<label for="job-select" class="text-sm font-medium text-foreground">{m.jobs_select()}</label
+				>
+				<select
+					id="job-select"
+					bind:value={selectedKey}
+					class="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+				>
+					{#each definitions as definition (definition.key)}
+						<option value={definition.key}>{definition.label}</option>
+					{/each}
+				</select>
+			</div>
+
+			{#if selected && selected.fields.length > 0}
+				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+					{#each selected.fields as field (field.name)}
+						<Input
+							label={field.label}
+							type={field.type === 'date' ? 'date' : 'text'}
+							placeholder={field.placeholder}
+							hint={field.hint}
+							bind:value={values[field.name]}
+						/>
+					{/each}
+				</div>
+			{/if}
+
+			<div>
+				<Button onclick={runNow} disabled={running || !selectedKey}>
+					{running ? m.common_saving() : m.jobs_import_run_now()}
+				</Button>
+			</div>
+		</div>
+	</Card>
+
+	<Card>
+		{#snippet header()}
+			<h2 class="text-lg font-semibold">{m.jobs_import_schedule()}</h2>
+		{/snippet}
+		<div class="flex flex-col gap-4">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+				<Input label={m.jobs_import_cron()} hint={m.jobs_import_cron_hint()} bind:value={cron} />
+				<Input label={m.jobs_import_timezone()} placeholder="Europe/Rome" bind:value={timezone} />
+			</div>
+			<div>
+				<Button
+					variant="outline"
+					onclick={createSchedule}
+					disabled={scheduling || !cron || !selectedKey}
+				>
+					{scheduling ? m.common_saving() : m.jobs_import_schedule()}
+				</Button>
+			</div>
+
+			{#if schedules.length > 0}
+				<ul class="divide-y divide-border rounded-md border border-border">
+					{#each schedules as schedule (schedule.id)}
+						<li class="flex items-center justify-between gap-4 px-3 py-2 text-sm">
+							<div class="flex flex-col">
+								<code class="text-xs">{schedule.cronExpression ?? `${schedule.everyMs}ms`}</code>
+								<span class="text-xs text-muted-foreground">
+									{schedule.timezone} · {m.jobs_schedule_next()}: {schedule.nextRunAt ?? '—'}
+								</span>
+							</div>
+							<div class="flex items-center gap-2">
+								<Badge>{schedule.status}</Badge>
+								<Button variant="ghost" size="sm" onclick={() => removeSchedule(schedule.id)}>
+									{m.common_delete()}
+								</Button>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+	</Card>
+</div>

@@ -33,7 +33,8 @@
 				label: m.nav_jobs(),
 				show: permissionsState.has(PERMISSION_SLUGS.JOBS_VIEW)
 			},
-			{ href: resolve('/tournaments'), label: m.nav_tournaments(), show: true }
+			{ href: resolve('/tournaments'), label: m.nav_tournaments(), show: true },
+			{ href: resolve('/meta'), label: m.nav_meta(), show: true }
 		].filter((link) => link.show)
 	);
 </script>
