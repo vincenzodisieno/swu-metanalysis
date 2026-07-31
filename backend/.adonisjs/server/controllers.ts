@@ -6,6 +6,8 @@
 export const controllers = {
   Auth: () => import('#controllers/auth_controller'),
   JobRuns: () => import('#controllers/job_runs_controller'),
+  Jobs: () => import('#controllers/jobs_controller'),
+  Meta: () => import('#controllers/meta_controller'),
   Permissions: () => import('#controllers/permissions_controller'),
   Roles: () => import('#controllers/roles_controller'),
   Tournaments: () => import('#controllers/tournaments_controller'),

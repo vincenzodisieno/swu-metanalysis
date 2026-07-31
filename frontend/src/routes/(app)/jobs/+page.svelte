@@ -1,14 +1,15 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
-	import Badge from '$lib/components/common/Badge.svelte';
-	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
 	import { api } from '$lib/services/client';
+	import Badge from '$lib/components/common/Badge.svelte';
+	import Button from '$lib/components/common/Button.svelte';
+	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
 	import type { JobRunStatus } from '$shared/job_runs';
 	import type { BadgeVariant } from '$lib/components/common/Badge.svelte';
 	import type { Registry } from '$api-registry/schema';
 
-	type IndexResponse = Registry['jobRuns.job_runs.index']['types']['response'];
-	type JobRun = IndexResponse['data'][number];
+	type JobRun = Registry['jobRuns.job_runs.index']['types']['response']['data'][number];
 
 	async function loadMoreJobRuns(startIndex: number, count: number): Promise<JobRun[]> {
 		const nextPage = Math.floor(startIndex / count) + 1;
@@ -35,25 +36,31 @@
 {#snippet jobNameCell(jobRun: JobRun)}
 	{jobRun.jobName}
 {/snippet}
-
 {#snippet queueCell(jobRun: JobRun)}
 	{jobRun.queue}
 {/snippet}
-
 {#snippet statusCell(jobRun: JobRun)}
 	<Badge variant={statusVariant[jobRun.status]}>{statusLabel[jobRun.status]}</Badge>
 {/snippet}
-
 {#snippet attemptCell(jobRun: JobRun)}
 	{jobRun.attempt}
 {/snippet}
-
 {#snippet startedAtCell(jobRun: JobRun)}
 	{jobRun.startedAt ?? '—'}
 {/snippet}
+{#snippet viewCell(jobRun: JobRun)}
+	<div class="flex justify-end">
+		<Button variant="ghost" size="sm" href={resolve('/(app)/jobs/[id]', { id: String(jobRun.id) })}>
+			{m.common_view()}
+		</Button>
+	</div>
+{/snippet}
 
 <div class="flex flex-col gap-6">
-	<h1 class="text-2xl font-bold tracking-tight">{m.jobs_title()}</h1>
+	<div class="flex items-center justify-between">
+		<h1 class="text-2xl font-bold tracking-tight">{m.jobs_title()}</h1>
+		<Button href={resolve('/jobs/new')} size="sm">{m.jobs_new_title()}</Button>
+	</div>
 
 	<InfiniteTable
 		columns={[
@@ -61,7 +68,8 @@
 			{ key: 'queue', header: m.jobs_column_queue(), cell: queueCell },
 			{ key: 'status', header: m.jobs_column_status(), cell: statusCell },
 			{ key: 'attempt', header: m.jobs_column_attempt(), cell: attemptCell },
-			{ key: 'startedAt', header: m.jobs_column_started_at(), cell: startedAtCell }
+			{ key: 'startedAt', header: m.jobs_column_started_at(), cell: startedAtCell },
+			{ key: 'view', header: '', cell: viewCell, class: 'text-right' }
 		]}
 		loadMore={loadMoreJobRuns}
 	/>

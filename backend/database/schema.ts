@@ -33,7 +33,7 @@ export class AuthAccessTokenSchema extends BaseModel {
 }
 
 export class JobRunSchema extends BaseModel {
-  static $columns = ['attempt', 'createdAt', 'durationMs', 'error', 'finishedAt', 'id', 'jobId', 'jobName', 'payload', 'queue', 'startedAt', 'status', 'updatedAt'] as const
+  static $columns = ['attempt', 'createdAt', 'durationMs', 'error', 'finishedAt', 'id', 'jobId', 'jobName', 'payload', 'queue', 'result', 'startedAt', 'status', 'updatedAt'] as const
   $columns = JobRunSchema.$columns
   @column()
   declare attempt: number
@@ -55,6 +55,8 @@ export class JobRunSchema extends BaseModel {
   declare payload: any | null
   @column()
   declare queue: string
+  @column()
+  declare result: any | null
   @column.dateTime()
   declare startedAt: DateTime
   @column()

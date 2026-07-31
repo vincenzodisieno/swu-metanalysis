@@ -94,5 +94,28 @@ router
       .prefix('tournaments')
       .as('tournaments')
       .use(middleware.auth())
+
+    router
+      .group(() => {
+        router.get('deck-scores', [controllers.Meta, 'deckScores'])
+      })
+      .prefix('meta')
+      .as('meta')
+      .use(middleware.auth())
+
+    router
+      .group(() => {
+        router.get('definitions', [controllers.Jobs, 'definitions'])
+        router.post('dispatch', [controllers.Jobs, 'dispatch'])
+        router.get('schedules', [controllers.Jobs, 'indexSchedules'])
+        router.post('schedules', [controllers.Jobs, 'storeSchedule'])
+        router.delete('schedules/:id', [controllers.Jobs, 'destroySchedule'])
+      })
+      .prefix('jobs')
+      .as('jobs')
+      .use([
+        middleware.auth(),
+        middleware.permission({ permissions: [PERMISSION_SLUGS.JOBS_VIEW] }),
+      ])
   })
   .prefix('/api/v1')

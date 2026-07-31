@@ -126,6 +126,15 @@ export const BASE_ARCHETYPE_MAP: Record<string, BaseArchetype> = {
   'Canto Bight': 'Cunning Splash',
   'Partisan Hideout': 'Cunning Splash',
 
+  'Fortress of the Great Mothers': 'Vigilance',
+  'Nevarro City, Restored': 'Vigilance',
+  "Emperor's Throne Room": 'Command',
+  'Kryze Castle': 'Command',
+  'Ancient Henge': 'Aggression',
+  'Dragonsnake Bog': 'Aggression',
+  "Emperor's Observatory": 'Cunning',
+  'Freetown': 'Cunning',
+
   'First Battle Memorial': 'First Battle Memorial',
   "Dooku's Palace": "Dooku's Palace",
   "Executioner's Arena": "Executioner's Arena",

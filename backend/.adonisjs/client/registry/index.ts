@@ -126,6 +126,60 @@ const routes = {
     tokens: [{"old":"/api/v1/tournaments/:id","type":0,"val":"api","end":""},{"old":"/api/v1/tournaments/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/tournaments/:id","type":0,"val":"tournaments","end":""},{"old":"/api/v1/tournaments/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['tournaments.tournaments.show']['types'],
   },
+  'meta.meta.deck_scores': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/meta/deck-scores',
+    tokens: [{"old":"/api/v1/meta/deck-scores","type":0,"val":"api","end":""},{"old":"/api/v1/meta/deck-scores","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/deck-scores","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/deck-scores","type":0,"val":"deck-scores","end":""}],
+    types: placeholder as Registry['meta.meta.deck_scores']['types'],
+  },
+  'jobs.jobs.definitions': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/jobs/definitions',
+    tokens: [{"old":"/api/v1/jobs/definitions","type":0,"val":"api","end":""},{"old":"/api/v1/jobs/definitions","type":0,"val":"v1","end":""},{"old":"/api/v1/jobs/definitions","type":0,"val":"jobs","end":""},{"old":"/api/v1/jobs/definitions","type":0,"val":"definitions","end":""}],
+    types: placeholder as Registry['jobs.jobs.definitions']['types'],
+  },
+  'jobs.jobs.dispatch': {
+    methods: ["POST"],
+    pattern: '/api/v1/jobs/dispatch',
+    tokens: [{"old":"/api/v1/jobs/dispatch","type":0,"val":"api","end":""},{"old":"/api/v1/jobs/dispatch","type":0,"val":"v1","end":""},{"old":"/api/v1/jobs/dispatch","type":0,"val":"jobs","end":""},{"old":"/api/v1/jobs/dispatch","type":0,"val":"dispatch","end":""}],
+    types: placeholder as Registry['jobs.jobs.dispatch']['types'],
+  },
+  'jobs.jobs.index_schedules': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/jobs/schedules',
+    tokens: [{"old":"/api/v1/jobs/schedules","type":0,"val":"api","end":""},{"old":"/api/v1/jobs/schedules","type":0,"val":"v1","end":""},{"old":"/api/v1/jobs/schedules","type":0,"val":"jobs","end":""},{"old":"/api/v1/jobs/schedules","type":0,"val":"schedules","end":""}],
+    types: placeholder as Registry['jobs.jobs.index_schedules']['types'],
+  },
+  'jobs.jobs.store_schedule': {
+    methods: ["POST"],
+    pattern: '/api/v1/jobs/schedules',
+    tokens: [{"old":"/api/v1/jobs/schedules","type":0,"val":"api","end":""},{"old":"/api/v1/jobs/schedules","type":0,"val":"v1","end":""},{"old":"/api/v1/jobs/schedules","type":0,"val":"jobs","end":""},{"old":"/api/v1/jobs/schedules","type":0,"val":"schedules","end":""}],
+    types: placeholder as Registry['jobs.jobs.store_schedule']['types'],
+  },
+  'jobs.jobs.destroy_schedule': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/jobs/schedules/:id',
+    tokens: [{"old":"/api/v1/jobs/schedules/:id","type":0,"val":"api","end":""},{"old":"/api/v1/jobs/schedules/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/jobs/schedules/:id","type":0,"val":"jobs","end":""},{"old":"/api/v1/jobs/schedules/:id","type":0,"val":"schedules","end":""},{"old":"/api/v1/jobs/schedules/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['jobs.jobs.destroy_schedule']['types'],
+  },
+  'event_stream': {
+    methods: ["GET","HEAD"],
+    pattern: '/__transmit/events',
+    tokens: [{"old":"/__transmit/events","type":0,"val":"__transmit","end":""},{"old":"/__transmit/events","type":0,"val":"events","end":""}],
+    types: placeholder as Registry['event_stream']['types'],
+  },
+  'subscribe': {
+    methods: ["POST"],
+    pattern: '/__transmit/subscribe',
+    tokens: [{"old":"/__transmit/subscribe","type":0,"val":"__transmit","end":""},{"old":"/__transmit/subscribe","type":0,"val":"subscribe","end":""}],
+    types: placeholder as Registry['subscribe']['types'],
+  },
+  'unsubscribe': {
+    methods: ["POST"],
+    pattern: '/__transmit/unsubscribe',
+    tokens: [{"old":"/__transmit/unsubscribe","type":0,"val":"__transmit","end":""},{"old":"/__transmit/unsubscribe","type":0,"val":"unsubscribe","end":""}],
+    types: placeholder as Registry['unsubscribe']['types'],
+  },
 } as const satisfies Record<string, AdonisEndpoint>
 
 export { routes }

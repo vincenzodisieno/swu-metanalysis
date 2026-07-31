@@ -1,8 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
-
 	"app_name": "rex",
-
 	"common_loading": "Loading…",
 	"common_loading_more": "Loading more…",
 	"common_edit": "Edit",
@@ -24,7 +22,6 @@
 	"common_search": "Search…",
 	"common_actions": "Actions",
 	"common_remove": "Remove",
-
 	"auth_login_title": "Log in",
 	"auth_login_subtitle": "Welcome back to {appName}.",
 	"auth_email": "Email",
@@ -33,7 +30,6 @@
 	"auth_logging_in": "Logging in…",
 	"auth_email_invalid": "Enter a valid email address",
 	"auth_password_required": "Password is required",
-
 	"nav_menu": "Menu",
 	"nav_dashboard": "Dashboard",
 	"nav_roles": "Roles",
@@ -43,14 +39,12 @@
 	"nav_tournaments": "Tournaments",
 	"nav_log_in": "Log in",
 	"nav_log_out": "Log out",
-
 	"dashboard_title": "Dashboard",
 	"dashboard_subtitle": "Signed in via the backend's token auth.",
 	"dashboard_your_account": "Your account",
 	"dashboard_name": "Name",
 	"dashboard_email": "Email",
 	"dashboard_initials": "Initials",
-
 	"roles_title": "Roles",
 	"roles_new": "New role",
 	"roles_new_title": "New role",
@@ -65,7 +59,6 @@
 	"roles_permissions_placeholder": "Search permissions…",
 	"roles_column_name": "Name",
 	"roles_column_slug": "Slug",
-
 	"permissions_title": "Permissions",
 	"permissions_new": "New permission",
 	"permissions_new_title": "New permission",
@@ -77,7 +70,6 @@
 	"permissions_slug_invalid": "Slug must be lowercase, dot-separated (e.g. resource.action)",
 	"permissions_column_name": "Name",
 	"permissions_column_slug": "Slug",
-
 	"users_title": "Users",
 	"users_new": "New user",
 	"users_new_title": "New user",
@@ -94,7 +86,6 @@
 	"users_roles_placeholder": "Search roles…",
 	"users_column_name": "Name",
 	"users_column_email": "Email",
-
 	"jobs_title": "Job runs",
 	"jobs_column_job_name": "Job",
 	"jobs_column_queue": "Queue",
@@ -112,11 +103,26 @@
 	"jobs_duration": "Duration",
 	"jobs_error": "Error",
 	"jobs_payload": "Payload",
+	"jobs_result": "Result",
 	"jobs_status_running": "Running",
 	"jobs_status_completed": "Completed",
 	"jobs_status_failed": "Failed",
+	"jobs_status_queued": "Queued",
+	"jobs_new_import": "New import",
+	"jobs_new_title": "New job",
+	"jobs_select": "Job",
+	"jobs_import_title": "Melee import",
+	"jobs_import_date": "Date",
+	"jobs_import_links": "Melee links",
+	"jobs_import_links_hint": "Optional. Comma-separated melee.gg links to restrict the import",
+	"jobs_import_run_now": "Run now",
+	"jobs_import_cron": "Cron expression",
+	"jobs_import_cron_hint": "e.g. 0 6 * * * (every day at 06:00)",
+	"jobs_import_timezone": "Timezone",
+	"jobs_import_schedule": "Schedule",
+	"jobs_schedules_title": "Schedules",
+	"jobs_schedule_next": "Next",
 	"jobs_filter_all_statuses": "All statuses",
-
 	"toast_role_created": "Role created",
 	"toast_role_updated": "Role updated",
 	"toast_role_deleted": "Role deleted",
@@ -126,9 +132,10 @@
 	"toast_user_created": "User created",
 	"toast_user_updated": "User updated",
 	"toast_user_deleted": "User deleted",
-
+	"toast_import_started": "Import job started",
+	"toast_schedule_created": "Schedule created",
+	"toast_schedule_deleted": "Schedule deleted",
 	"common_view": "View",
-
 	"tournaments_title": "Tournaments",
 	"tournaments_detail_title": "Tournament",
 	"tournaments_column_date": "Date",
@@ -145,9 +152,17 @@
 	"tournaments_player": "Player",
 	"tournaments_leader": "Leader",
 	"tournaments_base": "Base",
-
 	"matches_column_player": "Player",
 	"matches_column_opponent": "Opponent",
 	"matches_column_score": "Score",
-	"matches_draw": "Draw"
+	"matches_draw": "Draw",
+	"nav_meta": "Meta",
+	"meta_title": "Meta",
+	"meta_subtitle": "Deck score = win rate (smoothed) weighted with meta share. Ranked by total score.",
+	"meta_rank": "#",
+	"meta_deck": "Deck",
+	"meta_matches": "Games",
+	"meta_win_rate": "Win %",
+	"meta_share": "Meta %",
+	"meta_score": "Score"
 }

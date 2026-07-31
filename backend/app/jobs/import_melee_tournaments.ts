@@ -1,0 +1,124 @@
+import BaseJob from '#jobs/base_job'
+import type { JobOptions } from '@adonisjs/queue/types'
+import { chromium, type Browser } from 'playwright'
+import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
+import env from '#start/env'
+import ScraperManager, { type ScrapeResult, type ScrapeFailure } from '#managers/scraper_manager'
+import TournamentManager from '#managers/tournament_manager'
+import transactionService from '#services/transaction_service'
+
+type ImportMeleeTournamentsPayload = {
+  date?: string
+  targetMeleeLinks?: string
+}
+
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error))
+const fraction = (done: number, total: number) => (total > 0 ? Math.min(done / total, 1) : 1)
+
+const PAGES_FROM = 3
+const PAGES_TO = 10
+const SCRAPE_FROM = 10
+const SCRAPE_TO = 90
+const PERSIST_FROM = 90
+const PERSIST_TO = 100
+
+export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamentsPayload> {
+  static options: JobOptions = {
+    queue: 'default',
+    maxRetries: 1,
+  }
+
+  async perform() {
+    const { date, targetMeleeLinks } = this.payload
+    const browser = await this.launchBrowser()
+
+    try {
+      const context = await browser.newContext({
+        viewport: { width: 1920, height: 1080 },
+        userAgent:
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+      })
+      const scraper = new ScraperManager(await context.newPage())
+
+      this.progress(PAGES_FROM, 'finding tournaments')
+      const urls = await scraper.getTournamentsByDate(
+        date ? DateTime.fromISO(date) : DateTime.now().minus({ day: 1 })
+      )
+
+      const pages = await scraper.scrapeTournamentPages(urls, (done, total) =>
+        this.progress(lerp(PAGES_FROM, PAGES_TO, fraction(done, total)), `pages ${done}/${total}`)
+      )
+      let tournaments = pages.tournaments
+      const filter = this.parseFilter(targetMeleeLinks)
+      if (filter.length > 0) {
+        tournaments = tournaments.filter((t) => t.meleeLink && filter.includes(t.meleeLink))
+      }
+
+      const scraped = await scraper.saveMeleePageContent(tournaments, ({ done, total, message }) =>
+        this.progress(
+          lerp(SCRAPE_FROM, SCRAPE_TO, fraction(done, total)),
+          `${message} — tournament ${Math.min(Math.ceil(done), total)}/${total}`
+        )
+      )
+
+      return await this.persist(scraped, pages.failed)
+    } finally {
+      await browser.close()
+    }
+  }
+
+  private async launchBrowser(): Promise<Browser> {
+    const headless = env.get('NODE_ENV') !== 'development'
+    return chromium.launch({ headless, slowMo: headless ? 0 : 50 })
+  }
+
+  private parseFilter(targetMeleeLinks?: string): string[] {
+    if (!targetMeleeLinks || targetMeleeLinks.trim() === '') return []
+    return targetMeleeLinks
+      .split(',')
+      .map((url) => url.trim())
+      .filter((url) => url.length > 0)
+  }
+
+  private async persist(scraped: ScrapeResult, priorFailed: ScrapeFailure[]) {
+    const manager = new TournamentManager()
+    const failed: ScrapeFailure[] = [...priorFailed, ...scraped.failed]
+    const total = scraped.allTournamentData.length
+    let saved = 0
+
+    for (const [index, data] of scraped.allTournamentData.entries()) {
+      const link = data.tournament.meleeLink ?? 'unknown'
+      const trx = await db.transaction()
+      try {
+        await transactionService.runWithTrx(trx, () => manager.import(data))
+        await trx.commit()
+        saved++
+      } catch (error) {
+        await trx.rollback()
+        failed.push({ link, phase: 'persist', reason: errorMessage(error) })
+        console.error(`❌ Failed to import ${link}: ${errorMessage(error)}`)
+      }
+      this.progress(
+        lerp(PERSIST_FROM, PERSIST_TO, fraction(index + 1, total)),
+        `saving ${index + 1}/${total} tournaments`
+      )
+    }
+
+    return {
+      saved,
+      failedCount: failed.length,
+      failed,
+      retryLinks: failed
+        .filter((f) => f.phase !== 'metadata' && f.link.startsWith('http'))
+        .map((f) => f.link)
+        .join(','),
+    }
+  }
+
+  private progress(percent: number, message: string) {
+    this.report({ status: 'running', progress: Math.round(percent), message })
+  }
+}
+
+const lerp = (from: number, to: number, t: number) => from + (to - from) * t
