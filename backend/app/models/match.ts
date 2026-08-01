@@ -2,7 +2,8 @@ import { MatchSchema } from '#database/schema'
 import { belongsTo, column } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import Round from '#models/round'
-import type { Winner, DecklistData } from '#constants/matches'
+import Deck from '#models/deck'
+import type { Winner } from '#constants/matches'
 import type { BaseArchetype } from '#constants/star_wars'
 
 export default class Match extends MatchSchema {
@@ -15,20 +16,14 @@ export default class Match extends MatchSchema {
   @column()
   declare opponentBase: BaseArchetype
 
-  @column({
-    prepare: (value) => JSON.stringify(value),
-    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
-  })
-  declare playerDecklistData: DecklistData | null
-
-  @column({
-    prepare: (value) => JSON.stringify(value),
-    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
-  })
-  declare opponentDecklistData: DecklistData | null
-
   @belongsTo(() => Round)
   declare round: BelongsTo<typeof Round>
+
+  @belongsTo(() => Deck, { foreignKey: 'playerDeckId' })
+  declare playerDeck: BelongsTo<typeof Deck>
+
+  @belongsTo(() => Deck, { foreignKey: 'opponentDeckId' })
+  declare opponentDeck: BelongsTo<typeof Deck>
 }
 
 export const MATCH_READ_FIELDS = [
@@ -45,10 +40,8 @@ export const MATCH_READ_FIELDS = [
   'losses',
   'draws',
   'original',
-  'playerDecklistUrl',
-  'playerDecklistData',
-  'opponentDecklistUrl',
-  'opponentDecklistData',
+  'playerDeckId',
+  'opponentDeckId',
   'createdAt',
   'updatedAt',
 ] as const

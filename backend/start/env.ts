@@ -21,4 +21,6 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   ADMIN_EMAIL: Env.schema.string(),
   ADMIN_PASSWORD: Env.schema.string(),
+
+  PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: Env.schema.string.optional(),
 })

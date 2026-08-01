@@ -70,7 +70,11 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
 
   private async launchBrowser(): Promise<Browser> {
     const headless = env.get('NODE_ENV') !== 'development'
-    return chromium.launch({ headless, slowMo: headless ? 0 : 50 })
+    return chromium.launch({
+      headless,
+      slowMo: headless ? 0 : 50,
+      executablePath: env.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH'),
+    })
   }
 
   private parseFilter(targetMeleeLinks?: string): string[] {
