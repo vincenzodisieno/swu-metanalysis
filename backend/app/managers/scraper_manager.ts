@@ -251,7 +251,9 @@ export default class ScraperManager {
       if (!tournament.meleeLink || tournament.meleeLink === 'Unknown') {
         console.error(`Invalid or missing Melee.gg link for tournament:`, tournament)
         failed.push({
-          link: tournament.meleeLink || `${tournament.type ?? 'tournament'} @ ${tournament.date ?? 'unknown date'}`,
+          link:
+            tournament.meleeLink ||
+            `${tournament.type ?? 'tournament'} @ ${tournament.date ?? 'unknown date'}`,
           phase: 'scrape',
           reason: 'missing or invalid Melee.gg link',
         })
@@ -557,25 +559,29 @@ export default class ScraperManager {
                 p2Count > 1 ? (await teamLocators.nth(1).textContent())?.trim() || 'BYE' : 'BYE'
               const p2Name = rawP2Name.split('\n')[0].trim()
 
-              let p1Deck = playerDeckMap.get(p1Name)
-              if (!p1Deck) {
-                const deckLocators = row.locator('.Decklists-column .match-table-team-container')
-                const p1DeckRaw =
-                  (await deckLocators.count()) > 0
-                    ? (await deckLocators.nth(0).textContent())?.trim() || ''
-                    : ''
-                p1Deck = { ...parseDeck(p1DeckRaw), url: null }
+              const deckLocators = row.locator('.Decklists-column .match-table-team-container')
+              const deckCount = await deckLocators.count()
+              const extractRowDeck = async (idx: number) => {
+                if (deckCount <= idx) return null
+                const cell = deckLocators.nth(idx)
+                const anchor = cell.locator('a').first()
+                let deckString = ''
+                let url: string | null = null
+                if ((await anchor.count()) > 0) {
+                  deckString = (await anchor.textContent())?.trim() || ''
+                  const href = await anchor.getAttribute('href')
+                  url = href ? (href.startsWith('http') ? href : `https://melee.gg${href}`) : null
+                } else {
+                  deckString = (await cell.textContent())?.trim() || ''
+                }
+                if (!deckString && !url) return null
+                return { ...parseDeck(deckString), url }
               }
 
-              let p2Deck = playerDeckMap.get(p2Name)
-              if (!p2Deck) {
-                const deckLocators = row.locator('.Decklists-column .match-table-team-container')
-                const p2DeckRaw =
-                  (await deckLocators.count()) > 1
-                    ? (await deckLocators.nth(1).textContent())?.trim() || ''
-                    : ''
-                p2Deck = { ...parseDeck(p2DeckRaw), url: null }
-              }
+              const p1Deck = (await extractRowDeck(0)) ??
+                playerDeckMap.get(p1Name) ?? { leader: 'Unknown', base: 'Unknown', url: null }
+              const p2Deck = (await extractRowDeck(1)) ??
+                playerDeckMap.get(p2Name) ?? { leader: 'Unknown', base: 'Unknown', url: null }
 
               const resultString =
                 (await row.locator('.ResultString-column').textContent())?.trim() || ''
@@ -638,9 +644,15 @@ export default class ScraperManager {
 
         const uniqueDeckUrls = Array.from(
           new Set(
-            Array.from(playerDeckMap.values())
-              .map((d) => d.url)
-              .filter((url): url is string => url !== null)
+            [
+              ...Array.from(playerDeckMap.values()).map((d) => d.url),
+              ...currentTournamentRounds.flatMap((round) =>
+                round.matches.flatMap((match) => [
+                  match.player1.decklistUrl,
+                  match.player2.decklistUrl,
+                ])
+              ),
+            ].filter((url): url is string => !!url)
           )
         )
 

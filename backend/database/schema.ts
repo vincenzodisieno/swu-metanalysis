@@ -32,6 +32,27 @@ export class AuthAccessTokenSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class DeckSchema extends BaseModel {
+  static $columns = ['base', 'createdAt', 'id', 'leader', 'mainDeck', 'sideboard', 'updatedAt', 'url'] as const
+  $columns = DeckSchema.$columns
+  @column()
+  declare base: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare leader: string
+  @column()
+  declare mainDeck: any
+  @column()
+  declare sideboard: any
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare url: string
+}
+
 export class JobRunSchema extends BaseModel {
   static $columns = ['attempt', 'createdAt', 'durationMs', 'error', 'finishedAt', 'id', 'jobId', 'jobName', 'payload', 'queue', 'result', 'startedAt', 'status', 'updatedAt'] as const
   $columns = JobRunSchema.$columns
@@ -66,7 +87,7 @@ export class JobRunSchema extends BaseModel {
 }
 
 export class MatchSchema extends BaseModel {
-  static $columns = ['createdAt', 'draws', 'id', 'losses', 'opponentBase', 'opponentDecklistData', 'opponentDecklistUrl', 'opponentLeader', 'opponentName', 'original', 'playerBase', 'playerDecklistData', 'playerDecklistUrl', 'playerLeader', 'playerName', 'roundId', 'updatedAt', 'winner', 'wins'] as const
+  static $columns = ['createdAt', 'draws', 'id', 'losses', 'opponentBase', 'opponentDeckId', 'opponentLeader', 'opponentName', 'original', 'playerBase', 'playerDeckId', 'playerLeader', 'playerName', 'roundId', 'updatedAt', 'winner', 'wins'] as const
   $columns = MatchSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
@@ -79,9 +100,7 @@ export class MatchSchema extends BaseModel {
   @column()
   declare opponentBase: string
   @column()
-  declare opponentDecklistData: any | null
-  @column()
-  declare opponentDecklistUrl: string | null
+  declare opponentDeckId: number | null
   @column()
   declare opponentLeader: string
   @column()
@@ -91,9 +110,7 @@ export class MatchSchema extends BaseModel {
   @column()
   declare playerBase: string
   @column()
-  declare playerDecklistData: any | null
-  @column()
-  declare playerDecklistUrl: string | null
+  declare playerDeckId: number | null
   @column()
   declare playerLeader: string
   @column()

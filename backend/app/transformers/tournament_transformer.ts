@@ -2,6 +2,7 @@ import type Tournament from '#models/tournament'
 import { TOURNAMENT_READ_FIELDS } from '#models/tournament'
 import { ROUND_READ_FIELDS } from '#models/round'
 import { MATCH_READ_FIELDS } from '#models/match'
+import { DECK_READ_FIELDS } from '#models/deck'
 import { BaseTransformer } from '@adonisjs/core/transformers'
 
 export default class TournamentTransformer extends BaseTransformer<Tournament> {
@@ -10,7 +11,11 @@ export default class TournamentTransformer extends BaseTransformer<Tournament> {
       ...this.pick(this.resource, TOURNAMENT_READ_FIELDS),
       rounds: (this.resource.rounds ?? []).map((round) => ({
         ...this.pick(round, ROUND_READ_FIELDS),
-        matches: (round.matches ?? []).map((match) => this.pick(match, MATCH_READ_FIELDS)),
+        matches: (round.matches ?? []).map((match) => ({
+          ...this.pick(match, MATCH_READ_FIELDS),
+          playerDeck: match.playerDeck ? this.pick(match.playerDeck, DECK_READ_FIELDS) : null,
+          opponentDeck: match.opponentDeck ? this.pick(match.opponentDeck, DECK_READ_FIELDS) : null,
+        })),
       })),
     }
   }
