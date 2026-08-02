@@ -1,0 +1,46 @@
+name: CICD Orchestrator
+
+on:
+  push:
+    branches: ["master"]
+  workflow_dispatch:
+
+jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
+  backend-ci:
+    needs: changes
+    if: ${{ needs.changes.outputs.backend == 'true' }}
+    uses: ./.github/workflows/backend-ci.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      packages: write
+
+  frontend-ci:
+    needs: changes
+    if: ${{ needs.changes.outputs.frontend == 'true' }}
+    uses: ./.github/workflows/frontend-ci.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      packages: write
+
+  deploy:
+    needs: [changes, backend-ci, frontend-ci]
+    if: >-
+      ${{
+        always() &&
+        needs.backend-ci.result != 'failure' &&
+        needs.backend-ci.result != 'cancelled' &&
+        needs.frontend-ci.result != 'failure' &&
+        needs.frontend-ci.result != 'cancelled' &&
+        (needs.changes.outputs.backend == 'true' ||
+         needs.changes.outputs.frontend == 'true' ||
+         needs.changes.outputs.infra == 'true')
+      }}
+    uses: ./.github/workflows/deploy-stack.yml
+    with:
+      stack: metanalysis
+    secrets: inherit

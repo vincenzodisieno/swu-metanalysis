@@ -1,0 +1,44 @@
+name: Check Changes
+on:
+  workflow_call:
+    outputs:
+      backend:
+        value: ${{ jobs.filter.outputs.backend }}
+      frontend:
+        value: ${{ jobs.filter.outputs.frontend }}
+      infra:
+        value: ${{ jobs.filter.outputs.infra }}
+
+jobs:
+  filter:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      infra: ${{ steps.filter.outputs.infra }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Checking changes
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - backend/**
+              - package.json
+              - pnpm-lock.yaml
+              - pnpm-workspace.yaml
+              - .github/workflows/backend-ci.yml
+            frontend:
+              - frontend/**
+              - backend/.adonisjs/**
+              - backend/app/constants/**
+              - package.json
+              - pnpm-lock.yaml
+              - pnpm-workspace.yaml
+              - .github/workflows/frontend-ci.yml
+            infra:
+              - infra/metanalysis/**
+              - .github/workflows/deploy-stack.yml
