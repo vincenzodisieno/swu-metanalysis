@@ -58,7 +58,7 @@ export function createLoginForm() {
 			...result.data.user,
 			permissions: result.data.permissions
 		});
-		await goto(resolve('/dashboard'));
+		await goto(resolve('/meta'));
 	}
 
 	return {

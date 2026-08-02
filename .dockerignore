@@ -1,0 +1,10 @@
+**/node_modules
+**/build
+**/.svelte-kit
+**/dist
+**/.turbo
+**/tmp
+**/.git
+**/.env
+**/.env.*
+!**/.env.example

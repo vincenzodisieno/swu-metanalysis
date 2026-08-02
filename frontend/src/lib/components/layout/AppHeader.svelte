@@ -12,7 +12,13 @@
 
 	const navLinks = $derived(
 		[
-			{ href: resolve('/dashboard'), label: m.nav_dashboard(), show: true },
+			{ href: resolve('/meta'), label: m.nav_meta(), show: true },
+			{ href: resolve('/tournaments'), label: m.nav_tournaments(), show: true },
+			{
+				href: resolve('/users'),
+				label: m.nav_users(),
+				show: permissionsState.has(PERMISSION_SLUGS.USERS_VIEW)
+			},
 			{
 				href: resolve('/roles'),
 				label: m.nav_roles(),
@@ -24,17 +30,10 @@
 				show: permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)
 			},
 			{
-				href: resolve('/users'),
-				label: m.nav_users(),
-				show: permissionsState.has(PERMISSION_SLUGS.USERS_VIEW)
-			},
-			{
 				href: resolve('/jobs'),
 				label: m.nav_jobs(),
 				show: permissionsState.has(PERMISSION_SLUGS.JOBS_VIEW)
-			},
-			{ href: resolve('/tournaments'), label: m.nav_tournaments(), show: true },
-			{ href: resolve('/meta'), label: m.nav_meta(), show: true }
+			}
 		].filter((link) => link.show)
 	);
 </script>

@@ -1,0 +1,98 @@
+name: Infrastructure Stack Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      stack:
+        description: 'Stack to deploy'
+        required: true
+        default: 'metanalysis'
+        type: string
+  workflow_call:
+    inputs:
+      stack:
+        required: true
+        type: string
+        description: "Stack directory under infra/ to deploy (e.g. 'metanalysis')"
+
+jobs:
+  stack-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure SSH
+        uses: shimataro/ssh-key-action@v2
+        with:
+          key: ${{ secrets.SWARM_SSH_KEY }}
+          known_hosts: "unnecessary-for-strict-checking-disabled-below"
+          if_key_exists: replace
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Deploy Stack to Swarm
+        run: |
+          docker context create remote-swarm \
+            --docker "host=ssh://${{ secrets.SWARM_USER }}@${{ secrets.SWARM_HOST }}"
+
+          export SSH_AUTH_SOCK
+          mkdir -p ~/.ssh
+          echo "StrictHostKeyChecking no" >> ~/.ssh/config
+
+          echo "🚀 Deploying stack '${{ inputs.stack }}' to remote swarm via SSH context..."
+
+          cd ./infra/${{ inputs.stack }}
+
+          docker --context remote-swarm stack deploy \
+            --with-registry-auth \
+            -c docker-stack.yml \
+            "${{ inputs.stack }}"
+
+      - name: Wait for services to converge
+        run: |
+          STACK="${{ inputs.stack }}"
+          TIMEOUT=600
+          end=$((SECONDS + TIMEOUT))
+
+          echo "⏳ Waiting for stack '$STACK' to finish rolling out (timeout ${TIMEOUT}s)..."
+          while true; do
+            # Services whose running replicas != desired replicas.
+            pending=$(docker --context remote-swarm service ls \
+              --filter "label=com.docker.stack.namespace=$STACK" \
+              --format '{{.Name}} {{.Replicas}}' \
+              | awk '{ split($2, a, "/"); if (a[1] != a[2]) print $1 }')
+
+            # Services with a rolling update still in progress.
+            updating=""
+            for s in $(docker --context remote-swarm stack services "$STACK" --format '{{.Name}}'); do
+              state=$(docker --context remote-swarm service inspect "$s" \
+                --format '{{ if .UpdateStatus }}{{ .UpdateStatus.State }}{{ end }}')
+              if [ "$state" = "updating" ] || [ "$state" = "rollback_started" ]; then
+                updating="$updating $s"
+              fi
+            done
+
+            if [ -z "$pending" ] && [ -z "$updating" ]; then
+              echo "✅ Stack '$STACK' converged."
+              break
+            fi
+
+            if [ "$SECONDS" -gt "$end" ]; then
+              echo "❌ Timed out waiting for '$STACK' to converge."
+              docker --context remote-swarm stack ps "$STACK" --no-trunc
+              exit 1
+            fi
+
+            echo "…still rolling out — pending:[$pending] updating:[$updating]"
+            sleep 5
+          done
+
+      - name: Final stack status
+        if: always()
+        run: docker --context remote-swarm stack ps "${{ inputs.stack }}" --no-trunc || true

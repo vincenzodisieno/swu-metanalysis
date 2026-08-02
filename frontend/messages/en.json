@@ -1,6 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
-	"app_name": "rex",
+	"app_name": "metanalysis",
 	"common_loading": "Loading…",
 	"common_loading_more": "Loading more…",
 	"common_edit": "Edit",
