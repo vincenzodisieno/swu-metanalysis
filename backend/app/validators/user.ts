@@ -3,7 +3,12 @@ import { paginationFields } from '#validators/common'
 
 const email = () => vine.string().email().maxLength(254)
 const password = () => vine.string().minLength(8).maxLength(32)
-const roleIds = () => vine.array(vine.number().exists({ table: 'roles', column: 'id' })).optional()
+const roleId = () =>
+  vine
+    .number()
+    .exists({ table: 'roles', column: 'id' })
+    .nullable()
+    .optional()
 
 export const listUsersValidator = vine.create({
   ...paginationFields,
@@ -26,7 +31,7 @@ export const createUserValidator = vine.create({
   fullName: vine.string().nullable(),
   email: email().unique({ table: 'users', column: 'email' }),
   password: password(),
-  roleIds: roleIds(),
+  roleId: roleId(),
 })
 
 export const updateUserValidator = vine.create({
@@ -42,5 +47,5 @@ export const updateUserValidator = vine.create({
     })
     .optional(),
   password: password().optional(),
-  roleIds: roleIds(),
+  roleId: roleId(),
 })

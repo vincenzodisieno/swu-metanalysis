@@ -14,6 +14,7 @@
 		[
 			{ href: resolve('/meta'), label: m.nav_meta(), show: true },
 			{ href: resolve('/tournaments'), label: m.nav_tournaments(), show: true },
+			{ href: resolve('/players'), label: m.nav_players(), show: true },
 			{
 				href: resolve('/users'),
 				label: m.nav_users(),

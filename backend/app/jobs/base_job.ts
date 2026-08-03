@@ -6,13 +6,22 @@ import jobEvents from '#services/job_events_service'
 export default abstract class BaseJob<
   Payload extends Record<string, unknown> = Record<string, unknown>,
 > extends Job<Payload> {
+  #userId: number | null = null
+
   protected report(event: { status?: string; progress?: number; message?: string }) {
-    void jobEvents.publish({ jobId: this.context.jobId, jobName: this.context.name, ...event })
+    void jobEvents.publish({
+      jobId: this.context.jobId,
+      jobName: this.context.name,
+      userId: this.#userId,
+      ...event,
+    })
   }
 
   async execute(): Promise<void> {
     const existing = await JobRun.findBy('jobId', this.context.jobId)
-    const startedAt = existing?.startedAt ?? DateTime.now()
+    const startedAt =
+      existing && existing.status !== 'queued' ? existing.startedAt : DateTime.now()
+    this.#userId = existing?.userId ?? null
 
     const run = await JobRun.updateOrCreate(
       { jobId: this.context.jobId },
@@ -51,6 +60,7 @@ export default abstract class BaseJob<
   async failed(error: Error): Promise<void> {
     const run = await JobRun.findBy('jobId', this.context.jobId)
     if (!run) return
+    this.#userId = run.userId ?? null
 
     const finishedAt = DateTime.now()
     run.status = 'failed'

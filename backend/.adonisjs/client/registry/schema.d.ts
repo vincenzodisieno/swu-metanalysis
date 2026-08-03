@@ -247,6 +247,30 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/tournaments_controller').default['show']>>>
     }
   }
+  'players.players.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/players'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/player').listPlayersValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/players_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/players_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'players.players.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/players/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/players_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/players_controller').default['show']>>>
+    }
+  }
   'meta.meta.deck_scores': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/meta/deck-scores'
@@ -271,6 +295,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['definitions']>>>
     }
   }
+  'jobs.jobs.active': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/jobs/active'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['active']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['active']>>>
+    }
+  }
   'jobs.jobs.dispatch': {
     methods: ["POST"]
     pattern: '/api/v1/jobs/dispatch'
@@ -281,6 +317,18 @@ export interface Registry {
       query: ExtractQuery<InferInput<(typeof import('#validators/job').dispatchJobValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['dispatch']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['dispatch']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'jobs.jobs.dismiss': {
+    methods: ["POST"]
+    pattern: '/api/v1/jobs/dismiss/:jobId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { jobId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['dismiss']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['dismiss']>>>
     }
   }
   'jobs.jobs.index_schedules': {

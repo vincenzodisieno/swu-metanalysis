@@ -1,6 +1,7 @@
 import { Transmit } from '@adonisjs/transmit-client';
-import { SvelteMap } from 'svelte/reactivity';
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { toastState } from '$lib/toast.svelte';
+import { api } from '$lib/services/client';
 import { m } from '$lib/paraglide/messages';
 
 type JobEvent = {
@@ -14,6 +15,7 @@ type JobEvent = {
 
 let transmit: Transmit | null = null;
 const toastByJob = new SvelteMap<string, number>();
+const dismissedJobs = new SvelteSet<string>();
 
 function statusLabel(status: string): string {
 	switch (status) {
@@ -30,9 +32,15 @@ function statusLabel(status: string): string {
 	}
 }
 
+function persistDismiss(jobId: string) {
+	dismissedJobs.add(jobId);
+	toastByJob.delete(jobId);
+	void api.request('jobs.jobs.dismiss', { params: { jobId } }).safe();
+}
+
 function handle(event: JobEvent) {
 	const jobId = event.jobId;
-	if (!jobId) return;
+	if (!jobId || dismissedJobs.has(jobId)) return;
 
 	const status = event.status ?? 'unknown';
 	const terminal = status === 'completed' || status === 'failed';
@@ -50,15 +58,24 @@ function handle(event: JobEvent) {
 		toastState.update(existing, { message, variant, duration, progress });
 		if (terminal) toastByJob.delete(jobId);
 	} else {
-		const id = toastState.add(message, variant, duration, progress);
+		const id = toastState.add(message, variant, duration, progress, () => persistDismiss(jobId));
 		if (!terminal) toastByJob.set(jobId, id);
 	}
 }
 
-export function startJobStream() {
+async function restoreActive() {
+	const [result, error] = await api.request('jobs.jobs.active', {}).safe();
+	if (error) return;
+	for (const run of result.data) {
+		handle({ jobId: run.jobId, jobName: run.jobName, status: run.status });
+	}
+}
+
+export function startJobStream(userId: number) {
 	if (transmit || typeof window === 'undefined') return;
 	transmit = new Transmit({ baseUrl: window.location.origin });
-	const subscription = transmit.subscription('jobs');
+	const subscription = transmit.subscription(`jobs/${userId}`);
 	subscription.create();
 	subscription.onMessage<JobEvent>(handle);
+	void restoreActive();
 }

@@ -21,16 +21,24 @@
 	}
 
 	const statusVariant = {
+		queued: 'secondary',
 		running: 'warning',
 		completed: 'success',
 		failed: 'destructive'
 	} satisfies Record<JobRunStatus, BadgeVariant>;
 
 	const statusLabel = {
+		queued: m.jobs_status_queued(),
 		running: m.jobs_status_running(),
 		completed: m.jobs_status_completed(),
 		failed: m.jobs_status_failed()
 	} satisfies Record<JobRunStatus, string>;
+
+	function fmtDate(iso: string | null | undefined): string {
+		if (!iso) return '—';
+		const d = new Date(iso);
+		return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+	}
 </script>
 
 {#snippet jobNameCell(jobRun: JobRun)}
@@ -46,7 +54,7 @@
 	{jobRun.attempt}
 {/snippet}
 {#snippet startedAtCell(jobRun: JobRun)}
-	{jobRun.startedAt ?? '—'}
+	{fmtDate(jobRun.startedAt)}
 {/snippet}
 {#snippet viewCell(jobRun: JobRun)}
 	<div class="flex justify-end">

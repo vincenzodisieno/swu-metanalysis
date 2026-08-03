@@ -59,20 +59,28 @@
 {/snippet}
 
 {#snippet winCell(deck: DeckScore)}
-	<span class="tabular-nums">{deck.rawWinPercentage.toFixed(1)}%</span>
+	<div class="flex flex-col">
+		<span class="font-medium tabular-nums">{deck.winPercentage.toFixed(1)}%</span>
+		<span class="text-xs text-muted-foreground tabular-nums">
+			{deck.rawWinPercentage.toFixed(1)}% {m.meta_win_raw_hint()}
+		</span>
+	</div>
 {/snippet}
 
 {#snippet metaCell(deck: DeckScore)}
 	<span class="tabular-nums">{deck.metaPercentage.toFixed(1)}%</span>
 {/snippet}
 
-{#snippet scoreCell(deck: DeckScore)}
-	<div class="flex flex-col items-end">
-		<span class="font-semibold tabular-nums">{deck.totalScore.toFixed(1)}</span>
-		<span class="text-xs text-muted-foreground tabular-nums">
-			{deck.winScore.toFixed(0)} + {deck.metaScore.toFixed(0)}
-		</span>
-	</div>
+{#snippet winScoreCell(deck: DeckScore)}
+	<span class="tabular-nums text-muted-foreground">{deck.winScore.toFixed(1)}</span>
+{/snippet}
+
+{#snippet metaScoreCell(deck: DeckScore)}
+	<span class="tabular-nums text-muted-foreground">{deck.metaScore.toFixed(1)}</span>
+{/snippet}
+
+{#snippet totalCell(deck: DeckScore)}
+	<span class="font-semibold tabular-nums">{deck.totalScore.toFixed(1)}</span>
 {/snippet}
 
 <div class="flex flex-col gap-6">
@@ -88,10 +96,12 @@
 			{ key: 'matches', header: m.meta_matches(), cell: matchesCell },
 			{ key: 'win', header: m.meta_win_rate(), cell: winCell },
 			{ key: 'meta', header: m.meta_share(), cell: metaCell },
+			{ key: 'winScore', header: m.meta_win_score(), cell: winScoreCell },
+			{ key: 'metaScore', header: m.meta_meta_score(), cell: metaScoreCell },
 			{
-				key: 'score',
-				header: m.meta_score(),
-				cell: scoreCell,
+				key: 'total',
+				header: m.meta_total_score(),
+				cell: totalCell,
 				class: 'text-right'
 			} satisfies Column<DeckScore>
 		]}

@@ -18,12 +18,12 @@ export type DeckScore = {
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max))
 const round2 = (value: number) => Number(value.toFixed(2))
 
-const META_WEIGHT = 35
-const WIN_WEIGHT = 65
+const META_WEIGHT = 40
+const WIN_WEIGHT = 60
 const META_SHARE_CAP = 15
-const WIN_RATE_FLOOR = 40
-const WIN_CEILING_MIN = 55
-const WIN_CEILING_MAX = 65
+const WIN_BASELINE = 50
+const WIN_SOFTNESS = 10
+const PRIOR_WIN_RATE = 0.5
 
 export default class MetaManager {
   async getDeckScores(): Promise<DeckScore[]> {
@@ -31,14 +31,14 @@ export default class MetaManager {
 
     const rows = await Match.query({ client: trx })
       .join('rounds', 'matches.round_id', 'rounds.id')
-      .whereNot('matches.player_name', 'BYE')
+      .whereNotNull('matches.player_id')
       .whereNot((builder) =>
         builder.where('matches.player_leader', 'Unknown').where('matches.player_base', 'Unknown')
       )
       .select('matches.player_leader as leader', 'matches.player_base as base')
       .select(
         db.raw(
-          `count(distinct concat(rounds.tournament_id, '-', matches.player_name)) as "playCount"`
+          `count(distinct concat(rounds.tournament_id, '-', matches.player_id)) as "playCount"`
         )
       )
       .sum('matches.wins as totalWins')
@@ -68,7 +68,7 @@ export default class MetaManager {
         ? established.reduce((sum, s) => sum + s.games, 0) / established.length
         : 0
     const priorGames = clamp(Math.round(avgGames * 0.5), 15, 100)
-    const priorWins = priorGames * 0.5
+    const priorWins = priorGames * PRIOR_WIN_RATE
 
     const rated = stats.map((s) => {
       const rawWin = s.games > 0 ? (s.wins / s.games) * 100 : 0
@@ -77,22 +77,12 @@ export default class MetaManager {
       return { ...s, rawWin, smoothedWin, metaPct }
     })
 
-    const relevant = rated.filter((r) => r.metaPct >= 1)
-    const ceiling = clamp(
-      relevant.length > 0 ? Math.max(...relevant.map((r) => r.smoothedWin)) : WIN_CEILING_MIN,
-      WIN_CEILING_MIN,
-      WIN_CEILING_MAX
-    )
-
     const scored = rated.map((r) => {
       const cappedMeta = Math.min(r.metaPct, META_SHARE_CAP)
       const metaScore = (Math.log(cappedMeta + 1) / Math.log(META_SHARE_CAP + 1)) * META_WEIGHT
 
-      let winScore = 0
-      if (r.smoothedWin > WIN_RATE_FLOOR) {
-        winScore = ((r.smoothedWin - WIN_RATE_FLOOR) / (ceiling - WIN_RATE_FLOOR)) * WIN_WEIGHT
-      }
-      winScore = clamp(winScore, 0, WIN_WEIGHT)
+      const edge = r.smoothedWin - WIN_BASELINE
+      const winScore = WIN_WEIGHT / (1 + Math.exp(-edge / WIN_SOFTNESS))
 
       return {
         leader: r.leader,

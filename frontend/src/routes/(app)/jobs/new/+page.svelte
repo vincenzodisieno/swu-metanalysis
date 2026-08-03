@@ -6,6 +6,8 @@
 	import Button from '$lib/components/common/Button.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import Input from '$lib/components/common/Input.svelte';
+	import DatePicker from '$lib/components/common/DatePicker.svelte';
+	import DateRangePicker from '$lib/components/common/DateRangePicker.svelte';
 	import type { Registry } from '$api-registry/schema';
 
 	type JobDefinition = Registry['jobs.jobs.definitions']['types']['response']['data'][number];
@@ -43,12 +45,28 @@
 
 	$effect(() => {
 		const fields = selected?.fields ?? [];
-		values = Object.fromEntries(fields.map((field) => [field.name, '']));
+		const init: Record<string, string> = {};
+		for (const field of fields) {
+			if (field.type === 'daterange') {
+				init.dateFrom = '';
+				init.dateTo = '';
+			} else {
+				init[field.name] = '';
+			}
+		}
+		values = init;
 	});
 
 	function buildPayload(): Record<string, string> {
 		const payload: Record<string, string> = {};
 		for (const field of selected?.fields ?? []) {
+			if (field.type === 'daterange') {
+				const fromValue = values.dateFrom?.trim();
+				const toValue = values.dateTo?.trim();
+				if (fromValue) payload.dateFrom = fromValue;
+				if (toValue) payload.dateTo = toValue;
+				continue;
+			}
 			const value = values[field.name]?.trim();
 			if (value) payload[field.name] = value;
 		}
@@ -117,13 +135,30 @@
 			{#if selected && selected.fields.length > 0}
 				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					{#each selected.fields as field (field.name)}
-						<Input
-							label={field.label}
-							type={field.type === 'date' ? 'date' : 'text'}
-							placeholder={field.placeholder}
-							hint={field.hint}
-							bind:value={values[field.name]}
-						/>
+						{#if field.type === 'daterange'}
+							<DateRangePicker
+								label={field.label}
+								placeholder={field.placeholder}
+								hint={field.hint}
+								bind:from={values.dateFrom}
+								bind:to={values.dateTo}
+							/>
+						{:else if field.type === 'date'}
+							<DatePicker
+								label={field.label}
+								placeholder={field.placeholder}
+								hint={field.hint}
+								bind:value={values[field.name]}
+							/>
+						{:else}
+							<Input
+								label={field.label}
+								type="text"
+								placeholder={field.placeholder}
+								hint={field.hint}
+								bind:value={values[field.name]}
+							/>
+						{/if}
 					{/each}
 				</div>
 			{/if}

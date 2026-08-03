@@ -1,6 +1,8 @@
 import { Schedule } from '@adonisjs/queue'
+import { DateTime } from 'luxon'
 import { Exception } from '@adonisjs/core/exceptions'
 import { JOB_DEFINITIONS, findJobDefinition, type JobDefinition } from '#jobs/registry'
+import JobRun from '#models/job_run'
 import jobEvents from '#services/job_events_service'
 
 export default class JobManager {
@@ -16,10 +18,24 @@ export default class JobManager {
     return definition
   }
 
-  async dispatch(key: string, payload: Record<string, unknown>) {
+  async dispatch(key: string, payload: Record<string, unknown>, userId?: number | null) {
     const definition = this.require(key)
     const { jobId } = await definition.job.dispatch(payload)
-    await jobEvents.publish({ jobId, jobName: definition.label, status: 'queued' })
+
+    const queue = (definition.job as { options?: { queue?: string } }).options?.queue ?? 'default'
+    await JobRun.updateOrCreate(
+      { jobId },
+      {
+        jobName: definition.label,
+        queue,
+        status: 'queued',
+        userId: userId ?? null,
+        payload,
+        startedAt: DateTime.now(),
+      }
+    )
+
+    await jobEvents.publish({ jobId, jobName: definition.label, status: 'queued', userId })
     return { jobId }
   }
 
