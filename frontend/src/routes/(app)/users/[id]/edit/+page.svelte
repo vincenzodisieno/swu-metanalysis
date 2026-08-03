@@ -32,7 +32,7 @@
 					id,
 					fullName: result.data.fullName,
 					email: result.data.email,
-					roles: result.data.roles
+					role: result.data.role
 				});
 			});
 	});

@@ -74,6 +74,10 @@ export default defineConfig({
       file: () => import('#start/scheduler'),
       environment: ['web'],
     },
+    {
+      file: () => import('#start/transmit'),
+      environment: ['web'],
+    },
   ],
 
   /*

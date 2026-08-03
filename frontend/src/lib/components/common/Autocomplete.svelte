@@ -10,6 +10,7 @@
 		label?: string;
 		placeholder?: string;
 		hint?: string;
+		single?: boolean;
 	}
 
 	let {
@@ -19,7 +20,8 @@
 		getLabel,
 		label,
 		placeholder,
-		hint
+		hint,
+		single = false
 	}: Props = $props();
 
 	let query = $state('');
@@ -56,10 +58,11 @@
 	}
 
 	function add(item: T) {
-		selected = [...selected, item];
+		selected = single ? [item] : [...selected, item];
 		query = '';
 		activeIndex = -1;
-		runFetch('');
+		if (single) open = false;
+		else runFetch('');
 	}
 
 	function remove(item: T) {

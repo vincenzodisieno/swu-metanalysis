@@ -5,16 +5,16 @@ import Role from '#models/role'
 
 export default class extends BaseSeeder {
   async run() {
-    const user = await User.updateOrCreate(
+    const adminRole = await Role.findByOrFail('slug', 'admin')
+
+    await User.updateOrCreate(
       { email: env.get('ADMIN_EMAIL') },
       {
         fullName: 'Admin',
         email: env.get('ADMIN_EMAIL'),
         password: env.get('ADMIN_PASSWORD'),
+        roleId: adminRole.id,
       }
     )
-
-    const adminRole = await Role.findByOrFail('slug', 'admin')
-    await user.related('roles').sync([adminRole.id])
   }
 }

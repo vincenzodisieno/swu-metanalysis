@@ -54,12 +54,14 @@ export class DeckSchema extends BaseModel {
 }
 
 export class JobRunSchema extends BaseModel {
-  static $columns = ['attempt', 'createdAt', 'durationMs', 'error', 'finishedAt', 'id', 'jobId', 'jobName', 'payload', 'queue', 'result', 'startedAt', 'status', 'updatedAt'] as const
+  static $columns = ['attempt', 'createdAt', 'dismissedAt', 'durationMs', 'error', 'finishedAt', 'id', 'jobId', 'jobName', 'payload', 'queue', 'result', 'startedAt', 'status', 'updatedAt', 'userId'] as const
   $columns = JobRunSchema.$columns
   @column()
   declare attempt: number
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column.dateTime()
+  declare dismissedAt: DateTime | null
   @column()
   declare durationMs: number | null
   @column()
@@ -84,10 +86,12 @@ export class JobRunSchema extends BaseModel {
   declare status: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare userId: number | null
 }
 
 export class MatchSchema extends BaseModel {
-  static $columns = ['createdAt', 'draws', 'id', 'losses', 'opponentBase', 'opponentDeckId', 'opponentLeader', 'opponentName', 'original', 'playerBase', 'playerDeckId', 'playerLeader', 'playerName', 'roundId', 'updatedAt', 'winner', 'wins'] as const
+  static $columns = ['createdAt', 'draws', 'id', 'losses', 'opponentBase', 'opponentDeckId', 'opponentLeader', 'opponentPlayerId', 'original', 'playerBase', 'playerDeckId', 'playerId', 'playerLeader', 'roundId', 'updatedAt', 'winner', 'wins'] as const
   $columns = MatchSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
@@ -104,7 +108,7 @@ export class MatchSchema extends BaseModel {
   @column()
   declare opponentLeader: string
   @column()
-  declare opponentName: string
+  declare opponentPlayerId: number | null
   @column()
   declare original: boolean
   @column()
@@ -112,9 +116,9 @@ export class MatchSchema extends BaseModel {
   @column()
   declare playerDeckId: number | null
   @column()
-  declare playerLeader: string
+  declare playerId: number | null
   @column()
-  declare playerName: string
+  declare playerLeader: string
   @column()
   declare roundId: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -136,6 +140,19 @@ export class PermissionSchema extends BaseModel {
   declare name: string
   @column()
   declare slug: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class PlayerSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'name', 'updatedAt'] as const
+  $columns = PlayerSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
@@ -213,15 +230,6 @@ export class RolePermissionSchema extends BaseModel {
   declare roleId: number
 }
 
-export class RoleUserSchema extends BaseModel {
-  static $columns = ['roleId', 'userId'] as const
-  $columns = RoleUserSchema.$columns
-  @column({ isPrimary: true })
-  declare roleId: number
-  @column()
-  declare userId: number
-}
-
 export class RoleSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'name', 'slug', 'updatedAt'] as const
   $columns = RoleSchema.$columns
@@ -284,7 +292,7 @@ export class TournamentSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'fullName', 'id', 'password', 'updatedAt'] as const
+  static $columns = ['createdAt', 'email', 'fullName', 'id', 'password', 'roleId', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -296,6 +304,8 @@ export class UserSchema extends BaseModel {
   declare id: number
   @column({ serializeAs: null })
   declare password: string
+  @column()
+  declare roleId: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

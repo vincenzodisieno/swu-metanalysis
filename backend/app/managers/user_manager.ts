@@ -18,7 +18,15 @@ export default class UserManager extends BaseManager<
   protected createValidator = createUserValidator
   protected updateValidator = updateUserValidator
   protected filters = [search<typeof User>(['fullName', 'email'])]
-  protected relations = { roleIds: 'roles' }
+  protected relations = { role: 'role' }
+
+  async create(payload: unknown) {
+    const withRole =
+      payload && typeof payload === 'object' && !('roleId' in payload)
+        ? { ...payload, roleId: null }
+        : payload
+    return super.create(withRole)
+  }
 
   async signup(payload: unknown) {
     const { fullName, email, password } = await signupValidator.validate(payload)

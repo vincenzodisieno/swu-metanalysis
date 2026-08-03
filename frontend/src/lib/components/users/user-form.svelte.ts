@@ -11,12 +11,17 @@ type Option = { id: number; name: string };
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
 export function createUserForm(
-	initial: { id?: number; fullName?: string | null; email?: string; roles?: Option[] } = {}
+	initial: {
+		id?: number;
+		fullName?: string | null;
+		email?: string;
+		role?: Option | null;
+	} = {}
 ) {
 	let fullName = $state(initial.fullName ?? '');
 	let email = $state(initial.email ?? '');
 	let password = $state('');
-	let roles = $state<Option[]>(initial.roles ?? []);
+	let role = $state<Option | null>(initial.role ?? null);
 	let touched = $state<Record<Field, boolean>>({
 		fullName: false,
 		email: false,
@@ -54,7 +59,7 @@ export function createUserForm(
 		if (!isValid) return;
 
 		submitting = true;
-		const roleIds = roles.map((role) => role.id);
+		const roleId = role?.id ?? null;
 		const [, error] = isEditing
 			? await api
 					.request('users.users.update', {
@@ -62,7 +67,7 @@ export function createUserForm(
 						body: {
 							fullName: fullName.trim().length > 0 ? fullName : null,
 							email,
-							roleIds,
+							roleId,
 							...(password.length > 0 ? { password } : {})
 						}
 					})
@@ -73,7 +78,7 @@ export function createUserForm(
 							fullName: fullName.trim().length > 0 ? fullName : null,
 							email,
 							password,
-							roleIds
+							roleId
 						}
 					})
 					.safe();
@@ -108,11 +113,11 @@ export function createUserForm(
 		set password(value: string) {
 			password = value;
 		},
-		get roles() {
-			return roles;
+		get role() {
+			return role;
 		},
-		set roles(value: Option[]) {
-			roles = value;
+		set role(value: Option | null) {
+			role = value;
 		},
 		get isValid() {
 			return isValid;

@@ -10,7 +10,7 @@
 	});
 
 	$effect(() => {
-		startJobStream();
+		startJobStream(data.user.id);
 	});
 </script>
 

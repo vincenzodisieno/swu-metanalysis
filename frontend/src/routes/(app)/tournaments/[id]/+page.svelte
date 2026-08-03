@@ -67,7 +67,7 @@
 						<tr>
 							<td class="rounded-l py-2 pr-4 pl-2 {playerWon ? 'bg-success/10' : ''}">
 								{@render side(
-									match.playerName,
+									match.playerName ?? 'BYE',
 									match.playerLeader,
 									match.playerBase,
 									playerWon,
@@ -76,7 +76,7 @@
 							</td>
 							<td class="py-2 pr-4 pl-2 {opponentWon ? 'bg-success/10' : ''}">
 								{@render side(
-									match.opponentName,
+									match.opponentName ?? 'BYE',
 									match.opponentLeader,
 									match.opponentBase,
 									opponentWon,

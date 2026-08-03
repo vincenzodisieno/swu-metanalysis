@@ -8,6 +8,7 @@ export interface Toast {
 	variant: ToastVariant;
 	duration: number;
 	progress: number | null;
+	onDismiss?: () => void;
 }
 
 export type ToastPatch = Partial<Pick<Toast, 'message' | 'variant' | 'duration' | 'progress'>>;
@@ -17,11 +18,13 @@ function createToastState() {
 	let nextId = 0;
 	const timers = new SvelteMap<number, ReturnType<typeof setTimeout>>();
 
-	function dismiss(id: number) {
-		toasts = toasts.filter((toast) => toast.id !== id);
+	function dismiss(id: number, options: { silent?: boolean } = {}) {
+		const toast = toasts.find((t) => t.id === id);
+		toasts = toasts.filter((t) => t.id !== id);
 		const timer = timers.get(id);
 		if (timer) clearTimeout(timer);
 		timers.delete(id);
+		if (!options.silent) toast?.onDismiss?.();
 	}
 
 	function arm(id: number, duration: number) {
@@ -30,7 +33,7 @@ function createToastState() {
 		if (duration > 0)
 			timers.set(
 				id,
-				setTimeout(() => dismiss(id), duration)
+				setTimeout(() => dismiss(id, { silent: true }), duration)
 			);
 	}
 
@@ -38,10 +41,11 @@ function createToastState() {
 		message: string,
 		variant: ToastVariant = 'info',
 		duration = 4000,
-		progress: number | null = null
+		progress: number | null = null,
+		onDismiss?: () => void
 	) {
 		const id = nextId++;
-		toasts = [...toasts, { id, message, variant, duration, progress }];
+		toasts = [...toasts, { id, message, variant, duration, progress, onDismiss }];
 		arm(id, duration);
 		return id;
 	}

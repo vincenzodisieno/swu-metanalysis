@@ -7,6 +7,7 @@
 import type { InferData, InferVariants } from '@adonisjs/core/types/transformers'
 import type JobRunTransformer from '#transformers/job_run_transformer'
 import type PermissionTransformer from '#transformers/permission_transformer'
+import type PlayerTransformer from '#transformers/player_transformer'
 import type RoleTransformer from '#transformers/role_transformer'
 import type TournamentTransformer from '#transformers/tournament_transformer'
 import type UserTransformer from '#transformers/user_transformer'
@@ -19,6 +20,10 @@ export namespace Data {
   export type Permission = InferData<PermissionTransformer>
   export namespace Permission {
     export type Variants = InferVariants<PermissionTransformer>
+  }
+  export type Player = InferData<PlayerTransformer>
+  export namespace Player {
+    export type Variants = InferVariants<PlayerTransformer>
   }
   export type Role = InferData<RoleTransformer>
   export namespace Role {

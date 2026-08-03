@@ -7,7 +7,7 @@ export default class UserTransformer extends BaseTransformer<User> {
   toObject() {
     return {
       ...this.pick(this.resource, USER_READ_FIELDS),
-      roles: RoleTransformer.transform(this.whenLoaded(this.resource.roles)),
+      role: RoleTransformer.transform(this.whenLoaded(this.resource.role)),
     }
   }
 }

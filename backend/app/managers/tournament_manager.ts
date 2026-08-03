@@ -1,10 +1,12 @@
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
 import Tournament from '#models/tournament'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
 import { equals, search } from '#managers/filters'
 import transactionService from '#services/transaction_service'
 import Deck from '#models/deck'
+import Player from '#models/player'
 import { BASE_ARCHETYPE_MAP, type BaseArchetype } from '#constants/star_wars'
 import type { ScrapedTournamentData, RoundData, PlayerData } from '#managers/scraper_manager'
 
@@ -23,10 +25,30 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     context: QueryContext
   ) {
     super.preload(query, context)
+
+    query.select('tournaments.*').select(
+      db.raw(
+        `greatest(tournaments.players - (
+          select count(distinct m.player_id)
+          from matches m
+          join rounds r on m.round_id = r.id
+          join decks d on m.player_deck_id = d.id
+          where r.tournament_id = tournaments.id
+            and m.original = true
+            and jsonb_array_length(d.main_deck) > 0
+        ), 0) as "missingDecks"`
+      )
+    )
+
     if (context === 'get') {
       query.preload('rounds', (roundsQuery) =>
         roundsQuery.preload('matches', (matchesQuery) =>
-          matchesQuery.where('original', true).preload('playerDeck').preload('opponentDeck')
+          matchesQuery
+            .where('original', true)
+            .preload('playerDeck')
+            .preload('opponentDeck')
+            .preload('player')
+            .preload('opponentPlayer')
         )
       )
     }
@@ -62,6 +84,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     await tournament.useTransaction(trx).related('rounds').query().delete()
 
     const deckIdByUrl = await this.upsertDecks(data)
+    const playerIdByName = await this.upsertPlayers(data)
 
     for (const roundData of data.rounds) {
       const round = await tournament
@@ -69,10 +92,31 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
         .create({ name: roundData.roundName }, { client: trx })
       await round
         .related('matches')
-        .createMany(this.buildMatchRows(roundData, deckIdByUrl), { client: trx })
+        .createMany(this.buildMatchRows(roundData, deckIdByUrl, playerIdByName), { client: trx })
     }
 
     return tournament
+  }
+
+  private async upsertPlayers(data: ScrapedTournamentData): Promise<Map<string, number>> {
+    const trx = transactionService.getTransaction()
+    const names = new Set<string>()
+
+    for (const round of data.rounds) {
+      for (const match of round.matches) {
+        for (const name of [match.player1.name, match.player2.name]) {
+          if (name && name !== 'BYE') names.add(name)
+        }
+      }
+    }
+
+    const playerIdByName = new Map<string, number>()
+    for (const name of names) {
+      const player = await Player.updateOrCreate({ name }, { name }, { client: trx })
+      playerIdByName.set(name, player.id)
+    }
+
+    return playerIdByName
   }
 
   private async upsertDecks(data: ScrapedTournamentData): Promise<Map<string, number>> {
@@ -113,25 +157,32 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     return BASE_ARCHETYPE_MAP[name.trim()] ?? 'Unknown'
   }
 
-  private buildMatchRows(round: RoundData, deckIdByUrl: Map<string, number>) {
+  private buildMatchRows(
+    round: RoundData,
+    deckIdByUrl: Map<string, number>,
+    playerIdByName: Map<string, number>
+  ) {
     const deckId = (url?: string | null) => (url ? (deckIdByUrl.get(url) ?? null) : null)
+    const playerId = (name?: string | null) => (name ? (playerIdByName.get(name) ?? null) : null)
 
     return round.matches.flatMap((match) => {
       const playerWon = match.winner === match.player1.name
       const opponentWon = match.winner === match.player2.name
       const p1DeckId = deckId(match.player1.decklistUrl)
       const p2DeckId = deckId(match.player2.decklistUrl)
+      const p1Id = playerId(match.player1.name)
+      const p2Id = playerId(match.player2.name)
 
       return [
         {
-          playerName: match.player1.name,
           playerLeader: match.player1.leader,
           playerBase: this.baseArchetype(match.player1.base),
           playerDeckId: p1DeckId,
-          opponentName: match.player2.name,
+          playerId: p1Id,
           opponentLeader: match.player2.leader,
           opponentBase: this.baseArchetype(match.player2.base),
           opponentDeckId: p2DeckId,
+          opponentPlayerId: p2Id,
           wins: match.score[playerWon ? 0 : 1],
           losses: match.score[playerWon ? 1 : 0],
           draws: match.score[2],
@@ -143,14 +194,14 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
               : ('draw' as const),
         },
         {
-          playerName: match.player2.name,
           playerLeader: match.player2.leader,
           playerBase: this.baseArchetype(match.player2.base),
           playerDeckId: p2DeckId,
-          opponentName: match.player1.name,
+          playerId: p2Id,
           opponentLeader: match.player1.leader,
           opponentBase: this.baseArchetype(match.player1.base),
           opponentDeckId: p1DeckId,
+          opponentPlayerId: p1Id,
           wins: match.score[opponentWon ? 0 : 1],
           losses: match.score[opponentWon ? 1 : 0],
           draws: match.score[2],

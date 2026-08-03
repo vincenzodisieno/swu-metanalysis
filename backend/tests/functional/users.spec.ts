@@ -68,7 +68,7 @@ test.group('Users', () => {
     deleteResponse.assertStatus(200)
   })
 
-  test('assigns roles on create and replaces them on update', async ({ client, assert }) => {
+  test('assigns a role on create and replaces it on update', async ({ client, assert }) => {
     const user = await createUserWithPermission('users.manage')
     const editor = await Role.firstOrCreate({ slug: 'editor' }, { name: 'Editor', slug: 'editor' })
     const viewer = await Role.firstOrCreate({ slug: 'viewer' }, { name: 'Viewer', slug: 'viewer' })
@@ -80,25 +80,19 @@ test.group('Users', () => {
         fullName: 'Roled User',
         email: 'roled-user@example.com',
         password: 'password123',
-        roleIds: [editor.id],
+        roleId: editor.id,
       })
     createResponse.assertStatus(200)
-    const created = createResponse.body() as { data: { id: number; roles: { id: number }[] } }
-    assert.deepEqual(
-      created.data.roles.map((role) => role.id),
-      [editor.id]
-    )
+    const created = createResponse.body() as { data: { id: number; role: { id: number } | null } }
+    assert.equal(created.data.role?.id, editor.id)
 
     const updateResponse = await client
       .put(`/api/v1/users/${created.data.id}`)
       .loginAs(user)
-      .json({ roleIds: [viewer.id] })
+      .json({ roleId: viewer.id })
     updateResponse.assertStatus(200)
-    const updated = updateResponse.body() as { data: { roles: { id: number }[] } }
-    assert.deepEqual(
-      updated.data.roles.map((role) => role.id),
-      [viewer.id]
-    )
+    const updated = updateResponse.body() as { data: { role: { id: number } | null } }
+    assert.equal(updated.data.role?.id, viewer.id)
   })
 
   test('rejects a non-existent role id', async ({ client }) => {
@@ -111,7 +105,7 @@ test.group('Users', () => {
         fullName: 'Bad',
         email: 'bad-role-user@example.com',
         password: 'password123',
-        roleIds: [999999],
+        roleId: 999999,
       })
 
     response.assertStatus(422)

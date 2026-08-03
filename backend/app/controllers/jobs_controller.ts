@@ -1,5 +1,7 @@
 import type { Schedule } from '@adonisjs/queue'
+import { DateTime } from 'luxon'
 import JobManager from '#managers/job_manager'
+import JobRun from '#models/job_run'
 import { dispatchJobValidator, scheduleJobValidator } from '#validators/job'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -24,10 +26,35 @@ export default class JobsController {
     return { data: new JobManager().definitions() }
   }
 
-  async dispatch({ request }: HttpContext) {
+  async dispatch({ request, auth }: HttpContext) {
     const { key, payload } = await request.validateUsing(dispatchJobValidator)
 
-    return new JobManager().dispatch(key, payload ?? {})
+    return new JobManager().dispatch(key, payload ?? {}, auth.user!.id)
+  }
+
+  async active({ auth }: HttpContext) {
+    const runs = await JobRun.query()
+      .where('userId', auth.user!.id)
+      .whereIn('status', ['queued', 'running'])
+      .whereNull('dismissedAt')
+      .orderBy('startedAt', 'desc')
+
+    return {
+      data: runs.map((run) => ({
+        jobId: run.jobId,
+        jobName: run.jobName,
+        status: run.status,
+      })),
+    }
+  }
+
+  async dismiss({ params, auth }: HttpContext) {
+    await JobRun.query()
+      .where('jobId', params.jobId)
+      .where('userId', auth.user!.id)
+      .update({ dismissedAt: DateTime.now() })
+
+    return { message: 'Dismissed' }
   }
 
   async indexSchedules({}: HttpContext) {

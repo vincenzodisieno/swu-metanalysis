@@ -12,7 +12,11 @@ export type JobEvent = {
   progress?: number
   message?: string
   error?: string | null
+  userId?: number | null
 }
+
+const channelFor = (event: JobEvent) =>
+  event.userId != null ? `jobs/${event.userId}` : 'jobs'
 
 class JobEventsService {
   #listener?: pg.Client
@@ -39,7 +43,8 @@ class JobEventsService {
     client.on('notification', (message) => {
       if (!message.payload) return
       try {
-        transmit.broadcast('jobs', JSON.parse(message.payload))
+        const event = JSON.parse(message.payload) as JobEvent
+        transmit.broadcast(channelFor(event), event)
       } catch (error) {
         console.error('job-events broadcast failed:', error)
       }

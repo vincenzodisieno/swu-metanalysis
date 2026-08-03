@@ -6,7 +6,15 @@
 	import { m } from '$lib/paraglide/messages';
 	import type { createUserForm } from './user-form.svelte';
 
+	type Option = { id: number; name: string };
+
 	let { form }: { form: ReturnType<typeof createUserForm> } = $props();
+
+	let selected = $state<Option[]>(form.role ? [form.role] : []);
+
+	$effect(() => {
+		form.role = selected[0] ?? null;
+	});
 
 	async function fetchRoles(search: string) {
 		const [result, error] = await api
@@ -48,10 +56,11 @@
 		error={form.passwordError()}
 	/>
 	<Autocomplete
-		label={m.users_roles()}
-		hint={m.users_roles_hint()}
-		placeholder={m.users_roles_placeholder()}
-		bind:selected={form.roles}
+		single
+		label={m.users_role()}
+		hint={m.users_role_hint()}
+		placeholder={m.users_role_placeholder()}
+		bind:selected
 		fetcher={fetchRoles}
 		getId={(role) => role.id}
 		getLabel={(role) => role.name}

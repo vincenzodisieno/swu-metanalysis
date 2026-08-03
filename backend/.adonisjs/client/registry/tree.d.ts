@@ -50,6 +50,12 @@ export interface ApiDefinition {
       show: typeof routes['tournaments.tournaments.show']
     }
   }
+  players: {
+    players: {
+      index: typeof routes['players.players.index']
+      show: typeof routes['players.players.show']
+    }
+  }
   meta: {
     meta: {
       deckScores: typeof routes['meta.meta.deck_scores']
@@ -58,7 +64,9 @@ export interface ApiDefinition {
   jobs: {
     jobs: {
       definitions: typeof routes['jobs.jobs.definitions']
+      active: typeof routes['jobs.jobs.active']
       dispatch: typeof routes['jobs.jobs.dispatch']
+      dismiss: typeof routes['jobs.jobs.dismiss']
       indexSchedules: typeof routes['jobs.jobs.index_schedules']
       storeSchedule: typeof routes['jobs.jobs.store_schedule']
       destroySchedule: typeof routes['jobs.jobs.destroy_schedule']

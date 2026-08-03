@@ -1,7 +1,7 @@
 import type { ScheduleBuilder } from '@adonisjs/queue'
 import ImportMeleeTournaments from '#jobs/import_melee_tournaments'
 
-export type JobFieldType = 'text' | 'date'
+export type JobFieldType = 'text' | 'date' | 'daterange'
 
 export type JobField = {
   name: string
@@ -28,7 +28,12 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
     label: 'Melee import',
     job: ImportMeleeTournaments,
     fields: [
-      { name: 'date', label: 'Date', type: 'date', placeholder: '2026-05-17' },
+      {
+        name: 'dateRange',
+        label: 'Date range',
+        type: 'daterange',
+        hint: 'Optional. Defaults to yesterday. Max 90 days.',
+      },
       {
         name: 'targetMeleeLinks',
         label: 'Melee links',

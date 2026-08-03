@@ -126,6 +126,18 @@ const routes = {
     tokens: [{"old":"/api/v1/tournaments/:id","type":0,"val":"api","end":""},{"old":"/api/v1/tournaments/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/tournaments/:id","type":0,"val":"tournaments","end":""},{"old":"/api/v1/tournaments/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['tournaments.tournaments.show']['types'],
   },
+  'players.players.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/players',
+    tokens: [{"old":"/api/v1/players","type":0,"val":"api","end":""},{"old":"/api/v1/players","type":0,"val":"v1","end":""},{"old":"/api/v1/players","type":0,"val":"players","end":""}],
+    types: placeholder as Registry['players.players.index']['types'],
+  },
+  'players.players.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/players/:id',
+    tokens: [{"old":"/api/v1/players/:id","type":0,"val":"api","end":""},{"old":"/api/v1/players/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/players/:id","type":0,"val":"players","end":""},{"old":"/api/v1/players/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['players.players.show']['types'],
+  },
   'meta.meta.deck_scores': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/meta/deck-scores',
@@ -138,11 +150,23 @@ const routes = {
     tokens: [{"old":"/api/v1/jobs/definitions","type":0,"val":"api","end":""},{"old":"/api/v1/jobs/definitions","type":0,"val":"v1","end":""},{"old":"/api/v1/jobs/definitions","type":0,"val":"jobs","end":""},{"old":"/api/v1/jobs/definitions","type":0,"val":"definitions","end":""}],
     types: placeholder as Registry['jobs.jobs.definitions']['types'],
   },
+  'jobs.jobs.active': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/jobs/active',
+    tokens: [{"old":"/api/v1/jobs/active","type":0,"val":"api","end":""},{"old":"/api/v1/jobs/active","type":0,"val":"v1","end":""},{"old":"/api/v1/jobs/active","type":0,"val":"jobs","end":""},{"old":"/api/v1/jobs/active","type":0,"val":"active","end":""}],
+    types: placeholder as Registry['jobs.jobs.active']['types'],
+  },
   'jobs.jobs.dispatch': {
     methods: ["POST"],
     pattern: '/api/v1/jobs/dispatch',
     tokens: [{"old":"/api/v1/jobs/dispatch","type":0,"val":"api","end":""},{"old":"/api/v1/jobs/dispatch","type":0,"val":"v1","end":""},{"old":"/api/v1/jobs/dispatch","type":0,"val":"jobs","end":""},{"old":"/api/v1/jobs/dispatch","type":0,"val":"dispatch","end":""}],
     types: placeholder as Registry['jobs.jobs.dispatch']['types'],
+  },
+  'jobs.jobs.dismiss': {
+    methods: ["POST"],
+    pattern: '/api/v1/jobs/dismiss/:jobId',
+    tokens: [{"old":"/api/v1/jobs/dismiss/:jobId","type":0,"val":"api","end":""},{"old":"/api/v1/jobs/dismiss/:jobId","type":0,"val":"v1","end":""},{"old":"/api/v1/jobs/dismiss/:jobId","type":0,"val":"jobs","end":""},{"old":"/api/v1/jobs/dismiss/:jobId","type":0,"val":"dismiss","end":""},{"old":"/api/v1/jobs/dismiss/:jobId","type":1,"val":"jobId","end":""}],
+    types: placeholder as Registry['jobs.jobs.dismiss']['types'],
   },
   'jobs.jobs.index_schedules': {
     methods: ["GET","HEAD"],

@@ -47,6 +47,11 @@
 {#snippet playersCell(t: Tournament)}
 	{t.players}
 {/snippet}
+{#snippet missingCell(t: Tournament)}
+	<span class:text-muted-foreground={t.missingDecks === 0} class="tabular-nums">
+		{t.missingDecks}/{t.players}
+	</span>
+{/snippet}
 {#snippet setCell(t: Tournament)}
 	<code class="text-xs">{t.set}</code>
 {/snippet}
@@ -72,6 +77,7 @@
 			{ key: 'format', header: m.tournaments_column_format(), cell: formatCell },
 			{ key: 'country', header: m.tournaments_column_country(), cell: countryCell },
 			{ key: 'players', header: m.tournaments_column_players(), cell: playersCell },
+			{ key: 'missing', header: m.tournaments_column_missing(), cell: missingCell },
 			{ key: 'set', header: m.tournaments_column_set(), cell: setCell },
 			{ key: 'view', header: '', cell: viewCell, class: 'text-right' }
 		]}

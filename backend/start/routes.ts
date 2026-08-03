@@ -97,6 +97,15 @@ router
 
     router
       .group(() => {
+        router.get('/', [controllers.Players, 'index'])
+        router.get(':id', [controllers.Players, 'show'])
+      })
+      .prefix('players')
+      .as('players')
+      .use(middleware.auth())
+
+    router
+      .group(() => {
         router.get('deck-scores', [controllers.Meta, 'deckScores'])
       })
       .prefix('meta')
@@ -106,7 +115,9 @@ router
     router
       .group(() => {
         router.get('definitions', [controllers.Jobs, 'definitions'])
+        router.get('active', [controllers.Jobs, 'active'])
         router.post('dispatch', [controllers.Jobs, 'dispatch'])
+        router.post('dismiss/:jobId', [controllers.Jobs, 'dismiss'])
         router.get('schedules', [controllers.Jobs, 'indexSchedules'])
         router.post('schedules', [controllers.Jobs, 'storeSchedule'])
         router.delete('schedules/:id', [controllers.Jobs, 'destroySchedule'])

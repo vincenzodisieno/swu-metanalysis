@@ -4,6 +4,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import Card from '$lib/components/common/Card.svelte';
 	import Badge from '$lib/components/common/Badge.svelte';
+	import JsonTree from '$lib/components/common/JsonTree.svelte';
 	import type { JobRunStatus } from '$shared/job_runs';
 	import type { BadgeVariant } from '$lib/components/common/Badge.svelte';
 	import type { Registry } from '$api-registry/schema';
@@ -30,12 +31,14 @@
 	});
 
 	const statusVariant = {
+		queued: 'secondary',
 		running: 'warning',
 		completed: 'success',
 		failed: 'destructive'
 	} satisfies Record<JobRunStatus, BadgeVariant>;
 
 	const statusLabel = {
+		queued: m.jobs_status_queued(),
 		running: m.jobs_status_running(),
 		completed: m.jobs_status_completed(),
 		failed: m.jobs_status_failed()
@@ -113,18 +116,16 @@
 				{#if jobRun.payload}
 					<div class="flex flex-col gap-1">
 						<dt class="text-muted-foreground">{m.jobs_payload()}</dt>
-						<dd class="overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs">
-							{JSON.stringify(jobRun.payload, null, 2)}
+						<dd class="overflow-x-auto rounded-md bg-muted p-3">
+							<JsonTree value={jobRun.payload} />
 						</dd>
 					</div>
 				{/if}
 				{#if jobRun.result}
 					<div class="flex flex-col gap-1">
 						<dt class="text-muted-foreground">{m.jobs_result()}</dt>
-						<dd
-							class="overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre-wrap"
-						>
-							{JSON.stringify(jobRun.result, null, 2)}
+						<dd class="overflow-x-auto rounded-md bg-muted p-3">
+							<JsonTree value={jobRun.result} />
 						</dd>
 					</div>
 				{/if}

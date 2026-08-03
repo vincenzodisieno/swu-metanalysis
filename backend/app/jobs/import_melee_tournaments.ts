@@ -10,8 +10,12 @@ import transactionService from '#services/transaction_service'
 
 type ImportMeleeTournamentsPayload = {
   date?: string
+  dateFrom?: string
+  dateTo?: string
   targetMeleeLinks?: string
 }
+
+const MAX_RANGE_DAYS = 90
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error))
 const fraction = (done: number, total: number) => (total > 0 ? Math.min(done / total, 1) : 1)
@@ -30,7 +34,8 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
   }
 
   async perform() {
-    const { date, targetMeleeLinks } = this.payload
+    const { targetMeleeLinks } = this.payload
+    const dates = this.resolveDates()
     const browser = await this.launchBrowser()
 
     try {
@@ -41,10 +46,16 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
       })
       const scraper = new ScraperManager(await context.newPage())
 
-      this.progress(PAGES_FROM, 'finding tournaments')
-      const urls = await scraper.getTournamentsByDate(
-        date ? DateTime.fromISO(date) : DateTime.now().minus({ day: 1 })
-      )
+      const urlSet = new Set<string>()
+      for (const [index, day] of dates.entries()) {
+        this.progress(
+          lerp(PAGES_FROM, PAGES_FROM + 1, fraction(index, dates.length)),
+          `finding tournaments — ${day.toISODate()} (${index + 1}/${dates.length})`
+        )
+        const dayUrls = await scraper.getTournamentsByDate(day)
+        for (const url of dayUrls) urlSet.add(url)
+      }
+      const urls = [...urlSet]
 
       const pages = await scraper.scrapeTournamentPages(urls, (done, total) =>
         this.progress(lerp(PAGES_FROM, PAGES_TO, fraction(done, total)), `pages ${done}/${total}`)
@@ -66,6 +77,24 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
     } finally {
       await browser.close()
     }
+  }
+
+  private resolveDates(): DateTime[] {
+    const { date, dateFrom, dateTo } = this.payload
+
+    if (dateFrom || dateTo) {
+      const start = DateTime.fromISO(dateFrom ?? dateTo!).startOf('day')
+      const end = DateTime.fromISO(dateTo ?? dateFrom!).startOf('day')
+      const [from, to] = start <= end ? [start, end] : [end, start]
+
+      const days: DateTime[] = []
+      for (let d = from; d <= to && days.length < MAX_RANGE_DAYS; d = d.plus({ day: 1 })) {
+        days.push(d)
+      }
+      return days
+    }
+
+    return [date ? DateTime.fromISO(date) : DateTime.now().minus({ day: 1 })]
   }
 
   private async launchBrowser(): Promise<Browser> {
@@ -117,6 +146,7 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
         .filter((f) => f.phase !== 'metadata' && f.link.startsWith('http'))
         .map((f) => f.link)
         .join(','),
+      tournaments: scraped.allTournamentData,
     }
   }
 
