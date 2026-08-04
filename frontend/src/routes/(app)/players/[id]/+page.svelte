@@ -4,7 +4,10 @@
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
+	import { aspectDot } from '$lib/aspects';
+	import { cardArtState } from '$lib/cards.svelte';
 	import Card from '$lib/components/common/Card.svelte';
+	import CardImage from '$lib/components/common/CardImage.svelte';
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import type { Registry } from '$api-registry/schema';
 
@@ -16,6 +19,7 @@
 	let loadError = $state(false);
 
 	$effect(() => {
+		cardArtState.load();
 		api
 			.request('players.players.show', { params: { id } })
 			.safe()
@@ -29,19 +33,32 @@
 	});
 </script>
 
-<div class="mx-auto flex max-w-3xl flex-col gap-6">
+{#snippet stat(label: string, value: string)}
+	<div class="flex flex-col">
+		<dt class="text-xs text-muted-foreground">{label}</dt>
+		<dd class="text-lg font-semibold tabular-nums">{value}</dd>
+	</div>
+{/snippet}
+
+<div class="mx-auto flex w-full max-w-4xl flex-col gap-6">
 	<h1 class="text-2xl font-bold tracking-tight">{m.players_detail_title()}</h1>
 
 	{#if loadError}
 		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
 	{:else if player}
 		<Card>
-			<div class="flex items-baseline justify-between gap-4">
+			<div class="flex flex-col gap-4">
 				<span class="text-lg font-semibold">{player.name}</span>
-				<span class="text-sm text-muted-foreground">
-					{player.tournaments.length}
-					{m.players_column_tournaments()}
-				</span>
+				<dl class="grid grid-cols-2 gap-4 sm:grid-cols-5">
+					{@render stat(m.players_stat_tournaments(), String(player.stats.tournaments))}
+					{@render stat(m.players_stat_games(), String(player.stats.games))}
+					{@render stat(m.players_stat_win(), `${player.stats.gameWinPercentage.toFixed(1)}%`)}
+					{@render stat(
+						m.players_stat_best(),
+						player.stats.bestPlacement === null ? '—' : `#${player.stats.bestPlacement}`
+					)}
+					{@render stat(m.players_stat_top8(), String(player.stats.top8))}
+				</dl>
 			</div>
 		</Card>
 
@@ -54,6 +71,7 @@
 								<th class="py-2 pr-4 font-medium">{m.tournaments_column_date()}</th>
 								<th class="py-2 pr-4 font-medium">{m.tournaments_column_type()}</th>
 								<th class="py-2 pr-4 font-medium">{m.tournaments_column_format()}</th>
+								<th class="py-2 pr-4 font-medium">{m.players_column_deck()}</th>
 								<th class="py-2 pr-4 font-medium">{m.players_placement()}</th>
 								<th class="py-2 pr-4 font-medium">{m.players_record()}</th>
 								<th class="py-2 font-medium"></th>
@@ -66,6 +84,38 @@
 									>
 									<td class="py-2 pr-4">{t.type}</td>
 									<td class="py-2 pr-4"><FormatBadge format={t.format} /></td>
+									<!-- The deck brought to that event, which is the thing you came to
+										 this page to find out. -->
+									<td class="py-2 pr-4">
+										{#if t.leader}
+											<div class="flex items-center gap-2">
+												<CardImage
+													name={t.leader}
+													type="Leader"
+													class="h-12 w-16 shrink-0 bg-muted"
+												/>
+												<div class="flex flex-col leading-tight">
+													{#if t.deckId}
+														<a
+															class="text-primary hover:underline"
+															href={resolve('/(app)/decks/[id]', { id: String(t.deckId) })}
+														>
+															{t.leader}
+														</a>
+													{:else}
+														<span>{t.leader}</span>
+													{/if}
+													<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
+														<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(t.base ?? '')}"
+														></span>
+														{t.base ?? '—'}
+													</span>
+												</div>
+											</div>
+										{:else}
+											<span class="text-muted-foreground">—</span>
+										{/if}
+									</td>
 									<td class="py-2 pr-4">{t.placement ?? '—'}</td>
 									<!-- Three numbers that mean three different things; colouring them
 										 saves reading the header to remember which is which. -->

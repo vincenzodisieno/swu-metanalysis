@@ -145,11 +145,14 @@
 		style="max-height: {maxHeight}; overflow-y: auto;"
 		bind:this={scrollEl}
 	>
-		<table class="w-full text-left text-sm">
+		<!-- Column rules as well as row rules: read across as much as down. -->
+		<table
+			class="w-full text-left text-sm [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50"
+		>
 			<thead class="sticky top-0 border-b border-border bg-muted text-muted-foreground">
 				<tr>
 					{#each columns as column (column.key)}
-						<th class="px-4 py-3 font-medium {column.class ?? ''}">{column.header}</th>
+						<th class="px-3 py-3 font-medium sm:px-4 {column.class ?? ''}">{column.header}</th>
 					{/each}
 				</tr>
 			</thead>
@@ -194,7 +197,7 @@
 							{@const row = items[virtualRow.index]}
 							<tr class="hover:bg-accent/50" data-index={virtualRow.index} use:measureRow>
 								{#each columns as column (column.key)}
-									<td class="px-4 py-3 {column.class ?? ''}">{@render column.cell(row)}</td>
+									<td class="px-3 py-3 sm:px-4 {column.class ?? ''}">{@render column.cell(row)}</td>
 								{/each}
 							</tr>
 						{:else}

@@ -18,17 +18,17 @@
 	 *  ceiling rather than hiding it. */
 	const META_SHARE_CAP = 15;
 
-	/**
-	 * winPercentage is Bayesian-smoothed toward 50, so the real spread is
-	 * narrow - roughly 44 to 56 on current data. A wide band would leave every
-	 * row the same colour, so the threshold sits at 2 points either side.
-	 */
 	/** Archetype is identified by leader + base, so both travel in the query. */
 	function deckHref(deck: DeckScore): string {
 		const query = new URLSearchParams({ leader: deck.leader, base: deck.base });
 		return `${resolve('/meta/deck')}?${query}`;
 	}
 
+	/**
+	 * winPercentage is Bayesian-smoothed toward 50, so the real spread is
+	 * narrow - roughly 44 to 56 on current data. A wide band would leave every
+	 * row the same colour, so the threshold sits at 2 points either side.
+	 */
 	function winClass(pct: number): string {
 		if (pct >= 52) return 'text-success';
 		if (pct <= 48) return 'text-destructive';
@@ -70,12 +70,14 @@
 {#snippet deckCell(deck: DeckScore)}
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- deckHref() resolves the route and appends the archetype as a query string; the rule cannot see through the call -->
 	<a href={deckHref(deck)} class="flex items-center gap-2.5 hover:underline">
-		<CardImage name={deck.leader} class="h-10 w-14 shrink-0 bg-muted" />
-		<div class="flex items-center gap-2">
+		<CardImage name={deck.leader} type="Leader" class="h-18 w-27 shrink-0 bg-muted" />
+		<div class="flex min-w-0 items-center gap-2">
 			<span class="h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.base)}"></span>
-			<div class="flex flex-col">
-				<span class="font-medium">{deck.leader}</span>
-				<span class="text-xs text-muted-foreground">{deck.base}</span>
+			<div class="flex min-w-0 flex-col">
+				<span class="block max-w-40 truncate font-medium" title={deck.leader}>{deck.leader}</span>
+				<span class="block max-w-40 truncate text-xs text-muted-foreground" title={deck.base}>
+					{deck.base}
+				</span>
 			</div>
 		</div>
 	</a>
@@ -130,11 +132,26 @@
 		columns={[
 			{ key: 'rank', header: m.meta_rank(), cell: rankCell },
 			{ key: 'deck', header: m.meta_deck(), cell: deckCell },
-			{ key: 'matches', header: m.meta_matches(), cell: matchesCell },
+			{
+				key: 'matches',
+				header: m.meta_matches(),
+				cell: matchesCell,
+				class: 'hidden sm:table-cell'
+			},
 			{ key: 'win', header: m.meta_win_rate(), cell: winCell },
 			{ key: 'meta', header: m.meta_share(), cell: metaCell },
-			{ key: 'winScore', header: m.meta_win_score(), cell: winScoreCell },
-			{ key: 'metaScore', header: m.meta_meta_score(), cell: metaScoreCell },
+			{
+				key: 'winScore',
+				header: m.meta_win_score(),
+				cell: winScoreCell,
+				class: 'hidden lg:table-cell'
+			},
+			{
+				key: 'metaScore',
+				header: m.meta_meta_score(),
+				cell: metaScoreCell,
+				class: 'hidden lg:table-cell'
+			},
 			{
 				key: 'total',
 				header: m.meta_total_score(),

@@ -105,12 +105,16 @@
 			{/each}
 		</div>
 	{/if}
+	<!-- Column rules as well as row rules: these tables are read across as much
+		 as down, and the eye needs the vertical guide to stay on a row. -->
 	<div class="overflow-x-auto">
-		<table class="w-full text-left text-sm">
+		<table
+			class="w-full text-left text-sm [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50"
+		>
 			<thead class="border-b border-border bg-muted/50 text-muted-foreground">
 				<tr>
 					{#each columns as column (column.key)}
-						<th class="px-4 py-3 font-medium {column.class ?? ''}">{column.header}</th>
+						<th class="px-3 py-3 font-medium sm:px-4 {column.class ?? ''}">{column.header}</th>
 					{/each}
 				</tr>
 			</thead>
@@ -146,7 +150,7 @@
 					{#each rows as row (rowKey(row))}
 						<tr class="hover:bg-accent/50">
 							{#each columns as column (column.key)}
-								<td class="px-4 py-3 {column.class ?? ''}">{@render column.cell(row)}</td>
+								<td class="px-3 py-3 sm:px-4 {column.class ?? ''}">{@render column.cell(row)}</td>
 							{/each}
 						</tr>
 					{/each}

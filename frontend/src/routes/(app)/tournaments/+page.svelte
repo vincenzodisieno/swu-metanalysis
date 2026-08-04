@@ -15,13 +15,18 @@
 	let filterValues = $state<Record<string, string>>({});
 
 	const filters: FilterDef[] = [{ key: 'search', label: m.common_search(), type: 'text' }];
+
 	const resetKey = $derived(filterValues.search ?? '');
 
 	async function loadMore(startIndex: number, count: number): Promise<Tournament[]> {
 		const page = Math.floor(startIndex / count) + 1;
 		const [result, error] = await api
 			.request('tournaments.tournaments.index', {
-				query: { page, perPage: count, search: filterValues.search || undefined }
+				query: {
+					page,
+					perPage: count,
+					search: filterValues.search || undefined
+				}
 			})
 			.safe();
 		if (error) {
@@ -79,12 +84,32 @@
 	<InfiniteTable
 		columns={[
 			{ key: 'date', header: m.tournaments_column_date(), cell: dateCell },
-			{ key: 'type', header: m.tournaments_column_type(), cell: typeCell },
+			{
+				key: 'type',
+				header: m.tournaments_column_type(),
+				cell: typeCell,
+				class: 'hidden sm:table-cell'
+			},
 			{ key: 'format', header: m.tournaments_column_format(), cell: formatCell },
-			{ key: 'country', header: m.tournaments_column_country(), cell: countryCell },
+			{
+				key: 'country',
+				header: m.tournaments_column_country(),
+				cell: countryCell,
+				class: 'hidden lg:table-cell'
+			},
 			{ key: 'players', header: m.tournaments_column_players(), cell: playersCell },
-			{ key: 'missing', header: m.tournaments_column_missing(), cell: missingCell },
-			{ key: 'set', header: m.tournaments_column_set(), cell: setCell },
+			{
+				key: 'missing',
+				header: m.tournaments_column_missing(),
+				cell: missingCell,
+				class: 'hidden md:table-cell'
+			},
+			{
+				key: 'set',
+				header: m.tournaments_column_set(),
+				cell: setCell,
+				class: 'hidden lg:table-cell'
+			},
 			{ key: 'view', header: '', cell: viewCell, class: 'text-right' }
 		]}
 		{loadMore}

@@ -14,9 +14,22 @@ type SwuDbCard = {
   Subtitle?: string
   Type?: string
   Aspects?: string[]
+  Arenas?: string[]
+  Traits?: string[]
+  Cost?: number | string
+  Power?: number | string
+  HP?: number | string
+  Rarity?: string
   FrontArt?: string
   BackArt?: string
   VariantType?: string
+}
+
+/** swu-db sends these as strings on some cards and numbers on others. */
+function asNumber(value: number | string | undefined): number | null {
+  if (value === undefined || value === null || value === '') return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
 }
 
 export type CardArtEntry = {
@@ -26,6 +39,8 @@ export type CardArtEntry = {
   number: string
   /** Leaders are double-sided; the deployed side lives at <number>-b. */
   back: boolean
+  /** Leader, Base, Unit, Event, Upgrade. */
+  t: string
 }
 
 export default class CardManager extends ReadManager<typeof Card> {
@@ -61,6 +76,12 @@ export default class CardManager extends ReadManager<typeof Card> {
         subtitle: card.Subtitle ?? null,
         type: card.Type ?? 'Unknown',
         aspects: card.Aspects ?? [],
+        arenas: card.Arenas ?? [],
+        traits: card.Traits ?? [],
+        cost: asNumber(card.Cost),
+        power: asNumber(card.Power),
+        hp: asNumber(card.HP),
+        rarity: card.Rarity ?? null,
         frontArt: card.FrontArt!,
         backArt: card.BackArt ?? null,
       }))
@@ -81,6 +102,13 @@ export default class CardManager extends ReadManager<typeof Card> {
    * A compact index the frontend fetches once and keeps in memory: a decklist
    * view renders sixty cards, and a request per card would be absurd. Image
    * URLs are not stored here because they are derivable from set and number.
+   *
+   * A name is not unique. Dozens of characters exist as both a Leader and a
+   * Unit - Ahsoka Tano, Boba Fett - and "Vigilance" is an Event with no Base
+   * of that name at all, even though it is one of the aspect buckets our base
+   * column uses. So every printing that a key can reach is emitted, and the
+   * caller says which type it wants; picking the first match here would show
+   * the unit where the leader belongs.
    */
   async artIndex(): Promise<CardArtEntry[]> {
     const trx = transactionService.getTransaction()
@@ -89,22 +117,28 @@ export default class CardManager extends ReadManager<typeof Card> {
       'number',
       'name',
       'subtitle',
+      'type',
       'backArt'
     )
 
-    const byKey = new Map<string, CardArtEntry>()
+    const seen = new Set<string>()
+    const entries: CardArtEntry[] = []
     for (const card of cards) {
       for (const key of [cardKey(card.name, card.subtitle), cardKey(card.name)]) {
-        if (!key || byKey.has(key)) continue
-        byKey.set(key, {
+        // One printing per key per type is enough to draw a picture.
+        const dedupe = `${key}|${card.type}`
+        if (!key || seen.has(dedupe)) continue
+        seen.add(dedupe)
+        entries.push({
           k: key,
           set: card.set,
           number: card.number,
           back: card.backArt !== null,
+          t: card.type,
         })
       }
     }
 
-    return [...byKey.values()]
+    return entries
   }
 }

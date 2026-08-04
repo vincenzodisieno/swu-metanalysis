@@ -1,5 +1,5 @@
 import MetaManager from '#managers/meta_manager'
-import { deckCardsValidator } from '#validators/meta'
+import { deckCardsValidator, matchupsValidator } from '#validators/meta'
 import type { HttpContext } from '@adonisjs/core/http'
 
 export default class MetaController {
@@ -7,6 +7,13 @@ export default class MetaController {
     const manager = new MetaManager()
 
     return { data: await manager.getDeckScores() }
+  }
+
+  async matchups({ request }: HttpContext) {
+    const { limit } = await request.validateUsing(matchupsValidator)
+    const manager = new MetaManager()
+
+    return { data: await manager.getMatchups(limit ?? null) }
   }
 
   async deckCards({ request }: HttpContext) {

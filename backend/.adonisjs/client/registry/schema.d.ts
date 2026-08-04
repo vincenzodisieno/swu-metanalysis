@@ -295,6 +295,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckCards']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'meta.meta.matchups': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/meta/matchups'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/meta').matchupsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['matchups']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['matchups']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'cards.cards.art': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/cards/art'
@@ -317,6 +329,18 @@ export interface Registry {
       query: ExtractQueryForGet<InferInput<(typeof import('#validators/card').listCardsValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'decks.decks.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/decks/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['show']>>>
     }
   }
   'jobs.jobs.definitions': {

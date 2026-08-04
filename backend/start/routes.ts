@@ -108,6 +108,7 @@ router
       .group(() => {
         router.get('deck-scores', [controllers.Meta, 'deckScores'])
         router.get('deck-cards', [controllers.Meta, 'deckCards'])
+        router.get('matchups', [controllers.Meta, 'matchups'])
       })
       .prefix('meta')
       .as('meta')
@@ -120,6 +121,14 @@ router
       })
       .prefix('cards')
       .as('cards')
+      .use(middleware.auth())
+
+    router
+      .group(() => {
+        router.get(':id', [controllers.Decks, 'show'])
+      })
+      .prefix('decks')
+      .as('decks')
       .use(middleware.auth())
 
     router
