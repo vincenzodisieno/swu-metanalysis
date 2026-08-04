@@ -141,7 +141,14 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
         {
           url,
           leader: player.decklistData?.leader ?? player.leader,
-          base: player.decklistData?.base ?? this.baseArchetype(player.base),
+          // 'Unknown' is what BASE_ARCHETYPE_MAP yields when it does not
+          // recognise the decklist's base, so ?? would keep it: the string is
+          // not nullish. The standings row carries its own base and is often
+          // the one that parsed, so prefer it over a known-failed lookup.
+          base:
+            player.decklistData?.base && player.decklistData.base !== 'Unknown'
+              ? player.decklistData.base
+              : this.baseArchetype(player.base),
           mainDeck: player.decklistData?.mainDeck ?? [],
           sideboard: player.decklistData?.sideboard ?? [],
         },
