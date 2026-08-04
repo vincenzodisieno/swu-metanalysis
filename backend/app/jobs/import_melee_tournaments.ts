@@ -130,7 +130,7 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
       } catch (error) {
         await trx.rollback()
         failed.push({ link, phase: 'persist', reason: errorMessage(error) })
-        console.error(`❌ Failed to import ${link}: ${errorMessage(error)}`)
+        console.error(`Failed to import ${link}: ${errorMessage(error)}`)
       }
       this.progress(
         lerp(PERSIST_FROM, PERSIST_TO, fraction(index + 1, total)),

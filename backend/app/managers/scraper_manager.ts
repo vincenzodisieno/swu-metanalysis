@@ -95,7 +95,7 @@ export default class ScraperManager {
 
       await bannerAcceptButton.waitFor({ state: 'visible', timeout: 5000 })
       await bannerAcceptButton.click()
-      console.log('✅ Cookie banner accepted and closed.')
+      console.log('Cookie banner accepted and closed.')
 
       await page.waitForTimeout(500)
     } catch {
@@ -145,7 +145,7 @@ export default class ScraperManager {
       await page.waitForTimeout(1000)
     }
 
-    console.log(`✅ Scraping complete! Found ${tournamentUrls.length} tournaments.`)
+    console.log(`Scraping complete. Found ${tournamentUrls.length} tournaments.`)
     return tournamentUrls
   }
 
@@ -212,7 +212,7 @@ export default class ScraperManager {
           format: format,
         })
       } catch (error) {
-        console.error(`❌ Failed to read tournament page ${targetUrl}: ${errorMessage(error)}`)
+        console.error(`Failed to read tournament page ${targetUrl}: ${errorMessage(error)}`)
         failed.push({ link: targetUrl, phase: 'metadata', reason: errorMessage(error) })
       }
 
@@ -711,7 +711,7 @@ export default class ScraperManager {
               sideboard,
             }
           } catch (deckError) {
-            console.error(`❌ Failed to scrape decklist at ${deckUrl}: ${errorMessage(deckError)}`)
+            console.error(`Failed to scrape decklist at ${deckUrl}: ${errorMessage(deckError)}`)
           }
 
           const decksDone = uniqueDeckUrls.length > 0 ? (k + 1) / uniqueDeckUrls.length : 1
@@ -740,7 +740,7 @@ export default class ScraperManager {
           rounds: currentTournamentRounds,
         })
       } catch (error) {
-        console.error(`❌ Error scraping tournament ${tournament.meleeLink}:`, errorMessage(error))
+        console.error(`Error scraping tournament ${tournament.meleeLink}:`, errorMessage(error))
         failed.push({
           link: tournament.meleeLink ?? 'unknown',
           phase: 'scrape',

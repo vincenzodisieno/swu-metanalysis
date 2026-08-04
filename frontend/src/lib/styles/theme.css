@@ -1,33 +1,51 @@
 @import 'tailwindcss';
 
+/*
+ * Hue budget, so nothing competes for meaning:
+ *   195  teal   - chrome (primary, ring, accent). Never a domain color.
+ *   220  slate  - every neutral surface, faintly cool so grey reads as a
+ *                 deliberate surface rather than dead grey.
+ *   263  blue   |
+ *   150  green  |- reserved for the four SWU aspects. Do not spend these
+ *   27   red    |  hues on chrome: a blue chip would read as "Vigilance".
+ *   85   yellow |
+ *   145/80/27   semantic success / warning / destructive.
+ *
+ * The emoji font families are omitted from --font-sans on purpose: the UI is
+ * SVG-icons-only, and without a fallback family an emoji that slips into a
+ * string has nothing to render with. See CLAUDE.md.
+ */
+
 :root {
 	--radius: 0.625rem;
 
-	--font-sans:
-		'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif, 'Apple Color Emoji',
-		'Segoe UI Emoji';
+	--font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
 	--font-mono: ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, monospace;
 
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.18 0 0);
+	/* Cards are pure white and the page is not, so elevation reads without
+	   depending on the border alone. */
+	--background: oklch(0.985 0.004 220);
+	--foreground: oklch(0.19 0.012 220);
 
 	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.18 0 0);
+	--card-foreground: oklch(0.19 0.012 220);
 
 	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.18 0 0);
+	--popover-foreground: oklch(0.19 0.012 220);
 
-	--primary: oklch(0.55 0.2 263);
-	--primary-foreground: oklch(0.98 0.005 263);
+	--primary: oklch(0.56 0.12 195);
+	--primary-foreground: oklch(0.99 0.01 195);
 
-	--secondary: oklch(0.96 0.005 263);
-	--secondary-foreground: oklch(0.25 0.02 263);
+	/* Kept a step darker than --muted: a default Badge must not be mistakable
+	   for a table header. */
+	--secondary: oklch(0.93 0.012 220);
+	--secondary-foreground: oklch(0.28 0.02 220);
 
-	--muted: oklch(0.96 0.005 263);
-	--muted-foreground: oklch(0.5 0.01 263);
+	--muted: oklch(0.96 0.006 220);
+	--muted-foreground: oklch(0.51 0.015 220);
 
-	--accent: oklch(0.94 0.03 263);
-	--accent-foreground: oklch(0.25 0.05 263);
+	--accent: oklch(0.94 0.02 195);
+	--accent-foreground: oklch(0.26 0.04 195);
 
 	--destructive: oklch(0.58 0.24 27);
 	--destructive-foreground: oklch(0.98 0.005 27);
@@ -38,32 +56,40 @@
 	--warning: oklch(0.75 0.16 80);
 	--warning-foreground: oklch(0.2 0.02 80);
 
-	--border: oklch(0.9 0.005 263);
-	--input: oklch(0.9 0.005 263);
-	--ring: oklch(0.55 0.2 263);
+	--border: oklch(0.9 0.008 220);
+	--input: oklch(0.9 0.008 220);
+	--ring: oklch(0.56 0.12 195);
+
+	/* SWU aspects. Lightness is tuned for a 10px dot on --background, since
+	   that is the smallest surface they have to survive. */
+	--aspect-vigilance: oklch(0.55 0.19 263);
+	--aspect-command: oklch(0.56 0.16 150);
+	--aspect-aggression: oklch(0.58 0.22 27);
+	--aspect-cunning: oklch(0.75 0.15 85);
+	--aspect-neutral: oklch(0.65 0.012 220);
 }
 
 :root[data-theme='dark'] {
-	--background: oklch(0.16 0.005 263);
-	--foreground: oklch(0.95 0.005 263);
+	--background: oklch(0.155 0.008 220);
+	--foreground: oklch(0.95 0.006 220);
 
-	--card: oklch(0.2 0.006 263);
-	--card-foreground: oklch(0.95 0.005 263);
+	--card: oklch(0.21 0.01 220);
+	--card-foreground: oklch(0.95 0.006 220);
 
-	--popover: oklch(0.2 0.006 263);
-	--popover-foreground: oklch(0.95 0.005 263);
+	--popover: oklch(0.21 0.01 220);
+	--popover-foreground: oklch(0.95 0.006 220);
 
-	--primary: oklch(0.7 0.18 263);
-	--primary-foreground: oklch(0.16 0.02 263);
+	--primary: oklch(0.72 0.12 195);
+	--primary-foreground: oklch(0.17 0.03 195);
 
-	--secondary: oklch(0.27 0.008 263);
-	--secondary-foreground: oklch(0.95 0.005 263);
+	--secondary: oklch(0.33 0.014 220);
+	--secondary-foreground: oklch(0.95 0.006 220);
 
-	--muted: oklch(0.27 0.008 263);
-	--muted-foreground: oklch(0.65 0.01 263);
+	--muted: oklch(0.26 0.01 220);
+	--muted-foreground: oklch(0.67 0.015 220);
 
-	--accent: oklch(0.3 0.03 263);
-	--accent-foreground: oklch(0.95 0.02 263);
+	--accent: oklch(0.3 0.03 195);
+	--accent-foreground: oklch(0.95 0.02 195);
 
 	--destructive: oklch(0.65 0.22 27);
 	--destructive-foreground: oklch(0.16 0.01 27);
@@ -74,9 +100,15 @@
 	--warning: oklch(0.78 0.15 80);
 	--warning-foreground: oklch(0.18 0.02 80);
 
-	--border: oklch(0.3 0.008 263);
-	--input: oklch(0.3 0.008 263);
-	--ring: oklch(0.7 0.18 263);
+	--border: oklch(0.3 0.012 220);
+	--input: oklch(0.3 0.012 220);
+	--ring: oklch(0.72 0.12 195);
+
+	--aspect-vigilance: oklch(0.68 0.16 263);
+	--aspect-command: oklch(0.7 0.15 150);
+	--aspect-aggression: oklch(0.68 0.19 27);
+	--aspect-cunning: oklch(0.82 0.14 85);
+	--aspect-neutral: oklch(0.6 0.012 220);
 }
 
 @theme inline {
@@ -113,6 +145,12 @@
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
+
+	--color-aspect-vigilance: var(--aspect-vigilance);
+	--color-aspect-command: var(--aspect-command);
+	--color-aspect-aggression: var(--aspect-aggression);
+	--color-aspect-cunning: var(--aspect-cunning);
+	--color-aspect-neutral: var(--aspect-neutral);
 
 	--font-sans: var(--font-sans);
 	--font-mono: var(--font-mono);
