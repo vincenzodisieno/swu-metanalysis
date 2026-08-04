@@ -17,7 +17,11 @@
 </script>
 
 <script lang="ts">
+	import Calendar from '@lucide/svelte/icons/calendar';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Menu from './Menu.svelte';
+	import { m } from '$lib/paraglide/messages';
 	import { cn } from '$lib/utils';
 
 	interface Props {
@@ -143,17 +147,7 @@
 				<span class={displayValue ? 'text-foreground' : 'text-muted-foreground'}>
 					{displayValue || placeholder}
 				</span>
-				<svg
-					class="size-4 shrink-0 text-muted-foreground"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					aria-hidden="true"
-				>
-					<rect x="3" y="4" width="18" height="18" rx="2" />
-					<path d="M16 2v4M8 2v4M3 10h18" />
-				</svg>
+				<Calendar class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 			</button>
 		{/snippet}
 
@@ -161,30 +155,28 @@
 			<div class="flex items-center justify-between pb-2">
 				<button
 					type="button"
-					aria-label="Previous month"
+					aria-label={m.common_previous_month()}
 					onclick={prevMonth}
 					class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
 				>
-					<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-						<path d="M15 18l-6-6 6-6" />
-					</svg>
+					<ChevronLeft class="size-4" aria-hidden="true" />
 				</button>
 				<span class="text-sm font-medium capitalize">{headerLabel}</span>
 				<button
 					type="button"
-					aria-label="Next month"
+					aria-label={m.common_next_month()}
 					onclick={nextMonth}
 					class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
 				>
-					<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-						<path d="M9 18l6-6-6-6" />
-					</svg>
+					<ChevronRight class="size-4" aria-hidden="true" />
 				</button>
 			</div>
 
 			<div class="grid grid-cols-7 gap-0.5 pb-1">
 				{#each weekdays as wd (wd)}
-					<div class="flex h-7 items-center justify-center text-xs font-medium text-muted-foreground">
+					<div
+						class="flex h-7 items-center justify-center text-xs font-medium text-muted-foreground"
+					>
 						{wd}
 					</div>
 				{/each}
@@ -204,8 +196,9 @@
 							class={cn(
 								'flex size-9 items-center justify-center rounded-md text-sm transition-colors',
 								'hover:bg-accent hover:text-accent-foreground',
-								isSelected && 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground',
-								!isSelected && isToday && 'ring-1 ring-inset ring-ring'
+								isSelected &&
+									'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground',
+								!isSelected && isToday && 'ring-1 ring-ring ring-inset'
 							)}
 						>
 							{day}

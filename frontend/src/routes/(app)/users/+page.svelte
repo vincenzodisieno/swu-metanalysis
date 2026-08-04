@@ -1,4 +1,7 @@
 <script lang="ts">
+	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
 	import { toastState } from '$lib/toast.svelte';
@@ -67,20 +70,12 @@
 		<Menu>
 			{#snippet trigger({ toggle })}
 				<Button variant="ghost" size="icon" aria-label={m.common_actions()} onclick={toggle}>
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						viewBox="0 0 24 24"
-						fill="currentColor"
-						class="h-5 w-5"
-					>
-						<circle cx="12" cy="5" r="1.5" />
-						<circle cx="12" cy="12" r="1.5" />
-						<circle cx="12" cy="19" r="1.5" />
-					</svg>
+					<EllipsisVertical class="size-5" aria-hidden="true" />
 				</Button>
 			{/snippet}
 			{#snippet children({ close })}
 				<MenuItem href={resolve('/(app)/users/[id]/edit', { id: String(user.id) })}>
+					<Pencil class="size-4 shrink-0" aria-hidden="true" />
 					{m.common_edit()}
 				</MenuItem>
 				<MenuItem
@@ -90,6 +85,7 @@
 						pendingDelete = user;
 					}}
 				>
+					<Trash2 class="size-4 shrink-0" aria-hidden="true" />
 					{m.common_delete()}
 				</MenuItem>
 			{/snippet}

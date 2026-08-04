@@ -20,6 +20,12 @@
 </script>
 
 <script lang="ts" generics="T">
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Inbox from '@lucide/svelte/icons/inbox';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+	import Search from '@lucide/svelte/icons/search';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import { m } from '$lib/paraglide/messages';
 	import { debounce } from '$lib/utils';
 	import Button from './Button.svelte';
@@ -78,7 +84,11 @@
 						value={filterValues[filter.key] ?? ''}
 						oninput={(event) => updateTextFilter(filter.key, event.currentTarget.value)}
 						class="max-w-2xs"
-					/>
+					>
+						{#snippet leadingIcon()}
+							<Search class="size-4" aria-hidden="true" />
+						{/snippet}
+					</Input>
 				{:else}
 					<select
 						aria-label={filter.label}
@@ -106,23 +116,32 @@
 			</thead>
 			<tbody class="divide-y divide-border">
 				{#if loading}
-					<tr
-						><td class="px-4 py-6 text-muted-foreground" colspan={columns.length}
-							>{m.common_loading()}</td
-						></tr
-					>
+					<tr>
+						<td class="px-4 py-6 text-muted-foreground" colspan={columns.length}>
+							<span class="flex items-center gap-2">
+								<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />
+								{m.common_loading()}
+							</span>
+						</td>
+					</tr>
 				{:else if error}
-					<tr
-						><td class="px-4 py-6 text-destructive" colspan={columns.length}
-							>{m.common_error_loading()}</td
-						></tr
-					>
+					<tr>
+						<td class="px-4 py-6 text-destructive" colspan={columns.length}>
+							<span class="flex items-center gap-2">
+								<TriangleAlert class="size-4" aria-hidden="true" />
+								{m.common_error_loading()}
+							</span>
+						</td>
+					</tr>
 				{:else if rows.length === 0}
-					<tr
-						><td class="px-4 py-6 text-muted-foreground" colspan={columns.length}
-							>{m.common_no_results()}</td
-						></tr
-					>
+					<tr>
+						<td class="px-4 py-6 text-muted-foreground" colspan={columns.length}>
+							<span class="flex items-center gap-2">
+								<Inbox class="size-4" aria-hidden="true" />
+								{m.common_no_results()}
+							</span>
+						</td>
+					</tr>
 				{:else}
 					{#each rows as row (rowKey(row))}
 						<tr class="hover:bg-accent/50">
@@ -146,6 +165,9 @@
 					disabled={page <= 1}
 					onclick={() => onPageChange(page - 1)}
 				>
+					{#snippet leadingIcon()}
+						<ChevronLeft class="size-4" aria-hidden="true" />
+					{/snippet}
 					{m.common_previous()}
 				</Button>
 				<Button
@@ -155,6 +177,9 @@
 					onclick={() => onPageChange(page + 1)}
 				>
 					{m.common_next()}
+					{#snippet trailingIcon()}
+						<ChevronRight class="size-4" aria-hidden="true" />
+					{/snippet}
 				</Button>
 			</div>
 		</div>

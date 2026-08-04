@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { m } from '$lib/paraglide/messages';
 	import { api } from '$lib/services/client';
 	import { toastState } from '$lib/toast.svelte';
@@ -203,6 +204,9 @@
 							<div class="flex items-center gap-2">
 								<Badge>{schedule.status}</Badge>
 								<Button variant="ghost" size="sm" onclick={() => removeSchedule(schedule.id)}>
+									{#snippet leadingIcon()}
+										<Trash2 class="size-4" aria-hidden="true" />
+									{/snippet}
 									{m.common_delete()}
 								</Button>
 							</div>

@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+	import X from '@lucide/svelte/icons/x';
 	import { debounce, cn } from '$lib/utils';
 	import { m } from '$lib/paraglide/messages';
 
@@ -119,7 +120,7 @@
 						onclick={() => remove(item)}
 						aria-label={m.common_remove()}
 					>
-						&times;
+						<X class="size-3" aria-hidden="true" />
 					</button>
 				</span>
 			{/each}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
@@ -61,17 +62,19 @@
 						<tbody class="divide-y divide-border">
 							{#each player.tournaments as t (t.id)}
 								<tr>
-									<td class="py-2 pr-4">{typeof t.date === 'string' ? t.date.slice(0, 10) : '—'}</td>
+									<td class="py-2 pr-4">{typeof t.date === 'string' ? t.date.slice(0, 10) : '—'}</td
+									>
 									<td class="py-2 pr-4">{t.type}</td>
 									<td class="py-2 pr-4"><Badge>{t.format}</Badge></td>
 									<td class="py-2 pr-4">{t.placement ?? '—'}</td>
 									<td class="py-2 pr-4 tabular-nums">{t.wins}-{t.losses}-{t.draws}</td>
 									<td class="py-2 text-right">
 										<a
-											class="text-primary hover:underline"
+											class="inline-flex items-center gap-1 text-primary hover:underline"
 											href={resolve('/(app)/tournaments/[id]', { id: String(t.id) })}
 										>
 											{m.common_view()}
+											<ChevronRight class="size-3.5 shrink-0" aria-hidden="true" />
 										</a>
 									</td>
 								</tr>
