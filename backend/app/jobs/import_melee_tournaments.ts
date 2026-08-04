@@ -108,7 +108,9 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
     const headless = env.get('NODE_ENV') !== 'development'
     return chromium.launch({
       headless,
-      slowMo: headless ? 0 : 50,
+      // No slowMo: it delays every protocol action, and the scrape performs
+      // thousands of them per tournament. A headed run is still perfectly
+      // watchable without it.
       executablePath: env.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH'),
     })
   }
