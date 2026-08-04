@@ -319,6 +319,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'decks.decks.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/decks/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['show']>>>
+    }
+  }
   'jobs.jobs.definitions': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/jobs/definitions'

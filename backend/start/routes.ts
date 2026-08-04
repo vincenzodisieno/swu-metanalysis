@@ -124,6 +124,14 @@ router
 
     router
       .group(() => {
+        router.get(':id', [controllers.Decks, 'show'])
+      })
+      .prefix('decks')
+      .as('decks')
+      .use(middleware.auth())
+
+    router
+      .group(() => {
         router.get('definitions', [controllers.Jobs, 'definitions'])
         router.get('active', [controllers.Jobs, 'active'])
         router.post('dispatch', [controllers.Jobs, 'dispatch'])

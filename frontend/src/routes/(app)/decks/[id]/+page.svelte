@@ -1,0 +1,222 @@
+<script lang="ts">
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import { page } from '$app/state';
+	import { api } from '$lib/services/client';
+	import { m } from '$lib/paraglide/messages';
+	import { aspectDot } from '$lib/aspects';
+	import { cardArtState } from '$lib/cards.svelte';
+	import { GROUP_ORDER, compareCards, groupOf, type GroupKey } from '$lib/deck-groups';
+	import Card from '$lib/components/common/Card.svelte';
+	import CardImage from '$lib/components/common/CardImage.svelte';
+	import type { Registry } from '$api-registry/schema';
+
+	type Deck = Registry['decks.decks.show']['types']['response']['data'];
+	type Entry = Deck['mainDeck'][number];
+
+	const id = Number(page.params.id);
+
+	let deck = $state<Deck | null>(null);
+	let loading = $state(true);
+	let loadError = $state(false);
+
+	$effect(() => {
+		cardArtState.load();
+		loading = true;
+		api
+			.request('decks.decks.show', { params: { id } })
+			.safe()
+			.then(([result, error]) => {
+				loading = false;
+				if (error) {
+					loadError = true;
+					return;
+				}
+				deck = result.data;
+			});
+	});
+
+	const GROUP_LABEL: Record<GroupKey, () => string> = {
+		ground: m.deck_group_ground,
+		space: m.deck_group_space,
+		event: m.deck_group_event,
+		upgrade: m.deck_group_upgrade,
+		other: m.deck_group_other
+	};
+
+	function grouped(
+		entries: Entry[]
+	): { key: GroupKey; label: string; cards: Entry[]; count: number }[] {
+		return GROUP_ORDER.map((key) => {
+			const cards = entries.filter((entry) => groupOf(entry.card) === key).sort(compareCards);
+			return {
+				key,
+				label: GROUP_LABEL[key](),
+				cards,
+				count: cards.reduce((sum, entry) => sum + entry.quantity, 0)
+			};
+		}).filter((group) => group.cards.length > 0);
+	}
+
+	/** Cost distribution of the main deck, counting copies rather than titles. */
+	const curve = $derived.by(() => {
+		const counts: Record<number, number> = {};
+		for (const entry of deck?.mainDeck ?? []) {
+			const cost = entry.card?.cost;
+			if (cost === null || cost === undefined) continue;
+			counts[cost] = (counts[cost] ?? 0) + entry.quantity;
+		}
+		const values = Object.values(counts);
+		if (values.length === 0) return [];
+		const peak = Math.max(1, ...values);
+		return Object.keys(counts)
+			.map(Number)
+			.sort((a, b) => a - b)
+			.map((cost) => ({ cost, count: counts[cost], peak }));
+	});
+</script>
+
+{#snippet cardRow(entry: Entry)}
+	<li class="flex items-center gap-2 py-1">
+		<span
+			class="w-5 shrink-0 text-right text-xs font-semibold text-muted-foreground tabular-nums"
+			title={entry.card?.cost === null ? undefined : String(entry.card?.cost)}
+		>
+			{entry.card?.cost ?? '—'}
+		</span>
+		<CardImage name={entry.name} class="h-9 w-7 shrink-0 bg-muted" />
+		<span class="min-w-0 flex-1 truncate text-sm" title={entry.name}>{entry.name}</span>
+		{#if entry.card?.aspects?.length}
+			<span class="flex shrink-0 gap-0.5">
+				{#each entry.card.aspects as aspect, i (`${aspect}-${i}`)}
+					<span class="h-2 w-2 rounded-full {aspectDot(aspect)}"></span>
+				{/each}
+			</span>
+		{/if}
+		<span class="w-6 shrink-0 text-right text-sm font-semibold tabular-nums">
+			{entry.quantity}
+		</span>
+	</li>
+{/snippet}
+
+{#snippet section(title: string, entries: Entry[], total: number)}
+	<div class="flex flex-col gap-3">
+		<div class="flex items-baseline justify-between">
+			<h2 class="text-lg font-semibold">{title}</h2>
+			<span class="text-sm text-muted-foreground tabular-nums">
+				{m.deck_cards_count({ count: total })}
+			</span>
+		</div>
+		<!-- Two columns, not three: at three the card names truncate, and a
+			 decklist you cannot read the names on is not worth much. -->
+		<div class="grid gap-4 lg:grid-cols-2">
+			{#each grouped(entries) as group (group.key)}
+				<Card class="p-3">
+					<div class="flex items-baseline justify-between pb-1">
+						<h3 class="text-sm font-medium">{group.label}</h3>
+						<span class="text-xs text-muted-foreground tabular-nums">{group.count}</span>
+					</div>
+					<ul class="divide-y divide-border">
+						{#each group.cards as entry (entry.name)}
+							{@render cardRow(entry)}
+						{/each}
+					</ul>
+				</Card>
+			{/each}
+		</div>
+	</div>
+{/snippet}
+
+<div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
+	<div class="flex flex-col gap-1">
+		<button
+			type="button"
+			class="inline-flex w-fit items-center gap-1 text-sm text-primary hover:underline"
+			onclick={() => history.back()}
+		>
+			<ChevronLeft class="size-4 shrink-0" aria-hidden="true" />
+			{m.deck_back()}
+		</button>
+		<h1 class="text-2xl font-bold tracking-tight">{m.deck_title()}</h1>
+	</div>
+
+	{#if loadError}
+		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
+	{:else if loading}
+		<Card><p class="text-sm text-muted-foreground">{m.common_loading()}</p></Card>
+	{:else if deck}
+		<Card>
+			<div class="flex flex-wrap items-start justify-between gap-6">
+				<div class="flex flex-wrap gap-5">
+					<div class="flex items-center gap-3">
+						<CardImage name={deck.leader} class="h-16 w-24 shrink-0 bg-muted" />
+						<div class="flex flex-col">
+							<span class="text-xs text-muted-foreground">{m.deck_leader()}</span>
+							<span class="font-semibold">{deck.leader}</span>
+						</div>
+					</div>
+					<div class="flex items-center gap-3">
+						<CardImage name={deck.base} class="h-16 w-24 shrink-0 bg-muted" />
+						<div class="flex flex-col">
+							<span class="text-xs text-muted-foreground">{m.deck_base()}</span>
+							<span class="flex items-center gap-1.5 font-semibold">
+								<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(deck.base)}"></span>
+								{deck.base}
+							</span>
+						</div>
+					</div>
+				</div>
+
+				<div class="flex flex-col items-end gap-1">
+					<span class="text-sm tabular-nums">
+						{m.deck_main()}: <span class="font-semibold">{deck.mainCount}</span>
+					</span>
+					<span class="text-sm text-muted-foreground tabular-nums">
+						{m.deck_sideboard()}: {deck.sideboardCount}
+					</span>
+					{#if deck.url}
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- external melee.gg decklist -->
+						<a
+							class="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+							href={deck.url}
+							target="_blank"
+							rel="noreferrer"
+						>
+							{m.deck_source()}
+							<ExternalLink class="size-3 shrink-0" aria-hidden="true" />
+						</a>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					{/if}
+				</div>
+			</div>
+
+			{#if curve.length > 0}
+				<div class="flex flex-col gap-2 border-t border-border pt-4">
+					<span class="text-xs text-muted-foreground">{m.deck_curve()}</span>
+					<div class="flex items-end gap-1.5">
+						{#each curve as bar (bar.cost)}
+							<div class="flex w-8 flex-col items-center gap-1">
+								<span class="text-[0.65rem] text-muted-foreground tabular-nums">{bar.count}</span>
+								<div
+									class="w-full rounded-t bg-primary"
+									style="height: {Math.round((bar.count / bar.peak) * 56) + 4}px"
+								></div>
+								<span class="text-xs font-medium tabular-nums">{bar.cost}</span>
+							</div>
+						{/each}
+					</div>
+				</div>
+			{/if}
+		</Card>
+
+		{#if deck.mainDeck.length > 0}
+			{@render section(m.deck_main(), deck.mainDeck, deck.mainCount)}
+		{:else}
+			<Card><p class="text-sm text-muted-foreground">{m.deck_not_published()}</p></Card>
+		{/if}
+
+		{#if deck.sideboard.length > 0}
+			{@render section(m.deck_sideboard(), deck.sideboard, deck.sideboardCount)}
+		{/if}
+	{/if}
+</div>
