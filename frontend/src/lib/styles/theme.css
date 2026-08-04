@@ -171,5 +171,49 @@
 		background-color: var(--color-background);
 		color: var(--color-foreground);
 		font-family: var(--font-sans);
+		/*
+		 * The page itself never scrolls horizontally: wide content (tables, tab
+		 * strips) scrolls inside its own overflow-x container instead, so a
+		 * stray overflowing child can't leave dead space to the right of the
+		 * layout. `clip` rather than `hidden` — `hidden` would make the body a
+		 * scroll container and break the sticky header.
+		 */
+		overflow-x: clip;
+	}
+
+	/*
+	 * Scrollbars follow the theme rather than the OS. Both syntaxes are needed:
+	 * Firefox only understands scrollbar-color, Chromium only the pseudo
+	 * elements. A scrollbar that stays light while the app is dark is the one
+	 * piece of chrome that gives away that the theme is skin deep.
+	 */
+	* {
+		scrollbar-width: thin;
+		scrollbar-color: var(--color-border) transparent;
+	}
+
+	*::-webkit-scrollbar {
+		width: 10px;
+		height: 10px;
+	}
+
+	*::-webkit-scrollbar-track {
+		background: transparent;
+	}
+
+	*::-webkit-scrollbar-thumb {
+		background-color: var(--color-border);
+		border-radius: 9999px;
+		/* Inset so the thumb reads as a pill rather than filling the gutter. */
+		border: 2px solid transparent;
+		background-clip: padding-box;
+	}
+
+	*::-webkit-scrollbar-thumb:hover {
+		background-color: var(--color-muted-foreground);
+	}
+
+	*::-webkit-scrollbar-corner {
+		background: transparent;
 	}
 }

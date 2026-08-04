@@ -19,8 +19,7 @@ export default abstract class BaseJob<
 
   async execute(): Promise<void> {
     const existing = await JobRun.findBy('jobId', this.context.jobId)
-    const startedAt =
-      existing && existing.status !== 'queued' ? existing.startedAt : DateTime.now()
+    const startedAt = existing && existing.status !== 'queued' ? existing.startedAt : DateTime.now()
     this.#userId = existing?.userId ?? null
 
     const run = await JobRun.updateOrCreate(

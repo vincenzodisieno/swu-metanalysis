@@ -84,7 +84,7 @@
 
 {#snippet cell(card: CardRow, zone: 'main' | 'side', quantity: number)}
 	{@const copy = find(card, zone, quantity)}
-	<td class="px-2 py-2 text-right">
+	<td class="border-l border-border/50 px-2 py-2 text-right">
 		{#if copy}
 			<div
 				class="flex flex-col items-end leading-tight"
@@ -125,12 +125,12 @@
 		{:else if report}
 			<div class="flex flex-wrap items-center justify-between gap-4">
 				<div class="flex items-center gap-3">
-					<CardImage name={report.leader} class="h-14 w-20 shrink-0 bg-muted" />
-					<div class="flex flex-col">
-						<span class="font-semibold">{report.leader}</span>
-						<span class="flex items-center gap-1.5 text-sm text-muted-foreground">
+					<CardImage name={report.leader} type="Leader" class="h-28 w-42 shrink-0 bg-muted" />
+					<div class="flex min-w-0 flex-col">
+						<span class="truncate font-semibold" title={report.leader}>{report.leader}</span>
+						<span class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
 							<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(report.base)}"></span>
-							{report.base}
+							<span class="truncate">{report.base}</span>
 						</span>
 					</div>
 				</div>
@@ -156,7 +156,7 @@
 			<table class="w-full text-left text-sm">
 				<thead class="border-b border-border bg-muted/50 text-muted-foreground">
 					<tr>
-						<th class="px-4 py-3 font-medium" rowspan="2">{m.cards_column_card()}</th>
+						<th class="px-3 py-3 font-medium sm:px-4" rowspan="2">{m.cards_column_card()}</th>
 						<th
 							class="border-l border-border px-2 py-2 text-center font-medium"
 							colspan={quantities.length}
@@ -171,20 +171,22 @@
 						</th>
 					</tr>
 					<tr>
+						<!-- Every column carries a rule; the one starting each zone is the
+							 full-strength one, so main and side stay visually separate. -->
 						{#each quantities as quantity, i (`main-${quantity}`)}
 							<th
-								class="px-2 pb-2 text-right text-xs font-medium {i === 0
-									? 'border-l border-border'
-									: ''}"
+								class="border-l px-2 pb-2 text-right text-xs font-medium {i === 0
+									? 'border-border'
+									: 'border-border/50'}"
 							>
 								{quantity}
 							</th>
 						{/each}
 						{#each quantities as quantity, i (`side-${quantity}`)}
 							<th
-								class="px-2 pb-2 text-right text-xs font-medium {i === 0
-									? 'border-l border-border'
-									: ''}"
+								class="border-l px-2 pb-2 text-right text-xs font-medium {i === 0
+									? 'border-border'
+									: 'border-border/50'}"
 							>
 								{quantity}
 							</th>
@@ -194,11 +196,11 @@
 				<tbody class="divide-y divide-border">
 					{#each report.cards as card (card.name)}
 						<tr class="hover:bg-accent/50">
-							<td class="px-4 py-2">
+							<td class="px-3 py-2 sm:px-4">
 								<div class="flex items-center gap-2.5">
-									<CardImage name={card.name} class="h-11 w-8 shrink-0 bg-muted" />
-									<div class="flex flex-col leading-tight">
-										<span>{card.name}</span>
+									<CardImage name={card.name} class="h-18 w-13 shrink-0 bg-muted" />
+									<div class="flex min-w-0 flex-col leading-tight">
+										<span class="block max-w-48 truncate" title={card.name}>{card.name}</span>
 										<span class="text-xs text-muted-foreground">
 											{decksLabel(card.decks)}
 										</span>

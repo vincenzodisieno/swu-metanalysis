@@ -28,6 +28,29 @@ export type DeckCardsReport = {
   cards: DeckCardStats[]
 }
 
+export type MatchupArchetype = {
+  leader: string
+  base: string
+  matches: number
+  winPercentage: number
+}
+
+export type MatchupCell = {
+  player: number
+  opponent: number
+  matches: number
+  wins: number
+  losses: number
+  draws: number
+  /** Match win rate, the measure a matchup is normally quoted in. */
+  winPercentage: number
+}
+
+export type MatchupReport = {
+  archetypes: MatchupArchetype[]
+  cells: MatchupCell[]
+}
+
 export type DeckScore = {
   leader: string
   base: BaseArchetype
@@ -42,6 +65,10 @@ export type DeckScore = {
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max))
 const round2 = (value: number) => Number(value.toFixed(2))
+
+/** Map key for one archetype. The separator cannot occur in a card name, so
+ *  two different pairs can never collapse onto the same key. */
+const archetypeKey = (leader: string, base: string) => `${leader}||${base}`
 
 const META_WEIGHT = 40
 const WIN_WEIGHT = 60
@@ -123,6 +150,122 @@ export default class MetaManager {
     })
 
     return scored.sort((a, b) => b.totalScore - a.totalScore)
+  }
+
+  /**
+   * Archetype versus archetype, as a matrix.
+   *
+   * Every match is stored twice, once from each side, which is exactly what a
+   * matchup table wants: the row is the deck being played, the column the deck
+   * being faced, and the two directions are separate rows that should mirror
+   * each other. Quoted as match win rate rather than the game win rate the
+   * meta table uses - a matchup is won or lost, not won 2-1.
+   *
+   * Covers every archetype. `limit` keeps only the most played ones and is
+   * there for callers that want an excerpt; the default is the whole matrix,
+   * however many pairs that turns out to be.
+   *
+   * Rows and columns follow the meta ranking, not raw match count, so the
+   * matrix reads in the same order as the meta table. Pairs the meta table
+   * does not score - they only ever show up as an opponent - sort last.
+   */
+  async getMatchups(limit: number | null = null): Promise<MatchupReport> {
+    const trx = transactionService.getTransaction()
+
+    /*
+     * The clause is built rather than bound because a null bind parameter has
+     * no inferable type in Postgres and the driver rejects it outright. The
+     * value is a validated positive integer and goes through Math.trunc, so
+     * nothing but digits can reach the statement.
+     */
+    const limitClause = limit === null ? '' : `limit ${Math.trunc(limit)}`
+
+    const rows = await trx.rawQuery(
+      `with played as (
+         select m.player_leader as leader,
+                m.player_base as base,
+                m.opponent_leader as opp_leader,
+                m.opponent_base as opp_base,
+                m.winner
+         from matches m
+         where m.player_id is not null
+           and m.opponent_player_id is not null
+           and not (m.player_leader = 'Unknown' and m.player_base = 'Unknown')
+           and not (m.opponent_leader = 'Unknown' and m.opponent_base = 'Unknown')
+       ),
+       ranked as (
+         select leader, base, count(*) as matches,
+                count(*) filter (where winner = 'player') as wins
+         from played
+         group by leader, base
+         order by matches desc
+         ${limitClause}
+       )
+       select p.leader, p.base, p.opp_leader, p.opp_base,
+              count(*)::int as matches,
+              count(*) filter (where p.winner = 'player')::int as wins,
+              count(*) filter (where p.winner = 'opponent')::int as losses,
+              count(*) filter (where p.winner = 'draw')::int as draws
+       from played p
+       join ranked r1 on r1.leader = p.leader and r1.base = p.base
+       join ranked r2 on r2.leader = p.opp_leader and r2.base = p.opp_base
+       group by p.leader, p.base, p.opp_leader, p.opp_base`
+    )
+
+    const totals = await trx.rawQuery(
+      `select m.player_leader as leader,
+              m.player_base as base,
+              count(*)::int as matches,
+              count(*) filter (where m.winner = 'player')::int as wins
+       from matches m
+       where m.player_id is not null
+         and m.opponent_player_id is not null
+         and not (m.player_leader = 'Unknown' and m.player_base = 'Unknown')
+         and not (m.opponent_leader = 'Unknown' and m.opponent_base = 'Unknown')
+       group by m.player_leader, m.player_base
+       order by matches desc
+       ${limitClause}`
+    )
+
+    const archetypes: MatchupArchetype[] = (totals.rows as Record<string, unknown>[]).map((row) => {
+      const matches = Number(row.matches)
+      return {
+        leader: String(row.leader),
+        base: String(row.base),
+        matches,
+        winPercentage: matches > 0 ? round2((Number(row.wins) / matches) * 100) : 0,
+      }
+    })
+
+    // Meta order, so the first row of the matrix is the deck at the top of
+    // /meta and the two pages read the same way. Archetypes the meta table
+    // does not score - they only ever appear as an opponent - sort last.
+    const scores = await this.getDeckScores()
+    const rankOf = new Map(scores.map((score, i) => [archetypeKey(score.leader, score.base), i]))
+    const rank = (a: MatchupArchetype) =>
+      rankOf.get(archetypeKey(a.leader, a.base)) ?? Number.MAX_SAFE_INTEGER
+    archetypes.sort((a, b) => rank(a) - rank(b) || b.matches - a.matches)
+
+    const indexOf = new Map(archetypes.map((a, i) => [archetypeKey(a.leader, a.base), i]))
+
+    const cells: MatchupCell[] = []
+    for (const row of rows.rows as Record<string, unknown>[]) {
+      const player = indexOf.get(archetypeKey(String(row.leader), String(row.base)))
+      const opponent = indexOf.get(archetypeKey(String(row.opp_leader), String(row.opp_base)))
+      if (player === undefined || opponent === undefined) continue
+      const matches = Number(row.matches)
+      cells.push({
+        player,
+        opponent,
+        matches,
+        wins: Number(row.wins),
+        losses: Number(row.losses),
+        draws: Number(row.draws),
+        winPercentage: matches > 0 ? round2((Number(row.wins) / matches) * 100) : 0,
+      })
+    }
+
+    return { archetypes, cells }
   }
 
   /**

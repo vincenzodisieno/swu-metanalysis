@@ -60,12 +60,18 @@ export interface ApiDefinition {
     meta: {
       deckScores: typeof routes['meta.meta.deck_scores']
       deckCards: typeof routes['meta.meta.deck_cards']
+      matchups: typeof routes['meta.meta.matchups']
     }
   }
   cards: {
     cards: {
       art: typeof routes['cards.cards.art']
       index: typeof routes['cards.cards.index']
+    }
+  }
+  decks: {
+    decks: {
+      show: typeof routes['decks.decks.show']
     }
   }
   jobs: {

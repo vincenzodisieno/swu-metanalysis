@@ -1,11 +1,11 @@
 <script lang="ts">
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
-	import Layers from '@lucide/svelte/icons/layers';
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
-	import DeckDialog, { type DeckView } from '$lib/components/common/DeckDialog.svelte';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Card from '$lib/components/common/Card.svelte';
@@ -23,22 +23,6 @@
 	let tournament = $state<Tournament | null>(null);
 	let loadError = $state(false);
 	let active = $state('leaderboard');
-
-	let openedDeck = $state<DeckView | null>(null);
-	let openedPlayer = $state<string | null>(null);
-	let deckOpen = $state(false);
-
-	function openDeck(deck: MatchDeck, playerName: string) {
-		if (!deck) return;
-		openedDeck = {
-			leader: deck.leader,
-			base: deck.base,
-			mainDeck: deck.mainDeck,
-			sideboard: deck.sideboard
-		};
-		openedPlayer = playerName;
-		deckOpen = true;
-	}
 
 	const tabs = $derived(
 		tournament
@@ -70,25 +54,43 @@
 	base: string,
 	deck: MatchDeck,
 	won: boolean,
-	drew: boolean
+	drew: boolean,
+	align: 'start' | 'end'
 )}
-	<div class="flex items-center gap-2.5">
-		<CardImage name={leader} class="h-9 w-12 shrink-0 bg-muted" />
-		<div class="flex flex-col">
-			<span class={won ? 'font-semibold text-success' : drew ? '' : 'text-muted-foreground'}>
+	<!-- The opponent side mirrors, so the two card images frame the score
+		 instead of both hugging the left edge of the row. -->
+	<div
+		class={align === 'end'
+			? 'flex flex-row-reverse items-center gap-2.5'
+			: 'flex items-center gap-2.5'}
+	>
+		<CardImage name={leader} type="Leader" class="h-14 w-21 shrink-0 bg-muted" />
+		<div class="flex min-w-0 flex-col {align === 'end' ? 'items-end text-right' : ''}">
+			<span
+				class="block max-w-40 truncate {won
+					? 'font-semibold text-success'
+					: drew
+						? ''
+						: 'text-muted-foreground'}"
+				title={name}
+			>
 				{name}
 			</span>
 			{#if deck && deck.mainDeck.length > 0}
-				<button
-					type="button"
-					class="flex items-center gap-1 text-left text-xs text-primary hover:underline"
-					onclick={() => openDeck(deck, name)}
+				<a
+					class="block max-w-40 truncate text-xs text-primary hover:underline"
+					href={resolve('/(app)/decks/[id]', { id: String(deck.id) })}
+					title="{leader} / {base}"
 				>
 					{leader} / {base}
-					<Layers class="size-3 shrink-0" aria-hidden="true" />
-				</button>
+				</a>
 			{:else}
-				<span class="text-xs text-muted-foreground">{leader} / {base}</span>
+				<span
+					class="block max-w-40 truncate text-xs text-muted-foreground"
+					title="{leader} / {base}"
+				>
+					{leader} / {base}
+				</span>
 			{/if}
 		</div>
 	</div>
@@ -96,13 +98,15 @@
 
 {#snippet roundTable(round: RoundData)}
 	{#if round.matches && round.matches.length > 0}
-		<div class="overflow-x-auto">
+		<div class="-mx-1 overflow-x-auto">
 			<table class="w-full text-left text-sm">
 				<thead class="border-b border-border text-muted-foreground">
 					<tr>
-						<th class="py-2 pr-4 font-medium">{m.matches_column_player()}</th>
-						<th class="py-2 pr-4 font-medium">{m.matches_column_opponent()}</th>
-						<th class="py-2 font-medium">{m.matches_column_score()}</th>
+						<th class="w-1/2 py-2 pr-3 font-medium">{m.matches_column_player()}</th>
+						<th class="border-x border-border px-3 py-2 text-center font-medium">
+							{m.matches_column_score()}
+						</th>
+						<th class="w-1/2 py-2 pl-3 text-right font-medium">{m.matches_column_opponent()}</th>
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-border">
@@ -111,31 +115,35 @@
 						{@const playerWon = match.winner === 'player'}
 						{@const opponentWon = match.winner === 'opponent'}
 						<tr>
-							<td class="rounded-l py-2 pr-4 pl-2 {playerWon ? 'bg-success/10' : ''}">
+							<td class="py-2 pr-3 pl-2 {playerWon ? 'bg-success/10' : ''}">
 								{@render side(
 									match.playerName ?? 'BYE',
 									match.playerLeader,
 									match.playerBase,
 									match.playerDeck,
 									playerWon,
-									drew
+									drew,
+									'start'
 								)}
 							</td>
-							<td class="py-2 pr-4 pl-2 {opponentWon ? 'bg-success/10' : ''}">
+							<td
+								class="border-x border-border px-3 py-2 text-center whitespace-nowrap tabular-nums"
+							>
+								{match.wins}-{match.losses}-{match.draws}
+								{#if drew}
+									<Badge variant="warning" class="ml-1">{m.matches_draw()}</Badge>
+								{/if}
+							</td>
+							<td class="py-2 pr-2 pl-3 {opponentWon ? 'bg-success/10' : ''}">
 								{@render side(
 									match.opponentName ?? 'BYE',
 									match.opponentLeader,
 									match.opponentBase,
 									match.opponentDeck,
 									opponentWon,
-									drew
+									drew,
+									'end'
 								)}
-							</td>
-							<td class="py-2 whitespace-nowrap">
-								{match.wins}-{match.losses}-{match.draws}
-								{#if drew}
-									<Badge variant="warning" class="ml-1">{m.matches_draw()}</Badge>
-								{/if}
 							</td>
 						</tr>
 					{/each}
@@ -147,7 +155,7 @@
 	{/if}
 {/snippet}
 
-<div class="mx-auto flex max-w-3xl flex-col gap-6">
+<div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
 	<h1 class="text-2xl font-bold tracking-tight">{m.tournaments_detail_title()}</h1>
 
 	<Card>
@@ -216,33 +224,71 @@
 			<Card>
 				{#if active === 'leaderboard'}
 					{#if tournament.leaderboard.length > 0}
-						<div class="overflow-x-auto">
-							<table class="w-full text-left text-sm">
+						<!-- Vertical rules as well as horizontal ones: a standings table is
+											 read across a row as often as down a column. -->
+						<div class="-mx-1 overflow-x-auto">
+							<table
+								class="w-full text-left text-sm [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/60 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/60"
+							>
 								<thead class="border-b border-border text-muted-foreground">
 									<tr>
-										<th class="py-2 pr-4 font-medium">{m.tournaments_rank()}</th>
-										<th class="py-2 pr-4 font-medium">{m.tournaments_player()}</th>
-										<th class="py-2 pr-4 font-medium">{m.tournaments_leader()}</th>
-										<th class="py-2 font-medium">{m.tournaments_base()}</th>
+										<th class="px-2 py-2 font-medium">{m.tournaments_rank()}</th>
+										<th class="px-3 py-2 font-medium">{m.tournaments_player()}</th>
+										<th class="px-3 py-2 font-medium">{m.tournaments_leader()}</th>
+										<th class="hidden px-3 py-2 font-medium sm:table-cell">
+											{m.tournaments_base()}
+										</th>
+										<th class="px-3 py-2 font-medium">{m.deck_main()}</th>
 									</tr>
 								</thead>
 								<tbody class="divide-y divide-border">
 									{#each tournament.leaderboard as entry (entry.rank)}
 										<tr>
-											<td class="py-2 pr-4 tabular-nums">{entry.rank}</td>
-											<td class="py-2 pr-4">{entry.playerName}</td>
-											<td class="py-2 pr-4">
+											<td class="px-2 py-2 tabular-nums">{entry.rank}</td>
+											<td class="max-w-[10rem] truncate px-3 py-2" title={entry.playerName}>
+												{entry.playerName}
+											</td>
+											<td class="px-3 py-2">
 												<div class="flex items-center gap-2">
-													<CardImage name={entry.leader} class="h-8 w-11 shrink-0 bg-muted" />
-													{entry.leader}
+													<CardImage
+														name={entry.leader}
+														type="Leader"
+														class="h-16 w-24 shrink-0 bg-muted"
+													/>
+													<div class="flex min-w-0 flex-col">
+														<span class="block max-w-44 truncate" title={entry.leader}>
+															{entry.leader}
+														</span>
+														<!-- The base column is hidden on phones, so it rides along here. -->
+														<span
+															class="flex items-center gap-1.5 text-xs text-muted-foreground sm:hidden"
+														>
+															<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.base)}"
+															></span>
+															<span class="truncate">{entry.base}</span>
+														</span>
+													</div>
 												</div>
 											</td>
-											<td class="py-2">
+											<td class="hidden px-3 py-2 sm:table-cell">
 												<span class="flex items-center gap-1.5">
 													<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.base)}"
 													></span>
 													{entry.base}
 												</span>
+											</td>
+											<td class="px-3 py-2">
+												{#if entry.deckId}
+													<a
+														class="inline-flex items-center gap-1 whitespace-nowrap text-primary hover:underline"
+														href={resolve('/(app)/decks/[id]', { id: String(entry.deckId) })}
+													>
+														{m.deck_view()}
+														<ChevronRight class="size-3.5 shrink-0" aria-hidden="true" />
+													</a>
+												{:else}
+													<span class="text-muted-foreground">&mdash;</span>
+												{/if}
 											</td>
 										</tr>
 									{/each}
@@ -263,5 +309,3 @@
 		</div>
 	{/if}
 </div>
-
-<DeckDialog bind:open={deckOpen} deck={openedDeck} playerName={openedPlayer} />
