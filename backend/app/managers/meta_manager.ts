@@ -3,6 +3,31 @@ import Match from '#models/match'
 import transactionService from '#services/transaction_service'
 import type { BaseArchetype } from '#constants/star_wars'
 
+export type CardCopyStats = {
+  zone: 'main' | 'side'
+  quantity: number
+  /** Distinct decklists running exactly this many copies in this zone. */
+  decks: number
+  matches: number
+  games: number
+  winPercentage: number
+}
+
+export type DeckCardStats = {
+  name: string
+  /** Decks running the card at all, in either zone; drives the default order. */
+  decks: number
+  copies: CardCopyStats[]
+}
+
+export type DeckCardsReport = {
+  leader: string
+  base: string
+  /** The archetype's own numbers, so a card's split has something to beat. */
+  baseline: { decks: number; matches: number; games: number; winPercentage: number }
+  cards: DeckCardStats[]
+}
+
 export type DeckScore = {
   leader: string
   base: BaseArchetype
@@ -98,5 +123,151 @@ export default class MetaManager {
     })
 
     return scored.sort((a, b) => b.totalScore - a.totalScore)
+  }
+
+  /**
+   * Per-card win rate inside one archetype, split by how many copies a deck
+   * ran in the main deck and in the sideboard.
+   *
+   * Answers "how many copies of this card should I play": a card at 3 copies
+   * and a card at 1 copy are different decisions, and lumping them together
+   * hides exactly the comparison being asked for.
+   *
+   * Every split carries its deck and match counts because the small ones are
+   * misleading on their own - a card that only one deck ran, in a tournament
+   * that deck happened to win, reads as a 100% card.
+   *
+   * The archetype is identified the way getDeckScores identifies it, by the
+   * leader and base denormalised onto the match, not by the deck row: a match
+   * has an archetype even when no decklist was published.
+   */
+  async getDeckCards(leader: string, base: string): Promise<DeckCardsReport> {
+    const trx = transactionService.getTransaction()
+
+    const [baselineRow] = await trx
+      .query()
+      .from('matches as m')
+      .where('m.player_leader', leader)
+      .where('m.player_base', base)
+      .whereNotNull('m.player_id')
+      .whereNotNull('m.player_deck_id')
+      .select(
+        db.raw('count(distinct m.player_deck_id)::int as decks'),
+        db.raw('count(*)::int as matches'),
+        db.raw('coalesce(sum(m.wins + m.losses + m.draws), 0)::int as games'),
+        db.raw('coalesce(sum(m.wins), 0)::int as wins')
+      )
+
+    const baselineGames = Number(baselineRow?.games ?? 0)
+    const baseline = {
+      decks: Number(baselineRow?.decks ?? 0),
+      matches: Number(baselineRow?.matches ?? 0),
+      games: baselineGames,
+      winPercentage:
+        baselineGames > 0 ? round2((Number(baselineRow.wins) / baselineGames) * 100) : 0,
+    }
+
+    /*
+     * deck_stats collapses each deck to its own record first, so a deck that
+     * played nine matches counts once per card rather than nine times when the
+     * card slots are joined on.
+     */
+    const rows = await trx.rawQuery(
+      `with arch_matches as (
+         select m.player_deck_id as deck_id, m.wins, m.losses, m.draws
+         from matches m
+         where m.player_leader = :leader
+           and m.player_base = :base
+           and m.player_id is not null
+           and m.player_deck_id is not null
+       ),
+       deck_stats as (
+         select deck_id,
+                count(*) as matches,
+                sum(wins) as wins,
+                sum(wins + losses + draws) as games
+         from arch_matches
+         group by deck_id
+       ),
+       card_slots as (
+         select d.id as deck_id, 'main' as zone, c->>'name' as name, (c->>'quantity')::int as quantity
+         from decks d cross join lateral jsonb_array_elements(d.main_deck) c
+         where d.id in (select deck_id from deck_stats)
+         union all
+         select d.id, 'side', c->>'name', (c->>'quantity')::int
+         from decks d cross join lateral jsonb_array_elements(d.sideboard) c
+         where d.id in (select deck_id from deck_stats)
+       )
+       select cs.name,
+              cs.zone,
+              cs.quantity,
+              count(distinct cs.deck_id)::int as decks,
+              sum(ds.matches)::int as matches,
+              sum(ds.games)::int as games,
+              sum(ds.wins)::int as wins
+       from card_slots cs
+       join deck_stats ds on ds.deck_id = cs.deck_id
+       group by cs.name, cs.zone, cs.quantity
+       having sum(ds.games) > 0
+       order by cs.name, cs.zone, cs.quantity`,
+      { leader, base }
+    )
+
+    const byCard = new Map<string, DeckCardStats>()
+
+    for (const row of rows.rows as Record<string, unknown>[]) {
+      const name = String(row.name)
+      const games = Number(row.games)
+      const card = byCard.get(name) ?? { name, decks: 0, copies: [] }
+      card.copies.push({
+        zone: row.zone === 'side' ? 'side' : 'main',
+        quantity: Number(row.quantity),
+        decks: Number(row.decks),
+        matches: Number(row.matches),
+        games,
+        winPercentage: games > 0 ? round2((Number(row.wins) / games) * 100) : 0,
+      })
+      byCard.set(name, card)
+    }
+
+    /*
+     * A deck can appear under the same card twice (two in main, one in side),
+     * so summing the split deck counts would double it. The distinct total is
+     * taken separately.
+     */
+    const totals = await trx.rawQuery(
+      `with arch_matches as (
+         select distinct m.player_deck_id as deck_id
+         from matches m
+         where m.player_leader = :leader
+           and m.player_base = :base
+           and m.player_id is not null
+           and m.player_deck_id is not null
+       ),
+       card_decks as (
+         select d.id as deck_id, c->>'name' as name
+         from decks d cross join lateral jsonb_array_elements(d.main_deck) c
+         where d.id in (select deck_id from arch_matches)
+         union
+         select d.id, c->>'name'
+         from decks d cross join lateral jsonb_array_elements(d.sideboard) c
+         where d.id in (select deck_id from arch_matches)
+       )
+       select name, count(distinct deck_id)::int as decks
+       from card_decks
+       group by name`,
+      { leader, base }
+    )
+
+    for (const row of totals.rows as Record<string, unknown>[]) {
+      const card = byCard.get(String(row.name))
+      if (card) card.decks = Number(row.decks)
+    }
+
+    const cards = [...byCard.values()].sort(
+      (a, b) => b.decks - a.decks || a.name.localeCompare(b.name)
+    )
+
+    return { leader, base, baseline, cards }
   }
 }

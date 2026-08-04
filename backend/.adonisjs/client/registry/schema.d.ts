@@ -283,6 +283,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckScores']>>>
     }
   }
+  'meta.meta.deck_cards': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/meta/deck-cards'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/meta').deckCardsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckCards']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckCards']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'cards.cards.art': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/cards/art'

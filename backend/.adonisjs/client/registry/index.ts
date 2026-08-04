@@ -144,6 +144,12 @@ const routes = {
     tokens: [{"old":"/api/v1/meta/deck-scores","type":0,"val":"api","end":""},{"old":"/api/v1/meta/deck-scores","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/deck-scores","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/deck-scores","type":0,"val":"deck-scores","end":""}],
     types: placeholder as Registry['meta.meta.deck_scores']['types'],
   },
+  'meta.meta.deck_cards': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/meta/deck-cards',
+    tokens: [{"old":"/api/v1/meta/deck-cards","type":0,"val":"api","end":""},{"old":"/api/v1/meta/deck-cards","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/deck-cards","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/deck-cards","type":0,"val":"deck-cards","end":""}],
+    types: placeholder as Registry['meta.meta.deck_cards']['types'],
+  },
   'cards.cards.art': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/cards/art',
