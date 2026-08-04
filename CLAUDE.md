@@ -193,6 +193,35 @@ the raw Cookie header to the backend's `/account/profile` — a real SSR guard, 
 protected pages never render unauthenticated. Vite proxies `/api` and
 `/__transmit` to `PUBLIC_API_URL` in dev.
 
+### Icons: SVG only, never emoji
+
+Every glyph in the UI is an SVG icon. **No emoji anywhere** — not in
+components, not in the Paraglide catalogs (`frontend/messages/*.json`), not in
+backend strings that reach the browser, and not as a typographic stand-in
+(`&times;` for a close button, `▾`/`▸` for a disclosure arrow). An emoji is a
+font-dependent character that renders differently per platform, cannot inherit
+`currentColor`, and is unstyleable; an icon is none of those things.
+
+`--font-sans` deliberately omits the emoji font families, so an emoji that
+slips in has no font to render with, and `frontend/eslint.config.js` fails the
+build on emoji in source literals. Both are enforcement, not decoration — do
+not "fix" a lint failure by adding the fallback back.
+
+Color follows the same discipline — what a color means is fixed:
+
+| Signal | Encoding |
+|---|---|
+| Deck archetype identity | saturated `--aspect-*` token (SWU aspect hue) |
+| Magnitude (win rate, meta share) | scale or bar over success↔destructive / primary |
+| State (job status, errors) | the semantic tokens (`success`/`warning`/`destructive`) |
+| Category (tournament format, actions) | icon + outline variant, never a filled hue |
+
+Blue/green/red/yellow belong to the four SWU aspects. `--primary` is teal
+precisely so no chrome element can be misread as an archetype — do not
+introduce a blue accent. Aspect classes come from `$lib/aspects.ts`, which
+derives them from the backend's `BASE_COLOR_MAP`; never hardcode a Tailwind
+palette color (`bg-blue-500`) for domain data.
+
 ## CI/CD
 
 `orchestrator.yml` runs on push to `master`: `changes.yml` (path filters) gates
