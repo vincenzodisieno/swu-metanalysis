@@ -1,0 +1,237 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A Star Wars: Unlimited competitive **meta analysis** app: it scrapes tournament
+results from swu-competitivehub.com / melee.gg, persists tournaments → rounds →
+matches → decks → players, and ranks deck archetypes (leader + base) by a
+combined meta-share / win-rate score.
+
+`README.md` is stale: it still describes the repo as the generic "rex" base
+template (auth/RBAC/jobs boilerplate). That part is accurate as far as it goes,
+but it documents none of the domain. `frontend/README.md` is the untouched
+`sv create` default — ignore it.
+
+## Commands
+
+Run from the repo root; Turborepo fans each task out to both workspace packages.
+
+```bash
+pnpm dev          # db:setup, then API (:3333) + queue worker + frontend (:5173)
+pnpm build        # production build, both packages
+pnpm lint         # eslint + prettier --check
+pnpm check        # svelte-check (frontend) + tsc --noEmit (backend)
+pnpm test         # backend Japa tests
+pnpm db:setup     # migrations + seeders only
+```
+
+Scope to one package with `--filter`, and run ace commands through it:
+
+```bash
+pnpm --filter backend exec node ace <command>
+pnpm --filter backend exec node ace test functional --files="roles.spec.ts"
+pnpm --filter backend exec node ace test --tests="lists roles"
+```
+
+Suites are `unit` (`tests/unit/`, 2s timeout) and `functional`
+(`tests/functional/`, 30s). Every test runs inside a global DB transaction that
+is rolled back afterwards (`tests/bootstrap.ts`), against the normal dev
+database — there is no separate test DB, and it nests correctly with the app's
+own per-request transaction.
+
+Setup needs Node 22+, pnpm 11.5.1, and a reachable PostgreSQL. Copy
+`backend/.env.example` → `backend/.env`, run `node ace generate:key`, fill
+`DB_*` and `ADMIN_EMAIL`/`ADMIN_PASSWORD` (the seeded superuser holds every
+permission).
+
+## Two code-generation steps you must not fight
+
+1. **`backend/database/schema.ts` is generated** by `node ace migration:run` and
+   is marked DO NOT EDIT. It emits one `<Entity>Schema extends BaseModel` class
+   per table with every column declared. Models in `app/models/` extend that
+   generated class and only add what generation cannot infer: narrowed types
+   (`declare base: BaseArchetype`), JSON `prepare`/`consume` columns, and
+   relations. Customize generation via `database/schema_rules.ts`, never by
+   hand-editing `schema.ts`.
+2. **`backend/.adonisjs/`** holds the generated controller registry
+   (`#generated/controllers`, used by `start/routes.ts`) and the Tuyau client
+   registry the frontend imports as `$api-registry`. Both only regenerate on
+   commands that fully boot the app — `node ace serve` or `node ace test`. So:
+   after adding a controller or route, run `pnpm dev` or
+   `pnpm --filter backend test` **before** running one-off ace commands
+   (`migration:run` etc.), which otherwise crash on a route referencing an
+   unknown controller. The frontend also won't see a new endpoint's types until
+   this regenerates.
+
+## Backend architecture
+
+```
+Request → Controller → Manager → Model
+                     ↳ Transformer (response shape)
+                     ↳ Validator (input shape)
+```
+
+Controllers hold no business logic — instantiate a manager, call one method,
+`serialize(...)` the result (`tournaments_controller.ts` is the reference).
+
+**Manager hierarchy** matters when adding one:
+
+- `ReadManager<Model>` — `list` (paginated, filtered) + `get`. Read-only
+  resources (tournaments, players) extend this directly.
+- `BaseManager<Model, CreateValidator, UpdateValidator>` extends it and adds
+  `create`/`update`/`delete`, including automatic many-to-many `sync` for any
+  key declared in `protected relations`.
+
+Declare `protected filters` as composable `Filter<Model>` functions from
+`app/managers/filters.ts` (`equals(...)`, `search([...columns])`); `list()`
+folds them over the query. Override `protected preload(query, context)` for
+relation preloading or raw computed columns, branching on the
+`'list' | 'get' | 'update'` context — see `TournamentManager.preload`, which
+adds a `missingDecks` raw subquery on every context and deep-preloads rounds
+only on `get`.
+
+**Field arrays are the single source of truth** for what a client may write vs.
+read. Each model file exports `<ENTITY>_CREATE_FIELDS` / `<ENTITY>_READ_FIELDS`;
+transformers `this.pick(resource, THOSE_FIELDS)`. Never repeat a key list inside
+a transformer.
+
+**Transactions**: `transaction_middleware` opens one transaction per HTTP
+request (first in the router stack) and commits it on success, rolls back on any
+error or `>= 400` response. `transaction_service` stashes it in an
+`AsyncLocalStorage`, so managers pick it up implicitly — you never thread a
+`trx` argument through calls. Outside a request (jobs, seeders, ace commands)
+`getTransaction()` throws unless you wrap the call yourself:
+`transactionService.runWithTrx(await db.transaction(), () => manager.import(...))`.
+
+**Auth** is access-token based, but the browser never handles a bearer header:
+`cookie_auth_middleware` promotes an `access_token` cookie into an
+`Authorization` header before the auth guard runs. Gate routes with
+`middleware.auth()` and `middleware.permission({ permissions: [...] })`, always
+using the `PERMISSION_SLUGS` constants — `app/constants/permissions.ts` and
+`database/seeders/role_permission_seeder.ts` are the source of truth for which
+permissions exist.
+
+## Background jobs and live progress
+
+Jobs extend `BaseJob` (not `Job`) and implement `perform()`, never `execute()` —
+`BaseJob.execute` records every run in `job_runs` (status, attempt, payload,
+timing, error) and publishes progress. `node ace make:job` scaffolds the wrong
+base class; fix it by hand.
+
+Progress travels: `this.report(...)` → `pg_notify('job_events', …)` →
+a dedicated `pg.Client` LISTEN in `job_events_service.startListener()` (booted
+from `start/scheduler.ts`) → `transmit.broadcast('jobs/<userId>')` → SSE →
+`frontend/src/lib/jobs.svelte.ts`, which renders each job as a live-updating
+toast. The pg_notify hop exists so the worker process can push events through
+the web process.
+
+A job is only dispatchable from the UI if it is listed in
+`app/jobs/registry.ts`: `JOB_DEFINITIONS` declares its key, label and form
+`fields`, and the generic jobs UI renders that form. Adding a job means adding a
+registry entry, not a new page.
+
+## The domain pipeline
+
+`ImportMeleeTournaments` (the only real job) drives everything:
+
+1. `ScraperManager.getTournamentsByDate` — paginate swu-competitivehub's
+   DataTable for a day's tournament URLs.
+2. `scrapeTournamentPages` — tournament metadata; `format` is derived from the
+   event-level suffix (`Limited` / `Eternal` / else `Premier`).
+3. `saveMeleePageContent` — per melee.gg event: standings → pairings per round →
+   each unique decklist. Heavily locator/timeout driven Playwright code.
+4. `TournamentManager.import` — persists one tournament per `db.transaction()`
+   (so one bad event doesn't lose the batch), `updateOrCreate` keyed on
+   `meleeLink`, deleting and rebuilding its rounds.
+
+Payload accepts `date`, or `dateFrom`/`dateTo` (capped at 90 days), plus
+`targetMeleeLinks` to re-run only specific events — the job's own result
+includes a `retryLinks` string built for exactly that.
+
+Two data-model facts that decide whether a query is correct:
+
+- **Every match is stored twice**, once from each side, with `original: true` on
+  the canonical row. Use `where('original', true)` when you want one row per
+  real match (display, counting decks); read all rows when you want per-deck
+  perspective stats (`MetaManager` does, deliberately).
+- **Leader/base are denormalized onto `matches`** (`player_leader`,
+  `player_base`) alongside optional `player_deck_id` — a match still has an
+  archetype when no decklist was published. Bases are normalized through
+  `BASE_ARCHETYPE_MAP` (`app/constants/star_wars.ts`) to the `BaseArchetype`
+  union, falling back to `'Unknown'`; `MetaManager` drops rows that are
+  `Unknown`/`Unknown`.
+
+`MetaManager.getDeckScores` scores archetypes out of 100: a log-scaled meta
+share capped at 15% (weight 40) plus a logistic win-rate edge over 50% (weight
+60). Win rate is Bayesian-smoothed toward 50% with a prior sized from the
+average game count of established decks, so a 3-game deck can't top the table —
+both `rawWinPercentage` and smoothed `winPercentage` are returned.
+
+## Frontend
+
+SvelteKit / Svelte 5 runes (`compilerOptions.runes: true` for all non-vendor
+files), Tailwind v4, Paraglide i18n (`m.some_key()` from
+`$lib/paraglide/messages` — never hardcode UI strings).
+
+The API client is **fully typed off the backend**, no hand-written types or
+fetch calls: `$lib/services/client.ts` builds a Tuyau client from
+`$api-registry`, and pages call `api.request('meta.meta.deck_scores', {}).safe()`
+which returns a `[result, error]` tuple. Route keys come from the route group
+`.as()` names in `start/routes.ts`. `$shared` aliases `backend/app/constants`, so
+domain unions and maps (`BaseArchetype`, `BASE_COLOR_MAP`) are imported straight
+from the backend rather than duplicated.
+
+Reactive state lives in `.svelte.ts` files exporting a singleton built by a
+`createXState()` factory with `$state` + getters (`auth.svelte.ts`,
+`toast.svelte.ts`, `theme.svelte.ts`); form state sits next to its component as
+`<name>-form.svelte.ts`. Shared UI is in `$lib/components/common`.
+
+Auth is guarded server-side in `routes/(app)/+layout.server.ts`, which forwards
+the raw Cookie header to the backend's `/account/profile` — a real SSR guard, so
+protected pages never render unauthenticated. Vite proxies `/api` and
+`/__transmit` to `PUBLIC_API_URL` in dev.
+
+### Icons: SVG only, never emoji
+
+Every glyph in the UI is an SVG icon. **No emoji anywhere** — not in
+components, not in the Paraglide catalogs (`frontend/messages/*.json`), not in
+backend strings that reach the browser, and not as a typographic stand-in
+(`&times;` for a close button, `▾`/`▸` for a disclosure arrow). An emoji is a
+font-dependent character that renders differently per platform, cannot inherit
+`currentColor`, and is unstyleable; an icon is none of those things.
+
+`--font-sans` deliberately omits the emoji font families, so an emoji that
+slips in has no font to render with, and `frontend/eslint.config.js` fails the
+build on emoji in source literals. Both are enforcement, not decoration — do
+not "fix" a lint failure by adding the fallback back.
+
+Color follows the same discipline — what a color means is fixed:
+
+| Signal | Encoding |
+|---|---|
+| Deck archetype identity | saturated `--aspect-*` token (SWU aspect hue) |
+| Magnitude (win rate, meta share) | scale or bar over success↔destructive / primary |
+| State (job status, errors) | the semantic tokens (`success`/`warning`/`destructive`) |
+| Category (tournament format, actions) | icon + outline variant, never a filled hue |
+
+Blue/green/red/yellow belong to the four SWU aspects. `--primary` is teal
+precisely so no chrome element can be misread as an archetype — do not
+introduce a blue accent. Aspect classes come from `$lib/aspects.ts`, which
+derives them from the backend's `BASE_COLOR_MAP`; never hardcode a Tailwind
+palette color (`bg-blue-500`) for domain data.
+
+## CI/CD
+
+`orchestrator.yml` runs on push to `master`: `changes.yml` (path filters) gates
+`backend-ci` / `frontend-ci` (build + push images to GHCR), then
+`deploy-stack.yml` deploys the `rex` Docker stack (`infra/rex/`) if backend,
+frontend, or infra changed. CI builds but does not run tests or lint — run
+`pnpm check` and `pnpm test` locally.
+
+## Working in this repo
+
+This is a friend's repository (`vincenzodisieno/rex`) that we have write access
+to, not ours. Ship every change on a feature branch and open a pull request
+against `master` (`gh pr create -R vincenzodisieno/rex`) — no direct pushes.
