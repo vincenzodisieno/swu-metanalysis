@@ -150,6 +150,12 @@ const routes = {
     tokens: [{"old":"/api/v1/meta/deck-cards","type":0,"val":"api","end":""},{"old":"/api/v1/meta/deck-cards","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/deck-cards","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/deck-cards","type":0,"val":"deck-cards","end":""}],
     types: placeholder as Registry['meta.meta.deck_cards']['types'],
   },
+  'meta.meta.matchups': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/meta/matchups',
+    tokens: [{"old":"/api/v1/meta/matchups","type":0,"val":"api","end":""},{"old":"/api/v1/meta/matchups","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/matchups","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/matchups","type":0,"val":"matchups","end":""}],
+    types: placeholder as Registry['meta.meta.matchups']['types'],
+  },
   'cards.cards.art': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/cards/art',

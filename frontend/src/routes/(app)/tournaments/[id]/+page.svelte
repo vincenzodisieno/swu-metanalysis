@@ -1,6 +1,6 @@
 <script lang="ts">
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
-	import Layers from '@lucide/svelte/icons/layers';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { aspectDot } from '$lib/aspects';
@@ -57,7 +57,7 @@
 	drew: boolean
 )}
 	<div class="flex items-center gap-2.5">
-		<CardImage name={leader} class="h-9 w-12 shrink-0 bg-muted" />
+		<CardImage name={leader} class="h-14 w-20 shrink-0 bg-muted" />
 		<div class="flex flex-col">
 			<span class={won ? 'font-semibold text-success' : drew ? '' : 'text-muted-foreground'}>
 				{name}
@@ -68,7 +68,6 @@
 					href={resolve('/(app)/decks/[id]', { id: String(deck.id) })}
 				>
 					{leader} / {base}
-					<Layers class="size-3 shrink-0" aria-hidden="true" />
 				</a>
 			{:else}
 				<span class="text-xs text-muted-foreground">{leader} / {base}</span>
@@ -206,7 +205,8 @@
 										<th class="py-2 pr-4 font-medium">{m.tournaments_rank()}</th>
 										<th class="py-2 pr-4 font-medium">{m.tournaments_player()}</th>
 										<th class="py-2 pr-4 font-medium">{m.tournaments_leader()}</th>
-										<th class="py-2 font-medium">{m.tournaments_base()}</th>
+										<th class="py-2 pr-4 font-medium">{m.tournaments_base()}</th>
+										<th class="py-2 font-medium">{m.deck_main()}</th>
 									</tr>
 								</thead>
 								<tbody class="divide-y divide-border">
@@ -216,16 +216,29 @@
 											<td class="py-2 pr-4">{entry.playerName}</td>
 											<td class="py-2 pr-4">
 												<div class="flex items-center gap-2">
-													<CardImage name={entry.leader} class="h-8 w-11 shrink-0 bg-muted" />
+													<CardImage name={entry.leader} class="h-14 w-20 shrink-0 bg-muted" />
 													{entry.leader}
 												</div>
 											</td>
-											<td class="py-2">
+											<td class="py-2 pr-4">
 												<span class="flex items-center gap-1.5">
 													<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.base)}"
 													></span>
 													{entry.base}
 												</span>
+											</td>
+											<td class="py-2">
+												{#if entry.deckId}
+													<a
+														class="inline-flex items-center gap-1 whitespace-nowrap text-primary hover:underline"
+														href={resolve('/(app)/decks/[id]', { id: String(entry.deckId) })}
+													>
+														{m.deck_view()}
+														<ChevronRight class="size-3.5 shrink-0" aria-hidden="true" />
+													</a>
+												{:else}
+													<span class="text-muted-foreground">&mdash;</span>
+												{/if}
 											</td>
 										</tr>
 									{/each}

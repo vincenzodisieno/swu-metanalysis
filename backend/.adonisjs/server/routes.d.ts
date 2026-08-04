@@ -28,6 +28,7 @@ export type ScannedRoutes = {
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'meta.meta.deck_scores': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_cards': { paramsTuple?: []; params?: {} }
+    'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
     'decks.decks.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -58,6 +59,7 @@ export type ScannedRoutes = {
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'meta.meta.deck_scores': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_cards': { paramsTuple?: []; params?: {} }
+    'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
     'decks.decks.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -82,6 +84,7 @@ export type ScannedRoutes = {
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'meta.meta.deck_scores': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_cards': { paramsTuple?: []; params?: {} }
+    'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
     'decks.decks.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

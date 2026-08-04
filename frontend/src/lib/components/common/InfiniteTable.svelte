@@ -8,6 +8,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { debounce } from '$lib/utils';
 	import Input from './Input.svelte';
+	import FilterChips, { type FilterModifier } from './FilterChips.svelte';
 	import type { Column, FilterDef } from './Table.svelte';
 
 	interface Props {
@@ -16,6 +17,8 @@
 		resetKey?: unknown;
 		error?: boolean;
 		filters?: FilterDef[];
+		/** Saved filter templates shown as toggle chips above the table. */
+		modifiers?: FilterModifier[];
 		filterValues?: Record<string, string>;
 		onFilterChange?: (values: Record<string, string>) => void;
 		pageSize?: number;
@@ -29,6 +32,7 @@
 		resetKey = undefined,
 		error = false,
 		filters = [],
+		modifiers = [],
 		filterValues = {},
 		onFilterChange,
 		pageSize = 30,
@@ -109,8 +113,13 @@
 </script>
 
 <div class="overflow-hidden rounded-lg border border-border">
-	{#if filters.length > 0}
+	{#if filters.length > 0 || modifiers.length > 0}
 		<div class="flex flex-wrap items-center gap-3 border-b border-border p-4">
+			<FilterChips
+				{modifiers}
+				values={filterValues}
+				onChange={(values) => onFilterChange?.(values)}
+			/>
 			{#each filters as filter (filter.key)}
 				{#if filter.type === 'text'}
 					<Input

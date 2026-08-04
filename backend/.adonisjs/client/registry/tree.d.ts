@@ -60,6 +60,7 @@ export interface ApiDefinition {
     meta: {
       deckScores: typeof routes['meta.meta.deck_scores']
       deckCards: typeof routes['meta.meta.deck_cards']
+      matchups: typeof routes['meta.meta.matchups']
     }
   }
   cards: {

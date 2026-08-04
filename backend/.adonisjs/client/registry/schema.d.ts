@@ -295,6 +295,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckCards']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'meta.meta.matchups': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/meta/matchups'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/meta').matchupsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['matchups']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['matchups']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'cards.cards.art': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/cards/art'

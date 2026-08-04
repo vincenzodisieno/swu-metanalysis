@@ -15,8 +15,10 @@ export type JobEvent = {
   userId?: number | null
 }
 
+// Both null and undefined mean "not addressed to a user"; userId is optional,
+// so a plain !== null check would broadcast to a channel named jobs/undefined.
 const channelFor = (event: JobEvent) =>
-  event.userId != null ? `jobs/${event.userId}` : 'jobs'
+  event.userId === null || event.userId === undefined ? 'jobs' : `jobs/${event.userId}`
 
 class JobEventsService {
   #listener?: pg.Client
