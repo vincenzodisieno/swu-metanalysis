@@ -73,15 +73,12 @@ test.group('Users', () => {
     const editor = await Role.firstOrCreate({ slug: 'editor' }, { name: 'Editor', slug: 'editor' })
     const viewer = await Role.firstOrCreate({ slug: 'viewer' }, { name: 'Viewer', slug: 'viewer' })
 
-    const createResponse = await client
-      .post('/api/v1/users')
-      .loginAs(user)
-      .json({
-        fullName: 'Roled User',
-        email: 'roled-user@example.com',
-        password: 'password123',
-        roleId: editor.id,
-      })
+    const createResponse = await client.post('/api/v1/users').loginAs(user).json({
+      fullName: 'Roled User',
+      email: 'roled-user@example.com',
+      password: 'password123',
+      roleId: editor.id,
+    })
     createResponse.assertStatus(200)
     const created = createResponse.body() as { data: { id: number; role: { id: number } | null } }
     assert.equal(created.data.role?.id, editor.id)
@@ -98,15 +95,12 @@ test.group('Users', () => {
   test('rejects a non-existent role id', async ({ client }) => {
     const user = await createUserWithPermission('users.manage')
 
-    const response = await client
-      .post('/api/v1/users')
-      .loginAs(user)
-      .json({
-        fullName: 'Bad',
-        email: 'bad-role-user@example.com',
-        password: 'password123',
-        roleId: 999999,
-      })
+    const response = await client.post('/api/v1/users').loginAs(user).json({
+      fullName: 'Bad',
+      email: 'bad-role-user@example.com',
+      password: 'password123',
+      roleId: 999999,
+    })
 
     response.assertStatus(422)
   })

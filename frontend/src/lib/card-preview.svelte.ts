@@ -1,4 +1,4 @@
-import { cardArtState } from '$lib/cards.svelte';
+import { cardArtState, type CardType } from '$lib/cards.svelte';
 
 /**
  * The hovered-card preview.
@@ -37,10 +37,10 @@ function createCardPreviewState() {
 		setCtrl(held: boolean) {
 			ctrlHeld = held;
 		},
-		show(name: string, x: number, y: number) {
-			const front = cardArtState.front(name);
+		show(name: string, x: number, y: number, type?: CardType) {
+			const front = cardArtState.front(name, type);
 			if (!front) return;
-			current = { front, back: cardArtState.back(name), name, x, y };
+			current = { front, back: cardArtState.back(name, type), name, x, y };
 		},
 		move(x: number, y: number) {
 			if (current) current = { ...current, x, y };

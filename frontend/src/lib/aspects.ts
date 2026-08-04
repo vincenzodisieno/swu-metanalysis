@@ -20,6 +20,24 @@ const DOT_BY_COLOR: Record<BaseColor, string> = {
 	gray: 'bg-aspect-neutral'
 };
 
+/**
+ * Tinted surface for a base that has no printed card to show. Half the base
+ * archetypes are aspect buckets ("Vigilance", "Command Force") rather than card
+ * names, so their art is never going to resolve - the aspect colour is the only
+ * honest thing to put in that space.
+ */
+const SURFACE_BY_COLOR: Record<BaseColor, string> = {
+	blue: 'bg-aspect-vigilance/15 text-aspect-vigilance',
+	green: 'bg-aspect-command/15 text-aspect-command',
+	red: 'bg-aspect-aggression/15 text-aspect-aggression',
+	yellow: 'bg-aspect-cunning/15 text-aspect-cunning',
+	gray: 'bg-aspect-neutral/15 text-aspect-neutral'
+};
+
 export function aspectDot(base: string): string {
 	return DOT_BY_COLOR[BASE_COLOR_MAP[base as BaseArchetype] ?? 'gray'];
+}
+
+export function aspectSurface(base: string): string {
+	return SURFACE_BY_COLOR[BASE_COLOR_MAP[base as BaseArchetype] ?? 'gray'];
 }

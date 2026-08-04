@@ -24,7 +24,7 @@
 	$effect(() => {
 		cardArtState.load();
 		api
-			.request('meta.meta.matchups', { query: { limit: 20 } })
+			.request('meta.meta.matchups', {})
 			.safe()
 			.then(([result, error]) => {
 				loading = false;
@@ -62,20 +62,38 @@
 	{:else if loading}
 		<Card><p class="text-sm text-muted-foreground">{m.common_loading()}</p></Card>
 	{:else if report && report.archetypes.length > 0}
-		<p class="text-sm text-muted-foreground">{m.matchups_hint({ minMatches: MIN_MATCHES })}</p>
+		<p class="text-sm text-muted-foreground">
+			{m.matchups_hint({ minMatches: MIN_MATCHES })}
+			<span class="tabular-nums">
+				{m.matchups_archetype_count({ count: report.archetypes.length })}
+			</span>
+		</p>
 
-		<!-- The matrix is wider than any phone, so it scrolls in its own box with
-			 the deck column pinned; the page itself never scrolls sideways. -->
-		<div class="overflow-x-auto rounded-lg border border-border">
+		<!-- The matrix is wider and taller than any screen, so it scrolls in its
+			 own box with the deck column and the header row pinned; the page
+			 itself never scrolls sideways. Rows opt into content-visibility so a
+			 200 by 200 grid only lays out what is actually on screen. -->
+		<div class="max-h-[75vh] overflow-auto rounded-lg border border-border">
 			<table class="text-left text-sm">
-				<thead class="border-b border-border bg-muted/50 text-muted-foreground">
+				<thead class="text-muted-foreground">
 					<tr>
-						<th class="sticky left-0 z-10 bg-muted px-3 py-2 font-medium">{m.matchups_deck()}</th>
-						<th class="px-2 py-2 text-right font-medium">{m.matchups_overall()}</th>
+						<th
+							class="sticky top-0 left-0 z-20 border-r border-b border-border bg-muted px-3 py-2 font-medium"
+						>
+							{m.matchups_deck()}
+						</th>
+						<th
+							class="sticky top-0 z-10 border-r border-b border-border bg-muted px-2 py-2 text-right font-medium"
+						>
+							{m.matchups_overall()}
+						</th>
 						{#each report.archetypes as archetype, i (i)}
-							<th class="px-1 py-2" title="{archetype.leader} / {archetype.base}">
+							<th
+								class="sticky top-0 z-10 border-r border-b border-border bg-muted px-1 py-2 last:border-r-0"
+								title="{archetype.leader} / {archetype.base}"
+							>
 								<div class="flex flex-col items-center gap-1">
-									<CardImage name={archetype.leader} class="h-10 w-14 bg-muted" />
+									<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 bg-muted" />
 									<span class="h-2 w-2 rounded-full {aspectDot(archetype.base)}"></span>
 								</div>
 							</th>
@@ -84,13 +102,15 @@
 				</thead>
 				<tbody class="divide-y divide-border">
 					{#each report.archetypes as row, i (i)}
-						<tr class="hover:bg-accent/40">
+						<tr
+							class="[contain-intrinsic-size:auto_3.5rem] [content-visibility:auto] hover:bg-accent/40"
+						>
 							<th
-								class="sticky left-0 z-10 bg-background px-3 py-2 text-left font-normal"
+								class="sticky left-0 z-10 border-r border-border bg-background px-3 py-2 text-left font-normal"
 								scope="row"
 							>
 								<div class="flex items-center gap-2">
-									<CardImage name={row.leader} class="h-10 w-14 shrink-0 bg-muted" />
+									<CardImage name={row.leader} type="Leader" class="h-10 w-14 shrink-0 bg-muted" />
 									<div class="flex min-w-0 flex-col leading-tight">
 										<span class="max-w-44 truncate" title={row.leader}>{row.leader}</span>
 										<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -100,16 +120,18 @@
 									</div>
 								</div>
 							</th>
-							<td class="px-2 py-2 text-right">
+							<td class="border-r border-border px-2 py-2 text-right">
 								<span class="tabular-nums {cellClass(row.winPercentage, row.matches)}">
 									{row.winPercentage.toFixed(0)}%
 								</span>
 								<div class="text-[0.65rem] text-muted-foreground tabular-nums">{row.matches}</div>
 							</td>
-							{#each report.archetypes as column, j (column.leader + column.base)}
+							{#each report.archetypes, j (j)}
 								{@const cell = byPair[`${i}:${j}`]}
 								<td
-									class="px-1 py-2 text-center {i === j ? 'bg-muted/40' : ''}"
+									class="border-r border-border/60 px-1 py-2 text-center last:border-r-0 {i === j
+										? 'bg-muted/40'
+										: ''}"
 									title={cell
 										? `${cell.wins}-${cell.losses}-${cell.draws} over ${cell.matches}`
 										: undefined}

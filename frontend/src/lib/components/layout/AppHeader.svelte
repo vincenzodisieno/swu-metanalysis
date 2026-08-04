@@ -119,8 +119,10 @@
 	});
 </script>
 
+<!-- z-30 keeps the header above in-page sticky elements: a pinned table column
+	 is z-20 and would otherwise scroll over the nav. -->
 <header
-	class="sticky top-0 z-10 border-b border-border bg-background/80 backdrop-blur supports-backdrop-filter:bg-background/60"
+	class="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur supports-backdrop-filter:bg-background/60"
 >
 	<div class="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
 		<a bind:this={logoEl} href={resolve('/')} class="font-semibold tracking-tight">{m.app_name()}</a

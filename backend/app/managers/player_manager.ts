@@ -2,7 +2,7 @@ import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import db from '@adonisjs/lucid/services/db'
 import Player from '#models/player'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
-import { atLeastRaw, search } from '#managers/filters'
+import { search } from '#managers/filters'
 import transactionService from '#services/transaction_service'
 import type { LeaderboardEntry } from '#constants/tournaments'
 
@@ -24,19 +24,7 @@ export type PlayerTournament = {
 
 export default class PlayerManager extends ReadManager<typeof Player> {
   protected model = Player
-  protected filters = [
-    search<typeof Player>(['name']),
-    atLeastRaw<typeof Player>(
-      'minMatches',
-      'select count(*) from matches where matches.player_id = players.id'
-    ),
-    atLeastRaw<typeof Player>(
-      'minTournaments',
-      `select count(distinct rounds.tournament_id)
-       from matches join rounds on matches.round_id = rounds.id
-       where matches.player_id = players.id`
-    ),
-  ]
+  protected filters = [search<typeof Player>(['name'])]
 
   /*
    * The list is a scouting table, so it carries the numbers you would actually

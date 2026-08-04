@@ -5,7 +5,6 @@
 	import { m } from '$lib/paraglide/messages';
 	import Button from '$lib/components/common/Button.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
-	import type { FilterModifier } from '$lib/components/common/FilterChips.svelte';
 	import type { FilterDef } from '$lib/components/common/Table.svelte';
 	import type { Registry } from '$api-registry/schema';
 
@@ -19,22 +18,7 @@
 
 	const filters: FilterDef[] = [{ key: 'search', label: m.common_search(), type: 'text' }];
 
-	const modifiers: FilterModifier[] = [
-		{
-			key: 'active',
-			label: m.filters_active_players(),
-			hint: m.filters_active_players_hint(),
-			query: { minMatches: '10' }
-		},
-		{
-			key: 'regulars',
-			label: m.filters_regulars(),
-			hint: m.filters_regulars_hint(),
-			query: { minTournaments: '3' }
-		}
-	];
-
-	const resetKey = $derived(JSON.stringify(filterValues));
+	const resetKey = $derived(filterValues.search ?? '');
 
 	async function loadMore(startIndex: number, count: number): Promise<Player[]> {
 		const page = Math.floor(startIndex / count) + 1;
@@ -43,11 +27,7 @@
 				query: {
 					page,
 					perPage: count,
-					search: filterValues.search || undefined,
-					minMatches: filterValues.minMatches ? Number(filterValues.minMatches) : undefined,
-					minTournaments: filterValues.minTournaments
-						? Number(filterValues.minTournaments)
-						: undefined
+					search: filterValues.search || undefined
 				}
 			})
 			.safe();
@@ -140,7 +120,6 @@
 		{resetKey}
 		error={loadError}
 		{filters}
-		{modifiers}
 		{filterValues}
 		onFilterChange={(values) => (filterValues = values)}
 	/>

@@ -4,8 +4,8 @@
 	import { page } from '$app/state';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
-	import { aspectDot } from '$lib/aspects';
-	import { cardArtState } from '$lib/cards.svelte';
+	import { aspectDot, aspectSurface } from '$lib/aspects';
+	import { cardArtState, type CardType } from '$lib/cards.svelte';
 	import { GROUP_ORDER, compareCards, groupOf, type GroupKey } from '$lib/deck-groups';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
@@ -84,7 +84,11 @@
 		>
 			{entry.card?.cost ?? '—'}
 		</span>
-		<CardImage name={entry.name} class="h-14 w-10 shrink-0 bg-muted" />
+		<CardImage
+			name={entry.name}
+			type={entry.card?.type as CardType | undefined}
+			class="h-18 w-13 shrink-0 bg-muted"
+		/>
 		<span class="min-w-0 flex-1 truncate text-sm" title={entry.name}>{entry.name}</span>
 		{#if entry.card?.aspects?.length}
 			<span class="flex shrink-0 gap-0.5">
@@ -108,15 +112,20 @@
 			</span>
 		</div>
 		<!-- Two columns, not three: at three the card names truncate, and a
-			 decklist you cannot read the names on is not worth much. -->
-		<div class="grid gap-4 lg:grid-cols-2">
+			 decklist you cannot read the names on is not worth much. The groups
+			 carry their own thin padding - a full Card inset around a list this
+			 dense wastes the width the card art needs. -->
+		<!-- grid-cols-1 rather than a bare grid: an implicit auto track sizes to
+			 max-content, so the longest card name widened the column past the
+			 viewport instead of truncating. -->
+		<div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
 			{#each grouped(entries) as group (group.key)}
-				<Card class="p-3">
-					<div class="flex items-baseline justify-between pb-1">
+				<Card padding={false} class="px-2 py-2 sm:px-3">
+					<div class="flex items-baseline justify-between border-b border-border px-1 pb-1.5">
 						<h3 class="text-sm font-medium">{group.label}</h3>
 						<span class="text-xs text-muted-foreground tabular-nums">{group.count}</span>
 					</div>
-					<ul class="divide-y divide-border">
+					<ul class="divide-y divide-border/60">
 						{#each group.cards as entry (entry.name)}
 							{@render cardRow(entry)}
 						{/each}
@@ -146,22 +155,28 @@
 		<Card><p class="text-sm text-muted-foreground">{m.common_loading()}</p></Card>
 	{:else if deck}
 		<Card>
-			<div class="flex flex-wrap items-start justify-between gap-6">
-				<div class="flex flex-wrap gap-5">
-					<div class="flex items-center gap-3">
-						<CardImage name={deck.leader} class="h-24 w-36 shrink-0 bg-muted" />
-						<div class="flex flex-col">
+			<div class="flex flex-wrap items-start justify-between gap-4">
+				<div class="flex min-w-0 flex-wrap gap-4">
+					<div class="flex min-w-0 items-center gap-3">
+						<CardImage name={deck.leader} type="Leader" class="h-28 w-42 shrink-0 bg-muted" />
+						<div class="flex min-w-0 flex-col">
 							<span class="text-xs text-muted-foreground">{m.deck_leader()}</span>
-							<span class="font-semibold">{deck.leader}</span>
+							<span class="truncate font-semibold" title={deck.leader}>{deck.leader}</span>
 						</div>
 					</div>
-					<div class="flex items-center gap-3">
-						<CardImage name={deck.base} class="h-24 w-36 shrink-0 bg-muted" />
-						<div class="flex flex-col">
+					<div class="flex min-w-0 items-center gap-3">
+						<CardImage
+							name={deck.base}
+							type="Base"
+							label={deck.base}
+							tint={aspectSurface(deck.base)}
+							class="h-28 w-42 shrink-0"
+						/>
+						<div class="flex min-w-0 flex-col">
 							<span class="text-xs text-muted-foreground">{m.deck_base()}</span>
-							<span class="flex items-center gap-1.5 font-semibold">
+							<span class="flex min-w-0 items-center gap-1.5 font-semibold">
 								<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(deck.base)}"></span>
-								{deck.base}
+								<span class="truncate" title={deck.base}>{deck.base}</span>
 							</span>
 						</div>
 					</div>

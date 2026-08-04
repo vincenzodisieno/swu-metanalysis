@@ -6,6 +6,9 @@ export const deckCardsValidator = vine.create({
 })
 
 export const matchupsValidator = vine.create({
-  /** How many archetypes the matrix covers; beyond ~30 it is mostly noise. */
-  limit: vine.number().positive().withoutDecimals().min(4).max(40).optional(),
+  /**
+   * Optional cut of the matrix, most played archetypes first. Omitted, the
+   * matrix covers every leader and base pair on record.
+   */
+  limit: vine.number().positive().withoutDecimals().min(4).optional(),
 })

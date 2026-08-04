@@ -3,7 +3,6 @@
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Table, { type Column } from '$lib/components/common/Table.svelte';
-	import type { FilterModifier } from '$lib/components/common/FilterChips.svelte';
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
@@ -14,52 +13,6 @@
 	let decks = $state<DeckScore[]>([]);
 	let loading = $state(true);
 	let loadError = $state(false);
-	let filterValues = $state<Record<string, string>>({});
-
-	/*
-	 * Applied client-side: the scores arrive as one array, so a round trip to
-	 * re-filter it would be pure latency. The cuts are the ones that separate a
-	 * real read from a small-sample artefact.
-	 */
-	const modifiers: FilterModifier[] = [
-		{
-			key: 'established',
-			label: m.filters_established(),
-			hint: m.filters_established_hint(),
-			query: { minGames: '100' }
-		},
-		{
-			key: 'winning',
-			label: m.filters_winning(),
-			hint: m.filters_winning_hint(),
-			query: { winning: 'true' }
-		},
-		{
-			key: 'tier1',
-			label: m.filters_tier_one(),
-			hint: m.filters_tier_one_hint(),
-			query: { minScore: '60' }
-		},
-		{
-			key: 'rogue',
-			label: m.filters_rogue(),
-			hint: m.filters_rogue_hint(),
-			query: { maxMeta: '1' }
-		}
-	];
-
-	const visibleDecks = $derived(
-		decks.filter((deck) => {
-			const minGames = Number(filterValues.minGames);
-			if (Number.isFinite(minGames) && deck.totalMatches < minGames) return false;
-			const minScore = Number(filterValues.minScore);
-			if (Number.isFinite(minScore) && deck.totalScore < minScore) return false;
-			const maxMeta = Number(filterValues.maxMeta);
-			if (Number.isFinite(maxMeta) && deck.metaPercentage >= maxMeta) return false;
-			if (filterValues.winning === 'true' && deck.winPercentage <= 50) return false;
-			return true;
-		})
-	);
 
 	/** MetaManager caps meta share at 15% when scoring; the bar shows that
 	 *  ceiling rather than hiding it. */
@@ -117,12 +70,14 @@
 {#snippet deckCell(deck: DeckScore)}
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- deckHref() resolves the route and appends the archetype as a query string; the rule cannot see through the call -->
 	<a href={deckHref(deck)} class="flex items-center gap-2.5 hover:underline">
-		<CardImage name={deck.leader} class="h-16 w-24 shrink-0 bg-muted" />
-		<div class="flex items-center gap-2">
+		<CardImage name={deck.leader} type="Leader" class="h-18 w-27 shrink-0 bg-muted" />
+		<div class="flex min-w-0 items-center gap-2">
 			<span class="h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.base)}"></span>
-			<div class="flex flex-col">
-				<span class="font-medium">{deck.leader}</span>
-				<span class="text-xs text-muted-foreground">{deck.base}</span>
+			<div class="flex min-w-0 flex-col">
+				<span class="block max-w-40 truncate font-medium" title={deck.leader}>{deck.leader}</span>
+				<span class="block max-w-40 truncate text-xs text-muted-foreground" title={deck.base}>
+					{deck.base}
+				</span>
 			</div>
 		</div>
 	</a>
@@ -204,12 +159,9 @@
 				class: 'text-right'
 			} satisfies Column<DeckScore>
 		]}
-		rows={visibleDecks}
+		rows={decks}
 		rowKey={(deck) => `${deck.leader}\n${deck.base}`}
 		{loading}
 		error={loadError}
-		{modifiers}
-		{filterValues}
-		onFilterChange={(values) => (filterValues = values)}
 	/>
 </div>

@@ -8,7 +8,6 @@
 	import { m } from '$lib/paraglide/messages';
 	import { debounce } from '$lib/utils';
 	import Input from './Input.svelte';
-	import FilterChips, { type FilterModifier } from './FilterChips.svelte';
 	import type { Column, FilterDef } from './Table.svelte';
 
 	interface Props {
@@ -17,8 +16,6 @@
 		resetKey?: unknown;
 		error?: boolean;
 		filters?: FilterDef[];
-		/** Saved filter templates shown as toggle chips above the table. */
-		modifiers?: FilterModifier[];
 		filterValues?: Record<string, string>;
 		onFilterChange?: (values: Record<string, string>) => void;
 		pageSize?: number;
@@ -32,7 +29,6 @@
 		resetKey = undefined,
 		error = false,
 		filters = [],
-		modifiers = [],
 		filterValues = {},
 		onFilterChange,
 		pageSize = 30,
@@ -113,13 +109,8 @@
 </script>
 
 <div class="overflow-hidden rounded-lg border border-border">
-	{#if filters.length > 0 || modifiers.length > 0}
+	{#if filters.length > 0}
 		<div class="flex flex-wrap items-center gap-3 border-b border-border p-4">
-			<FilterChips
-				{modifiers}
-				values={filterValues}
-				onChange={(values) => onFilterChange?.(values)}
-			/>
 			{#each filters as filter (filter.key)}
 				{#if filter.type === 'text'}
 					<Input
@@ -154,11 +145,14 @@
 		style="max-height: {maxHeight}; overflow-y: auto;"
 		bind:this={scrollEl}
 	>
-		<table class="w-full text-left text-sm">
+		<!-- Column rules as well as row rules: read across as much as down. -->
+		<table
+			class="w-full text-left text-sm [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50"
+		>
 			<thead class="sticky top-0 border-b border-border bg-muted text-muted-foreground">
 				<tr>
 					{#each columns as column (column.key)}
-						<th class="px-4 py-3 font-medium {column.class ?? ''}">{column.header}</th>
+						<th class="px-3 py-3 font-medium sm:px-4 {column.class ?? ''}">{column.header}</th>
 					{/each}
 				</tr>
 			</thead>
@@ -203,7 +197,7 @@
 							{@const row = items[virtualRow.index]}
 							<tr class="hover:bg-accent/50" data-index={virtualRow.index} use:measureRow>
 								{#each columns as column (column.key)}
-									<td class="px-4 py-3 {column.class ?? ''}">{@render column.cell(row)}</td>
+									<td class="px-3 py-3 sm:px-4 {column.class ?? ''}">{@render column.cell(row)}</td>
 								{/each}
 							</tr>
 						{:else}
