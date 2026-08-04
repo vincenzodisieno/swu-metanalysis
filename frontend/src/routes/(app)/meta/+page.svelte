@@ -3,6 +3,8 @@
 	import { m } from '$lib/paraglide/messages';
 	import Table, { type Column } from '$lib/components/common/Table.svelte';
 	import { aspectDot } from '$lib/aspects';
+	import { cardArtState } from '$lib/cards.svelte';
+	import CardImage from '$lib/components/common/CardImage.svelte';
 	import type { Registry } from '$api-registry/schema';
 
 	type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][number];
@@ -40,6 +42,8 @@
 
 	$effect(() => {
 		load();
+		// Fetched once per session; the state guards against duplicate calls.
+		cardArtState.load();
 	});
 </script>
 
@@ -57,11 +61,14 @@
 {/snippet}
 
 {#snippet deckCell(deck: DeckScore)}
-	<div class="flex items-center gap-2">
-		<span class="h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.base)}"></span>
-		<div class="flex flex-col">
-			<span class="font-medium">{deck.leader}</span>
-			<span class="text-xs text-muted-foreground">{deck.base}</span>
+	<div class="flex items-center gap-2.5">
+		<CardImage name={deck.leader} class="h-10 w-14 shrink-0 bg-muted" />
+		<div class="flex items-center gap-2">
+			<span class="h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.base)}"></span>
+			<div class="flex flex-col">
+				<span class="font-medium">{deck.leader}</span>
+				<span class="text-xs text-muted-foreground">{deck.base}</span>
+			</div>
 		</div>
 	</div>
 {/snippet}

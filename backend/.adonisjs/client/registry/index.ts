@@ -144,6 +144,18 @@ const routes = {
     tokens: [{"old":"/api/v1/meta/deck-scores","type":0,"val":"api","end":""},{"old":"/api/v1/meta/deck-scores","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/deck-scores","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/deck-scores","type":0,"val":"deck-scores","end":""}],
     types: placeholder as Registry['meta.meta.deck_scores']['types'],
   },
+  'cards.cards.art': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/cards/art',
+    tokens: [{"old":"/api/v1/cards/art","type":0,"val":"api","end":""},{"old":"/api/v1/cards/art","type":0,"val":"v1","end":""},{"old":"/api/v1/cards/art","type":0,"val":"cards","end":""},{"old":"/api/v1/cards/art","type":0,"val":"art","end":""}],
+    types: placeholder as Registry['cards.cards.art']['types'],
+  },
+  'cards.cards.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/cards',
+    tokens: [{"old":"/api/v1/cards","type":0,"val":"api","end":""},{"old":"/api/v1/cards","type":0,"val":"v1","end":""},{"old":"/api/v1/cards","type":0,"val":"cards","end":""}],
+    types: placeholder as Registry['cards.cards.index']['types'],
+  },
   'jobs.jobs.definitions': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/jobs/definitions',

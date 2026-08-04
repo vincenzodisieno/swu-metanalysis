@@ -27,6 +27,8 @@ export type ScannedRoutes = {
     'players.players.index': { paramsTuple?: []; params?: {} }
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'meta.meta.deck_scores': { paramsTuple?: []; params?: {} }
+    'cards.cards.art': { paramsTuple?: []; params?: {} }
+    'cards.cards.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.dispatch': { paramsTuple?: []; params?: {} }
@@ -53,6 +55,8 @@ export type ScannedRoutes = {
     'players.players.index': { paramsTuple?: []; params?: {} }
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'meta.meta.deck_scores': { paramsTuple?: []; params?: {} }
+    'cards.cards.art': { paramsTuple?: []; params?: {} }
+    'cards.cards.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.index_schedules': { paramsTuple?: []; params?: {} }
@@ -73,6 +77,8 @@ export type ScannedRoutes = {
     'players.players.index': { paramsTuple?: []; params?: {} }
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'meta.meta.deck_scores': { paramsTuple?: []; params?: {} }
+    'cards.cards.art': { paramsTuple?: []; params?: {} }
+    'cards.cards.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.index_schedules': { paramsTuple?: []; params?: {} }
