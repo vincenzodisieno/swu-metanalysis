@@ -52,6 +52,7 @@
 	"auth_password_required": "La password è obbligatoria",
 	"nav_menu": "Menu",
 	"nav_dashboard": "Dashboard",
+	"nav_system": "Sistema",
 	"nav_roles": "Ruoli",
 	"nav_permissions": "Permessi",
 	"nav_users": "Utenti",
