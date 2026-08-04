@@ -60,11 +60,11 @@
 {/snippet}
 
 {#snippet winScoreCell(deck: DeckScore)}
-	<span class="tabular-nums text-muted-foreground">{deck.winScore.toFixed(1)}</span>
+	<span class="text-muted-foreground tabular-nums">{deck.winScore.toFixed(1)}</span>
 {/snippet}
 
 {#snippet metaScoreCell(deck: DeckScore)}
-	<span class="tabular-nums text-muted-foreground">{deck.metaScore.toFixed(1)}</span>
+	<span class="text-muted-foreground tabular-nums">{deck.metaScore.toFixed(1)}</span>
 {/snippet}
 
 {#snippet totalCell(deck: DeckScore)}

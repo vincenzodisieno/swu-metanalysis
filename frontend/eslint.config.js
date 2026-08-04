@@ -13,7 +13,7 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
  * Punctuation and Geometric Shapes, so the typography the UI does use
  * (— … · – ×) stays legal.
  */
-const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu;
+const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]|\u{FE0F}/gu;
 
 /**
  * The UI is SVG-icons-only (see CLAUDE.md). This scans raw source text rather
