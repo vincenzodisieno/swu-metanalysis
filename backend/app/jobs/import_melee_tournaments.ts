@@ -41,6 +41,13 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
     try {
       const context = await browser.newContext({
         viewport: { width: 1920, height: 1080 },
+        // melee.gg localizes by Accept-Language, and without this the context
+        // inherits the OS locale. Everything downstream assumes English: the
+        // result strings are matched against ' won ' / 'draw', and
+        // BASE_ARCHETYPE_MAP is keyed by English base names. On an Italian
+        // machine melee returns "Marcelo109 vinto 2-0-0", nothing matches, and
+        // every match is silently stored as a 0-0-0 draw.
+        locale: 'en-US',
         userAgent:
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
       })
