@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
@@ -63,6 +64,9 @@
 			href={resolve('/(app)/tournaments/[id]', { id: String(t.id) })}
 		>
 			{m.common_view()}
+			{#snippet trailingIcon()}
+				<ChevronRight class="size-4" aria-hidden="true" />
+			{/snippet}
 		</Button>
 	</div>
 {/snippet}

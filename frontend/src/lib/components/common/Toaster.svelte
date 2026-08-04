@@ -1,5 +1,10 @@
 <script lang="ts">
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
+	import CircleX from '@lucide/svelte/icons/circle-x';
+	import Info from '@lucide/svelte/icons/info';
+	import X from '@lucide/svelte/icons/x';
 	import { toastState } from '$lib/toast.svelte';
+	import { m } from '$lib/paraglide/messages';
 	import { cn } from '$lib/utils';
 
 	const variantClasses: Record<string, string> = {
@@ -7,12 +12,20 @@
 		error: 'border-destructive/30 bg-destructive text-destructive-foreground',
 		info: 'border-border bg-card text-card-foreground'
 	};
+
+	// So the outcome is not carried by background color alone.
+	const variantIcons: Record<string, typeof Info> = {
+		success: CircleCheck,
+		error: CircleX,
+		info: Info
+	};
 </script>
 
 <div
 	class="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-center gap-2 p-4 sm:items-end"
 >
 	{#each toastState.toasts as toast (toast.id)}
+		{@const Icon = variantIcons[toast.variant] ?? Info}
 		<div
 			role="alert"
 			class={cn(
@@ -21,14 +34,15 @@
 			)}
 		>
 			<div class="flex items-start justify-between gap-3">
-				<span class="text-sm leading-snug whitespace-pre-line">{toast.message}</span>
+				<Icon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+				<span class="flex-1 text-sm leading-snug whitespace-pre-line">{toast.message}</span>
 				<button
 					type="button"
-					aria-label="Dismiss"
-					class="shrink-0 text-lg leading-none opacity-70 hover:opacity-100"
+					aria-label={m.common_dismiss()}
+					class="shrink-0 opacity-70 hover:opacity-100"
 					onclick={() => toastState.dismiss(toast.id)}
 				>
-					&times;
+					<X class="size-4" aria-hidden="true" />
 				</button>
 			</div>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import { page } from '$app/state';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
@@ -144,11 +145,14 @@
 					<dd class="truncate">
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- external melee.gg URL -->
 						<a
-							class="text-primary hover:underline"
+							class="inline-flex items-center gap-1 text-primary hover:underline"
 							href={tournament.meleeLink}
 							target="_blank"
-							rel="noreferrer">{tournament.meleeLink}</a
+							rel="noreferrer"
 						>
+							{tournament.meleeLink}
+							<ExternalLink class="size-3.5 shrink-0" aria-hidden="true" />
+						</a>
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					</dd>
 				</div>

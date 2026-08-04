@@ -1,12 +1,13 @@
 <script lang="ts">
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { resolve } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { api } from '$lib/services/client';
+	import { JOB_STATUS_ICON, JOB_STATUS_ICON_CLASS, JOB_STATUS_VARIANT } from '$lib/job-status';
 	import Badge from '$lib/components/common/Badge.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
 	import type { JobRunStatus } from '$shared/job_runs';
-	import type { BadgeVariant } from '$lib/components/common/Badge.svelte';
 	import type { Registry } from '$api-registry/schema';
 
 	type JobRun = Registry['jobRuns.job_runs.index']['types']['response']['data'][number];
@@ -19,13 +20,6 @@
 		if (error) return [];
 		return result.data;
 	}
-
-	const statusVariant = {
-		queued: 'secondary',
-		running: 'warning',
-		completed: 'success',
-		failed: 'destructive'
-	} satisfies Record<JobRunStatus, BadgeVariant>;
 
 	const statusLabel = {
 		queued: m.jobs_status_queued(),
@@ -48,7 +42,11 @@
 	{jobRun.queue}
 {/snippet}
 {#snippet statusCell(jobRun: JobRun)}
-	<Badge variant={statusVariant[jobRun.status]}>{statusLabel[jobRun.status]}</Badge>
+	{@const StatusIcon = JOB_STATUS_ICON[jobRun.status]}
+	<Badge variant={JOB_STATUS_VARIANT[jobRun.status]}>
+		<StatusIcon class={JOB_STATUS_ICON_CLASS[jobRun.status]} aria-hidden="true" />
+		{statusLabel[jobRun.status]}
+	</Badge>
 {/snippet}
 {#snippet attemptCell(jobRun: JobRun)}
 	{jobRun.attempt}
@@ -60,6 +58,9 @@
 	<div class="flex justify-end">
 		<Button variant="ghost" size="sm" href={resolve('/(app)/jobs/[id]', { id: String(jobRun.id) })}>
 			{m.common_view()}
+			{#snippet trailingIcon()}
+				<ChevronRight class="size-4" aria-hidden="true" />
+			{/snippet}
 		</Button>
 	</div>
 {/snippet}
