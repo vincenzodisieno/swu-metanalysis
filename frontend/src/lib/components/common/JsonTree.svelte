@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Self from './JsonTree.svelte';
 
 	interface Props {
@@ -51,9 +53,9 @@
 	{#if isObject}
 		{#if isEmpty}
 			<div>
-				{@render label()}<span class="text-muted-foreground"
-					>{openBracket}{closeBracket}</span
-				>{last ? '' : ','}
+				{@render label()}<span class="text-muted-foreground">{openBracket}{closeBracket}</span>{last
+					? ''
+					: ','}
 			</div>
 		{:else}
 			<div>
@@ -62,7 +64,11 @@
 					class="inline-flex items-center gap-1 rounded hover:bg-muted"
 					onclick={() => (open = !open)}
 				>
-					<span class="inline-block w-3 text-muted-foreground select-none">{open ? '▾' : '▸'}</span>
+					{#if open}
+						<ChevronDown class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+					{:else}
+						<ChevronRight class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+					{/if}
 					{@render label()}
 					{#if open}
 						<span class="text-muted-foreground">{openBracket}</span>
@@ -71,7 +77,7 @@
 					{/if}
 				</button>
 				{#if open}
-					<div class="border-l border-border pl-3 ml-1.5">
+					<div class="ml-1.5 border-l border-border pl-3">
 						{#each entries as [k, v], i (k)}
 							<Self
 								value={v}

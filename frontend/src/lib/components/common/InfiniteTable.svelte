@@ -1,4 +1,8 @@
 <script lang="ts" generics="T">
+	import Inbox from '@lucide/svelte/icons/inbox';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+	import Search from '@lucide/svelte/icons/search';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
 	import { get } from 'svelte/store';
 	import { m } from '$lib/paraglide/messages';
@@ -115,7 +119,11 @@
 						value={filterValues[filter.key] ?? ''}
 						oninput={(event) => updateTextFilter(filter.key, event.currentTarget.value)}
 						class="max-w-2xs"
-					/>
+					>
+						{#snippet leadingIcon()}
+							<Search class="size-4" aria-hidden="true" />
+						{/snippet}
+					</Input>
 				{:else}
 					<select
 						aria-label={filter.label}
@@ -147,23 +155,32 @@
 			</thead>
 			<tbody class="divide-y divide-border">
 				{#if error && items.length === 0}
-					<tr
-						><td class="px-4 py-6 text-destructive" colspan={columns.length}
-							>{m.common_error_loading()}</td
-						></tr
-					>
+					<tr>
+						<td class="px-4 py-6 text-destructive" colspan={columns.length}>
+							<span class="flex items-center gap-2">
+								<TriangleAlert class="size-4" aria-hidden="true" />
+								{m.common_error_loading()}
+							</span>
+						</td>
+					</tr>
 				{:else if items.length === 0 && fetching}
-					<tr
-						><td class="px-4 py-6 text-muted-foreground" colspan={columns.length}
-							>{m.common_loading()}</td
-						></tr
-					>
+					<tr>
+						<td class="px-4 py-6 text-muted-foreground" colspan={columns.length}>
+							<span class="flex items-center gap-2">
+								<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />
+								{m.common_loading()}
+							</span>
+						</td>
+					</tr>
 				{:else if items.length === 0}
-					<tr
-						><td class="px-4 py-6 text-muted-foreground" colspan={columns.length}
-							>{m.common_no_results()}</td
-						></tr
-					>
+					<tr>
+						<td class="px-4 py-6 text-muted-foreground" colspan={columns.length}>
+							<span class="flex items-center gap-2">
+								<Inbox class="size-4" aria-hidden="true" />
+								{m.common_no_results()}
+							</span>
+						</td>
+					</tr>
 				{:else}
 					{@const virtualItems = $virtualizerStore.getVirtualItems()}
 					{@const paddingTop = virtualItems[0]?.start ?? 0}
@@ -181,12 +198,17 @@
 								{/each}
 							</tr>
 						{:else}
-							<tr style="height: {rowHeight}px"
-								><td
+							<tr style="height: {rowHeight}px">
+								<td
 									class="px-4 py-3 text-center text-sm text-muted-foreground"
-									colspan={columns.length}>{m.common_loading_more()}</td
-								></tr
-							>
+									colspan={columns.length}
+								>
+									<span class="flex items-center justify-center gap-2">
+										<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />
+										{m.common_loading_more()}
+									</span>
+								</td>
+							</tr>
 						{/if}
 					{/each}
 					{#if paddingBottom > 0}

@@ -1,0 +1,222 @@
+<script lang="ts">
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
+	import { api } from '$lib/services/client';
+	import { m } from '$lib/paraglide/messages';
+	import { aspectDot } from '$lib/aspects';
+	import { cardArtState } from '$lib/cards.svelte';
+	import Card from '$lib/components/common/Card.svelte';
+	import CardImage from '$lib/components/common/CardImage.svelte';
+	import type { Registry } from '$api-registry/schema';
+
+	type Report = Registry['meta.meta.deck_cards']['types']['response']['data'];
+	type CardRow = Report['cards'][number];
+	type Copy = CardRow['copies'][number];
+
+	/**
+	 * Below this many decks a split is shown but never coloured. One deck that
+	 * happened to win its tournament produces a 100% card, which is exactly the
+	 * conclusion this page must not invite.
+	 */
+	const MIN_DECKS_FOR_COLOUR = 10;
+
+	/** Same band as the meta table: two points either side counts as level. */
+	const EDGE = 2;
+
+	const leader = $derived(page.url.searchParams.get('leader') ?? '');
+	const base = $derived(page.url.searchParams.get('base') ?? '');
+
+	let report = $state<Report | null>(null);
+	let loading = $state(true);
+	let loadError = $state(false);
+
+	$effect(() => {
+		cardArtState.load();
+		const query = { leader, base };
+		if (!query.leader || !query.base) {
+			loading = false;
+			loadError = true;
+			return;
+		}
+		loading = true;
+		api
+			.request('meta.meta.deck_cards', { query })
+			.safe()
+			.then(([result, error]) => {
+				loading = false;
+				if (error) {
+					loadError = true;
+					return;
+				}
+				report = result.data;
+			});
+	});
+
+	/** Only render columns the data actually uses - SWU allows three copies. */
+	const quantities = $derived.by(() => {
+		const seen: number[] = [];
+		for (const card of report?.cards ?? []) {
+			for (const copy of card.copies) {
+				if (!seen.includes(copy.quantity)) seen.push(copy.quantity);
+			}
+		}
+		return seen.sort((a, b) => a - b);
+	});
+
+	/** "1 deck" reads as a warning; "1 decks" reads as a typo. */
+	function decksLabel(decks: number): string {
+		return decks === 1 ? m.cards_decks_one({ decks }) : m.cards_decks_other({ decks });
+	}
+
+	function find(card: CardRow, zone: 'main' | 'side', quantity: number): Copy | undefined {
+		return card.copies.find((c) => c.zone === zone && c.quantity === quantity);
+	}
+
+	function cellClass(copy: Copy): string {
+		if (copy.decks < MIN_DECKS_FOR_COLOUR) return 'text-muted-foreground';
+		const baseline = report?.baseline.winPercentage ?? 50;
+		if (copy.winPercentage >= baseline + EDGE) return 'text-success font-medium';
+		if (copy.winPercentage <= baseline - EDGE) return 'text-destructive font-medium';
+		return 'text-foreground';
+	}
+</script>
+
+{#snippet cell(card: CardRow, zone: 'main' | 'side', quantity: number)}
+	{@const copy = find(card, zone, quantity)}
+	<td class="px-2 py-2 text-right">
+		{#if copy}
+			<div
+				class="flex flex-col items-end leading-tight"
+				title={m.cards_cell_detail({
+					winPercentage: copy.winPercentage.toFixed(1),
+					matches: copy.matches,
+					decks: copy.decks
+				})}
+			>
+				<span class="tabular-nums {cellClass(copy)}">{copy.winPercentage.toFixed(1)}%</span>
+				<span class="text-[0.65rem] text-muted-foreground tabular-nums">
+					{decksLabel(copy.decks)}
+				</span>
+			</div>
+		{:else}
+			<span class="text-muted-foreground">&mdash;</span>
+		{/if}
+	</td>
+{/snippet}
+
+<div class="flex flex-col gap-6">
+	<div class="flex flex-col gap-1">
+		<a
+			href={resolve('/meta')}
+			class="inline-flex w-fit items-center gap-1 text-sm text-primary hover:underline"
+		>
+			<ChevronLeft class="size-4 shrink-0" aria-hidden="true" />
+			{m.cards_back()}
+		</a>
+		<h1 class="text-2xl font-bold tracking-tight">{m.cards_title()}</h1>
+	</div>
+
+	<Card>
+		{#if loadError}
+			<p class="text-sm text-destructive">{m.common_error_loading()}</p>
+		{:else if loading}
+			<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
+		{:else if report}
+			<div class="flex flex-wrap items-center justify-between gap-4">
+				<div class="flex items-center gap-3">
+					<CardImage name={report.leader} class="h-14 w-20 shrink-0 bg-muted" />
+					<div class="flex flex-col">
+						<span class="font-semibold">{report.leader}</span>
+						<span class="flex items-center gap-1.5 text-sm text-muted-foreground">
+							<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(report.base)}"></span>
+							{report.base}
+						</span>
+					</div>
+				</div>
+				<div class="flex flex-col items-end">
+					<span class="text-xs text-muted-foreground">{m.cards_baseline()}</span>
+					<span class="text-xl font-semibold tabular-nums">
+						{report.baseline.winPercentage.toFixed(1)}%
+					</span>
+					<span class="text-xs text-muted-foreground tabular-nums">
+						{decksLabel(report.baseline.decks)} · {report.baseline.matches}
+					</span>
+				</div>
+			</div>
+		{/if}
+	</Card>
+
+	{#if report && report.cards.length > 0}
+		<p class="text-sm text-muted-foreground">
+			{m.cards_hint({ minDecks: MIN_DECKS_FOR_COLOUR })}
+		</p>
+
+		<div class="overflow-x-auto rounded-lg border border-border">
+			<table class="w-full text-left text-sm">
+				<thead class="border-b border-border bg-muted/50 text-muted-foreground">
+					<tr>
+						<th class="px-4 py-3 font-medium" rowspan="2">{m.cards_column_card()}</th>
+						<th
+							class="border-l border-border px-2 py-2 text-center font-medium"
+							colspan={quantities.length}
+						>
+							{m.cards_main()}
+						</th>
+						<th
+							class="border-l border-border px-2 py-2 text-center font-medium"
+							colspan={quantities.length}
+						>
+							{m.cards_side()}
+						</th>
+					</tr>
+					<tr>
+						{#each quantities as quantity, i (`main-${quantity}`)}
+							<th
+								class="px-2 pb-2 text-right text-xs font-medium {i === 0
+									? 'border-l border-border'
+									: ''}"
+							>
+								{quantity}
+							</th>
+						{/each}
+						{#each quantities as quantity, i (`side-${quantity}`)}
+							<th
+								class="px-2 pb-2 text-right text-xs font-medium {i === 0
+									? 'border-l border-border'
+									: ''}"
+							>
+								{quantity}
+							</th>
+						{/each}
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-border">
+					{#each report.cards as card (card.name)}
+						<tr class="hover:bg-accent/50">
+							<td class="px-4 py-2">
+								<div class="flex items-center gap-2.5">
+									<CardImage name={card.name} class="h-11 w-8 shrink-0 bg-muted" />
+									<div class="flex flex-col leading-tight">
+										<span>{card.name}</span>
+										<span class="text-xs text-muted-foreground">
+											{decksLabel(card.decks)}
+										</span>
+									</div>
+								</div>
+							</td>
+							{#each quantities as quantity (`m${quantity}`)}
+								{@render cell(card, 'main', quantity)}
+							{/each}
+							{#each quantities as quantity (`s${quantity}`)}
+								{@render cell(card, 'side', quantity)}
+							{/each}
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{:else if report}
+		<p class="text-sm text-muted-foreground">{m.common_no_results()}</p>
+	{/if}
+</div>

@@ -32,6 +32,33 @@ export class AuthAccessTokenSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class CardSchema extends BaseModel {
+  static $columns = ['aspects', 'backArt', 'createdAt', 'frontArt', 'id', 'name', 'number', 'set', 'subtitle', 'type', 'updatedAt'] as const
+  $columns = CardSchema.$columns
+  @column()
+  declare aspects: any
+  @column()
+  declare backArt: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare frontArt: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare number: string
+  @column()
+  declare set: string
+  @column()
+  declare subtitle: string | null
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class DeckSchema extends BaseModel {
   static $columns = ['base', 'createdAt', 'id', 'leader', 'mainDeck', 'sideboard', 'updatedAt', 'url'] as const
   $columns = DeckSchema.$columns

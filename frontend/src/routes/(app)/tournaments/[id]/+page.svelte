@@ -1,20 +1,44 @@
 <script lang="ts">
+	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import Layers from '@lucide/svelte/icons/layers';
 	import { page } from '$app/state';
+	import { aspectDot } from '$lib/aspects';
+	import { cardArtState } from '$lib/cards.svelte';
+	import CardImage from '$lib/components/common/CardImage.svelte';
+	import DeckDialog, { type DeckView } from '$lib/components/common/DeckDialog.svelte';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Card from '$lib/components/common/Card.svelte';
 	import Badge from '$lib/components/common/Badge.svelte';
+	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import Tabs from '$lib/components/common/Tabs.svelte';
 	import type { Registry } from '$api-registry/schema';
 
 	type Tournament = Registry['tournaments.tournaments.show']['types']['response']['data'];
 	type RoundData = NonNullable<Tournament['rounds']>[number];
+	type MatchDeck = NonNullable<RoundData['matches']>[number]['playerDeck'];
 
 	const id = Number(page.params.id);
 
 	let tournament = $state<Tournament | null>(null);
 	let loadError = $state(false);
 	let active = $state('leaderboard');
+
+	let openedDeck = $state<DeckView | null>(null);
+	let openedPlayer = $state<string | null>(null);
+	let deckOpen = $state(false);
+
+	function openDeck(deck: MatchDeck, playerName: string) {
+		if (!deck) return;
+		openedDeck = {
+			leader: deck.leader,
+			base: deck.base,
+			mainDeck: deck.mainDeck,
+			sideboard: deck.sideboard
+		};
+		openedPlayer = playerName;
+		deckOpen = true;
+	}
 
 	const tabs = $derived(
 		tournament
@@ -26,6 +50,7 @@
 	);
 
 	$effect(() => {
+		cardArtState.load();
 		api
 			.request('tournaments.tournaments.show', { params: { id } })
 			.safe()
@@ -39,12 +64,33 @@
 	});
 </script>
 
-{#snippet side(name: string, leader: string, base: string, won: boolean, drew: boolean)}
-	<div class="flex flex-col">
-		<span class={won ? 'font-semibold text-success' : drew ? '' : 'text-muted-foreground'}>
-			{name}
-		</span>
-		<span class="text-xs text-muted-foreground">{leader} / {base}</span>
+{#snippet side(
+	name: string,
+	leader: string,
+	base: string,
+	deck: MatchDeck,
+	won: boolean,
+	drew: boolean
+)}
+	<div class="flex items-center gap-2.5">
+		<CardImage name={leader} class="h-9 w-12 shrink-0 bg-muted" />
+		<div class="flex flex-col">
+			<span class={won ? 'font-semibold text-success' : drew ? '' : 'text-muted-foreground'}>
+				{name}
+			</span>
+			{#if deck && deck.mainDeck.length > 0}
+				<button
+					type="button"
+					class="flex items-center gap-1 text-left text-xs text-primary hover:underline"
+					onclick={() => openDeck(deck, name)}
+				>
+					{leader} / {base}
+					<Layers class="size-3 shrink-0" aria-hidden="true" />
+				</button>
+			{:else}
+				<span class="text-xs text-muted-foreground">{leader} / {base}</span>
+			{/if}
+		</div>
 	</div>
 {/snippet}
 
@@ -70,6 +116,7 @@
 									match.playerName ?? 'BYE',
 									match.playerLeader,
 									match.playerBase,
+									match.playerDeck,
 									playerWon,
 									drew
 								)}
@@ -79,6 +126,7 @@
 									match.opponentName ?? 'BYE',
 									match.opponentLeader,
 									match.opponentBase,
+									match.opponentDeck,
 									opponentWon,
 									drew
 								)}
@@ -117,7 +165,7 @@
 				</div>
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.tournaments_column_format()}</dt>
-					<dd><Badge>{tournament.format}</Badge></dd>
+					<dd><FormatBadge format={tournament.format} /></dd>
 				</div>
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.tournaments_column_country()}</dt>
@@ -144,11 +192,14 @@
 					<dd class="truncate">
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- external melee.gg URL -->
 						<a
-							class="text-primary hover:underline"
+							class="inline-flex items-center gap-1 text-primary hover:underline"
 							href={tournament.meleeLink}
 							target="_blank"
-							rel="noreferrer">{tournament.meleeLink}</a
+							rel="noreferrer"
 						>
+							{tournament.meleeLink}
+							<ExternalLink class="size-3.5 shrink-0" aria-hidden="true" />
+						</a>
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					</dd>
 				</div>
@@ -178,10 +229,21 @@
 								<tbody class="divide-y divide-border">
 									{#each tournament.leaderboard as entry (entry.rank)}
 										<tr>
-											<td class="py-2 pr-4">{entry.rank}</td>
+											<td class="py-2 pr-4 tabular-nums">{entry.rank}</td>
 											<td class="py-2 pr-4">{entry.playerName}</td>
-											<td class="py-2 pr-4">{entry.leader}</td>
-											<td class="py-2">{entry.base}</td>
+											<td class="py-2 pr-4">
+												<div class="flex items-center gap-2">
+													<CardImage name={entry.leader} class="h-8 w-11 shrink-0 bg-muted" />
+													{entry.leader}
+												</div>
+											</td>
+											<td class="py-2">
+												<span class="flex items-center gap-1.5">
+													<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.base)}"
+													></span>
+													{entry.base}
+												</span>
+											</td>
 										</tr>
 									{/each}
 								</tbody>
@@ -201,3 +263,5 @@
 		</div>
 	{/if}
 </div>
+
+<DeckDialog bind:open={deckOpen} deck={openedDeck} playerName={openedPlayer} />

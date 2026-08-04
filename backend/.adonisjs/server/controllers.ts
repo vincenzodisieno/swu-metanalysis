@@ -5,6 +5,7 @@
 
 export const controllers = {
   Auth: () => import('#controllers/auth_controller'),
+  Cards: () => import('#controllers/cards_controller'),
   JobRuns: () => import('#controllers/job_runs_controller'),
   Jobs: () => import('#controllers/jobs_controller'),
   Meta: () => import('#controllers/meta_controller'),
