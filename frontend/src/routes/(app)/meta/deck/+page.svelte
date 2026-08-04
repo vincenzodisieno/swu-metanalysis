@@ -64,6 +64,11 @@
 		return seen.sort((a, b) => a - b);
 	});
 
+	/** "1 deck" reads as a warning; "1 decks" reads as a typo. */
+	function decksLabel(decks: number): string {
+		return decks === 1 ? m.cards_decks_one({ decks }) : m.cards_decks_other({ decks });
+	}
+
 	function find(card: CardRow, zone: 'main' | 'side', quantity: number): Copy | undefined {
 		return card.copies.find((c) => c.zone === zone && c.quantity === quantity);
 	}
@@ -91,7 +96,7 @@
 			>
 				<span class="tabular-nums {cellClass(copy)}">{copy.winPercentage.toFixed(1)}%</span>
 				<span class="text-[0.65rem] text-muted-foreground tabular-nums">
-					{m.cards_decks_short({ decks: copy.decks })}
+					{decksLabel(copy.decks)}
 				</span>
 			</div>
 		{:else}
@@ -135,7 +140,7 @@
 						{report.baseline.winPercentage.toFixed(1)}%
 					</span>
 					<span class="text-xs text-muted-foreground tabular-nums">
-						{m.cards_decks_short({ decks: report.baseline.decks })} · {report.baseline.matches}
+						{decksLabel(report.baseline.decks)} · {report.baseline.matches}
 					</span>
 				</div>
 			</div>
@@ -195,7 +200,7 @@
 									<div class="flex flex-col leading-tight">
 										<span>{card.name}</span>
 										<span class="text-xs text-muted-foreground">
-											{m.cards_decks_short({ decks: card.decks })}
+											{decksLabel(card.decks)}
 										</span>
 									</div>
 								</div>
