@@ -6,6 +6,7 @@
 	import Button from '$lib/components/common/Button.svelte';
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
+	import type { FilterModifier } from '$lib/components/common/FilterChips.svelte';
 	import type { FilterDef } from '$lib/components/common/Table.svelte';
 	import type { Registry } from '$api-registry/schema';
 
@@ -15,13 +16,47 @@
 	let filterValues = $state<Record<string, string>>({});
 
 	const filters: FilterDef[] = [{ key: 'search', label: m.common_search(), type: 'text' }];
-	const resetKey = $derived(filterValues.search ?? '');
+
+	/*
+	 * The cuts an analyst actually makes on a tournament list: which format,
+	 * whether the event was big enough for its results to carry, and whether
+	 * every deck in it was published (an event missing half its lists skews any
+	 * meta share computed from it).
+	 */
+	const modifiers: FilterModifier[] = [
+		{ key: 'premier', label: m.filters_premier(), query: { format: 'Premier' } },
+		{ key: 'eternal', label: m.filters_eternal(), query: { format: 'Eternal' } },
+		{
+			key: 'large',
+			label: m.filters_large_events(),
+			hint: m.filters_large_events_hint(),
+			query: { minPlayers: '64' }
+		},
+		{
+			key: 'complete',
+			label: m.filters_complete_decks(),
+			hint: m.filters_complete_decks_hint(),
+			query: { completeDecks: 'true' }
+		}
+	];
+
+	// Every filter value participates, so toggling a chip refetches from page 1.
+	const resetKey = $derived(JSON.stringify(filterValues));
 
 	async function loadMore(startIndex: number, count: number): Promise<Tournament[]> {
 		const page = Math.floor(startIndex / count) + 1;
 		const [result, error] = await api
 			.request('tournaments.tournaments.index', {
-				query: { page, perPage: count, search: filterValues.search || undefined }
+				query: {
+					page,
+					perPage: count,
+					search: filterValues.search || undefined,
+					// The chips only ever set a real format, but the values map is
+					// plain strings, so the union has to be re-asserted here.
+					format: (filterValues.format || undefined) as Tournament['format'] | undefined,
+					minPlayers: filterValues.minPlayers ? Number(filterValues.minPlayers) : undefined,
+					completeDecks: filterValues.completeDecks === 'true' ? true : undefined
+				}
 			})
 			.safe();
 		if (error) {
@@ -79,18 +114,39 @@
 	<InfiniteTable
 		columns={[
 			{ key: 'date', header: m.tournaments_column_date(), cell: dateCell },
-			{ key: 'type', header: m.tournaments_column_type(), cell: typeCell },
+			{
+				key: 'type',
+				header: m.tournaments_column_type(),
+				cell: typeCell,
+				class: 'hidden sm:table-cell'
+			},
 			{ key: 'format', header: m.tournaments_column_format(), cell: formatCell },
-			{ key: 'country', header: m.tournaments_column_country(), cell: countryCell },
+			{
+				key: 'country',
+				header: m.tournaments_column_country(),
+				cell: countryCell,
+				class: 'hidden lg:table-cell'
+			},
 			{ key: 'players', header: m.tournaments_column_players(), cell: playersCell },
-			{ key: 'missing', header: m.tournaments_column_missing(), cell: missingCell },
-			{ key: 'set', header: m.tournaments_column_set(), cell: setCell },
+			{
+				key: 'missing',
+				header: m.tournaments_column_missing(),
+				cell: missingCell,
+				class: 'hidden md:table-cell'
+			},
+			{
+				key: 'set',
+				header: m.tournaments_column_set(),
+				cell: setCell,
+				class: 'hidden lg:table-cell'
+			},
 			{ key: 'view', header: '', cell: viewCell, class: 'text-right' }
 		]}
 		{loadMore}
 		{resetKey}
 		error={loadError}
 		{filters}
+		{modifiers}
 		{filterValues}
 		onFilterChange={(values) => (filterValues = values)}
 	/>

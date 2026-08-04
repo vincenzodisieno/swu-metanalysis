@@ -9,6 +9,7 @@
 	import Swords from '@lucide/svelte/icons/swords';
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import Users from '@lucide/svelte/icons/users';
+	import UsersRound from '@lucide/svelte/icons/users-round';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { deLocalizeUrl } from '$lib/paraglide/runtime';
@@ -25,8 +26,9 @@
 	const primaryLinks = $derived(
 		[
 			{ href: resolve('/meta'), label: m.nav_meta(), icon: ChartColumn, show: true },
+			{ href: resolve('/meta/matchups'), label: m.nav_matchups(), icon: Swords, show: true },
 			{ href: resolve('/tournaments'), label: m.nav_tournaments(), icon: Trophy, show: true },
-			{ href: resolve('/players'), label: m.nav_players(), icon: Swords, show: true }
+			{ href: resolve('/players'), label: m.nav_players(), icon: UsersRound, show: true }
 		].filter((link) => link.show)
 	);
 

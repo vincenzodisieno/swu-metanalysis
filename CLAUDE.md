@@ -193,6 +193,30 @@ the raw Cookie header to the backend's `/account/profile` — a real SSR guard, 
 protected pages never render unauthenticated. Vite proxies `/api` and
 `/__transmit` to `PUBLIC_API_URL` in dev.
 
+### Responsive is a requirement, not a pass at the end
+
+Every page must work at 390px wide. Not "degrade acceptably" — work. The app
+is a data tool people open on a phone at an event, between rounds.
+
+What that means concretely, because these are the ways it actually breaks:
+
+- **The page never scrolls sideways.** `body` is `overflow-x: clip` so a stray
+  wide child cannot leave dead space, but that hides the bug rather than
+  fixing it. Wide content — tables, the matchup matrix, tab strips — scrolls
+  inside its own `overflow-x-auto` container.
+- **Tables get a horizontal scroll container, not smaller text.** Shrinking
+  type to fit a phone makes a data table unreadable, which defeats the point
+  of having it.
+- **Multi-column grids collapse.** Default to one column and add
+  `sm:`/`lg:` breakpoints upward, rather than starting at three columns and
+  hoping.
+- **Fixed widths are suspect.** `w-72` on a filter control overflows a 390px
+  viewport once there is any padding around it; prefer `w-full` with a
+  `max-w-*`.
+- **Check it, don't assume it.** Drive the page at 390px and assert
+  `document.documentElement.scrollWidth <= window.innerWidth`. That single
+  check catches most of it.
+
 ### Icons: SVG only, never emoji
 
 Every glyph in the UI is an SVG icon. **No emoji anywhere** — not in

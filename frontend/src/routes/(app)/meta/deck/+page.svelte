@@ -125,7 +125,7 @@
 		{:else if report}
 			<div class="flex flex-wrap items-center justify-between gap-4">
 				<div class="flex items-center gap-3">
-					<CardImage name={report.leader} class="h-14 w-20 shrink-0 bg-muted" />
+					<CardImage name={report.leader} class="h-24 w-36 shrink-0 bg-muted" />
 					<div class="flex flex-col">
 						<span class="font-semibold">{report.leader}</span>
 						<span class="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -196,7 +196,7 @@
 						<tr class="hover:bg-accent/50">
 							<td class="px-4 py-2">
 								<div class="flex items-center gap-2.5">
-									<CardImage name={card.name} class="h-11 w-8 shrink-0 bg-muted" />
+									<CardImage name={card.name} class="h-16 w-12 shrink-0 bg-muted" />
 									<div class="flex flex-col leading-tight">
 										<span>{card.name}</span>
 										<span class="text-xs text-muted-foreground">

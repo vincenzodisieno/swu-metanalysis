@@ -30,6 +30,7 @@
 	import { debounce } from '$lib/utils';
 	import Button from './Button.svelte';
 	import Input from './Input.svelte';
+	import FilterChips, { type FilterModifier } from './FilterChips.svelte';
 
 	interface Props {
 		columns: Column<T>[];
@@ -41,6 +42,8 @@
 		lastPage?: number;
 		onPageChange?: (page: number) => void;
 		filters?: FilterDef[];
+		/** Saved filter templates shown as toggle chips above the table. */
+		modifiers?: FilterModifier[];
 		filterValues?: Record<string, string>;
 		onFilterChange?: (values: Record<string, string>) => void;
 	}
@@ -55,6 +58,7 @@
 		lastPage,
 		onPageChange,
 		filters = [],
+		modifiers = [],
 		filterValues = {},
 		onFilterChange
 	}: Props = $props();
@@ -74,8 +78,13 @@
 </script>
 
 <div class="overflow-hidden rounded-lg border border-border">
-	{#if filters.length > 0}
+	{#if filters.length > 0 || modifiers.length > 0}
 		<div class="flex flex-wrap items-center gap-3 border-b border-border p-4">
+			<FilterChips
+				{modifiers}
+				values={filterValues}
+				onChange={(values) => onFilterChange?.(values)}
+			/>
 			{#each filters as filter (filter.key)}
 				{#if filter.type === 'text'}
 					<Input

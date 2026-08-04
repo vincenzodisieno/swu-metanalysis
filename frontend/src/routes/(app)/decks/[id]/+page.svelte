@@ -84,7 +84,7 @@
 		>
 			{entry.card?.cost ?? '—'}
 		</span>
-		<CardImage name={entry.name} class="h-9 w-7 shrink-0 bg-muted" />
+		<CardImage name={entry.name} class="h-14 w-10 shrink-0 bg-muted" />
 		<span class="min-w-0 flex-1 truncate text-sm" title={entry.name}>{entry.name}</span>
 		{#if entry.card?.aspects?.length}
 			<span class="flex shrink-0 gap-0.5">
@@ -149,14 +149,14 @@
 			<div class="flex flex-wrap items-start justify-between gap-6">
 				<div class="flex flex-wrap gap-5">
 					<div class="flex items-center gap-3">
-						<CardImage name={deck.leader} class="h-16 w-24 shrink-0 bg-muted" />
+						<CardImage name={deck.leader} class="h-24 w-36 shrink-0 bg-muted" />
 						<div class="flex flex-col">
 							<span class="text-xs text-muted-foreground">{m.deck_leader()}</span>
 							<span class="font-semibold">{deck.leader}</span>
 						</div>
 					</div>
 					<div class="flex items-center gap-3">
-						<CardImage name={deck.base} class="h-16 w-24 shrink-0 bg-muted" />
+						<CardImage name={deck.base} class="h-24 w-36 shrink-0 bg-muted" />
 						<div class="flex flex-col">
 							<span class="text-xs text-muted-foreground">{m.deck_base()}</span>
 							<span class="flex items-center gap-1.5 font-semibold">
@@ -191,7 +191,7 @@
 			</div>
 
 			{#if curve.length > 0}
-				<div class="flex flex-col gap-2 border-t border-border pt-4">
+				<div class="flex flex-col gap-2 pt-4">
 					<span class="text-xs text-muted-foreground">{m.deck_curve()}</span>
 					<div class="flex items-end gap-1.5">
 						{#each curve as bar (bar.cost)}

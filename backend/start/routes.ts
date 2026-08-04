@@ -108,6 +108,7 @@ router
       .group(() => {
         router.get('deck-scores', [controllers.Meta, 'deckScores'])
         router.get('deck-cards', [controllers.Meta, 'deckCards'])
+        router.get('matchups', [controllers.Meta, 'matchups'])
       })
       .prefix('meta')
       .as('meta')

@@ -197,6 +197,24 @@ export const BASE_COLOR_MAP: Record<BaseArchetype, BaseColor> = {
   'Forward Command Post': 'blue',
 }
 
-export const SET_IN_ORDER = ['SOR', 'SHD', 'TWI', 'JTL', 'LOF', 'SEC', 'LAW', 'ASH'] as const
+/**
+ * Playable sets in release order, which is also the order the catalog import
+ * walks them in. IBH (Intro Battle: Hoth) and TS26 (Twin Suns 2026) are small
+ * standalone releases rather than main expansions, but their cards are legal
+ * and turn up in decklists, so a catalog without them leaves those rows with
+ * no art and no cost.
+ */
+export const SET_IN_ORDER = [
+  'SOR',
+  'SHD',
+  'TWI',
+  'JTL',
+  'LOF',
+  'IBH',
+  'SEC',
+  'LAW',
+  'TS26',
+  'ASH',
+] as const
 
 export type SwuSet = (typeof SET_IN_ORDER)[number]
