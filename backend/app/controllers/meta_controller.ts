@@ -13,7 +13,7 @@ export default class MetaController {
     const { limit } = await request.validateUsing(matchupsValidator)
     const manager = new MetaManager()
 
-    return { data: await manager.getMatchups(limit) }
+    return { data: await manager.getMatchups(limit ?? null) }
   }
 
   async deckCards({ request }: HttpContext) {

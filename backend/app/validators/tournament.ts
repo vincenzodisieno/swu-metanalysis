@@ -9,6 +9,4 @@ export const listTournamentsValidator = vine.create({
   country: vine.string().trim().optional(),
   type: vine.string().trim().optional(),
   set: vine.string().trim().optional(),
-  minPlayers: vine.number().positive().withoutDecimals().optional(),
-  completeDecks: vine.boolean().optional(),
 })

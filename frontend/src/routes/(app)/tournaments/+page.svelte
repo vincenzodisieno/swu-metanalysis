@@ -6,7 +6,6 @@
 	import Button from '$lib/components/common/Button.svelte';
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
-	import type { FilterModifier } from '$lib/components/common/FilterChips.svelte';
 	import type { FilterDef } from '$lib/components/common/Table.svelte';
 	import type { Registry } from '$api-registry/schema';
 
@@ -17,31 +16,7 @@
 
 	const filters: FilterDef[] = [{ key: 'search', label: m.common_search(), type: 'text' }];
 
-	/*
-	 * The cuts an analyst actually makes on a tournament list: which format,
-	 * whether the event was big enough for its results to carry, and whether
-	 * every deck in it was published (an event missing half its lists skews any
-	 * meta share computed from it).
-	 */
-	const modifiers: FilterModifier[] = [
-		{ key: 'premier', label: m.filters_premier(), query: { format: 'Premier' } },
-		{ key: 'eternal', label: m.filters_eternal(), query: { format: 'Eternal' } },
-		{
-			key: 'large',
-			label: m.filters_large_events(),
-			hint: m.filters_large_events_hint(),
-			query: { minPlayers: '64' }
-		},
-		{
-			key: 'complete',
-			label: m.filters_complete_decks(),
-			hint: m.filters_complete_decks_hint(),
-			query: { completeDecks: 'true' }
-		}
-	];
-
-	// Every filter value participates, so toggling a chip refetches from page 1.
-	const resetKey = $derived(JSON.stringify(filterValues));
+	const resetKey = $derived(filterValues.search ?? '');
 
 	async function loadMore(startIndex: number, count: number): Promise<Tournament[]> {
 		const page = Math.floor(startIndex / count) + 1;
@@ -50,12 +25,7 @@
 				query: {
 					page,
 					perPage: count,
-					search: filterValues.search || undefined,
-					// The chips only ever set a real format, but the values map is
-					// plain strings, so the union has to be re-asserted here.
-					format: (filterValues.format || undefined) as Tournament['format'] | undefined,
-					minPlayers: filterValues.minPlayers ? Number(filterValues.minPlayers) : undefined,
-					completeDecks: filterValues.completeDecks === 'true' ? true : undefined
+					search: filterValues.search || undefined
 				}
 			})
 			.safe();
@@ -146,7 +116,6 @@
 		{resetKey}
 		error={loadError}
 		{filters}
-		{modifiers}
 		{filterValues}
 		onFilterChange={(values) => (filterValues = values)}
 	/>

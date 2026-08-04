@@ -89,7 +89,11 @@
 									<td class="py-2 pr-4">
 										{#if t.leader}
 											<div class="flex items-center gap-2">
-												<CardImage name={t.leader} class="h-12 w-16 shrink-0 bg-muted" />
+												<CardImage
+													name={t.leader}
+													type="Leader"
+													class="h-12 w-16 shrink-0 bg-muted"
+												/>
 												<div class="flex flex-col leading-tight">
 													{#if t.deckId}
 														<a

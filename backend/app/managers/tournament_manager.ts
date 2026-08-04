@@ -3,7 +3,7 @@ import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import Tournament from '#models/tournament'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
-import { atLeast, equals, flag, search } from '#managers/filters'
+import { equals, search } from '#managers/filters'
 import transactionService from '#services/transaction_service'
 import Deck from '#models/deck'
 import Player from '#models/player'
@@ -17,25 +17,6 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     equals<typeof Tournament>('country'),
     equals<typeof Tournament>('type'),
     equals<typeof Tournament>('set'),
-    atLeast<typeof Tournament>('minPlayers', 'tournaments.players'),
-    /*
-     * Events where every played deck was published. Repeats the missingDecks
-     * subquery rather than aliasing it: a select alias is not addressable from
-     * where in Postgres.
-     */
-    flag<typeof Tournament>('completeDecks', (query) =>
-      query.whereRaw(
-        `tournaments.players <= (
-           select count(distinct m.player_id)
-           from matches m
-           join rounds r on m.round_id = r.id
-           join decks d on m.player_deck_id = d.id
-           where r.tournament_id = tournaments.id
-             and m.original = true
-             and jsonb_array_length(d.main_deck) > 0
-         )`
-      )
-    ),
     search<typeof Tournament>(['type', 'location', 'country', 'set']),
   ]
 

@@ -23,46 +23,6 @@ export function search<Model extends LucidModel>(
   }
 }
 
-/**
- * Numeric floor, for the "at least this much" presets the tables offer -
- * events of a given size, players with enough matches to judge. Ignored when
- * absent or unparseable so a stray query string cannot empty a table.
- */
-export function atLeast<Model extends LucidModel>(key: string, column: string): Filter<Model> {
-  return (query, filters) => {
-    const value = Number(filters[key])
-    if (!Number.isFinite(value)) return query
-
-    return query.where(column, '>=', value)
-  }
-}
-
-/** Same, for a raw expression such as a computed subquery. */
-export function atLeastRaw<Model extends LucidModel>(
-  key: string,
-  expression: string
-): Filter<Model> {
-  return (query, filters) => {
-    const value = Number(filters[key])
-    if (!Number.isFinite(value)) return query
-
-    return query.whereRaw(`(${expression}) >= ?`, [value])
-  }
-}
-
-/** Present-and-true switches, spelled as strings because they arrive in a URL. */
-export function flag<Model extends LucidModel>(
-  key: string,
-  apply: (query: Query<Model>) => Query<Model>
-): Filter<Model> {
-  return (query, filters) => {
-    const value = filters[key]
-    if (value !== true && value !== 'true' && value !== '1') return query
-
-    return apply(query)
-  }
-}
-
 export function equals<Model extends LucidModel>(key: string, column: string = key): Filter<Model> {
   return (query, filters) => {
     const value = filters[key]
