@@ -114,6 +114,15 @@ router
 
     router
       .group(() => {
+        router.get('art', [controllers.Cards, 'art'])
+        router.get('/', [controllers.Cards, 'index'])
+      })
+      .prefix('cards')
+      .as('cards')
+      .use(middleware.auth())
+
+    router
+      .group(() => {
         router.get('definitions', [controllers.Jobs, 'definitions'])
         router.get('active', [controllers.Jobs, 'active'])
         router.post('dispatch', [controllers.Jobs, 'dispatch'])

@@ -283,6 +283,30 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckScores']>>>
     }
   }
+  'cards.cards.art': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/cards/art'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['art']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['art']>>>
+    }
+  }
+  'cards.cards.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/cards'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/card').listCardsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'jobs.jobs.definitions': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/jobs/definitions'
