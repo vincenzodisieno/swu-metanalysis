@@ -2,7 +2,7 @@
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Table, { type Column } from '$lib/components/common/Table.svelte';
-	import { BASE_COLOR_MAP, type BaseArchetype, type BaseColor } from '$shared/star_wars';
+	import { aspectDot } from '$lib/aspects';
 	import type { Registry } from '$api-registry/schema';
 
 	type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][number];
@@ -10,18 +10,6 @@
 	let decks = $state<DeckScore[]>([]);
 	let loading = $state(true);
 	let loadError = $state(false);
-
-	const dotClass: Record<BaseColor, string> = {
-		blue: 'bg-blue-500',
-		green: 'bg-green-500',
-		red: 'bg-red-500',
-		yellow: 'bg-yellow-500',
-		gray: 'bg-gray-400'
-	};
-
-	function baseColor(base: string): BaseColor {
-		return BASE_COLOR_MAP[base as BaseArchetype] ?? 'gray';
-	}
 
 	async function load() {
 		loading = true;
@@ -46,7 +34,7 @@
 
 {#snippet deckCell(deck: DeckScore)}
 	<div class="flex items-center gap-2">
-		<span class="h-2.5 w-2.5 shrink-0 rounded-full {dotClass[baseColor(deck.base)]}"></span>
+		<span class="h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.base)}"></span>
 		<div class="flex flex-col">
 			<span class="font-medium">{deck.leader}</span>
 			<span class="text-xs text-muted-foreground">{deck.base}</span>
@@ -72,11 +60,11 @@
 {/snippet}
 
 {#snippet winScoreCell(deck: DeckScore)}
-	<span class="tabular-nums text-muted-foreground">{deck.winScore.toFixed(1)}</span>
+	<span class="text-muted-foreground tabular-nums">{deck.winScore.toFixed(1)}</span>
 {/snippet}
 
 {#snippet metaScoreCell(deck: DeckScore)}
-	<span class="tabular-nums text-muted-foreground">{deck.metaScore.toFixed(1)}</span>
+	<span class="text-muted-foreground tabular-nums">{deck.metaScore.toFixed(1)}</span>
 {/snippet}
 
 {#snippet totalCell(deck: DeckScore)}
