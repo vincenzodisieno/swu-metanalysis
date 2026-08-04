@@ -171,5 +171,13 @@
 		background-color: var(--color-background);
 		color: var(--color-foreground);
 		font-family: var(--font-sans);
+		/*
+		 * The page itself never scrolls horizontally: wide content (tables, tab
+		 * strips) scrolls inside its own overflow-x container instead, so a
+		 * stray overflowing child can't leave dead space to the right of the
+		 * layout. `clip` rather than `hidden` — `hidden` would make the body a
+		 * scroll container and break the sticky header.
+		 */
+		overflow-x: clip;
 	}
 }

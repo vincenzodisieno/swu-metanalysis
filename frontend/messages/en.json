@@ -52,6 +52,7 @@
 	"auth_password_required": "Password is required",
 	"nav_menu": "Menu",
 	"nav_dashboard": "Dashboard",
+	"nav_system": "System",
 	"nav_roles": "Roles",
 	"nav_permissions": "Permissions",
 	"nav_users": "Users",
