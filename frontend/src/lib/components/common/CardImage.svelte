@@ -12,7 +12,10 @@
 
 	let { name, class: className, alt }: Props = $props();
 
-	const src = $derived(cardArtState.front(name));
+	// Depends on `ready` explicitly: the index usually arrives after the first
+	// render, and without a tracked read here the derived never recomputes and
+	// every card stays on the placeholder.
+	const src = $derived(cardArtState.ready ? cardArtState.front(name) : null);
 </script>
 
 {#if src}
