@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Table, { type Column } from '$lib/components/common/Table.svelte';
@@ -22,6 +23,12 @@
 	 * narrow - roughly 44 to 56 on current data. A wide band would leave every
 	 * row the same colour, so the threshold sits at 2 points either side.
 	 */
+	/** Archetype is identified by leader + base, so both travel in the query. */
+	function deckHref(deck: DeckScore): string {
+		const query = new URLSearchParams({ leader: deck.leader, base: deck.base });
+		return `${resolve('/meta/deck')}?${query}`;
+	}
+
 	function winClass(pct: number): string {
 		if (pct >= 52) return 'text-success';
 		if (pct <= 48) return 'text-destructive';
@@ -61,7 +68,8 @@
 {/snippet}
 
 {#snippet deckCell(deck: DeckScore)}
-	<div class="flex items-center gap-2.5">
+	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- deckHref() resolves the route and appends the archetype as a query string; the rule cannot see through the call -->
+	<a href={deckHref(deck)} class="flex items-center gap-2.5 hover:underline">
 		<CardImage name={deck.leader} class="h-10 w-14 shrink-0 bg-muted" />
 		<div class="flex items-center gap-2">
 			<span class="h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.base)}"></span>
@@ -70,7 +78,7 @@
 				<span class="text-xs text-muted-foreground">{deck.base}</span>
 			</div>
 		</div>
-	</div>
+	</a>
 {/snippet}
 
 {#snippet matchesCell(deck: DeckScore)}
