@@ -4,7 +4,7 @@
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Button from '$lib/components/common/Button.svelte';
-	import Badge from '$lib/components/common/Badge.svelte';
+	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
 	import type { FilterDef } from '$lib/components/common/Table.svelte';
 	import type { Registry } from '$api-registry/schema';
@@ -40,7 +40,7 @@
 	{t.type}
 {/snippet}
 {#snippet formatCell(t: Tournament)}
-	<Badge>{t.format}</Badge>
+	<FormatBadge format={t.format} />
 {/snippet}
 {#snippet countryCell(t: Tournament)}
 	{t.country}
@@ -49,7 +49,9 @@
 	{t.players}
 {/snippet}
 {#snippet missingCell(t: Tournament)}
-	<span class:text-muted-foreground={t.missingDecks === 0} class="tabular-nums">
+	<!-- Missing decklists are the one number here that asks for action, so it is
+		 the one that gets a colour when it is not zero. -->
+	<span class="tabular-nums {t.missingDecks === 0 ? 'text-muted-foreground' : 'text-warning'}">
 		{t.missingDecks}/{t.players}
 	</span>
 {/snippet}

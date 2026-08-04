@@ -4,6 +4,7 @@ export { default as Input } from './Input.svelte';
 export { default as DatePicker } from './DatePicker.svelte';
 export { default as DateRangePicker } from './DateRangePicker.svelte';
 export { default as Badge } from './Badge.svelte';
+export { default as FormatBadge } from './FormatBadge.svelte';
 export { default as ThemeToggle } from './ThemeToggle.svelte';
 export { default as LocaleToggle } from './LocaleToggle.svelte';
 export { default as Toaster } from './Toaster.svelte';

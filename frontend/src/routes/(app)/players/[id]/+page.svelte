@@ -5,7 +5,7 @@
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Card from '$lib/components/common/Card.svelte';
-	import Badge from '$lib/components/common/Badge.svelte';
+	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import type { Registry } from '$api-registry/schema';
 
 	type Player = Registry['players.players.show']['types']['response']['data'];
@@ -65,9 +65,17 @@
 									<td class="py-2 pr-4">{typeof t.date === 'string' ? t.date.slice(0, 10) : '—'}</td
 									>
 									<td class="py-2 pr-4">{t.type}</td>
-									<td class="py-2 pr-4"><Badge>{t.format}</Badge></td>
+									<td class="py-2 pr-4"><FormatBadge format={t.format} /></td>
 									<td class="py-2 pr-4">{t.placement ?? '—'}</td>
-									<td class="py-2 pr-4 tabular-nums">{t.wins}-{t.losses}-{t.draws}</td>
+									<!-- Three numbers that mean three different things; colouring them
+										 saves reading the header to remember which is which. -->
+									<td class="py-2 pr-4 tabular-nums">
+										<span class="text-success">{t.wins}</span><span class="text-muted-foreground"
+											>-</span
+										><span class="text-destructive">{t.losses}</span><span
+											class="text-muted-foreground">-{t.draws}</span
+										>
+									</td>
 									<td class="py-2 text-right">
 										<a
 											class="inline-flex items-center gap-1 text-primary hover:underline"
