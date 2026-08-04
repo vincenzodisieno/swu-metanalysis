@@ -10,7 +10,11 @@
 	const variantClasses: Record<string, string> = {
 		success: 'border-success/30 bg-success text-success-foreground',
 		error: 'border-destructive/30 bg-destructive text-destructive-foreground',
-		info: 'border-border bg-card text-card-foreground'
+		// Tinted rather than plain card: the job stream emits `info` for queued
+		// and running, so this is what a long-running import looks like the whole
+		// time it runs. The progress bar inherits currentColor, so tinting the
+		// text is what gives the bar its fill.
+		info: 'border-primary/30 bg-primary/10 text-primary'
 	};
 
 	// So the outcome is not carried by background color alone.

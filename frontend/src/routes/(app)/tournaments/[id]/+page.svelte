@@ -5,6 +5,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import Card from '$lib/components/common/Card.svelte';
 	import Badge from '$lib/components/common/Badge.svelte';
+	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import Tabs from '$lib/components/common/Tabs.svelte';
 	import type { Registry } from '$api-registry/schema';
 
@@ -118,7 +119,7 @@
 				</div>
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.tournaments_column_format()}</dt>
-					<dd><Badge>{tournament.format}</Badge></dd>
+					<dd><FormatBadge format={tournament.format} /></dd>
 				</div>
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.tournaments_column_country()}</dt>
