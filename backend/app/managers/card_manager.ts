@@ -14,9 +14,22 @@ type SwuDbCard = {
   Subtitle?: string
   Type?: string
   Aspects?: string[]
+  Arenas?: string[]
+  Traits?: string[]
+  Cost?: number | string
+  Power?: number | string
+  HP?: number | string
+  Rarity?: string
   FrontArt?: string
   BackArt?: string
   VariantType?: string
+}
+
+/** swu-db sends these as strings on some cards and numbers on others. */
+function asNumber(value: number | string | undefined): number | null {
+  if (value === undefined || value === null || value === '') return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
 }
 
 export type CardArtEntry = {
@@ -61,6 +74,12 @@ export default class CardManager extends ReadManager<typeof Card> {
         subtitle: card.Subtitle ?? null,
         type: card.Type ?? 'Unknown',
         aspects: card.Aspects ?? [],
+        arenas: card.Arenas ?? [],
+        traits: card.Traits ?? [],
+        cost: asNumber(card.Cost),
+        power: asNumber(card.Power),
+        hp: asNumber(card.HP),
+        rarity: card.Rarity ?? null,
         frontArt: card.FrontArt!,
         backArt: card.BackArt ?? null,
       }))

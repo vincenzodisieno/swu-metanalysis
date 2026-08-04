@@ -2,10 +2,10 @@
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Layers from '@lucide/svelte/icons/layers';
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
-	import DeckDialog, { type DeckView } from '$lib/components/common/DeckDialog.svelte';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Card from '$lib/components/common/Card.svelte';
@@ -23,22 +23,6 @@
 	let tournament = $state<Tournament | null>(null);
 	let loadError = $state(false);
 	let active = $state('leaderboard');
-
-	let openedDeck = $state<DeckView | null>(null);
-	let openedPlayer = $state<string | null>(null);
-	let deckOpen = $state(false);
-
-	function openDeck(deck: MatchDeck, playerName: string) {
-		if (!deck) return;
-		openedDeck = {
-			leader: deck.leader,
-			base: deck.base,
-			mainDeck: deck.mainDeck,
-			sideboard: deck.sideboard
-		};
-		openedPlayer = playerName;
-		deckOpen = true;
-	}
 
 	const tabs = $derived(
 		tournament
@@ -79,14 +63,13 @@
 				{name}
 			</span>
 			{#if deck && deck.mainDeck.length > 0}
-				<button
-					type="button"
+				<a
 					class="flex items-center gap-1 text-left text-xs text-primary hover:underline"
-					onclick={() => openDeck(deck, name)}
+					href={resolve('/(app)/decks/[id]', { id: String(deck.id) })}
 				>
 					{leader} / {base}
 					<Layers class="size-3 shrink-0" aria-hidden="true" />
-				</button>
+				</a>
 			{:else}
 				<span class="text-xs text-muted-foreground">{leader} / {base}</span>
 			{/if}
@@ -263,5 +246,3 @@
 		</div>
 	{/if}
 </div>
-
-<DeckDialog bind:open={deckOpen} deck={openedDeck} playerName={openedPlayer} />

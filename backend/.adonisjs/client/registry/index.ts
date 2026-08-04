@@ -162,6 +162,12 @@ const routes = {
     tokens: [{"old":"/api/v1/cards","type":0,"val":"api","end":""},{"old":"/api/v1/cards","type":0,"val":"v1","end":""},{"old":"/api/v1/cards","type":0,"val":"cards","end":""}],
     types: placeholder as Registry['cards.cards.index']['types'],
   },
+  'decks.decks.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/decks/:id',
+    tokens: [{"old":"/api/v1/decks/:id","type":0,"val":"api","end":""},{"old":"/api/v1/decks/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/decks/:id","type":0,"val":"decks","end":""},{"old":"/api/v1/decks/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['decks.decks.show']['types'],
+  },
   'jobs.jobs.definitions': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/jobs/definitions',

@@ -33,16 +33,22 @@ export class AuthAccessTokenSchema extends BaseModel {
 }
 
 export class CardSchema extends BaseModel {
-  static $columns = ['aspects', 'backArt', 'createdAt', 'frontArt', 'id', 'name', 'number', 'set', 'subtitle', 'type', 'updatedAt'] as const
+  static $columns = ['arenas', 'aspects', 'backArt', 'cost', 'createdAt', 'frontArt', 'hp', 'id', 'name', 'number', 'power', 'rarity', 'set', 'subtitle', 'traits', 'type', 'updatedAt'] as const
   $columns = CardSchema.$columns
+  @column()
+  declare arenas: any
   @column()
   declare aspects: any
   @column()
   declare backArt: string | null
+  @column()
+  declare cost: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column()
   declare frontArt: string
+  @column()
+  declare hp: number | null
   @column({ isPrimary: true })
   declare id: number
   @column()
@@ -50,9 +56,15 @@ export class CardSchema extends BaseModel {
   @column()
   declare number: string
   @column()
+  declare power: number | null
+  @column()
+  declare rarity: string | null
+  @column()
   declare set: string
   @column()
   declare subtitle: string | null
+  @column()
+  declare traits: any
   @column()
   declare type: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
