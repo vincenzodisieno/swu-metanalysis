@@ -59,6 +59,13 @@ export interface ApiDefinition {
   meta: {
     meta: {
       deckScores: typeof routes['meta.meta.deck_scores']
+      deckCards: typeof routes['meta.meta.deck_cards']
+    }
+  }
+  cards: {
+    cards: {
+      art: typeof routes['cards.cards.art']
+      index: typeof routes['cards.cards.index']
     }
   }
   jobs: {

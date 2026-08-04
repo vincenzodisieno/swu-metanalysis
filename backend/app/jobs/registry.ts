@@ -1,5 +1,6 @@
 import type { ScheduleBuilder } from '@adonisjs/queue'
 import ImportMeleeTournaments from '#jobs/import_melee_tournaments'
+import ImportSwuCards from '#jobs/import_swu_cards'
 
 export type JobFieldType = 'text' | 'date' | 'daterange'
 
@@ -39,6 +40,19 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         label: 'Melee links',
         type: 'text',
         hint: 'Optional. Comma-separated melee.gg links to restrict the import',
+      },
+    ],
+  },
+  {
+    key: 'import-cards',
+    label: 'Card catalog import',
+    job: ImportSwuCards,
+    fields: [
+      {
+        name: 'sets',
+        label: 'Sets',
+        type: 'text',
+        hint: 'Optional. Comma-separated set codes (SOR, SHD, ...). Defaults to all.',
       },
     ],
   },

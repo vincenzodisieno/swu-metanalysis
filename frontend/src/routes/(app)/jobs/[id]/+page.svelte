@@ -2,11 +2,11 @@
 	import { page } from '$app/state';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
+	import { JOB_STATUS_ICON, JOB_STATUS_ICON_CLASS, JOB_STATUS_VARIANT } from '$lib/job-status';
 	import Card from '$lib/components/common/Card.svelte';
 	import Badge from '$lib/components/common/Badge.svelte';
 	import JsonTree from '$lib/components/common/JsonTree.svelte';
 	import type { JobRunStatus } from '$shared/job_runs';
-	import type { BadgeVariant } from '$lib/components/common/Badge.svelte';
 	import type { Registry } from '$api-registry/schema';
 
 	type ShowResponse = Registry['jobRuns.job_runs.show']['types']['response'];
@@ -29,13 +29,6 @@
 				jobRun = result.data;
 			});
 	});
-
-	const statusVariant = {
-		queued: 'secondary',
-		running: 'warning',
-		completed: 'success',
-		failed: 'destructive'
-	} satisfies Record<JobRunStatus, BadgeVariant>;
 
 	const statusLabel = {
 		queued: m.jobs_status_queued(),
@@ -61,6 +54,16 @@
 	}
 </script>
 
+<!-- A snippet rather than inline markup: {@const} is only legal as the direct
+	 child of a block, and the badge sits inside a <dd>. -->
+{#snippet statusBadge(status: JobRunStatus)}
+	{@const StatusIcon = JOB_STATUS_ICON[status]}
+	<Badge variant={JOB_STATUS_VARIANT[status]}>
+		<StatusIcon class={JOB_STATUS_ICON_CLASS[status]} aria-hidden="true" />
+		{statusLabel[status]}
+	</Badge>
+{/snippet}
+
 <div class="mx-auto flex max-w-2xl flex-col gap-6">
 	<h1 class="text-2xl font-bold tracking-tight">{m.jobs_detail_title()}</h1>
 
@@ -83,9 +86,7 @@
 				</div>
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.jobs_status()}</dt>
-					<dd>
-						<Badge variant={statusVariant[jobRun.status]}>{statusLabel[jobRun.status]}</Badge>
-					</dd>
+					<dd>{@render statusBadge(jobRun.status)}</dd>
 				</div>
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.jobs_attempt()}</dt>

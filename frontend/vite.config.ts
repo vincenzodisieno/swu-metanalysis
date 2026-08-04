@@ -7,6 +7,14 @@ import { defineConfig, loadEnv } from 'vite';
 const { PUBLIC_API_URL } = loadEnv('development', process.cwd(), '');
 
 export default defineConfig({
+	/*
+	 * @lucide/svelte ships uncompiled .svelte sources (dist/icons/sun.js just
+	 * re-exports ./sun.svelte) but declares no top-level "svelte" field, so
+	 * vite-plugin-svelte's auto-detection does not pick it up and Vite
+	 * externalizes it for SSR - where Node then chokes on the .svelte
+	 * extension. Bundling it instead is the documented fix.
+	 */
+	ssr: { noExternal: ['@lucide/svelte'] },
 	server: {
 		fs: { allow: ['..'] },
 		proxy: {
