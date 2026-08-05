@@ -89,6 +89,7 @@ router
     router
       .group(() => {
         router.get('/', [controllers.Tournaments, 'index'])
+        router.get('facets', [controllers.Tournaments, 'facets'])
         router.get(':id', [controllers.Tournaments, 'show'])
       })
       .prefix('tournaments')

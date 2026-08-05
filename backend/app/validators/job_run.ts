@@ -1,9 +1,10 @@
 import vine from '@vinejs/vine'
-import { paginationFields } from '#validators/common'
+import { listQueryFields, paginationFields } from '#validators/common'
 import { JOB_RUN_STATUSES } from '#constants/job_runs'
 
 export const listJobRunsValidator = vine.create({
   ...paginationFields,
+  ...listQueryFields,
   status: vine.enum(JOB_RUN_STATUSES).optional(),
 })
 
