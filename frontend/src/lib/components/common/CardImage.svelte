@@ -28,7 +28,12 @@
 		 * passes the aspect surface and the gap reads as the aspect.
 		 */
 		tint?: string;
-		/** Shown on the no-art tile instead of the generic icon. */
+		/**
+		 * What the no-art tile spells out, when the card's own name is not the
+		 * right answer - a base archetype tile says "Vigilance", not the name of
+		 * the printing the row happened to resolve to. Defaults to `name`: a
+		 * missing printing should still tell you which card is missing.
+		 */
 		label?: string;
 	}
 
@@ -133,6 +138,7 @@
 	<!-- Aspect buckets like "Vigilance" are not printed bases, and a card can be
 		 missing from the catalog until the set import runs, so a miss is expected
 		 rather than exceptional. -->
+	{@const missingLabel = label ?? name}
 	<div
 		class={cn(
 			'flex items-center justify-center rounded px-1 text-center',
@@ -141,11 +147,13 @@
 		)}
 		title={name}
 	>
-		{#if label}
-			<span class="truncate text-xs font-medium">{label}</span>
+		{#if missingLabel}
+			<!-- The name rather than a generic icon: on a page of thumbnails, "no
+				 art" is only useful if it also says which card it is. Clamped to two
+				 lines because these tiles are as small as 3rem wide. -->
+			<span class="line-clamp-2 text-[0.65rem] leading-tight font-medium">{missingLabel}</span>
 		{:else}
 			<ImageOff class="size-4" aria-hidden="true" />
-			<span class="sr-only">{name}</span>
 		{/if}
 	</div>
 {/if}
