@@ -32,6 +32,60 @@
 	let fetching = $state(false);
 	let scrollEl = $state<HTMLDivElement>();
 
+	/*
+	 * Column widths are measured once, from the first batch, and then pinned.
+	 *
+	 * Only a window of rows is ever mounted, so an auto layout re-sizes every
+	 * column as rows swap in and out on scroll - and the sticky header, which
+	 * shares those columns, visibly jumped with them. Taking the widths the
+	 * browser worked out for the first batch and fixing the table to them keeps
+	 * that content-derived layout without letting any later batch change it, so
+	 * no page has to hand-declare a width per column.
+	 *
+	 * The pinned widths are absolute, and the table is given their sum: a table
+	 * asked for a width its fixed columns do not add up to leaves the browser
+	 * distributing the difference, which is how columns end up overlapping their
+	 * neighbours. When the measured columns need less than the box, they are
+	 * scaled up to fill it rather than leaving a gap; when they need more, the
+	 * table stays wide and the box scrolls sideways, which is the same thing the
+	 * auto layout did.
+	 */
+	let headRow = $state<HTMLTableRowElement>();
+	let pinned = $state<{ widths: number[]; total: number } | null>(null);
+	let measuredBoxWidth = 0;
+
+	function measure() {
+		if (!headRow || !scrollEl) return;
+		const widths = [...headRow.cells].map((cell) => cell.getBoundingClientRect().width);
+		const measured = widths.reduce((sum, width) => sum + width, 0);
+		if (measured === 0) return;
+		measuredBoxWidth = Math.round(scrollEl.clientWidth);
+		const total = Math.max(measured, measuredBoxWidth);
+		pinned = { widths: widths.map((width) => (width / measured) * total), total };
+	}
+
+	$effect(() => {
+		if (items.length === 0 || !scrollEl || !headRow) return;
+
+		if (!pinned) {
+			// Next frame, not this one: the batch that just rendered is what brings
+			// the vertical scrollbar in, and measuring before the browser has laid
+			// it out reads a box that is a scrollbar too wide.
+			const frame = requestAnimationFrame(measure);
+			return () => cancelAnimationFrame(frame);
+		}
+
+		// A resize can add or drop a whole column at a breakpoint, so the widths
+		// have to be taken again - which means unpinning first, or what comes back
+		// is what was pinned rather than what the content asks for.
+		const box = scrollEl;
+		const observer = new ResizeObserver(() => {
+			if (Math.round(box.clientWidth) !== measuredBoxWidth) pinned = null;
+		});
+		observer.observe(box);
+		return () => observer.disconnect();
+	});
+
 	const virtualizerStore = createVirtualizer<HTMLDivElement, HTMLDivElement>({
 		count: 1,
 		getScrollElement: () => scrollEl ?? null,
@@ -65,6 +119,9 @@
 		items = [];
 		exhausted = false;
 		fetching = false;
+		// A filter change can swap the content for something a different width;
+		// the pinned columns were measured against what is being thrown away.
+		pinned = null;
 		scrollEl?.scrollTo({ top: 0 });
 	});
 
@@ -88,18 +145,28 @@
 
 <div class="overflow-hidden rounded-lg border border-border">
 	<div
-		class="overflow-x-auto"
+		class="scrollbar-visible overflow-x-auto"
 		style="max-height: {maxHeight}; overflow-y: auto;"
 		bind:this={scrollEl}
 	>
-		<!-- Column rules as well as row rules: read across as much as down. -->
+		<!-- Column rules as well as row rules: read across as much as down.
+			 Fixed layout only once the widths have been measured; until then the
+			 auto layout is what works them out - see the note on `pinned`. -->
 		<table
-			class="w-full text-left text-sm [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50"
+			class="min-w-full text-left text-sm [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50 {pinned
+				? 'table-fixed'
+				: 'w-full'}"
+			style={pinned ? `width: ${pinned.total}px` : undefined}
 		>
 			<thead class="sticky top-0 border-b border-border bg-muted text-muted-foreground">
-				<tr>
-					{#each columns as column (column.key)}
-						<th class="px-3 py-3 font-medium sm:px-4 {column.class ?? ''}">{column.header}</th>
+				<tr bind:this={headRow}>
+					{#each columns as column, index (column.key)}
+						<th
+							class="px-3 py-3 font-medium sm:px-4 {column.class ?? ''}"
+							style={pinned ? `width: ${pinned.widths[index]}px` : undefined}
+						>
+							{column.header}
+						</th>
 					{/each}
 				</tr>
 			</thead>
