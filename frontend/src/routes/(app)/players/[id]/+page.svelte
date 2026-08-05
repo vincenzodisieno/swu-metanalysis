@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -6,6 +7,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
+	import { formatDate } from '$lib/utils';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
@@ -41,7 +43,17 @@
 {/snippet}
 
 <div class="mx-auto flex w-full max-w-4xl flex-col gap-6">
-	<h1 class="text-2xl font-bold tracking-tight">{m.players_detail_title()}</h1>
+	<div class="flex flex-col gap-1">
+		<button
+			type="button"
+			class="inline-flex w-fit items-center gap-1 text-sm text-primary hover:underline"
+			onclick={() => history.back()}
+		>
+			<ChevronLeft class="size-4 shrink-0" aria-hidden="true" />
+			{m.deck_back()}
+		</button>
+		<h1 class="text-2xl font-bold tracking-tight">{m.players_detail_title()}</h1>
+	</div>
 
 	{#if loadError}
 		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
@@ -68,47 +80,61 @@
 					<table class="w-full text-left text-sm">
 						<thead class="border-b border-border text-muted-foreground">
 							<tr>
-								<th class="py-2 pr-4 font-medium">{m.tournaments_column_date()}</th>
-								<th class="py-2 pr-4 font-medium">{m.tournaments_column_type()}</th>
-								<th class="py-2 pr-4 font-medium">{m.tournaments_column_format()}</th>
+								<th class="py-2 pr-4 font-medium whitespace-nowrap">
+									{m.tournaments_column_date()}
+								</th>
+								<th class="py-2 pr-4 font-medium whitespace-nowrap">
+									{m.tournaments_column_type()}
+								</th>
+								<th class="py-2 pr-4 font-medium whitespace-nowrap">
+									{m.tournaments_column_format()}
+								</th>
 								<th class="py-2 pr-4 font-medium">{m.players_column_deck()}</th>
-								<th class="py-2 pr-4 font-medium">{m.players_placement()}</th>
-								<th class="py-2 pr-4 font-medium">{m.players_record()}</th>
+								<th class="py-2 pr-4 font-medium whitespace-nowrap">{m.players_placement()}</th>
+								<th class="py-2 pr-4 font-medium whitespace-nowrap">{m.players_record()}</th>
 								<th class="py-2 font-medium"></th>
 							</tr>
 						</thead>
 						<tbody class="divide-y divide-border">
 							{#each player.tournaments as t (t.id)}
 								<tr>
-									<td class="py-2 pr-4">{typeof t.date === 'string' ? t.date.slice(0, 10) : '—'}</td
+									<td class="truncate py-2 pr-4"
+										>{formatDate(typeof t.date === 'string' ? t.date : null)}</td
 									>
-									<td class="py-2 pr-4">{t.type}</td>
+									<td class="truncate py-2 pr-4">{t.type}</td>
 									<td class="py-2 pr-4"><FormatBadge format={t.format} /></td>
 									<!-- The deck brought to that event, which is the thing you came to
-										 this page to find out. -->
-									<td class="py-2 pr-4">
+										 this page to find out. min-w-0 down the flex chain: without it the
+										 leader name pushed past the column and over the placement cell
+										 next to it instead of truncating. -->
+									<td class="min-w-0 py-2 pr-4">
 										{#if t.leader}
-											<div class="flex items-center gap-2">
+											<div class="flex min-w-0 items-center gap-2">
 												<CardImage
 													name={t.leader}
 													type="Leader"
 													class="h-12 w-16 shrink-0 bg-muted"
 												/>
-												<div class="flex flex-col leading-tight">
+												<div class="flex min-w-0 flex-col leading-tight">
 													{#if t.entryId}
 														<a
-															class="text-primary hover:underline"
+															class="block max-w-40 truncate text-primary hover:underline"
 															href={resolve('/(app)/entries/[id]', { id: String(t.entryId) })}
+															title={t.leader}
 														>
 															{t.leader}
 														</a>
 													{:else}
-														<span>{t.leader}</span>
+														<span class="block max-w-40 truncate" title={t.leader}>{t.leader}</span>
 													{/if}
-													<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
+													<span
+														class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+													>
 														<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(t.aspect)}"
 														></span>
-														{t.base ?? '—'}
+														<span class="max-w-32 truncate" title={t.base ?? undefined}>
+															{t.base ?? '—'}
+														</span>
 													</span>
 												</div>
 											</div>

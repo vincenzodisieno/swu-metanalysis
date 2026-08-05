@@ -1,10 +1,12 @@
 <script lang="ts">
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
+	import { formatDate } from '$lib/utils';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
@@ -99,14 +101,16 @@
 {#snippet roundTable(round: RoundData)}
 	{#if round.matches && round.matches.length > 0}
 		<div class="-mx-1 overflow-x-auto">
-			<table class="w-full text-left text-sm">
+			<table class="w-full table-fixed text-left text-sm">
 				<thead class="border-b border-border text-muted-foreground">
 					<tr>
-						<th class="w-1/2 py-2 pr-3 font-medium">{m.matches_column_player()}</th>
-						<th class="border-x border-border px-3 py-2 text-center font-medium">
+						<th class="w-[42%] py-2 pr-3 font-medium">{m.matches_column_player()}</th>
+						<th class="w-24 border-x border-border px-3 py-2 text-center font-medium">
 							{m.matches_column_score()}
 						</th>
-						<th class="w-1/2 py-2 pl-3 text-right font-medium">{m.matches_column_opponent()}</th>
+						<th class="w-[42%] py-2 pl-3 text-right font-medium">
+							{m.matches_column_opponent()}
+						</th>
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-border">
@@ -139,8 +143,18 @@
 	{/if}
 {/snippet}
 
-<div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
-	<h1 class="text-2xl font-bold tracking-tight">{m.tournaments_detail_title()}</h1>
+<div class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6">
+	<div class="flex flex-col gap-1">
+		<button
+			type="button"
+			class="inline-flex w-fit items-center gap-1 text-sm text-primary hover:underline"
+			onclick={() => history.back()}
+		>
+			<ChevronLeft class="size-4 shrink-0" aria-hidden="true" />
+			{m.deck_back()}
+		</button>
+		<h1 class="text-2xl font-bold tracking-tight">{m.tournaments_detail_title()}</h1>
+	</div>
 
 	<Card>
 		{#if loadError}
@@ -149,7 +163,7 @@
 			<dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.tournaments_column_date()}</dt>
-					<dd>{tournament.date?.slice(0, 10) ?? '—'}</dd>
+					<dd>{formatDate(tournament.date)}</dd>
 				</div>
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.tournaments_column_type()}</dt>
@@ -202,10 +216,10 @@
 	</Card>
 
 	{#if tournament}
-		<div class="flex flex-col gap-4">
+		<div class="flex min-w-0 flex-col gap-4">
 			<Tabs {tabs} {active} onChange={(next) => (active = next)} />
 
-			<Card>
+			<Card class="min-w-0">
 				{#if active === 'standings'}
 					{#if tournament.entries.length > 0}
 						<!-- Vertical rules as well as horizontal ones: a standings table is
