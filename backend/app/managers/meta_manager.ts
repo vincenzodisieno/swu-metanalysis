@@ -1,7 +1,5 @@
-import db from '@adonisjs/lucid/services/db'
-import Match from '#models/match'
 import transactionService from '#services/transaction_service'
-import type { BaseArchetype } from '#constants/star_wars'
+import { aspectSql, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
 
 export type CardCopyStats = {
   zone: 'main' | 'side'
@@ -23,6 +21,7 @@ export type DeckCardStats = {
 export type DeckCardsReport = {
   leader: string
   base: string
+  aspect: string
   /** The archetype's own numbers, so a card's split has something to beat. */
   baseline: { decks: number; matches: number; games: number; winPercentage: number }
   cards: DeckCardStats[]
@@ -31,7 +30,11 @@ export type DeckCardsReport = {
 export type MatchupArchetype = {
   leader: string
   base: string
+  aspect: string
   matches: number
+  wins: number
+  losses: number
+  draws: number
   winPercentage: number
 }
 
@@ -53,7 +56,9 @@ export type MatchupReport = {
 
 export type DeckScore = {
   leader: string
-  base: BaseArchetype
+  base: string
+  /** SWU aspect the archetype is coloured by. */
+  aspect: string
   totalMatches: number
   rawWinPercentage: number
   winPercentage: number
@@ -77,36 +82,68 @@ const WIN_BASELINE = 50
 const WIN_SOFTNESS = 10
 const PRIOR_WIN_RATE = 0.5
 
+/*
+ * The archetype is stored nowhere. It is derived from the base card an entry
+ * resolved to, falling back to the raw scraped name when the catalog has no
+ * printing under that name. Both expressions come from #constants/star_wars so
+ * the queries below cannot drift apart from each other or from the TypeScript
+ * version of the same rule.
+ */
+const LEADER = leaderLabelSql('lc', 'e.leader_name')
+const BASE = baseArchetypeSql('bc', 'e.base_name')
+const OPP_LEADER = leaderLabelSql('olc', 'oe.leader_name')
+const OPP_BASE = baseArchetypeSql('obc', 'oe.base_name')
+const ASPECT = aspectSql('bc', 'e.base_name')
+
+/** A match with the player's side resolved to an archetype. */
+const FROM_PLAYER = `
+  from matches m
+  join entries e on e.id = m.entry_id
+  left join cards lc on lc.id = e.leader_card_id
+  left join cards bc on bc.id = e.base_card_id`
+
+/** ...and with the opponent's side resolved too. Excludes byes either way. */
+const FROM_BOTH = `${FROM_PLAYER}
+  join entries oe on oe.id = m.opponent_entry_id
+  left join cards olc on olc.id = oe.leader_card_id
+  left join cards obc on obc.id = oe.base_card_id`
+
+/** An entry whose leader and base both failed to resolve says nothing. */
+const KNOWN = `not (${LEADER} = 'Unknown' and ${BASE} = 'Unknown')`
+const OPP_KNOWN = `not (${OPP_LEADER} = 'Unknown' and ${OPP_BASE} = 'Unknown')`
+
 export default class MetaManager {
+  /**
+   * Meta share is counted in entries rather than matches: an entry is one
+   * player bringing one deck to one tournament, which is the unit "how much of
+   * the field was this deck" actually means. Win rate is counted over every
+   * match row, both perspectives included, because that is the per-deck view.
+   */
   async getDeckScores(): Promise<DeckScore[]> {
     const trx = transactionService.getTransaction()
 
-    const rows = await Match.query({ client: trx })
-      .join('rounds', 'matches.round_id', 'rounds.id')
-      .whereNotNull('matches.player_id')
-      .whereNot((builder) =>
-        builder.where('matches.player_leader', 'Unknown').where('matches.player_base', 'Unknown')
-      )
-      .select('matches.player_leader as leader', 'matches.player_base as base')
-      .select(
-        db.raw(
-          `count(distinct concat(rounds.tournament_id, '-', matches.player_id)) as "playCount"`
-        )
-      )
-      .sum('matches.wins as totalWins')
-      .sum('matches.losses as totalLosses')
-      .sum('matches.draws as totalDraws')
-      .groupBy('matches.player_leader', 'matches.player_base')
+    const result = await trx.rawQuery(
+      `select ${LEADER} as leader,
+              ${BASE} as base,
+              ${ASPECT} as aspect,
+              count(distinct e.id)::int as "playCount",
+              coalesce(sum(m.wins), 0)::int as "totalWins",
+              coalesce(sum(m.losses), 0)::int as "totalLosses",
+              coalesce(sum(m.draws), 0)::int as "totalDraws"
+       ${FROM_PLAYER}
+       where ${KNOWN}
+       group by 1, 2, 3`
+    )
 
-    const stats = rows.map((row) => {
-      const extras = row.$extras
-      const wins = Number(extras.totalWins ?? 0)
-      const losses = Number(extras.totalLosses ?? 0)
-      const draws = Number(extras.totalDraws ?? 0)
+    const stats = (result.rows as Record<string, unknown>[]).map((row) => {
+      const wins = Number(row.totalWins ?? 0)
+      const losses = Number(row.totalLosses ?? 0)
+      const draws = Number(row.totalDraws ?? 0)
       return {
-        leader: String(extras.leader),
-        base: String(extras.base) as BaseArchetype,
-        playCount: Number(extras.playCount ?? 0),
+        leader: String(row.leader),
+        base: String(row.base),
+        aspect: String(row.aspect ?? ''),
+        playCount: Number(row.playCount ?? 0),
         wins,
         games: wins + losses + draws,
       }
@@ -139,6 +176,7 @@ export default class MetaManager {
       return {
         leader: r.leader,
         base: r.base,
+        aspect: r.aspect,
         totalMatches: r.games,
         rawWinPercentage: round2(r.rawWin),
         winPercentage: round2(r.smoothedWin),
@@ -182,20 +220,16 @@ export default class MetaManager {
 
     const rows = await trx.rawQuery(
       `with played as (
-         select m.player_leader as leader,
-                m.player_base as base,
-                m.opponent_leader as opp_leader,
-                m.opponent_base as opp_base,
+         select ${LEADER} as leader,
+                ${BASE} as base,
+                ${OPP_LEADER} as opp_leader,
+                ${OPP_BASE} as opp_base,
                 m.winner
-         from matches m
-         where m.player_id is not null
-           and m.opponent_player_id is not null
-           and not (m.player_leader = 'Unknown' and m.player_base = 'Unknown')
-           and not (m.opponent_leader = 'Unknown' and m.opponent_base = 'Unknown')
+         ${FROM_BOTH}
+         where ${KNOWN} and ${OPP_KNOWN}
        ),
        ranked as (
-         select leader, base, count(*) as matches,
-                count(*) filter (where winner = 'player') as wins
+         select leader, base, count(*) as matches
          from played
          group by leader, base
          order by matches desc
@@ -213,16 +247,16 @@ export default class MetaManager {
     )
 
     const totals = await trx.rawQuery(
-      `select m.player_leader as leader,
-              m.player_base as base,
+      `select ${LEADER} as leader,
+              ${BASE} as base,
+              ${ASPECT} as aspect,
               count(*)::int as matches,
-              count(*) filter (where m.winner = 'player')::int as wins
-       from matches m
-       where m.player_id is not null
-         and m.opponent_player_id is not null
-         and not (m.player_leader = 'Unknown' and m.player_base = 'Unknown')
-         and not (m.opponent_leader = 'Unknown' and m.opponent_base = 'Unknown')
-       group by m.player_leader, m.player_base
+              count(*) filter (where m.winner = 'player')::int as wins,
+              count(*) filter (where m.winner = 'opponent')::int as losses,
+              count(*) filter (where m.winner = 'draw')::int as draws
+       ${FROM_BOTH}
+       where ${KNOWN} and ${OPP_KNOWN}
+       group by 1, 2, 3
        order by matches desc
        ${limitClause}`
     )
@@ -232,7 +266,11 @@ export default class MetaManager {
       return {
         leader: String(row.leader),
         base: String(row.base),
+        aspect: String(row.aspect ?? ''),
         matches,
+        wins: Number(row.wins),
+        losses: Number(row.losses),
+        draws: Number(row.draws),
         winPercentage: matches > 0 ? round2((Number(row.wins) / matches) * 100) : 0,
       }
     })
@@ -280,27 +318,25 @@ export default class MetaManager {
    * misleading on their own - a card that only one deck ran, in a tournament
    * that deck happened to win, reads as a 100% card.
    *
-   * The archetype is identified the way getDeckScores identifies it, by the
-   * leader and base denormalised onto the match, not by the deck row: a match
-   * has an archetype even when no decklist was published.
+   * Counted per entry, not per decklist: an entry has an archetype even when
+   * the player never published a list, and those entries still belong in the
+   * baseline the card splits are compared against.
    */
   async getDeckCards(leader: string, base: string): Promise<DeckCardsReport> {
     const trx = transactionService.getTransaction()
 
-    const [baselineRow] = await trx
-      .query()
-      .from('matches as m')
-      .where('m.player_leader', leader)
-      .where('m.player_base', base)
-      .whereNotNull('m.player_id')
-      .whereNotNull('m.player_deck_id')
-      .select(
-        db.raw('count(distinct m.player_deck_id)::int as decks'),
-        db.raw('count(*)::int as matches'),
-        db.raw('coalesce(sum(m.wins + m.losses + m.draws), 0)::int as games'),
-        db.raw('coalesce(sum(m.wins), 0)::int as wins')
-      )
+    const baselineResult = await trx.rawQuery(
+      `select max(${ASPECT}) as aspect,
+              count(distinct e.id)::int as decks,
+              count(*)::int as matches,
+              coalesce(sum(m.wins + m.losses + m.draws), 0)::int as games,
+              coalesce(sum(m.wins), 0)::int as wins
+       ${FROM_PLAYER}
+       where ${LEADER} = :leader and ${BASE} = :base`,
+      { leader, base }
+    )
 
+    const baselineRow = (baselineResult.rows as Record<string, unknown>[])[0]
     const baselineGames = Number(baselineRow?.games ?? 0)
     const baseline = {
       decks: Number(baselineRow?.decks ?? 0),
@@ -311,48 +347,36 @@ export default class MetaManager {
     }
 
     /*
-     * deck_stats collapses each deck to its own record first, so a deck that
-     * played nine matches counts once per card rather than nine times when the
-     * card slots are joined on.
+     * entry_stats collapses each entry to its own record first, so an entry
+     * that played nine matches counts once per card rather than nine times
+     * when the card slots are joined on.
      */
     const rows = await trx.rawQuery(
-      `with arch_matches as (
-         select m.player_deck_id as deck_id, m.wins, m.losses, m.draws
-         from matches m
-         where m.player_leader = :leader
-           and m.player_base = :base
-           and m.player_id is not null
-           and m.player_deck_id is not null
+      `with arch as (
+         select e.id as entry_id, m.wins, m.losses, m.draws
+         ${FROM_PLAYER}
+         where ${LEADER} = :leader and ${BASE} = :base
        ),
-       deck_stats as (
-         select deck_id,
+       entry_stats as (
+         select entry_id,
                 count(*) as matches,
                 sum(wins) as wins,
                 sum(wins + losses + draws) as games
-         from arch_matches
-         group by deck_id
-       ),
-       card_slots as (
-         select d.id as deck_id, 'main' as zone, c->>'name' as name, (c->>'quantity')::int as quantity
-         from decks d cross join lateral jsonb_array_elements(d.main_deck) c
-         where d.id in (select deck_id from deck_stats)
-         union all
-         select d.id, 'side', c->>'name', (c->>'quantity')::int
-         from decks d cross join lateral jsonb_array_elements(d.sideboard) c
-         where d.id in (select deck_id from deck_stats)
+         from arch
+         group by entry_id
        )
-       select cs.name,
-              cs.zone,
-              cs.quantity,
-              count(distinct cs.deck_id)::int as decks,
-              sum(ds.matches)::int as matches,
-              sum(ds.games)::int as games,
-              sum(ds.wins)::int as wins
-       from card_slots cs
-       join deck_stats ds on ds.deck_id = cs.deck_id
-       group by cs.name, cs.zone, cs.quantity
-       having sum(ds.games) > 0
-       order by cs.name, cs.zone, cs.quantity`,
+       select dc.name,
+              dc.zone,
+              dc.quantity,
+              count(distinct dc.entry_id)::int as decks,
+              sum(es.matches)::int as matches,
+              sum(es.games)::int as games,
+              sum(es.wins)::int as wins
+       from deck_cards dc
+       join entry_stats es on es.entry_id = dc.entry_id
+       group by dc.name, dc.zone, dc.quantity
+       having sum(es.games) > 0
+       order by dc.name, dc.zone, dc.quantity`,
       { leader, base }
     )
 
@@ -374,31 +398,20 @@ export default class MetaManager {
     }
 
     /*
-     * A deck can appear under the same card twice (two in main, one in side),
+     * An entry can appear under the same card twice (two in main, one in side),
      * so summing the split deck counts would double it. The distinct total is
      * taken separately.
      */
     const totals = await trx.rawQuery(
-      `with arch_matches as (
-         select distinct m.player_deck_id as deck_id
-         from matches m
-         where m.player_leader = :leader
-           and m.player_base = :base
-           and m.player_id is not null
-           and m.player_deck_id is not null
-       ),
-       card_decks as (
-         select d.id as deck_id, c->>'name' as name
-         from decks d cross join lateral jsonb_array_elements(d.main_deck) c
-         where d.id in (select deck_id from arch_matches)
-         union
-         select d.id, c->>'name'
-         from decks d cross join lateral jsonb_array_elements(d.sideboard) c
-         where d.id in (select deck_id from arch_matches)
+      `with arch as (
+         select distinct e.id as entry_id
+         ${FROM_PLAYER}
+         where ${LEADER} = :leader and ${BASE} = :base
        )
-       select name, count(distinct deck_id)::int as decks
-       from card_decks
-       group by name`,
+       select dc.name, count(distinct dc.entry_id)::int as decks
+       from deck_cards dc
+       where dc.entry_id in (select entry_id from arch)
+       group by dc.name`,
       { leader, base }
     )
 
@@ -411,6 +424,6 @@ export default class MetaManager {
       (a, b) => b.decks - a.decks || a.name.localeCompare(b.name)
     )
 
-    return { leader, base, baseline, cards }
+    return { leader, base, aspect: String(baselineRow?.aspect ?? ''), baseline, cards }
   }
 }

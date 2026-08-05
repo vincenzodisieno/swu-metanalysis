@@ -5,9 +5,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 A Star Wars: Unlimited competitive **meta analysis** app: it scrapes tournament
-results from swu-competitivehub.com / melee.gg, persists tournaments → rounds →
-matches → decks → players, and ranks deck archetypes (leader + base) by a
-combined meta-share / win-rate score.
+results from swu-competitivehub.com / melee.gg, persists tournaments → entries
+(one player's deck at one event) → rounds → matches, resolves every card name
+against an imported swu-db catalog, and ranks deck archetypes (leader + base) by
+a combined meta-share / win-rate score.
 
 `README.md` is stale: it still describes the repo as the generic "rex" base
 template (auth/RBAC/jobs boilerplate). That part is accurate as far as it goes,
@@ -52,8 +53,7 @@ permission).
    is marked DO NOT EDIT. It emits one `<Entity>Schema extends BaseModel` class
    per table with every column declared. Models in `app/models/` extend that
    generated class and only add what generation cannot infer: narrowed types
-   (`declare base: BaseArchetype`), JSON `prepare`/`consume` columns, and
-   relations. Customize generation via `database/schema_rules.ts`, never by
+   (`declare zone: DeckZone`), JSON `prepare`/`consume` columns, and relations. Customize generation via `database/schema_rules.ts`, never by
    hand-editing `schema.ts`.
 2. **`backend/.adonisjs/`** holds the generated controller registry
    (`#generated/controllers`, used by `start/routes.ts`) and the Tuyau client
@@ -85,12 +85,16 @@ Controllers hold no business logic — instantiate a manager, call one method,
   key declared in `protected relations`.
 
 Declare `protected filters` as composable `Filter<Model>` functions from
-`app/managers/filters.ts` (`equals(...)`, `search([...columns])`); `list()`
-folds them over the query. Override `protected preload(query, context)` for
-relation preloading or raw computed columns, branching on the
-`'list' | 'get' | 'update'` context — see `TournamentManager.preload`, which
-adds a `missingDecks` raw subquery on every context and deep-preloads rounds
-only on `get`.
+`app/managers/filters.ts` (`equals(...)`); `list()` folds them over the query.
+Override `protected preload(query, context)` for relation preloading or raw
+computed columns, branching on the `'list' | 'get' | 'update'` context — see
+`TournamentManager.preload`, which adds a `missingDecks` raw subquery on every
+context and preloads entries and rounds only on `get`.
+
+`search([...columns])` also exists but is **not** a list filter: no list page
+has a search box. It backs the type-to-search `Autocomplete` pickers only, so
+it is declared on `RoleManager`, `UserManager` and `PermissionManager` and
+nowhere else. Do not add it to a new resource to give its table a search field.
 
 **Field arrays are the single source of truth** for what a client may write vs.
 read. Each model file exports `<ENTITY>_CREATE_FIELDS` / `<ENTITY>_READ_FIELDS`;
@@ -134,7 +138,8 @@ registry entry, not a new page.
 
 ## The domain pipeline
 
-`ImportMeleeTournaments` (the only real job) drives everything:
+`ImportMeleeTournaments` drives the tournament side; `ImportSwuCards` fills the
+`cards` catalog from swu-db, which everything else resolves names against.
 
 1. `ScraperManager.getTournamentsByDate` — paginate swu-competitivehub's
    DataTable for a day's tournament URLs.
@@ -142,7 +147,9 @@ registry entry, not a new page.
    event-level suffix (`Limited` / `Eternal` / else `Premier`).
 3. `saveMeleePageContent` — per melee.gg event: standings → pairings per round →
    each unique decklist. Heavily locator/timeout driven Playwright code.
-4. `TournamentManager.import` — persists one tournament per `db.transaction()`
+4. `TournamentManager.import` — merges standings and pairings into one entry
+   per player, resolves leader/base/decklist names against the catalog in a
+   single lookup per event, and persists one tournament per `db.transaction()`
    (so one bad event doesn't lose the batch), `updateOrCreate` keyed on
    `meleeLink`, deleting and rebuilding its rounds.
 
@@ -150,18 +157,27 @@ Payload accepts `date`, or `dateFrom`/`dateTo` (capped at 90 days), plus
 `targetMeleeLinks` to re-run only specific events — the job's own result
 includes a `retryLinks` string built for exactly that.
 
-Two data-model facts that decide whether a query is correct:
+Three data-model facts that decide whether a query is correct:
 
+- **`entries` is the centre of the schema.** One row per player per tournament,
+  carrying the rank, the leader and base (raw scraped name plus a nullable FK to
+  the resolved `cards` row), and the decklist URL. `deck_cards` hang off an
+  entry; a match points at two entries. Nothing about a player's deck is stored
+  anywhere else, so there is nothing to keep in sync.
 - **Every match is stored twice**, once from each side, with `original: true` on
   the canonical row. Use `where('original', true)` when you want one row per
-  real match (display, counting decks); read all rows when you want per-deck
-  perspective stats (`MetaManager` does, deliberately).
-- **Leader/base are denormalized onto `matches`** (`player_leader`,
-  `player_base`) alongside optional `player_deck_id` — a match still has an
-  archetype when no decklist was published. Bases are normalized through
-  `BASE_ARCHETYPE_MAP` (`app/constants/star_wars.ts`) to the `BaseArchetype`
-  union, falling back to `'Unknown'`; `MetaManager` drops rows that are
-  `Unknown`/`Unknown`.
+  real match (display, counting entries); read all rows when you want per-deck
+  perspective stats (`MetaManager` does, deliberately). `entry_id` is null on a
+  bye.
+- **The archetype is derived, never stored.** A base card that is `Common` is a
+  generic aspect base, so its archetype is its aspect (`Capital City` →
+  `Vigilance`); anything rarer names the archetype itself (`Security Complex`).
+  LOF and LAW commons take a ` Force` / ` Splash` suffix. The rule lives once,
+  in `app/constants/star_wars.ts`, as `baseArchetype()` for TypeScript and
+  `baseArchetypeSql()` / `leaderLabelSql()` / `aspectSql()` for the queries that
+  group by it — do not re-spell it inline. When a name matches no printing the
+  expressions fall back to the raw scraped name, so an unresolved deck still
+  counts; `MetaManager` drops only entries that are `Unknown`/`Unknown`.
 
 `MetaManager.getDeckScores` scores archetypes out of 100: a log-scaled meta
 share capped at 15% (weight 40) plus a logistic win-rate edge over 50% (weight
@@ -253,6 +269,21 @@ palette color (`bg-blue-500`) for domain data.
 `deploy-stack.yml` deploys the `rex` Docker stack (`infra/rex/`) if backend,
 frontend, or infra changed. CI builds but does not run tests or lint — run
 `pnpm check` and `pnpm test` locally.
+
+## Comments
+
+Comment the *why*, never the *what*. A comment earns its place only when the
+code cannot state the reason itself: a non-obvious constraint, a bug it exists
+to prevent, an ordering that looks arbitrary but is not. The three in this repo
+that pull their weight are the model — melee's `locale: 'en-US'` (an Italian
+machine silently records every match as a draw), the `?? 'Unknown'` note in
+`upsertDecks` (why `??` is the wrong operator there), and the type-collision
+note on `artIndex` (why a name alone picks the wrong art).
+
+Do not write a header block that restates the signature — no "Imports a set of
+cards", no `@param`/`@returns` for types TypeScript already declares, no
+section banners. If a comment would only paraphrase the line under it, delete
+the comment and, if the line is unclear, rename something instead.
 
 ## Working in this repo
 

@@ -23,6 +23,7 @@ export default class ImportSwuCards extends BaseJob<ImportSwuCardsPayload> {
 
     let imported = 0
     const failed: { set: string; reason: string }[] = []
+    const bySet: { set: string; imported: number; skipped: number; cards: string[] }[] = []
 
     for (const [index, set] of sets.entries()) {
       this.report({
@@ -37,6 +38,7 @@ export default class ImportSwuCards extends BaseJob<ImportSwuCardsPayload> {
         const result = await transactionService.runWithTrx(trx, () => manager.importSet(set))
         await trx.commit()
         imported += result.imported
+        bySet.push({ set, imported: result.imported, skipped: result.skipped, cards: result.cards })
       } catch (error) {
         await trx.rollback()
         failed.push({ set, reason: errorMessage(error) })
@@ -44,7 +46,7 @@ export default class ImportSwuCards extends BaseJob<ImportSwuCardsPayload> {
       }
     }
 
-    return { imported, failedCount: failed.length, failed, sets }
+    return { imported, failedCount: failed.length, failed, sets, bySet }
   }
 
   private resolveSets(): string[] {

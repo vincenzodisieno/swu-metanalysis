@@ -5,7 +5,6 @@ import { JOB_RUN_STATUSES } from '#constants/job_runs'
 export const listJobRunsValidator = vine.create({
   ...paginationFields,
   status: vine.enum(JOB_RUN_STATUSES).optional(),
-  search: vine.string().trim().optional(),
 })
 
 export const createJobRunValidator = vine.create({

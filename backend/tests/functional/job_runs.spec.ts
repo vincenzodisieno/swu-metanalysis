@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import User from '#models/user'
-import PingJob from '#jobs/ping_job'
+import TestJob from '#tests/functional/test_job'
 import { createUserWithPermission } from '#tests/functional/helpers'
 
 test.group('Job runs', () => {
@@ -24,7 +24,7 @@ test.group('Job runs', () => {
 
   test('lists and reads job runs for a user with jobs.view', async ({ client, assert }) => {
     const user = await createUserWithPermission('jobs.view')
-    const { jobId } = await PingJob.dispatch({ message: 'test' }).with('sync').run()
+    const { jobId } = await TestJob.dispatch({ message: 'test' }).with('sync').run()
 
     const listResponse = await client.get('/api/v1/job-runs').loginAs(user)
     listResponse.assertStatus(200)

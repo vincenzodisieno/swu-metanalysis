@@ -15,11 +15,18 @@
 	type Copy = CardRow['copies'][number];
 
 	/**
-	 * Below this many decks a split is shown but never coloured. One deck that
+	 * Below the threshold a split is shown but never coloured. One deck that
 	 * happened to win its tournament produces a 100% card, which is exactly the
 	 * conclusion this page must not invite.
+	 *
+	 * The threshold scales with the archetype's own sample rather than being a
+	 * flat number: ten decks is most of the evidence there is for a fringe deck
+	 * and a rounding error for a tier-one one. sqrt, because that is how the
+	 * error on a win rate shrinks - it tracks the point where a split stops
+	 * being noise instead of a share, which would keep raising the bar on a
+	 * popular archetype until real tech cards fell under it.
 	 */
-	const MIN_DECKS_FOR_COLOUR = 10;
+	const ABSOLUTE_FLOOR = 3;
 
 	/** Same band as the meta table: two points either side counts as level. */
 	const EDGE = 2;
@@ -53,6 +60,10 @@
 			});
 	});
 
+	const minDecksForColour = $derived(
+		Math.max(ABSOLUTE_FLOOR, Math.round(Math.sqrt(report?.baseline.decks ?? 0)))
+	);
+
 	/** Only render columns the data actually uses - SWU allows three copies. */
 	const quantities = $derived.by(() => {
 		const seen: number[] = [];
@@ -69,12 +80,16 @@
 		return decks === 1 ? m.cards_decks_one({ decks }) : m.cards_decks_other({ decks });
 	}
 
+	function matchesLabel(matches: number): string {
+		return matches === 1 ? m.cards_matches_one({ matches }) : m.cards_matches_other({ matches });
+	}
+
 	function find(card: CardRow, zone: 'main' | 'side', quantity: number): Copy | undefined {
 		return card.copies.find((c) => c.zone === zone && c.quantity === quantity);
 	}
 
 	function cellClass(copy: Copy): string {
-		if (copy.decks < MIN_DECKS_FOR_COLOUR) return 'text-muted-foreground';
+		if (copy.decks < minDecksForColour) return 'text-muted-foreground';
 		const baseline = report?.baseline.winPercentage ?? 50;
 		if (copy.winPercentage >= baseline + EDGE) return 'text-success font-medium';
 		if (copy.winPercentage <= baseline - EDGE) return 'text-destructive font-medium';
@@ -124,12 +139,15 @@
 			<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
 		{:else if report}
 			<div class="flex flex-wrap items-center justify-between gap-4">
-				<div class="flex items-center gap-3">
+				<!-- min-w-0 on the group, not just on the text column inside it: as a flex
+					 item this div defaults to min-width:auto, so it holds the leader's full
+					 name width and the truncate below it never gets to act. -->
+				<div class="flex min-w-0 items-center gap-3">
 					<CardImage name={report.leader} type="Leader" class="h-28 w-42 shrink-0 bg-muted" />
 					<div class="flex min-w-0 flex-col">
 						<span class="truncate font-semibold" title={report.leader}>{report.leader}</span>
 						<span class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-							<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(report.base)}"></span>
+							<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(report.aspect)}"></span>
 							<span class="truncate">{report.base}</span>
 						</span>
 					</div>
@@ -140,7 +158,7 @@
 						{report.baseline.winPercentage.toFixed(1)}%
 					</span>
 					<span class="text-xs text-muted-foreground tabular-nums">
-						{decksLabel(report.baseline.decks)} · {report.baseline.matches}
+						{decksLabel(report.baseline.decks)} · {matchesLabel(report.baseline.matches)}
 					</span>
 				</div>
 			</div>
@@ -149,14 +167,14 @@
 
 	{#if report && report.cards.length > 0}
 		<p class="text-sm text-muted-foreground">
-			{m.cards_hint({ minDecks: MIN_DECKS_FOR_COLOUR })}
+			{m.cards_hint()}
 		</p>
 
 		<div class="overflow-x-auto rounded-lg border border-border">
 			<table class="w-full text-left text-sm">
 				<thead class="border-b border-border bg-muted/50 text-muted-foreground">
 					<tr>
-						<th class="px-3 py-3 font-medium sm:px-4" rowspan="2">{m.cards_column_card()}</th>
+						<th class="px-3 py-3 font-medium sm:px-4">{m.cards_column_card()}</th>
 						<th
 							class="border-l border-border px-2 py-2 text-center font-medium"
 							colspan={quantities.length}
@@ -171,6 +189,9 @@
 						</th>
 					</tr>
 					<tr>
+						<!-- Naming this row is what makes the bare 1/2/3 above the columns
+							 read as copies of the card rather than as some other count. -->
+						<th class="px-3 pb-2 text-xs font-medium sm:px-4">{m.cards_copies()}</th>
 						<!-- Every column carries a rule; the one starting each zone is the
 							 full-strength one, so main and side stay visually separate. -->
 						{#each quantities as quantity, i (`main-${quantity}`)}

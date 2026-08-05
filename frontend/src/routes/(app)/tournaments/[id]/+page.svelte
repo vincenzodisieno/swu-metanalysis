@@ -16,18 +16,23 @@
 
 	type Tournament = Registry['tournaments.tournaments.show']['types']['response']['data'];
 	type RoundData = NonNullable<Tournament['rounds']>[number];
-	type MatchDeck = NonNullable<RoundData['matches']>[number]['playerDeck'];
+	type Entry = Tournament['entries'][number];
 
 	const id = Number(page.params.id);
 
 	let tournament = $state<Tournament | null>(null);
 	let loadError = $state(false);
-	let active = $state('leaderboard');
+	let active = $state('standings');
+
+	// A match names two entries by id; the entry is where the player, archetype
+	// and decklist actually live, so the row looks them up here rather than the
+	// API sending the same names on every match of the event.
+	const entryById = $derived(new Map((tournament?.entries ?? []).map((e) => [e.id, e])));
 
 	const tabs = $derived(
 		tournament
 			? [
-					{ id: 'leaderboard', label: m.tournaments_leaderboard() },
+					{ id: 'standings', label: m.tournaments_leaderboard() },
 					...(tournament.rounds ?? []).map((round) => ({ id: String(round.id), label: round.name }))
 				]
 			: []
@@ -48,15 +53,10 @@
 	});
 </script>
 
-{#snippet side(
-	name: string,
-	leader: string,
-	base: string,
-	deck: MatchDeck,
-	won: boolean,
-	drew: boolean,
-	align: 'start' | 'end'
-)}
+{#snippet side(entry: Entry | undefined, won: boolean, drew: boolean, align: 'start' | 'end')}
+	{@const name = entry?.playerName ?? 'BYE'}
+	{@const leader = entry?.leader ?? 'Unknown'}
+	{@const base = entry?.base ?? 'Unknown'}
 	<!-- The opponent side mirrors, so the two card images frame the score
 		 instead of both hugging the left edge of the row. -->
 	<div
@@ -76,10 +76,10 @@
 			>
 				{name}
 			</span>
-			{#if deck && deck.mainDeck.length > 0}
+			{#if entry && entry.cardCount > 0}
 				<a
 					class="block max-w-40 truncate text-xs text-primary hover:underline"
-					href={resolve('/(app)/decks/[id]', { id: String(deck.id) })}
+					href={resolve('/(app)/entries/[id]', { id: String(entry.id) })}
 					title="{leader} / {base}"
 				>
 					{leader} / {base}
@@ -116,15 +116,7 @@
 						{@const opponentWon = match.winner === 'opponent'}
 						<tr>
 							<td class="py-2 pr-3 pl-2 {playerWon ? 'bg-success/10' : ''}">
-								{@render side(
-									match.playerName ?? 'BYE',
-									match.playerLeader,
-									match.playerBase,
-									match.playerDeck,
-									playerWon,
-									drew,
-									'start'
-								)}
+								{@render side(entryById.get(match.entryId ?? -1), playerWon, drew, 'start')}
 							</td>
 							<td
 								class="border-x border-border px-3 py-2 text-center whitespace-nowrap tabular-nums"
@@ -135,15 +127,7 @@
 								{/if}
 							</td>
 							<td class="py-2 pr-2 pl-3 {opponentWon ? 'bg-success/10' : ''}">
-								{@render side(
-									match.opponentName ?? 'BYE',
-									match.opponentLeader,
-									match.opponentBase,
-									match.opponentDeck,
-									opponentWon,
-									drew,
-									'end'
-								)}
+								{@render side(entryById.get(match.opponentEntryId ?? -1), opponentWon, drew, 'end')}
 							</td>
 						</tr>
 					{/each}
@@ -222,8 +206,8 @@
 			<Tabs {tabs} {active} onChange={(next) => (active = next)} />
 
 			<Card>
-				{#if active === 'leaderboard'}
-					{#if tournament.leaderboard.length > 0}
+				{#if active === 'standings'}
+					{#if tournament.entries.length > 0}
 						<!-- Vertical rules as well as horizontal ones: a standings table is
 											 read across a row as often as down a column. -->
 						<div class="-mx-1 overflow-x-auto">
@@ -242,9 +226,9 @@
 									</tr>
 								</thead>
 								<tbody class="divide-y divide-border">
-									{#each tournament.leaderboard as entry (entry.rank)}
+									{#each tournament.entries as entry (entry.id)}
 										<tr>
-											<td class="px-2 py-2 tabular-nums">{entry.rank}</td>
+											<td class="px-2 py-2 tabular-nums">{entry.rank ?? '—'}</td>
 											<td class="max-w-[10rem] truncate px-3 py-2" title={entry.playerName}>
 												{entry.playerName}
 											</td>
@@ -263,7 +247,7 @@
 														<span
 															class="flex items-center gap-1.5 text-xs text-muted-foreground sm:hidden"
 														>
-															<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.base)}"
+															<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.aspect)}"
 															></span>
 															<span class="truncate">{entry.base}</span>
 														</span>
@@ -272,16 +256,16 @@
 											</td>
 											<td class="hidden px-3 py-2 sm:table-cell">
 												<span class="flex items-center gap-1.5">
-													<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.base)}"
+													<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.aspect)}"
 													></span>
 													{entry.base}
 												</span>
 											</td>
 											<td class="px-3 py-2">
-												{#if entry.deckId}
+												{#if entry.cardCount > 0}
 													<a
 														class="inline-flex items-center gap-1 whitespace-nowrap text-primary hover:underline"
-														href={resolve('/(app)/decks/[id]', { id: String(entry.deckId) })}
+														href={resolve('/(app)/entries/[id]', { id: String(entry.id) })}
 													>
 														{m.deck_view()}
 														<ChevronRight class="size-3.5 shrink-0" aria-hidden="true" />

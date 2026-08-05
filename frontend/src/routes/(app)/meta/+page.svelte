@@ -72,7 +72,7 @@
 	<a href={deckHref(deck)} class="flex items-center gap-2.5 hover:underline">
 		<CardImage name={deck.leader} type="Leader" class="h-18 w-27 shrink-0 bg-muted" />
 		<div class="flex min-w-0 items-center gap-2">
-			<span class="h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.base)}"></span>
+			<span class="h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
 			<div class="flex min-w-0 flex-col">
 				<span class="block max-w-40 truncate font-medium" title={deck.leader}>{deck.leader}</span>
 				<span class="block max-w-40 truncate text-xs text-muted-foreground" title={deck.base}>
