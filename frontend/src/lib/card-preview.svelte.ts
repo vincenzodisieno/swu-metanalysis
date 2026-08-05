@@ -11,13 +11,13 @@ import { cardArtState, type CardType } from '$lib/cards.svelte';
  * Holding Ctrl flips to the back face, which for a leader is its deployed
  * side; that is the half a player actually needs to read.
  *
- * The overlay only opens after the pointer has rested on a card for a full
- * second. Without the hold it fires on every card the pointer merely crosses on
- * its way somewhere else - a standings table is a wall of thumbnails, and
- * reaching the button at the end of a row used to flash the overlay open half a
- * dozen times.
+ * The overlay only opens once the pointer has rested on a card. Without the
+ * hold it fires on every card the pointer merely crosses on its way somewhere
+ * else - a standings table is a wall of thumbnails, and reaching the button at
+ * the end of a row used to flash the overlay open half a dozen times. Short
+ * enough that a deliberate hover still feels immediate.
  */
-const HOVER_DELAY_MS = 1000;
+const HOVER_DELAY_MS = 200;
 
 type PreviewState = {
 	front: string;
