@@ -4,7 +4,11 @@
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
 	import { get } from 'svelte/store';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 	import { m } from '$lib/paraglide/messages';
+	import type { ListSort } from '$shared/list_query';
 	import type { Column } from './Table.svelte';
 
 	interface Props {
@@ -15,6 +19,10 @@
 		pageSize?: number;
 		rowHeight?: number;
 		maxHeight?: string;
+		/** Current order, so a header can show which way it is pointing. */
+		sort?: ListSort[];
+		/** Called with the column's `sortField`; the caller cycles the direction. */
+		onSort?: (field: string) => void;
 	}
 
 	let {
@@ -24,8 +32,13 @@
 		error = false,
 		pageSize = 30,
 		rowHeight = 44,
-		maxHeight = '32rem'
+		maxHeight = '32rem',
+		sort = [],
+		onSort
 	}: Props = $props();
+
+	const directionOf = (field?: string) =>
+		field ? (sort.find((entry) => entry.field === field)?.direction ?? null) : null;
 
 	let items = $state<T[]>([]);
 	let exhausted = $state(false);
@@ -143,6 +156,31 @@
 	});
 </script>
 
+{#snippet headerCell(column: Column<T>)}
+	{@const direction = directionOf(column.sortField)}
+	{#if column.sortField && onSort}
+		<button
+			type="button"
+			class="inline-flex items-center gap-1 hover:text-foreground {direction
+				? 'text-foreground'
+				: ''}"
+			aria-label={m.sort_by({ column: column.header })}
+			onclick={() => onSort(column.sortField!)}
+		>
+			{column.header}
+			{#if direction === 'asc'}
+				<ArrowUp class="size-3.5 shrink-0" aria-hidden="true" />
+			{:else if direction === 'desc'}
+				<ArrowDown class="size-3.5 shrink-0" aria-hidden="true" />
+			{:else}
+				<ChevronsUpDown class="size-3.5 shrink-0 opacity-40" aria-hidden="true" />
+			{/if}
+		</button>
+	{:else}
+		{column.header}
+	{/if}
+{/snippet}
+
 <div class="overflow-hidden rounded-lg border border-border">
 	<div
 		class="scrollbar-visible overflow-x-auto"
@@ -165,7 +203,7 @@
 							class="px-3 py-3 font-medium sm:px-4 {column.class ?? ''}"
 							style={pinned ? `width: ${pinned.widths[index]}px` : undefined}
 						>
-							{column.header}
+							{@render headerCell(column)}
 						</th>
 					{/each}
 				</tr>

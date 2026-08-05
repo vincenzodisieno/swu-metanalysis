@@ -34,6 +34,8 @@
 		disabled?: boolean;
 		id?: string;
 		clearable?: boolean;
+		/** Same reason as Autocomplete's: the filter bar cannot bind per control. */
+		onchange?: (from?: string, to?: string) => void;
 	}
 
 	let {
@@ -45,7 +47,8 @@
 		placeholder = 'Select range',
 		disabled = false,
 		id,
-		clearable = true
+		clearable = true,
+		onchange
 	}: Props = $props();
 
 	const autoId = $props.id();
@@ -112,6 +115,7 @@
 		if (!from || (from && to)) {
 			from = iso;
 			to = '';
+			onchange?.(from, undefined);
 			return;
 		}
 		if (iso < from) {
@@ -120,12 +124,14 @@
 		} else {
 			to = iso;
 		}
+		onchange?.(from, to);
 		close();
 	}
 
 	function clear(close: () => void) {
 		from = '';
 		to = '';
+		onchange?.(undefined, undefined);
 		close();
 	}
 

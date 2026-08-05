@@ -6,6 +6,11 @@
 		header: string;
 		cell: Snippet<[T]>;
 		class?: string;
+		/**
+		 * The ListQuery field this column orders by. Absent, the header is plain
+		 * text: a column nobody can usefully order by should not offer to.
+		 */
+		sortField?: string;
 	}
 </script>
 
@@ -15,7 +20,11 @@
 	import Inbox from '@lucide/svelte/icons/inbox';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 	import { m } from '$lib/paraglide/messages';
+	import type { ListSort } from '$shared/list_query';
 	import Button from './Button.svelte';
 
 	interface Props {
@@ -27,6 +36,10 @@
 		page?: number;
 		lastPage?: number;
 		onPageChange?: (page: number) => void;
+		/** Current order, so a header can show which way it is pointing. */
+		sort?: ListSort[];
+		/** Called with the column's `sortField`; the caller cycles the direction. */
+		onSort?: (field: string) => void;
 	}
 
 	let {
@@ -37,9 +50,39 @@
 		error = false,
 		page,
 		lastPage,
-		onPageChange
+		onPageChange,
+		sort = [],
+		onSort
 	}: Props = $props();
+
+	const directionOf = (field?: string) =>
+		field ? (sort.find((entry) => entry.field === field)?.direction ?? null) : null;
 </script>
+
+{#snippet headerCell(column: Column<T>)}
+	{@const direction = directionOf(column.sortField)}
+	{#if column.sortField && onSort}
+		<button
+			type="button"
+			class="inline-flex items-center gap-1 hover:text-foreground {direction
+				? 'text-foreground'
+				: ''}"
+			aria-label={m.sort_by({ column: column.header })}
+			onclick={() => onSort(column.sortField!)}
+		>
+			{column.header}
+			{#if direction === 'asc'}
+				<ArrowUp class="size-3.5 shrink-0" aria-hidden="true" />
+			{:else if direction === 'desc'}
+				<ArrowDown class="size-3.5 shrink-0" aria-hidden="true" />
+			{:else}
+				<ChevronsUpDown class="size-3.5 shrink-0 opacity-40" aria-hidden="true" />
+			{/if}
+		</button>
+	{:else}
+		{column.header}
+	{/if}
+{/snippet}
 
 <div class="overflow-hidden rounded-lg border border-border">
 	<!-- Column rules as well as row rules: these tables are read across as much
@@ -51,7 +94,9 @@
 			<thead class="border-b border-border bg-muted/50 text-muted-foreground">
 				<tr>
 					{#each columns as column (column.key)}
-						<th class="px-3 py-3 font-medium sm:px-4 {column.class ?? ''}">{column.header}</th>
+						<th class="px-3 py-3 font-medium sm:px-4 {column.class ?? ''}">
+							{@render headerCell(column)}
+						</th>
 					{/each}
 				</tr>
 			</thead>
