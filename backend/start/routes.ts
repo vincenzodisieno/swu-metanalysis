@@ -125,10 +125,10 @@ router
 
     router
       .group(() => {
-        router.get(':id', [controllers.Decks, 'show'])
+        router.get(':id', [controllers.Entries, 'show'])
       })
-      .prefix('decks')
-      .as('decks')
+      .prefix('entries')
+      .as('entries')
       .use(middleware.auth())
 
     router

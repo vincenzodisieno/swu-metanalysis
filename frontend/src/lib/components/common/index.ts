@@ -12,7 +12,7 @@ export { default as LocaleToggle } from './LocaleToggle.svelte';
 export { default as Toaster } from './Toaster.svelte';
 export { default as ConfirmDialog } from './ConfirmDialog.svelte';
 export { default as Table } from './Table.svelte';
-export type { Column, FilterDef } from './Table.svelte';
+export type { Column } from './Table.svelte';
 export { default as Menu } from './Menu.svelte';
 export { default as MenuItem } from './MenuItem.svelte';
 export { default as InfiniteTable } from './InfiniteTable.svelte';

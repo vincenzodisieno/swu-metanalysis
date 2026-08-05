@@ -42,6 +42,13 @@ function createCardPreviewState() {
 			if (!front) return;
 			current = { front, back: cardArtState.back(name, type), name, x, y };
 		},
+		/**
+		 * For art that is already known by URL - the catalog lists printings by
+		 * set and number, so it has no reason to go back through the name index.
+		 */
+		showArt(art: { front: string; back: string | null; name: string }, x: number, y: number) {
+			current = { ...art, x, y };
+		},
 		move(x: number, y: number) {
 			if (current) current = { ...current, x, y };
 		},

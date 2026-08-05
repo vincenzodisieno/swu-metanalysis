@@ -2,9 +2,8 @@ import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import db from '@adonisjs/lucid/services/db'
 import Player from '#models/player'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
-import { search } from '#managers/filters'
 import transactionService from '#services/transaction_service'
-import type { LeaderboardEntry } from '#constants/tournaments'
+import { aspectSql, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
 
 export type PlayerTournament = {
   id: number
@@ -19,12 +18,21 @@ export type PlayerTournament = {
   draws: number
   leader: string | null
   base: string | null
-  deckId: number | null
+  aspect: string | null
+  entryId: number | null
 }
+
+const LEADER = leaderLabelSql('lc', 'e.leader_name')
+const BASE = baseArchetypeSql('bc', 'e.base_name')
+const ASPECT = aspectSql('bc', 'e.base_name')
+
+/** An entry with its archetype resolved; see MetaManager for the same idea. */
+const ARCHETYPE_JOIN = `
+  left join cards lc on lc.id = e.leader_card_id
+  left join cards bc on bc.id = e.base_card_id`
 
 export default class PlayerManager extends ReadManager<typeof Player> {
   protected model = Player
-  protected filters = [search<typeof Player>(['name'])]
 
   /*
    * The list is a scouting table, so it carries the numbers you would actually
@@ -32,6 +40,9 @@ export default class PlayerManager extends ReadManager<typeof Player> {
    * finish, what they play and when they were last seen. All of it as
    * subqueries on the player row - joining and grouping instead would multiply
    * the rows and need a distinct pass to undo.
+   *
+   * Everything hangs off entries now, so "tournaments played" is a count of
+   * entries rather than a distinct count over matches.
    */
   protected preload(
     query: ModelQueryBuilderContract<typeof Player, Player>,
@@ -40,40 +51,41 @@ export default class PlayerManager extends ReadManager<typeof Player> {
     super.preload(query, context)
     query.select('players.*').select(
       db.raw(
-        `(select count(distinct rounds.tournament_id)
-          from matches
-          join rounds on matches.round_id = rounds.id
-          where matches.player_id = players.id) as "tournamentCount"`
-      ),
-      db.raw(`(select count(*) from matches where matches.player_id = players.id) as "matchCount"`),
-      db.raw(
-        `(select coalesce(sum(matches.wins), 0) from matches
-          where matches.player_id = players.id) as "gameWins"`
+        `(select count(*) from entries e where e.player_id = players.id) as "tournamentCount"`
       ),
       db.raw(
-        `(select coalesce(sum(matches.wins + matches.losses + matches.draws), 0) from matches
-          where matches.player_id = players.id) as "gamePlayed"`
+        `(select count(*) from matches m
+          join entries e on e.id = m.entry_id
+          where e.player_id = players.id) as "matchCount"`
       ),
       db.raw(
-        `(select count(*) from matches
-          where matches.player_id = players.id and matches.winner = 'player') as "matchWins"`
+        `(select coalesce(sum(m.wins), 0) from matches m
+          join entries e on e.id = m.entry_id
+          where e.player_id = players.id) as "gameWins"`
       ),
       db.raw(
-        `(select max(tournaments.date)
-          from matches
-          join rounds on matches.round_id = rounds.id
-          join tournaments on rounds.tournament_id = tournaments.id
-          where matches.player_id = players.id) as "lastSeen"`
+        `(select coalesce(sum(m.wins + m.losses + m.draws), 0) from matches m
+          join entries e on e.id = m.entry_id
+          where e.player_id = players.id) as "gamePlayed"`
+      ),
+      db.raw(
+        `(select count(*) from matches m
+          join entries e on e.id = m.entry_id
+          where e.player_id = players.id and m.winner = 'player') as "matchWins"`
+      ),
+      db.raw(
+        `(select max(t.date)
+          from entries e
+          join tournaments t on t.id = e.tournament_id
+          where e.player_id = players.id) as "lastSeen"`
       ),
       // Most played archetype: the pair the player brought to the most events.
       db.raw(
-        `(select matches.player_leader || ' / ' || matches.player_base
-          from matches
-          join rounds on matches.round_id = rounds.id
-          where matches.player_id = players.id
-            and matches.player_leader <> 'Unknown'
-          group by matches.player_leader, matches.player_base
-          order by count(distinct rounds.tournament_id) desc, count(*) desc
+        `(select ${LEADER} || ' / ' || ${BASE}
+          from entries e ${ARCHETYPE_JOIN}
+          where e.player_id = players.id and ${LEADER} <> 'Unknown'
+          group by 1
+          order by count(*) desc
           limit 1) as "topArchetype"`
       )
     )
@@ -84,58 +96,53 @@ export default class PlayerManager extends ReadManager<typeof Player> {
     const player = await this.get(id)
     const trx = transactionService.getTransaction()
 
-    const rows = await trx
-      .query()
-      .from('matches')
-      .join('rounds', 'matches.round_id', 'rounds.id')
-      .join('tournaments', 'rounds.tournament_id', 'tournaments.id')
-      .where('matches.player_id', player.id)
-      .groupBy(
-        'tournaments.id',
-        'tournaments.type',
-        'tournaments.date',
-        'tournaments.format',
-        'tournaments.country',
-        'tournaments.players',
-        'tournaments.leaderboard'
-      )
-      .select(
-        'tournaments.id as id',
-        'tournaments.type as type',
-        'tournaments.date as date',
-        'tournaments.format as format',
-        'tournaments.country as country',
-        'tournaments.players as players',
-        'tournaments.leaderboard as leaderboard'
-      )
-      .sum('matches.wins as wins')
-      .sum('matches.losses as losses')
-      .sum('matches.draws as draws')
-      // One player brings one deck to one event, so any row's values describe it.
-      .min('matches.player_leader as leader')
-      .min('matches.player_base as base')
-      .min('matches.player_deck_id as deckId')
-      .orderBy('tournaments.date', 'desc')
+    // The placement comes off the entry itself now, rather than from matching
+    // the player's name against a leaderboard JSON blob.
+    const result = await trx.rawQuery(
+      `select t.id as id,
+              t.type as type,
+              t.date as date,
+              t.format as format,
+              t.country as country,
+              t.players as players,
+              e.id as "entryId",
+              e.rank as placement,
+              ${LEADER} as leader,
+              ${BASE} as base,
+              ${ASPECT} as aspect,
+              coalesce(sum(m.wins), 0)::int as wins,
+              coalesce(sum(m.losses), 0)::int as losses,
+              coalesce(sum(m.draws), 0)::int as draws
+       from entries e
+       join tournaments t on t.id = e.tournament_id
+       ${ARCHETYPE_JOIN}
+       left join matches m on m.entry_id = e.id
+       where e.player_id = :playerId
+       group by t.id, t.type, t.date, t.format, t.country, t.players, e.id, e.rank,
+                lc.id, lc.name, lc.subtitle, bc.id, bc.name, bc.rarity, bc.set, bc.aspects,
+                e.leader_name, e.base_name
+       order by t.date desc`,
+      { playerId: player.id }
+    )
 
-    const tournaments: PlayerTournament[] = rows.map((row) => {
-      const leaderboard = this.parseLeaderboard(row.leaderboard)
-      const entry = leaderboard.find((e) => e.playerName === player.name)
-      return {
+    const tournaments: PlayerTournament[] = (result.rows as Record<string, unknown>[]).map(
+      (row) => ({
         id: Number(row.id),
-        type: row.type,
+        type: String(row.type),
         date: row.date,
-        format: row.format,
-        country: row.country,
+        format: String(row.format),
+        country: String(row.country),
         players: Number(row.players),
-        placement: entry ? entry.rank : null,
+        placement: row.placement === null ? null : Number(row.placement),
         wins: Number(row.wins ?? 0),
         losses: Number(row.losses ?? 0),
         draws: Number(row.draws ?? 0),
-        leader: row.leader ?? null,
-        base: row.base ?? null,
-        deckId: row.deckId === null || row.deckId === undefined ? null : Number(row.deckId),
-      }
-    })
+        leader: row.leader === null ? null : String(row.leader),
+        base: row.base === null ? null : String(row.base),
+        aspect: row.aspect === null ? null : String(row.aspect),
+        entryId: row.entryId === null ? null : Number(row.entryId),
+      })
+    )
 
     const games = tournaments.reduce((sum, t) => sum + t.wins + t.losses + t.draws, 0)
     const wins = tournaments.reduce((sum, t) => sum + t.wins, 0)
@@ -155,18 +162,5 @@ export default class PlayerManager extends ReadManager<typeof Player> {
         top8: tournaments.filter((t) => t.placement !== null && t.placement <= 8).length,
       },
     }
-  }
-
-  private parseLeaderboard(value: unknown): LeaderboardEntry[] {
-    if (Array.isArray(value)) return value as LeaderboardEntry[]
-    if (typeof value === 'string') {
-      try {
-        const parsed = JSON.parse(value)
-        return Array.isArray(parsed) ? parsed : []
-      } catch {
-        return []
-      }
-    }
-    return []
   }
 }

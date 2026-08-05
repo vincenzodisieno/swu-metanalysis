@@ -10,11 +10,11 @@
 	type Report = Registry['meta.meta.matchups']['types']['response']['data'];
 
 	/**
-	 * Under this many matches the cell is shown but never coloured. A 2-0
-	 * against one deck is not a favourable matchup, and a matrix that paints it
-	 * green invites exactly that reading.
+	 * Under the threshold a cell is shown but never coloured. A 2-0 against one
+	 * deck is not a favourable matchup, and a matrix that paints it green
+	 * invites exactly that reading.
 	 */
-	const MIN_MATCHES = 10;
+	const ABSOLUTE_FLOOR = 5;
 	const EDGE = 3;
 
 	let report = $state<Report | null>(null);
@@ -43,11 +43,36 @@
 		return map;
 	});
 
+	/*
+	 * How much data the matrix wants before it paints a cell, taken from how
+	 * much data this meta has: ten matches is a whole matchup's worth of
+	 * evidence in a small sample and a rounding error in a large one. sqrt of
+	 * the average archetype's match count, because that is the rate at which
+	 * the error on a win rate shrinks.
+	 *
+	 * One threshold for the whole matrix, never one per row: the two halves are
+	 * the same matchups read from either side, so a per-row bar would colour
+	 * a pair in one direction and grey it out in the other.
+	 */
+	const minMatches = $derived.by(() => {
+		const archetypes = report?.archetypes ?? [];
+		if (archetypes.length === 0) return ABSOLUTE_FLOOR;
+		const mean = archetypes.reduce((sum, a) => sum + a.matches, 0) / archetypes.length;
+		return Math.max(ABSOLUTE_FLOOR, Math.round(Math.sqrt(mean)));
+	});
+
 	function cellClass(winPercentage: number, matches: number): string {
-		if (matches < MIN_MATCHES) return 'text-muted-foreground';
+		if (matches < minMatches) return 'text-muted-foreground';
 		if (winPercentage >= 50 + EDGE) return 'text-success font-medium';
 		if (winPercentage <= 50 - EDGE) return 'text-destructive font-medium';
 		return 'text-foreground';
+	}
+
+	/** Bare "6-1-4" says nothing about which number is which. */
+	function record(entry: { wins: number; draws: number; losses: number }): string {
+		return entry.draws === 0
+			? m.matchups_record_no_draws({ wins: entry.wins, losses: entry.losses })
+			: m.matchups_record({ wins: entry.wins, draws: entry.draws, losses: entry.losses });
 	}
 </script>
 
@@ -63,7 +88,7 @@
 		<Card><p class="text-sm text-muted-foreground">{m.common_loading()}</p></Card>
 	{:else if report && report.archetypes.length > 0}
 		<p class="text-sm text-muted-foreground">
-			{m.matchups_hint({ minMatches: MIN_MATCHES })}
+			{m.matchups_hint()}
 			<span class="tabular-nums">
 				{m.matchups_archetype_count({ count: report.archetypes.length })}
 			</span>
@@ -94,7 +119,7 @@
 							>
 								<div class="flex flex-col items-center gap-1">
 									<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 bg-muted" />
-									<span class="h-2 w-2 rounded-full {aspectDot(archetype.base)}"></span>
+									<span class="h-2 w-2 rounded-full {aspectDot(archetype.aspect)}"></span>
 								</div>
 							</th>
 						{/each}
@@ -114,7 +139,7 @@
 									<div class="flex min-w-0 flex-col leading-tight">
 										<span class="max-w-44 truncate" title={row.leader}>{row.leader}</span>
 										<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
-											<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(row.base)}"></span>
+											<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(row.aspect)}"></span>
 											<span class="max-w-36 truncate">{row.base}</span>
 										</span>
 									</div>
@@ -124,7 +149,9 @@
 								<span class="tabular-nums {cellClass(row.winPercentage, row.matches)}">
 									{row.winPercentage.toFixed(0)}%
 								</span>
-								<div class="text-[0.65rem] text-muted-foreground tabular-nums">{row.matches}</div>
+								<div class="text-[0.65rem] whitespace-nowrap text-muted-foreground tabular-nums">
+									{record(row)}
+								</div>
 							</td>
 							{#each report.archetypes, j (j)}
 								{@const cell = byPair[`${i}:${j}`]}
@@ -132,9 +159,7 @@
 									class="border-r border-border/60 px-1 py-2 text-center last:border-r-0 {i === j
 										? 'bg-muted/40'
 										: ''}"
-									title={cell
-										? `${cell.wins}-${cell.losses}-${cell.draws} over ${cell.matches}`
-										: undefined}
+									title={cell ? m.matchups_cell_detail({ matches: cell.matches }) : undefined}
 								>
 									{#if !cell}
 										<span class="text-muted-foreground">&mdash;</span>
@@ -144,8 +169,10 @@
 										<span class="tabular-nums {cellClass(cell.winPercentage, cell.matches)}">
 											{cell.winPercentage.toFixed(0)}%
 										</span>
-										<div class="text-[0.65rem] text-muted-foreground tabular-nums">
-											{cell.matches}
+										<div
+											class="text-[0.65rem] whitespace-nowrap text-muted-foreground tabular-nums"
+										>
+											{record(cell)}
 										</div>
 									{/if}
 								</td>

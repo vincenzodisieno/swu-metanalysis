@@ -1,6 +1,6 @@
 import User from '#models/user'
-import BaseManager from '#managers/base_manager'
 import { search } from '#managers/filters'
+import BaseManager from '#managers/base_manager'
 import transactionService from '#services/transaction_service'
 import {
   createUserValidator,
@@ -15,9 +15,9 @@ export default class UserManager extends BaseManager<
   typeof updateUserValidator
 > {
   protected model = User
+  protected filters = [search<typeof User>(['fullName', 'email'])]
   protected createValidator = createUserValidator
   protected updateValidator = updateUserValidator
-  protected filters = [search<typeof User>(['fullName', 'email'])]
   protected relations = { role: 'role' }
 
   async create(payload: unknown) {

@@ -95,10 +95,10 @@
 													class="h-12 w-16 shrink-0 bg-muted"
 												/>
 												<div class="flex flex-col leading-tight">
-													{#if t.deckId}
+													{#if t.entryId}
 														<a
 															class="text-primary hover:underline"
-															href={resolve('/(app)/decks/[id]', { id: String(t.deckId) })}
+															href={resolve('/(app)/entries/[id]', { id: String(t.entryId) })}
 														>
 															{t.leader}
 														</a>
@@ -106,7 +106,7 @@
 														<span>{t.leader}</span>
 													{/if}
 													<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
-														<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(t.base ?? '')}"
+														<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(t.aspect)}"
 														></span>
 														{t.base ?? '—'}
 													</span>
