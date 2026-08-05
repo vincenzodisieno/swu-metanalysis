@@ -12,6 +12,11 @@ export default class TournamentsController {
     return serialize(TournamentTransformer.paginate(tournaments.all(), tournaments.getMeta()))
   }
 
+  /** The values the filter bar offers; see TournamentManager.facets. */
+  async facets({}: HttpContext) {
+    return { data: await new TournamentManager().facets() }
+  }
+
   async show({ params, serialize }: HttpContext) {
     const manager = new TournamentManager()
     const tournament = await manager.get(params.id)

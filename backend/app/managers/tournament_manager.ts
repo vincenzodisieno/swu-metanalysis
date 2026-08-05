@@ -4,6 +4,10 @@ import db from '@adonisjs/lucid/services/db'
 import Tournament from '#models/tournament'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
 import { equals } from '#managers/filters'
+import type { ModifierMap } from '#managers/modifiers'
+import type { ListSort } from '#constants/list_query'
+import { FORMATS } from '#constants/tournaments'
+import { SET_IN_ORDER, type SwuSet } from '#constants/star_wars'
 import transactionService from '#services/transaction_service'
 import Entry from '#models/entry'
 import DeckCard from '#models/deck_card'
@@ -31,6 +35,78 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     equals<typeof Tournament>('type'),
     equals<typeof Tournament>('set'),
   ]
+
+  /*
+   * Qualified with the table name because preload() joins nothing but does
+   * `select tournaments.*`, and an unqualified `set` or `type` would be
+   * ambiguous the moment a join is added.
+   */
+  protected modifiers: ModifierMap = {
+    format: { column: 'tournaments.format', operators: ['eq', 'in'], sortable: true },
+    country: {
+      column: 'tournaments.country',
+      operators: ['eq', 'in', 'contains'],
+      sortable: true,
+    },
+    set: { column: 'tournaments.set', operators: ['eq', 'in'], sortable: true },
+    type: { column: 'tournaments.type', operators: ['eq', 'in', 'contains'], sortable: true },
+    date: {
+      column: 'tournaments.date',
+      operators: ['eq', 'gte', 'lte', 'between'],
+      sortable: true,
+    },
+    players: {
+      column: 'tournaments.players',
+      operators: ['eq', 'gte', 'lte', 'between'],
+      sortable: true,
+    },
+  }
+
+  /** Newest first: a results table is read from the most recent event back. */
+  protected defaultSort: ListSort[] = [{ field: 'date', direction: 'desc' }]
+
+  /**
+   * The values the filter bar offers, taken from the data rather than from a
+   * list kept by hand - a country or a set only becomes a choice once an event
+   * has been imported under it.
+   *
+   * `latestSet` is the newest set in release order that any tournament actually
+   * used, which is what the data pages narrow to by default: a meta table
+   * averaged over every set that ever existed describes no format anyone plays.
+   */
+  async facets() {
+    const trx = transactionService.getTransaction()
+    const rows = await trx.rawQuery(
+      `select facet, value from (
+         select 'set' as facet, "set" as value from tournaments where "set" <> ''
+         union all
+         select 'country', country from tournaments where country <> ''
+         union all
+         select 'type', type from tournaments where type <> ''
+       ) values
+       group by facet, value
+       order by facet, value`
+    )
+
+    const of = (facet: string) =>
+      (rows.rows as Record<string, unknown>[])
+        .filter((row) => row.facet === facet)
+        .map((row) => String(row.value))
+
+    const sets = of('set')
+    const latestSet =
+      [...SET_IN_ORDER].reverse().find((set) => sets.includes(set)) ?? sets.at(-1) ?? null
+
+    return {
+      formats: [...FORMATS],
+      sets: [...sets].sort(
+        (a, b) => SET_IN_ORDER.indexOf(a as SwuSet) - SET_IN_ORDER.indexOf(b as SwuSet)
+      ),
+      countries: of('country'),
+      types: of('type'),
+      latestSet,
+    }
+  }
 
   protected preload(
     query: ModelQueryBuilderContract<typeof Tournament, Tournament>,

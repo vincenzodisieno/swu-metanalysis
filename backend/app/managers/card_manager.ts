@@ -1,6 +1,7 @@
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import Card from '#models/card'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
+import type { ModifierMap } from '#managers/modifiers'
 import { equals } from '#managers/filters'
 import transactionService from '#services/transaction_service'
 import { cardKey } from '#constants/cards'
@@ -47,6 +48,14 @@ export type CardArtEntry = {
 export default class CardManager extends ReadManager<typeof Card> {
   protected model = Card
   protected filters = [equals<typeof Card>('set'), equals<typeof Card>('type')]
+
+  protected modifiers: ModifierMap = {
+    name: { column: 'name', operators: ['contains'], sortable: true },
+    set: { column: 'set', operators: ['eq', 'in'], sortable: true },
+    type: { column: 'type', operators: ['eq', 'in'], sortable: true },
+    rarity: { column: 'rarity', operators: ['eq', 'in'], sortable: true },
+    cost: { column: 'cost', operators: ['eq', 'gte', 'lte', 'between'], sortable: true },
+  }
 
   protected preload(query: ModelQueryBuilderContract<typeof Card, Card>, context: QueryContext) {
     super.preload(query, context)
