@@ -29,6 +29,7 @@
 	const ROW_HEIGHT = 64;
 	const COL_WIDTH = 64;
 	const OVERALL_WIDTH = 84;
+	const HEADER_HEIGHT = 94;
 
 	let report = $state<Report | null>(null);
 	let loading = $state(true);
@@ -125,11 +126,18 @@
 		return 'text-foreground';
 	}
 
-	/** Bare "6-1-4" says nothing about which number is which. */
-	function record(entry: { wins: number; draws: number; losses: number }): string {
-		return entry.draws === 0
-			? m.matchups_record_no_draws({ wins: entry.wins, losses: entry.losses })
-			: m.matchups_record({ wins: entry.wins, draws: entry.draws, losses: entry.losses });
+	/**
+	 * Bare "6-1-4" says nothing about which number is which. Split into one
+	 * token per line rather than shown inline - "19W 4L 5D" does not fit the
+	 * width of a matchup cell on one line, and wrapping mid-token ("19W 4L
+	 * \n5D") reads worse than one clean line per result.
+	 */
+	function record(entry: { wins: number; draws: number; losses: number }): string[] {
+		const text =
+			entry.draws === 0
+				? m.matchups_record_no_draws({ wins: entry.wins, losses: entry.losses })
+				: m.matchups_record({ wins: entry.wins, draws: entry.draws, losses: entry.losses });
+		return text.split(' ');
 	}
 </script>
 
@@ -150,13 +158,15 @@
 			</span>
 		</div>
 	</div>
-	<div class="relative flex sm:hidden" title="{archetype.leader} / {archetype.base}">
+	<div
+		class="flex flex-col items-center gap-0.5 sm:hidden"
+		title="{archetype.leader} / {archetype.base}"
+	>
 		<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 shrink-0 bg-muted" />
-		<span
-			class="absolute right-0.5 bottom-0.5 h-2 w-2 rounded-full ring-1 ring-background {aspectDot(
-				archetype.aspect
-			)}"
-		></span>
+		<span class="flex min-w-0 items-center gap-1 text-[0.6rem] leading-tight">
+			<span class="h-1.5 w-1.5 shrink-0 rounded-full {aspectDot(archetype.aspect)}"></span>
+			<span class="max-w-16 truncate">{archetype.base}</span>
+		</span>
 	</div>
 {/snippet}
 
@@ -189,23 +199,33 @@
 			aria-rowcount={report.archetypes.length + 1}
 			aria-colcount={report.archetypes.length + 2}
 		>
-			<div class="flex flex-col" role="rowgroup">
-				<!-- Header row: a plain (non-positioned) flex row that scrolls
-					 horizontally like any other row - each cell is sticky on its own
-					 instead. A left-sticky cell nested inside a top-sticky parent that
-					 itself scrolls horizontally has its stick range bounded by that
-					 parent's box, which is sliding away underneath it: past a small
-					 scroll distance there is no box left to stick within, and the
-					 corner cell falls behind instead of staying pinned. -->
-				<div class="flex border-b border-border text-muted-foreground" role="row">
+			<!-- w-max: without an explicit width this reports its formal CSS width
+				 as the viewport (scrollEl's visible width), even though its rows
+				 visually overflow much wider - flex items aren't clipped by
+				 default. A sticky child's containing block is that formal width,
+				 not the visual one, so the corner cell could only stick within
+				 roughly a viewport's worth of scroll before running out of room.
+				 Sizing to content gives it the true, full scrollable width. -->
+			<div class="flex w-max min-w-full flex-col" role="rowgroup">
+				<!-- Header row: sticky to the top of the scroll box so it has the
+					 whole scrollable height as its containing block - a sticky cell
+					 nested in a plain (unstickied) row only has that row's own few
+					 pixels of height to stick within, which is why it fell away after
+					 a trivial amount of vertical scroll. The corner cell can't nest
+					 the same way for the horizontal axis, though: a left-0 sticky
+					 child inside a top-0 sticky parent stops sticking horizontally
+					 after a small scroll, in every browser tested, flex or grid. So
+					 the real corner renders as this row's sibling instead, pulled up
+					 over the row's own (blank) first slot with a negative margin -
+					 sticky on both axes, nested only inside the plain rowgroup. -->
+				<div
+					class="sticky top-0 z-10 flex border-b border-border text-muted-foreground"
+					style="height: {HEADER_HEIGHT}px"
+					role="row"
+				>
+					<div class="w-24 shrink-0 border-r border-border bg-muted sm:w-56"></div>
 					<div
-						class="sticky top-0 left-0 z-20 flex w-20 shrink-0 items-center border-r border-border bg-muted px-2 py-2 font-medium sm:w-56"
-						role="columnheader"
-					>
-						{m.matchups_deck()}
-					</div>
-					<div
-						class="sticky top-0 z-10 flex shrink-0 items-center justify-end border-r border-border bg-muted px-2 py-2 font-medium"
+						class="flex shrink-0 items-center justify-center border-r border-border bg-muted px-2 py-2 text-center font-medium"
 						style="width: {OVERALL_WIDTH}px"
 						role="columnheader"
 					>
@@ -217,19 +237,29 @@
 					{#each colItems as vcol (vcol.key)}
 						{@const archetype = report.archetypes[vcol.index]}
 						<div
-							class="sticky top-0 z-10 flex shrink-0 flex-col items-center justify-center gap-1 border-r border-border bg-muted px-1 py-2 last:border-r-0"
+							class="flex shrink-0 flex-col items-center justify-center gap-1 border-r border-border bg-muted px-1 py-2 last:border-r-0"
 							style="width: {vcol.size}px"
 							title="{archetype.leader} / {archetype.base}"
 							role="columnheader"
 						>
 							<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 bg-muted" />
 							<span class="h-2 w-2 rounded-full {aspectDot(archetype.aspect)}"></span>
-							<span class="max-w-14 truncate text-[0.6rem] leading-tight">{archetype.base}</span>
+							<span class="line-clamp-2 max-w-14 text-center text-[0.6rem] leading-tight">
+								{archetype.base}
+							</span>
 						</div>
 					{/each}
 					{#if colRightPad > 0}
 						<div style="width: {colRightPad}px" class="shrink-0"></div>
 					{/if}
+				</div>
+
+				<div
+					class="sticky top-0 left-0 z-20 flex w-24 shrink-0 items-center border-r border-b border-border bg-muted px-2 py-2 font-medium sm:w-56"
+					style="height: {HEADER_HEIGHT}px; margin-top: -{HEADER_HEIGHT}px"
+					role="columnheader"
+				>
+					{m.matchups_deck()}
 				</div>
 
 				{#if rowTopPad > 0}
@@ -244,21 +274,23 @@
 						role="row"
 					>
 						<div
-							class="sticky left-0 z-10 flex w-20 shrink-0 items-center border-r border-border bg-background px-2 py-2 sm:w-56"
+							class="sticky left-0 z-10 flex w-24 shrink-0 items-center border-r border-border bg-background px-2 py-2 sm:w-56"
 							role="rowheader"
 						>
 							{@render leaderCell(row)}
 						</div>
 						<div
-							class="flex shrink-0 flex-col items-end justify-center border-r border-border/60 px-2 py-2"
+							class="flex shrink-0 flex-col items-center justify-center border-r border-border/60 px-2 py-2 text-center"
 							style="width: {OVERALL_WIDTH}px"
 							role="gridcell"
 						>
 							<span class="tabular-nums {cellClass(row.winPercentage, row.matches)}">
 								{row.winPercentage.toFixed(0)}%
 							</span>
-							<div class="text-[0.65rem] whitespace-nowrap text-muted-foreground tabular-nums">
-								{record(row)}
+							<div class="text-[0.65rem] text-muted-foreground tabular-nums">
+								{#each record(row) as part (part)}
+									<div>{part}</div>
+								{/each}
 							</div>
 						</div>
 						{#if colLeftPad > 0}
@@ -283,8 +315,10 @@
 									<span class="tabular-nums {cellClass(cell.winPercentage, cell.matches)}">
 										{cell.winPercentage.toFixed(0)}%
 									</span>
-									<div class="text-[0.65rem] whitespace-nowrap text-muted-foreground tabular-nums">
-										{record(cell)}
+									<div class="text-[0.65rem] text-muted-foreground tabular-nums">
+										{#each record(cell) as part (part)}
+											<div>{part}</div>
+										{/each}
 									</div>
 								{/if}
 							</div>
