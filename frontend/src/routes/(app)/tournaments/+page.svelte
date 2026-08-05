@@ -6,6 +6,8 @@
 	import Button from '$lib/components/common/Button.svelte';
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
 
@@ -42,7 +44,10 @@
 	<FormatBadge format={t.format} />
 {/snippet}
 {#snippet countryCell(t: Tournament)}
-	{t.country}
+	<span class="flex min-w-0 items-center gap-1.5">
+		<CountryFlag country={t.country} />
+		<span class="truncate" title={t.country}>{t.country}</span>
+	</span>
 {/snippet}
 {#snippet playersCell(t: Tournament)}
 	{t.players}
@@ -73,15 +78,23 @@
 {/snippet}
 
 <div class="flex flex-col gap-6">
-	<h1 class="text-2xl font-bold tracking-tight">{m.tournaments_title()}</h1>
+	<PageTitle title={m.tournaments_title()} />
 
 	<InfiniteTable
 		columns={[
 			{ key: 'date', header: m.tournaments_column_date(), cell: dateCell },
 			{ key: 'type', header: m.tournaments_column_type(), cell: typeCell },
 			{ key: 'format', header: m.tournaments_column_format(), cell: formatCell },
-			{ key: 'country', header: m.tournaments_column_country(), cell: countryCell },
-			{ key: 'players', header: m.tournaments_column_players(), cell: playersCell },
+			{
+				key: 'country',
+				header: m.tournaments_column_country(),
+				cell: countryCell
+			},
+			{
+				key: 'players',
+				header: m.tournaments_column_players(),
+				cell: playersCell
+			},
 			{
 				key: 'missing',
 				header: m.tournaments_column_missing(),
