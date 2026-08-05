@@ -7,6 +7,7 @@
 	import Badge from '$lib/components/common/Badge.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import type { JobRunStatus } from '$shared/job_runs';
 	import type { Registry } from '$api-registry/schema';
 
@@ -67,7 +68,7 @@
 
 <div class="flex flex-col gap-6">
 	<div class="flex items-center justify-between">
-		<h1 class="text-2xl font-bold tracking-tight">{m.jobs_title()}</h1>
+		<PageTitle title={m.jobs_title()} />
 		<Button href={resolve('/jobs/new')} size="sm">{m.jobs_new_title()}</Button>
 	</div>
 
@@ -77,7 +78,11 @@
 			{ key: 'queue', header: m.jobs_column_queue(), cell: queueCell },
 			{ key: 'status', header: m.jobs_column_status(), cell: statusCell },
 			{ key: 'attempt', header: m.jobs_column_attempt(), cell: attemptCell },
-			{ key: 'startedAt', header: m.jobs_column_started_at(), cell: startedAtCell },
+			{
+				key: 'startedAt',
+				header: m.jobs_column_started_at(),
+				cell: startedAtCell
+			},
 			{ key: 'view', header: '', cell: viewCell, class: 'text-right' }
 		]}
 		loadMore={loadMoreJobRuns}

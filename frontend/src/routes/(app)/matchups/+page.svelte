@@ -8,6 +8,7 @@
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import type { Registry } from '$api-registry/schema';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
 
 	type Report = Registry['meta.meta.matchups']['types']['response']['data'];
 
@@ -171,10 +172,7 @@
 {/snippet}
 
 <div class="flex flex-col gap-6">
-	<div>
-		<h1 class="text-2xl font-bold tracking-tight">{m.matchups_title()}</h1>
-		<p class="text-sm text-muted-foreground">{m.matchups_subtitle()}</p>
-	</div>
+	<PageTitle title={m.matchups_title()} subtitle={m.matchups_subtitle()} />
 
 	{#if loadError}
 		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>

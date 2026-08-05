@@ -2,6 +2,7 @@
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import type { Registry } from '$api-registry/schema';
 
 	type Permission = Registry['permissions.permissions.index']['types']['response']['data'][number];
@@ -33,7 +34,7 @@
 {/snippet}
 
 <div class="flex flex-col gap-6">
-	<h1 class="text-2xl font-bold tracking-tight">{m.permissions_title()}</h1>
+	<PageTitle title={m.permissions_title()} />
 
 	<InfiniteTable
 		columns={[

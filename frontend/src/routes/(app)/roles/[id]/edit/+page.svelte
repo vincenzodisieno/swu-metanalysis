@@ -9,6 +9,7 @@
 	import { permissionsState } from '$lib/permissions.svelte';
 	import { PERMISSION_SLUGS } from '$shared/permissions';
 	import { m } from '$lib/paraglide/messages';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
 
 	const id = Number(page.params.id);
 
@@ -40,7 +41,7 @@
 
 {#if permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)}
 	<div class="mx-auto flex max-w-md flex-col gap-6">
-		<h1 class="text-2xl font-bold tracking-tight">{m.roles_edit_title()}</h1>
+		<PageTitle title={m.roles_edit_title()} />
 		<Card>
 			{#if loadError}
 				<p class="text-sm text-destructive">{loadError}</p>
