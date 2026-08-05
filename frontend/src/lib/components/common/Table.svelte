@@ -44,7 +44,7 @@
 <div class="overflow-hidden rounded-lg border border-border">
 	<!-- Column rules as well as row rules: these tables are read across as much
 		 as down, and the eye needs the vertical guide to stay on a row. -->
-	<div class="overflow-x-auto">
+	<div class="scrollbar-visible overflow-x-auto">
 		<table
 			class="w-full text-left text-sm [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50"
 		>

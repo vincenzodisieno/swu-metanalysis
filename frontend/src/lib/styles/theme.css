@@ -182,14 +182,24 @@
 	}
 
 	/*
-	 * Scrollbars follow the theme rather than the OS. Both syntaxes are needed:
-	 * Firefox only understands scrollbar-color, Chromium only the pseudo
-	 * elements. A scrollbar that stays light while the app is dark is the one
-	 * piece of chrome that gives away that the theme is skin deep.
+	 * Scrollbars follow the theme rather than the OS. A scrollbar that stays
+	 * light while the app is dark is the one piece of chrome that gives away
+	 * that the theme is skin deep.
+	 *
+	 * The two syntaxes cannot both be set on the same element: Chromium ignores
+	 * every ::-webkit-scrollbar rule as soon as scrollbar-width or
+	 * scrollbar-color is set to anything other than auto, and hands the element
+	 * back to the OS bar - which on macOS is an overlay that stays hidden until
+	 * it fades in and offers a mouse nothing to drag. So the standard properties
+	 * are fenced behind a query only Firefox answers (it implements them and not
+	 * the pseudo elements), and Chromium and WebKit get the pseudo elements
+	 * below, which are also what force a laid-out gutter rather than an overlay.
 	 */
-	* {
-		scrollbar-width: thin;
-		scrollbar-color: var(--color-border) transparent;
+	@supports (scrollbar-width: thin) and (not selector(::-webkit-scrollbar)) {
+		* {
+			scrollbar-width: thin;
+			scrollbar-color: var(--color-border) transparent;
+		}
 	}
 
 	*::-webkit-scrollbar {
@@ -215,5 +225,41 @@
 
 	*::-webkit-scrollbar-corner {
 		background: transparent;
+	}
+}
+
+/*
+ * A heavier scrollbar, for the boxes a table scrolls inside.
+ *
+ * A table taller or wider than its box is the one place in the app where the
+ * scrollbar is a control rather than an indicator - it is how you reach the
+ * rest of the rows - so it earns more width and more contrast than the app-wide
+ * bar above. Deliberately no scrollbar-width/scrollbar-color here: as explained
+ * above, setting either would hand the element back to the OS overlay bar and
+ * undo the point of the class.
+ */
+@layer components {
+	.scrollbar-visible::-webkit-scrollbar {
+		width: 12px;
+		height: 12px;
+	}
+
+	.scrollbar-visible::-webkit-scrollbar-track {
+		background: var(--color-muted);
+	}
+
+	.scrollbar-visible::-webkit-scrollbar-thumb {
+		background-color: var(--color-muted-foreground);
+		border-radius: 9999px;
+		border: 3px solid var(--color-muted);
+		background-clip: padding-box;
+	}
+
+	.scrollbar-visible::-webkit-scrollbar-thumb:hover {
+		background-color: var(--color-foreground);
+	}
+
+	.scrollbar-visible::-webkit-scrollbar-corner {
+		background: var(--color-muted);
 	}
 }
