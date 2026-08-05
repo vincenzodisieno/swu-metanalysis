@@ -8,4 +8,10 @@ export default class Player extends PlayerSchema {
   declare entries: HasMany<typeof Entry>
 }
 
-export const PLAYER_READ_FIELDS = ['id', 'name', 'createdAt', 'updatedAt'] as const
+export const PLAYER_READ_FIELDS = [
+  'id',
+  'name',
+  'profileImageUrl',
+  'createdAt',
+  'updatedAt',
+] as const
