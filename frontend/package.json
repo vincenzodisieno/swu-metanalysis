@@ -44,6 +44,7 @@
 		"@tanstack/svelte-virtual": "^3.13.33",
 		"@tuyau/core": "^1.2.2",
 		"clsx": "^2.1.1",
+		"country-flag-icons": "^1.6.20",
 		"tailwind-merge": "^3.6.0"
 	}
 }

@@ -11,7 +11,9 @@
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
+	import PlayerAvatar from '$lib/components/common/PlayerAvatar.svelte';
 	import type { Registry } from '$api-registry/schema';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
 
 	type Player = Registry['players.players.show']['types']['response']['data'];
 
@@ -52,7 +54,7 @@
 			<ChevronLeft class="size-4 shrink-0" aria-hidden="true" />
 			{m.deck_back()}
 		</button>
-		<h1 class="text-2xl font-bold tracking-tight">{m.players_detail_title()}</h1>
+		<PageTitle title={m.players_detail_title()} />
 	</div>
 
 	{#if loadError}
@@ -60,7 +62,10 @@
 	{:else if player}
 		<Card>
 			<div class="flex flex-col gap-4">
-				<span class="text-lg font-semibold">{player.name}</span>
+				<div class="flex min-w-0 items-center gap-3">
+					<PlayerAvatar name={player.name} src={player.profileImageUrl} class="size-12" />
+					<span class="truncate text-lg font-semibold">{player.name}</span>
+				</div>
 				<dl class="grid grid-cols-2 gap-4 sm:grid-cols-5">
 					{@render stat(m.players_stat_tournaments(), String(player.stats.tournaments))}
 					{@render stat(m.players_stat_games(), String(player.stats.games))}

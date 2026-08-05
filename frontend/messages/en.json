@@ -231,5 +231,21 @@
 	"meta_total_score": "Total",
 	"common_scroll_left": "Scroll left",
 	"common_scroll_right": "Scroll right",
-	"matchups_archetype_count": "{count} archetypes"
+	"matchups_archetype_count": "{count} archetypes",
+	"filters_title": "Filters",
+	"filters_clear": "Clear all",
+	"filters_search": "Search…",
+	"filter_set": "Set",
+	"filter_format": "Format",
+	"filter_country": "Country",
+	"filter_type": "Type",
+	"filter_date": "Date",
+	"filter_name": "Name",
+	"filter_email": "Email",
+	"filter_slug": "Slug",
+	"filter_status": "Status",
+	"filter_job": "Job",
+	"filter_queue": "Queue",
+	"filter_rarity": "Rarity",
+	"sort_by": "Sort by {column}"
 }

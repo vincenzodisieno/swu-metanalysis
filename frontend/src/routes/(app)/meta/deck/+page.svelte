@@ -4,11 +4,12 @@
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
-	import { aspectDot } from '$lib/aspects';
+	import { aspectDot, aspectSurface } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import type { Registry } from '$api-registry/schema';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
 
 	type Report = Registry['meta.meta.deck_cards']['types']['response']['data'];
 	type CardRow = Report['cards'][number];
@@ -129,7 +130,7 @@
 			<ChevronLeft class="size-4 shrink-0" aria-hidden="true" />
 			{m.cards_back()}
 		</a>
-		<h1 class="text-2xl font-bold tracking-tight">{m.cards_title()}</h1>
+		<PageTitle title={m.cards_title()} />
 	</div>
 
 	<Card>
@@ -144,6 +145,15 @@
 					 name width and the truncate below it never gets to act. -->
 				<div class="flex min-w-0 items-center gap-3">
 					<CardImage name={report.leader} type="Leader" class="h-28 w-42 shrink-0 bg-muted" />
+					<!-- Both halves of the archetype in art, not just the leader: the page
+						 is about one leader/base pair, and the pair is what the reader has
+						 to recognise. -->
+					<CardImage
+						name={report.base}
+						type="Base"
+						class="hidden h-28 w-42 shrink-0 sm:flex"
+						tint={aspectSurface(report.aspect)}
+					/>
 					<div class="flex min-w-0 flex-col">
 						<span class="truncate font-semibold" title={report.leader}>{report.leader}</span>
 						<span class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
@@ -173,7 +183,10 @@
 		<div class="overflow-x-auto rounded-lg border border-border">
 			<table class="w-full text-left text-sm">
 				<thead class="border-b border-border bg-muted/50 text-muted-foreground">
-					<tr>
+					<!-- A rule under the zone row: without it "Main" and "Side" sit
+						 directly on top of the 1/2/3 counts and read as one heading
+						 stack rather than as a heading and its sub-headings. -->
+					<tr class="[&>th]:border-b [&>th]:border-border/60">
 						<th class="px-3 py-3 font-medium sm:px-4">{m.cards_column_card()}</th>
 						<th
 							class="border-l border-border px-2 py-2 text-center font-medium"
@@ -191,12 +204,12 @@
 					<tr>
 						<!-- Naming this row is what makes the bare 1/2/3 above the columns
 							 read as copies of the card rather than as some other count. -->
-						<th class="px-3 pb-2 text-xs font-medium sm:px-4">{m.cards_copies()}</th>
+						<th class="px-3 py-1.5 text-xs font-medium sm:px-4">{m.cards_copies()}</th>
 						<!-- Every column carries a rule; the one starting each zone is the
 							 full-strength one, so main and side stay visually separate. -->
 						{#each quantities as quantity, i (`main-${quantity}`)}
 							<th
-								class="border-l px-2 pb-2 text-right text-xs font-medium {i === 0
+								class="border-l px-2 py-1.5 text-right text-xs font-medium {i === 0
 									? 'border-border'
 									: 'border-border/50'}"
 							>
@@ -205,7 +218,7 @@
 						{/each}
 						{#each quantities as quantity, i (`side-${quantity}`)}
 							<th
-								class="border-l px-2 pb-2 text-right text-xs font-medium {i === 0
+								class="border-l px-2 py-1.5 text-right text-xs font-medium {i === 0
 									? 'border-border'
 									: 'border-border/50'}"
 							>

@@ -7,6 +7,7 @@
 	import { permissionsState } from '$lib/permissions.svelte';
 	import { PERMISSION_SLUGS } from '$shared/permissions';
 	import { m } from '$lib/paraglide/messages';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
 
 	const form = createRoleForm();
 
@@ -17,7 +18,7 @@
 
 {#if permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)}
 	<div class="mx-auto flex max-w-md flex-col gap-6">
-		<h1 class="text-2xl font-bold tracking-tight">{m.roles_new_title()}</h1>
+		<PageTitle title={m.roles_new_title()} />
 		<Card>
 			<RoleForm {form} />
 		</Card>
