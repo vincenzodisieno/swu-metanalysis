@@ -177,7 +177,19 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     const drafts = [...this.collectDrafts(data).values()]
     if (drafts.length === 0) return new Map()
 
-    const playerIdByName = await this.upsertPlayers(drafts.map((draft) => draft.playerName))
+    // Avatars only ever come off the standings, which is also the only place a
+    // melee username appears; a player seen just in the pairings keeps whatever
+    // avatar a previous import already found for them.
+    const avatarByPlayer = new Map(
+      data.leaderboard
+        .filter((entry) => entry.profileImageUrl)
+        .map((entry) => [entry.playerName, entry.profileImageUrl!])
+    )
+
+    const playerIdByName = await this.upsertPlayers(
+      drafts.map((draft) => draft.playerName),
+      avatarByPlayer
+    )
 
     // One resolve for the whole tournament: the same forty cards recur across
     // every list in it, and a per-entry lookup would repeat the query once per
@@ -234,16 +246,24 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     return entryIdByPlayer
   }
 
-  private async upsertPlayers(names: string[]): Promise<Map<string, number>> {
+  private async upsertPlayers(
+    names: string[],
+    avatarByPlayer: Map<string, string> = new Map()
+  ): Promise<Map<string, number>> {
     const trx = transactionService.getTransaction()
     const unique = [...new Set(names)]
     if (unique.length === 0) return new Map()
 
     // One statement rather than one per name: a 500-player event was 500
     // sequential round-trips inside the tournament's transaction.
+    // The avatar key is left off entirely when this run found none, so an update
+    // cannot blank out one an earlier run did find.
     const players = await Player.updateOrCreateMany(
       ['name'],
-      unique.map((name) => ({ name })),
+      unique.map((name) => {
+        const profileImageUrl = avatarByPlayer.get(name)
+        return profileImageUrl ? { name, profileImageUrl } : { name }
+      }),
       { client: trx }
     )
 

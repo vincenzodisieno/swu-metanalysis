@@ -153,6 +153,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
     return {
       id: player.id,
       name: player.name,
+      profileImageUrl: player.profileImageUrl,
       tournaments,
       stats: {
         tournaments: tournaments.length,

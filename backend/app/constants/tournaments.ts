@@ -8,4 +8,6 @@ export type LeaderboardEntry = {
   leader: string
   base: string
   decklistUrl?: string | null
+  /** melee avatar, when the player has uploaded one; see ScraperManager. */
+  profileImageUrl?: string | null
 }

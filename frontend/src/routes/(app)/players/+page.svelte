@@ -5,6 +5,8 @@
 	import { m } from '$lib/paraglide/messages';
 	import Button from '$lib/components/common/Button.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import PlayerAvatar from '$lib/components/common/PlayerAvatar.svelte';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
 
@@ -35,11 +37,17 @@
 </script>
 
 {#snippet nameCell(p: Player)}
-	<div class="flex flex-col leading-tight">
-		<span class="font-medium">{p.name}</span>
-		{#if p.topArchetype}
-			<span class="text-xs text-muted-foreground">{p.topArchetype}</span>
-		{/if}
+	<div class="flex min-w-0 items-center gap-2">
+		<PlayerAvatar name={p.name} src={p.profileImageUrl} />
+		<!-- Wrapping rather than truncating: `truncate` would set the name on one
+			 line, which makes the column's minimum width the longest name in the
+			 batch and pushes the whole table into sideways scrolling. -->
+		<div class="flex min-w-0 flex-col leading-tight">
+			<span class="font-medium">{p.name}</span>
+			{#if p.topArchetype}
+				<span class="text-xs text-muted-foreground">{p.topArchetype}</span>
+			{/if}
+		</div>
 	</div>
 {/snippet}
 {#snippet tournamentsCell(p: Player)}
@@ -83,19 +91,27 @@
 {/snippet}
 
 <div class="flex flex-col gap-6">
-	<h1 class="text-2xl font-bold tracking-tight">{m.players_title()}</h1>
+	<PageTitle title={m.players_title()} />
 
 	<InfiniteTable
 		columns={[
 			{ key: 'name', header: m.players_column_name(), cell: nameCell },
-			{ key: 'tournaments', header: m.players_column_tournaments(), cell: tournamentsCell },
+			{
+				key: 'tournaments',
+				header: m.players_column_tournaments(),
+				cell: tournamentsCell
+			},
 			{
 				key: 'matches',
 				header: m.players_column_matches(),
 				cell: matchesCell,
 				class: 'hidden sm:table-cell'
 			},
-			{ key: 'matchWin', header: m.players_column_match_win(), cell: matchWinCell },
+			{
+				key: 'matchWin',
+				header: m.players_column_match_win(),
+				cell: matchWinCell
+			},
 			{
 				key: 'gameWin',
 				header: m.players_column_game_win(),
