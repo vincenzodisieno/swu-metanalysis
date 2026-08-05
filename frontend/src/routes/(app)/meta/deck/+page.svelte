@@ -204,12 +204,12 @@
 					<tr>
 						<!-- Naming this row is what makes the bare 1/2/3 above the columns
 							 read as copies of the card rather than as some other count. -->
-						<th class="px-3 pb-2 text-xs font-medium sm:px-4">{m.cards_copies()}</th>
+						<th class="px-3 py-1.5 text-xs font-medium sm:px-4">{m.cards_copies()}</th>
 						<!-- Every column carries a rule; the one starting each zone is the
 							 full-strength one, so main and side stay visually separate. -->
 						{#each quantities as quantity, i (`main-${quantity}`)}
 							<th
-								class="border-l px-2 pb-2 text-right text-xs font-medium {i === 0
+								class="border-l px-2 py-1.5 text-right text-xs font-medium {i === 0
 									? 'border-border'
 									: 'border-border/50'}"
 							>
@@ -218,7 +218,7 @@
 						{/each}
 						{#each quantities as quantity, i (`side-${quantity}`)}
 							<th
-								class="border-l px-2 pb-2 text-right text-xs font-medium {i === 0
+								class="border-l px-2 py-1.5 text-right text-xs font-medium {i === 0
 									? 'border-border'
 									: 'border-border/50'}"
 							>
