@@ -235,6 +235,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/tournaments_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'tournaments.tournaments.facets': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/tournaments/facets'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/tournaments_controller').default['facets']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/tournaments_controller').default['facets']>>>
+    }
+  }
   'tournaments.tournaments.show': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/tournaments/:id'
@@ -278,9 +290,9 @@ export interface Registry {
       body: {}
       paramsTuple: []
       params: {}
-      query: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/meta').deckScoresValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckScores']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckScores']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckScores']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'meta.meta.deck_cards': {

@@ -8,12 +8,58 @@
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import { facetsState, createScopedListQuery } from '$lib/facets.svelte';
+	import type { FilterDescriptor } from '$lib/list-query.svelte';
 
 	type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][number];
 
 	let decks = $state<DeckScore[]>([]);
 	let loading = $state(true);
 	let loadError = $state(false);
+
+	// Not destructured: spreading an object with a getter reads it once and
+	// copies the value, so `ready` would have been frozen at false.
+	const scoped = createScopedListQuery();
+	const query = scoped.query;
+	const ready = $derived(scoped.ready);
+
+	const filters: FilterDescriptor[] = $derived([
+		{ field: 'set', label: m.filter_set(), type: 'select', options: facetsState.sets },
+		{ field: 'format', label: m.filter_format(), type: 'select', options: facetsState.formats },
+		{
+			field: 'country',
+			label: m.filter_country(),
+			type: 'autocomplete',
+			options: facetsState.countries
+		},
+		{ field: 'date', label: m.filter_date(), type: 'dateRange' }
+	]);
+
+	/**
+	 * Sorted here rather than by the API: the whole table arrives in one
+	 * response - it is one row per archetype, not a page of a long list - so
+	 * re-ordering it is a comparison, not a round trip.
+	 */
+	const SORT_VALUE: Record<string, (deck: DeckScore) => number | string> = {
+		deck: (deck) => `${deck.leader} ${deck.base}`,
+		matches: (deck) => deck.totalMatches,
+		win: (deck) => deck.winPercentage,
+		meta: (deck) => deck.metaPercentage,
+		total: (deck) => deck.totalScore
+	};
+
+	const rows = $derived.by(() => {
+		const [entry] = query.sort;
+		const pick = entry ? SORT_VALUE[entry.field] : undefined;
+		if (!pick) return decks;
+		const factor = entry.direction === 'asc' ? 1 : -1;
+		return [...decks].sort((a, b) => {
+			const left = pick(a);
+			const right = pick(b);
+			return (left < right ? -1 : left > right ? 1 : 0) * factor;
+		});
+	});
 
 	/** MetaManager caps meta share at 15% when scoring; the bar shows that
 	 *  ceiling rather than hiding it. */
@@ -36,10 +82,10 @@
 		return 'text-foreground';
 	}
 
-	async function load() {
+	async function load(q: string) {
 		loading = true;
 		loadError = false;
-		const [result, error] = await api.request('meta.meta.deck_scores', {}).safe();
+		const [result, error] = await api.request('meta.meta.deck_scores', { query: { q } }).safe();
 		loading = false;
 		if (error) {
 			loadError = true;
@@ -49,9 +95,12 @@
 	}
 
 	$effect(() => {
-		load();
 		// Fetched once per session; the state guards against duplicate calls.
 		cardArtState.load();
+		// Held until the default scope is in place, so the table is never drawn
+		// once over every set and then again over one.
+		if (!ready) return;
+		load(query.param);
 	});
 </script>
 
@@ -125,28 +174,34 @@
 <div class="flex flex-col gap-6">
 	<PageTitle title={m.meta_title()} subtitle={m.meta_subtitle()} />
 
+	<FilterBar {filters} {query} />
+
 	<Table
 		columns={[
 			{ key: 'rank', header: m.meta_rank(), cell: rankCell },
-			{ key: 'deck', header: m.meta_deck(), cell: deckCell },
+			{ key: 'deck', header: m.meta_deck(), cell: deckCell, sortField: 'deck' },
 			{
 				key: 'matches',
 				header: m.meta_matches(),
 				cell: matchesCell,
-				class: 'hidden sm:table-cell'
+				class: 'hidden sm:table-cell',
+				sortField: 'matches'
 			},
-			{ key: 'win', header: m.meta_win_rate(), cell: winCell },
-			{ key: 'meta', header: m.meta_share(), cell: metaCell },
+			{ key: 'win', header: m.meta_win_rate(), cell: winCell, sortField: 'win' },
+			{ key: 'meta', header: m.meta_share(), cell: metaCell, sortField: 'meta' },
 			{
 				key: 'total',
 				header: m.meta_total_score(),
 				cell: totalCell,
-				class: 'text-right'
+				class: 'text-right',
+				sortField: 'total'
 			} satisfies Column<DeckScore>
 		]}
-		rows={decks}
+		{rows}
 		rowKey={(deck) => `${deck.leader}\n${deck.base}`}
 		{loading}
 		error={loadError}
+		sort={query.sort}
+		onSort={(field) => query.toggleSort(field)}
 	/>
 </div>

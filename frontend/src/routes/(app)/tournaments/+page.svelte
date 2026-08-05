@@ -8,6 +8,9 @@
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
+	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import { facetsState, createScopedListQuery } from '$lib/facets.svelte';
+	import type { FilterDescriptor } from '$lib/list-query.svelte';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
 
@@ -15,13 +18,35 @@
 
 	let loadError = $state(false);
 
+	// Not destructured: spreading an object with a getter reads it once and
+	// copies the value, so `ready` would have been frozen at false. The table is
+	// held back until it turns true, so it never fetches the unfiltered archive
+	// first and replaces it a moment later.
+	const scoped = createScopedListQuery();
+	const query = scoped.query;
+	const ready = $derived(scoped.ready);
+
+	const filters: FilterDescriptor[] = $derived([
+		{ field: 'set', label: m.filter_set(), type: 'select', options: facetsState.sets },
+		{ field: 'format', label: m.filter_format(), type: 'select', options: facetsState.formats },
+		{
+			field: 'country',
+			label: m.filter_country(),
+			type: 'autocomplete',
+			options: facetsState.countries
+		},
+		{ field: 'type', label: m.filter_type(), type: 'autocomplete', options: facetsState.types },
+		{ field: 'date', label: m.filter_date(), type: 'dateRange' }
+	]);
+
 	async function loadMore(startIndex: number, count: number): Promise<Tournament[]> {
 		const page = Math.floor(startIndex / count) + 1;
 		const [result, error] = await api
 			.request('tournaments.tournaments.index', {
 				query: {
 					page,
-					perPage: count
+					perPage: count,
+					q: query.param
 				}
 			})
 			.safe();
@@ -80,20 +105,29 @@
 <div class="flex flex-col gap-6">
 	<PageTitle title={m.tournaments_title()} />
 
+	<FilterBar {filters} {query} />
+
 	<InfiniteTable
 		columns={[
-			{ key: 'date', header: m.tournaments_column_date(), cell: dateCell },
-			{ key: 'type', header: m.tournaments_column_type(), cell: typeCell },
-			{ key: 'format', header: m.tournaments_column_format(), cell: formatCell },
+			{ key: 'date', header: m.tournaments_column_date(), cell: dateCell, sortField: 'date' },
+			{ key: 'type', header: m.tournaments_column_type(), cell: typeCell, sortField: 'type' },
+			{
+				key: 'format',
+				header: m.tournaments_column_format(),
+				cell: formatCell,
+				sortField: 'format'
+			},
 			{
 				key: 'country',
 				header: m.tournaments_column_country(),
-				cell: countryCell
+				cell: countryCell,
+				sortField: 'country'
 			},
 			{
 				key: 'players',
 				header: m.tournaments_column_players(),
-				cell: playersCell
+				cell: playersCell,
+				sortField: 'players'
 			},
 			{
 				key: 'missing',
@@ -105,11 +139,15 @@
 				key: 'set',
 				header: m.tournaments_column_set(),
 				cell: setCell,
-				class: 'hidden lg:table-cell'
+				class: 'hidden lg:table-cell',
+				sortField: 'set'
 			},
 			{ key: 'view', header: '', cell: viewCell, class: 'text-right' }
 		]}
 		{loadMore}
 		error={loadError}
+		resetKey={ready ? query.param : null}
+		sort={query.sort}
+		onSort={(field) => query.toggleSort(field)}
 	/>
 </div>

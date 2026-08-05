@@ -13,6 +13,8 @@
 	import Menu from '$lib/components/common/Menu.svelte';
 	import MenuItem from '$lib/components/common/MenuItem.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
+	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import { createListQuery, type FilterDescriptor } from '$lib/list-query.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import type { Column } from '$lib/components/common/Table.svelte';
 	import type { Registry } from '$api-registry/schema';
@@ -24,13 +26,20 @@
 	let reloadNonce = $state(0);
 
 	const canManage = $derived(permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE));
-	const resetKey = $derived(reloadNonce);
+	const query = createListQuery();
+	// A delete has to restart the list too, so the reset key carries both.
+	const resetKey = $derived(`${reloadNonce}|${query.param}`);
+
+	const filters: FilterDescriptor[] = [
+		{ field: 'name', label: m.filter_name(), type: 'text' },
+		{ field: 'slug', label: m.filter_slug(), type: 'text' }
+	];
 
 	async function loadMore(startIndex: number, count: number): Promise<Role[]> {
 		const page = Math.floor(startIndex / count) + 1;
 		const [result, error] = await api
 			.request('roles.roles.index', {
-				query: { page, perPage: count }
+				query: { page, perPage: count, q: query.param }
 			})
 			.safe();
 		if (error) {
@@ -100,10 +109,12 @@
 		{/if}
 	</div>
 
+	<FilterBar {filters} {query} />
+
 	<InfiniteTable
 		columns={[
-			{ key: 'name', header: m.roles_column_name(), cell: nameCell },
-			{ key: 'slug', header: m.roles_column_slug(), cell: slugCell },
+			{ key: 'name', header: m.roles_column_name(), cell: nameCell, sortField: 'name' },
+			{ key: 'slug', header: m.roles_column_slug(), cell: slugCell, sortField: 'slug' },
 			...(canManage
 				? [
 						{
@@ -118,6 +129,8 @@
 		{loadMore}
 		{resetKey}
 		error={loadError}
+		sort={query.sort}
+		onSort={(field) => query.toggleSort(field)}
 	/>
 </div>
 

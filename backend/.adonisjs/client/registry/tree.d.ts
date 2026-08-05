@@ -47,6 +47,7 @@ export interface ApiDefinition {
   tournaments: {
     tournaments: {
       index: typeof routes['tournaments.tournaments.index']
+      facets: typeof routes['tournaments.tournaments.facets']
       show: typeof routes['tournaments.tournaments.show']
     }
   }
