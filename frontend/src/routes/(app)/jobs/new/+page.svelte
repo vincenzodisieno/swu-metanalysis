@@ -11,6 +11,7 @@
 	import DatePicker from '$lib/components/common/DatePicker.svelte';
 	import DateRangePicker from '$lib/components/common/DateRangePicker.svelte';
 	import type { Registry } from '$api-registry/schema';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
 
 	type JobDefinition = Registry['jobs.jobs.definitions']['types']['response']['data'][number];
 	type Schedule = Registry['jobs.jobs.index_schedules']['types']['response']['data'][number];
@@ -124,7 +125,7 @@
 </script>
 
 <div class="mx-auto flex max-w-2xl flex-col gap-6">
-	<h1 class="text-2xl font-bold tracking-tight">{m.jobs_new_title()}</h1>
+	<PageTitle title={m.jobs_new_title()} />
 
 	<Card>
 		<div class="flex flex-col gap-4">

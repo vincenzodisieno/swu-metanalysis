@@ -17,3 +17,6 @@ export { default as Menu } from './Menu.svelte';
 export { default as MenuItem } from './MenuItem.svelte';
 export { default as InfiniteTable } from './InfiniteTable.svelte';
 export { default as JsonTree } from './JsonTree.svelte';
+export { default as PageTitle } from './PageTitle.svelte';
+export { default as CountryFlag } from './CountryFlag.svelte';
+export { default as PlayerAvatar } from './PlayerAvatar.svelte';

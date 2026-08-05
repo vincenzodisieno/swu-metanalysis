@@ -1,0 +1,51 @@
+import ChartColumn from '@lucide/svelte/icons/chart-column';
+import KeyRound from '@lucide/svelte/icons/key-round';
+import Layers from '@lucide/svelte/icons/layers';
+import ListChecks from '@lucide/svelte/icons/list-checks';
+import LogIn from '@lucide/svelte/icons/log-in';
+import ScrollText from '@lucide/svelte/icons/scroll-text';
+import Shield from '@lucide/svelte/icons/shield';
+import Swords from '@lucide/svelte/icons/swords';
+import Trophy from '@lucide/svelte/icons/trophy';
+import Users from '@lucide/svelte/icons/users';
+import UsersRound from '@lucide/svelte/icons/users-round';
+import type { Component } from 'svelte';
+
+/**
+ * One icon per section, shared by the nav and by every page heading.
+ *
+ * A heading that carries the same glyph as the nav entry that led to it is what
+ * makes a page recognisable at a glance; keeping the two in one map is what
+ * keeps them from drifting apart. `/entries` and `/login` have no nav entry of
+ * their own - a decklist is reached from a tournament, and the login page is
+ * shown before there is a nav at all - so they only ever resolve through here.
+ */
+export const SECTION_ICONS: Record<string, Component> = {
+	'/meta': ChartColumn,
+	'/matchups': Swords,
+	'/tournaments': Trophy,
+	'/players': UsersRound,
+	'/cards': Layers,
+	'/entries': ScrollText,
+	'/users': Users,
+	'/roles': Shield,
+	'/permissions': KeyRound,
+	'/jobs': ListChecks,
+	'/login': LogIn
+};
+
+/**
+ * Longest prefix wins, so a detail route (`/tournaments/12`) and a nested one
+ * (`/meta/deck`) both keep their section's icon.
+ *
+ * Expects an unlocalized pathname - `deLocalizeUrl` first, the same
+ * normalization the nav's own active check does.
+ */
+export function sectionIcon(pathname: string): Component | null {
+	let best: string | null = null;
+	for (const href of Object.keys(SECTION_ICONS)) {
+		if (pathname !== href && !pathname.startsWith(`${href}/`)) continue;
+		if (!best || href.length > best.length) best = href;
+	}
+	return best ? SECTION_ICONS[best] : null;
+}

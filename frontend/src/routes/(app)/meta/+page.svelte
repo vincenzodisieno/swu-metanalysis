@@ -7,6 +7,7 @@
 	import { cardArtState } from '$lib/cards.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import type { Registry } from '$api-registry/schema';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
 
 	type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][number];
 
@@ -122,10 +123,7 @@
 {/snippet}
 
 <div class="flex flex-col gap-6">
-	<div>
-		<h1 class="text-2xl font-bold tracking-tight">{m.meta_title()}</h1>
-		<p class="text-sm text-muted-foreground">{m.meta_subtitle()}</p>
-	</div>
+	<PageTitle title={m.meta_title()} subtitle={m.meta_subtitle()} />
 
 	<Table
 		columns={[

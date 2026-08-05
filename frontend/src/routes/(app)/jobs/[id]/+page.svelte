@@ -8,6 +8,7 @@
 	import JsonTree from '$lib/components/common/JsonTree.svelte';
 	import type { JobRunStatus } from '$shared/job_runs';
 	import type { Registry } from '$api-registry/schema';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
 
 	type ShowResponse = Registry['jobRuns.job_runs.show']['types']['response'];
 	type JobRun = ShowResponse['data'];
@@ -65,7 +66,7 @@
 {/snippet}
 
 <div class="mx-auto flex max-w-2xl flex-col gap-6">
-	<h1 class="text-2xl font-bold tracking-tight">{m.jobs_detail_title()}</h1>
+	<PageTitle title={m.jobs_detail_title()} />
 
 	<Card>
 		{#if loadError}

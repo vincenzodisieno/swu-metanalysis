@@ -13,6 +13,7 @@
 	import Menu from '$lib/components/common/Menu.svelte';
 	import MenuItem from '$lib/components/common/MenuItem.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import type { Column } from '$lib/components/common/Table.svelte';
 	import type { Registry } from '$api-registry/schema';
 
@@ -93,7 +94,7 @@
 
 <div class="flex flex-col gap-6">
 	<div class="flex items-center justify-between">
-		<h1 class="text-2xl font-bold tracking-tight">{m.users_title()}</h1>
+		<PageTitle title={m.users_title()} />
 		{#if canManage}
 			<Button href={resolve('/users/new')} size="sm">{m.users_new()}</Button>
 		{/if}
