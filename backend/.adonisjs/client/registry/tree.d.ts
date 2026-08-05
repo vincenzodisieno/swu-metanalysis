@@ -69,9 +69,9 @@ export interface ApiDefinition {
       index: typeof routes['cards.cards.index']
     }
   }
-  decks: {
-    decks: {
-      show: typeof routes['decks.decks.show']
+  entries: {
+    entries: {
+      show: typeof routes['entries.entries.show']
     }
   }
   jobs: {

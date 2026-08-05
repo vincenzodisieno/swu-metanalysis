@@ -2,42 +2,36 @@ import type Tournament from '#models/tournament'
 import { TOURNAMENT_READ_FIELDS } from '#models/tournament'
 import { ROUND_READ_FIELDS } from '#models/round'
 import { MATCH_READ_FIELDS } from '#models/match'
-import { DECK_READ_FIELDS } from '#models/deck'
+import { ENTRY_READ_FIELDS } from '#models/entry'
+import { baseLabel, leaderLabel } from '#managers/entry_manager'
 import { BaseTransformer } from '@adonisjs/core/transformers'
 
 export default class TournamentTransformer extends BaseTransformer<Tournament> {
   toObject() {
     /*
-     * The leaderboard stores the melee decklist URL, not our deck id, so a
-     * standings row has no way to link to the decklist on its own. The decks
-     * are already preloaded through the rounds, so the mapping is free rather
-     * than another query.
+     * Entries are sent once, as their own list, and a match refers to them by
+     * id. Rounds carry no names, archetypes or decklists of their own: an
+     * entry is the single place any of that is recorded, and the client joins
+     * the two by id the same way the database does.
      */
-    const deckIdByUrl = new Map<string, number>()
-    for (const round of this.resource.rounds ?? []) {
-      for (const match of round.matches ?? []) {
-        for (const deck of [match.playerDeck, match.opponentDeck]) {
-          if (deck?.url) deckIdByUrl.set(deck.url, deck.id)
-        }
-      }
-    }
+    const entries = (this.resource.entries ?? []).map((entry) => ({
+      ...this.pick(entry, ENTRY_READ_FIELDS),
+      playerName: entry.player?.name ?? '',
+      leader: leaderLabel(entry),
+      base: baseLabel(entry),
+      aspect: entry.baseCard ? (entry.baseCard.aspects[0] ?? '') : entry.baseName.split(' ')[0],
+      // Zero means the player registered an archetype but never published the
+      // list, which is what the round table greys out.
+      cardCount: Number(entry.$extras.cards_count ?? 0),
+    }))
 
     return {
       ...this.pick(this.resource, TOURNAMENT_READ_FIELDS),
       missingDecks: Number(this.resource.$extras.missingDecks ?? 0),
-      leaderboard: (this.resource.leaderboard ?? []).map((entry) => ({
-        ...entry,
-        deckId: entry.decklistUrl ? (deckIdByUrl.get(entry.decklistUrl) ?? null) : null,
-      })),
+      entries: entries.sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity)),
       rounds: (this.resource.rounds ?? []).map((round) => ({
         ...this.pick(round, ROUND_READ_FIELDS),
-        matches: (round.matches ?? []).map((match) => ({
-          ...this.pick(match, MATCH_READ_FIELDS),
-          playerName: match.player?.name ?? null,
-          opponentName: match.opponentPlayer?.name ?? null,
-          playerDeck: match.playerDeck ? this.pick(match.playerDeck, DECK_READ_FIELDS) : null,
-          opponentDeck: match.opponentDeck ? this.pick(match.opponentDeck, DECK_READ_FIELDS) : null,
-        })),
+        matches: (round.matches ?? []).map((match) => this.pick(match, MATCH_READ_FIELDS)),
       })),
     }
   }

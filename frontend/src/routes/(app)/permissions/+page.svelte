@@ -2,22 +2,17 @@
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
-	import type { FilterDef } from '$lib/components/common/Table.svelte';
 	import type { Registry } from '$api-registry/schema';
 
 	type Permission = Registry['permissions.permissions.index']['types']['response']['data'][number];
 
 	let loadError = $state(false);
-	let filterValues = $state<Record<string, string>>({});
-
-	const filters: FilterDef[] = [{ key: 'search', label: m.common_search(), type: 'text' }];
-	const resetKey = $derived(filterValues.search ?? '');
 
 	async function loadMore(startIndex: number, count: number): Promise<Permission[]> {
 		const page = Math.floor(startIndex / count) + 1;
 		const [result, error] = await api
 			.request('permissions.permissions.index', {
-				query: { page, perPage: count, search: filterValues.search || undefined }
+				query: { page, perPage: count }
 			})
 			.safe();
 		if (error) {
@@ -46,10 +41,6 @@
 			{ key: 'slug', header: m.permissions_column_slug(), cell: slugCell }
 		]}
 		{loadMore}
-		{resetKey}
 		error={loadError}
-		{filters}
-		{filterValues}
-		onFilterChange={(values) => (filterValues = values)}
 	/>
 </div>

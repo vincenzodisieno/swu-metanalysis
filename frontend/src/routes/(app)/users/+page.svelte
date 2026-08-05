@@ -13,25 +13,23 @@
 	import Menu from '$lib/components/common/Menu.svelte';
 	import MenuItem from '$lib/components/common/MenuItem.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
-	import type { Column, FilterDef } from '$lib/components/common/Table.svelte';
+	import type { Column } from '$lib/components/common/Table.svelte';
 	import type { Registry } from '$api-registry/schema';
 
 	type User = Registry['users.users.index']['types']['response']['data'][number];
 
 	let loadError = $state(false);
 	let pendingDelete = $state<User | null>(null);
-	let filterValues = $state<Record<string, string>>({});
 	let reloadNonce = $state(0);
 
 	const canManage = $derived(permissionsState.has(PERMISSION_SLUGS.USERS_MANAGE));
-	const filters: FilterDef[] = [{ key: 'search', label: m.common_search(), type: 'text' }];
-	const resetKey = $derived(`${filterValues.search ?? ''}:${reloadNonce}`);
+	const resetKey = $derived(reloadNonce);
 
 	async function loadMore(startIndex: number, count: number): Promise<User[]> {
 		const page = Math.floor(startIndex / count) + 1;
 		const [result, error] = await api
 			.request('users.users.index', {
-				query: { page, perPage: count, search: filterValues.search || undefined }
+				query: { page, perPage: count }
 			})
 			.safe();
 		if (error) {
@@ -119,9 +117,6 @@
 		{loadMore}
 		{resetKey}
 		error={loadError}
-		{filters}
-		{filterValues}
-		onFilterChange={(values) => (filterValues = values)}
 	/>
 </div>
 

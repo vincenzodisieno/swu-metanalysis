@@ -11,12 +11,12 @@
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import type { Registry } from '$api-registry/schema';
 
-	type Deck = Registry['decks.decks.show']['types']['response']['data'];
-	type Entry = Deck['mainDeck'][number];
+	type Entry = Registry['entries.entries.show']['types']['response']['data'];
+	type Slot = Entry['mainDeck'][number];
 
 	const id = Number(page.params.id);
 
-	let deck = $state<Deck | null>(null);
+	let entry = $state<Entry | null>(null);
 	let loading = $state(true);
 	let loadError = $state(false);
 
@@ -24,7 +24,7 @@
 		cardArtState.load();
 		loading = true;
 		api
-			.request('decks.decks.show', { params: { id } })
+			.request('entries.entries.show', { params: { id } })
 			.safe()
 			.then(([result, error]) => {
 				loading = false;
@@ -32,7 +32,7 @@
 					loadError = true;
 					return;
 				}
-				deck = result.data;
+				entry = result.data;
 			});
 	});
 
@@ -45,8 +45,8 @@
 	};
 
 	function grouped(
-		entries: Entry[]
-	): { key: GroupKey; label: string; cards: Entry[]; count: number }[] {
+		entries: Slot[]
+	): { key: GroupKey; label: string; cards: Slot[]; count: number }[] {
 		return GROUP_ORDER.map((key) => {
 			const cards = entries.filter((entry) => groupOf(entry.card) === key).sort(compareCards);
 			return {
@@ -61,10 +61,10 @@
 	/** Cost distribution of the main deck, counting copies rather than titles. */
 	const curve = $derived.by(() => {
 		const counts: Record<number, number> = {};
-		for (const entry of deck?.mainDeck ?? []) {
-			const cost = entry.card?.cost;
+		for (const slot of entry?.mainDeck ?? []) {
+			const cost = slot.card?.cost;
 			if (cost === null || cost === undefined) continue;
-			counts[cost] = (counts[cost] ?? 0) + entry.quantity;
+			counts[cost] = (counts[cost] ?? 0) + slot.quantity;
 		}
 		const values = Object.values(counts);
 		if (values.length === 0) return [];
@@ -76,34 +76,34 @@
 	});
 </script>
 
-{#snippet cardRow(entry: Entry)}
+{#snippet cardRow(slot: Slot)}
 	<li class="flex items-center gap-2 py-1">
 		<span
 			class="w-5 shrink-0 text-right text-xs font-semibold text-muted-foreground tabular-nums"
-			title={entry.card?.cost === null ? undefined : String(entry.card?.cost)}
+			title={slot.card?.cost === null ? undefined : String(slot.card?.cost)}
 		>
-			{entry.card?.cost ?? '—'}
+			{slot.card?.cost ?? '—'}
 		</span>
 		<CardImage
-			name={entry.name}
-			type={entry.card?.type as CardType | undefined}
+			name={slot.name}
+			type={slot.card?.type as CardType | undefined}
 			class="h-18 w-13 shrink-0 bg-muted"
 		/>
-		<span class="min-w-0 flex-1 truncate text-sm" title={entry.name}>{entry.name}</span>
-		{#if entry.card?.aspects?.length}
+		<span class="min-w-0 flex-1 truncate text-sm" title={slot.name}>{slot.name}</span>
+		{#if slot.card?.aspects?.length}
 			<span class="flex shrink-0 gap-0.5">
-				{#each entry.card.aspects as aspect, i (`${aspect}-${i}`)}
+				{#each slot.card.aspects as aspect, i (`${aspect}-${i}`)}
 					<span class="h-2 w-2 rounded-full {aspectDot(aspect)}"></span>
 				{/each}
 			</span>
 		{/if}
 		<span class="w-6 shrink-0 text-right text-sm font-semibold tabular-nums">
-			{entry.quantity}
+			{slot.quantity}
 		</span>
 	</li>
 {/snippet}
 
-{#snippet section(title: string, entries: Entry[], total: number)}
+{#snippet section(title: string, entries: Slot[], total: number)}
 	<div class="flex flex-col gap-3">
 		<div class="flex items-baseline justify-between">
 			<h2 class="text-lg font-semibold">{title}</h2>
@@ -153,30 +153,30 @@
 		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
 	{:else if loading}
 		<Card><p class="text-sm text-muted-foreground">{m.common_loading()}</p></Card>
-	{:else if deck}
+	{:else if entry}
 		<Card>
 			<div class="flex flex-wrap items-start justify-between gap-4">
 				<div class="flex min-w-0 flex-wrap gap-4">
 					<div class="flex min-w-0 items-center gap-3">
-						<CardImage name={deck.leader} type="Leader" class="h-28 w-42 shrink-0 bg-muted" />
+						<CardImage name={entry.leader} type="Leader" class="h-28 w-42 shrink-0 bg-muted" />
 						<div class="flex min-w-0 flex-col">
 							<span class="text-xs text-muted-foreground">{m.deck_leader()}</span>
-							<span class="truncate font-semibold" title={deck.leader}>{deck.leader}</span>
+							<span class="truncate font-semibold" title={entry.leader}>{entry.leader}</span>
 						</div>
 					</div>
 					<div class="flex min-w-0 items-center gap-3">
 						<CardImage
-							name={deck.base}
+							name={entry.base}
 							type="Base"
-							label={deck.base}
-							tint={aspectSurface(deck.base)}
+							label={entry.base}
+							tint={aspectSurface(entry.aspect)}
 							class="h-28 w-42 shrink-0"
 						/>
 						<div class="flex min-w-0 flex-col">
 							<span class="text-xs text-muted-foreground">{m.deck_base()}</span>
 							<span class="flex min-w-0 items-center gap-1.5 font-semibold">
-								<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(deck.base)}"></span>
-								<span class="truncate" title={deck.base}>{deck.base}</span>
+								<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.aspect)}"></span>
+								<span class="truncate" title={entry.base}>{entry.base}</span>
 							</span>
 						</div>
 					</div>
@@ -184,16 +184,16 @@
 
 				<div class="flex flex-col items-end gap-1">
 					<span class="text-sm tabular-nums">
-						{m.deck_main()}: <span class="font-semibold">{deck.mainCount}</span>
+						{m.deck_main()}: <span class="font-semibold">{entry.mainCount}</span>
 					</span>
 					<span class="text-sm text-muted-foreground tabular-nums">
-						{m.deck_sideboard()}: {deck.sideboardCount}
+						{m.deck_sideboard()}: {entry.sideboardCount}
 					</span>
-					{#if deck.url}
+					{#if entry.decklistUrl}
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- external melee.gg decklist -->
 						<a
 							class="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-							href={deck.url}
+							href={entry.decklistUrl}
 							target="_blank"
 							rel="noreferrer"
 						>
@@ -224,14 +224,14 @@
 			{/if}
 		</Card>
 
-		{#if deck.mainDeck.length > 0}
-			{@render section(m.deck_main(), deck.mainDeck, deck.mainCount)}
+		{#if entry.mainDeck.length > 0}
+			{@render section(m.deck_main(), entry.mainDeck, entry.mainCount)}
 		{:else}
 			<Card><p class="text-sm text-muted-foreground">{m.deck_not_published()}</p></Card>
 		{/if}
 
-		{#if deck.sideboard.length > 0}
-			{@render section(m.deck_sideboard(), deck.sideboard, deck.sideboardCount)}
+		{#if entry.sideboard.length > 0}
+			{@render section(m.deck_sideboard(), entry.sideboard, entry.sideboardCount)}
 		{/if}
 	{/if}
 </div>

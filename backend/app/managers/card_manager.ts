@@ -1,6 +1,7 @@
+import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import Card from '#models/card'
-import ReadManager from '#managers/read_manager'
-import { equals, search } from '#managers/filters'
+import ReadManager, { type QueryContext } from '#managers/read_manager'
+import { equals } from '#managers/filters'
 import transactionService from '#services/transaction_service'
 import { cardKey } from '#constants/cards'
 import { SET_IN_ORDER } from '#constants/star_wars'
@@ -45,18 +46,26 @@ export type CardArtEntry = {
 
 export default class CardManager extends ReadManager<typeof Card> {
   protected model = Card
-  protected filters = [
-    equals<typeof Card>('set'),
-    equals<typeof Card>('type'),
-    search<typeof Card>(['name', 'subtitle']),
-  ]
+  protected filters = [equals<typeof Card>('set'), equals<typeof Card>('type')]
+
+  protected preload(query: ModelQueryBuilderContract<typeof Card, Card>, context: QueryContext) {
+    super.preload(query, context)
+
+    // Collector order. `number` is a string because a handful of printings are
+    // not plain integers, so it is padded rather than cast: unpadded, card 10
+    // sorts before card 2.
+    if (context === 'list') {
+      query.orderBy('set', 'asc').orderByRaw("lpad(number, 4, '0') asc")
+    }
+    return query
+  }
 
   /**
    * One row per printing, keyed by set + number, keeping only the Normal
    * variant: swu-db also returns Hyperspace and Showcase printings of the same
    * card, which share a name and would make a name lookup ambiguous.
    */
-  async importSet(set: string): Promise<{ imported: number; skipped: number }> {
+  async importSet(set: string): Promise<{ imported: number; skipped: number; cards: string[] }> {
     const response = await fetch(`${SWU_DB_API}/cards/${set.toLowerCase()}`, {
       headers: { accept: 'application/json' },
       signal: AbortSignal.timeout(60_000),
@@ -74,6 +83,8 @@ export default class CardManager extends ReadManager<typeof Card> {
         number: card.Number!,
         name: card.Name!,
         subtitle: card.Subtitle ?? null,
+        key: cardKey(card.Name!, card.Subtitle),
+        nameKey: cardKey(card.Name!),
         type: card.Type ?? 'Unknown',
         aspects: card.Aspects ?? [],
         arenas: card.Arenas ?? [],
@@ -91,11 +102,43 @@ export default class CardManager extends ReadManager<typeof Card> {
       await Card.updateOrCreateMany(['set', 'number'], rows, { client: trx })
     }
 
-    return { imported: rows.length, skipped: cards.length - rows.length }
+    return {
+      imported: rows.length,
+      skipped: cards.length - rows.length,
+      cards: rows.map(
+        (row) => `${row.number} ${row.name}${row.subtitle ? ` | ${row.subtitle}` : ''}`
+      ),
+    }
   }
 
   static get sets(): readonly string[] {
     return SET_IN_ORDER
+  }
+
+  /**
+   * Resolves raw decklist and standings names against the catalog, keyed by the
+   * normalised form so the caller can look up with `cardKey(name)`.
+   *
+   * `key` carries the subtitle and `name_key` does not; a decklist writes it
+   * either way, so both are matched and the fuller one wins. Names that reach
+   * no printing are simply absent from the map.
+   */
+  async resolveByName(names: string[]): Promise<Map<string, Card>> {
+    const keys = [...new Set(names.map((name) => cardKey(name)).filter(Boolean))]
+    if (keys.length === 0) return new Map()
+
+    const trx = transactionService.getTransaction()
+    const cards = await Card.query({ client: trx }).whereIn('key', keys).orWhereIn('nameKey', keys)
+
+    const byKey = new Map<string, Card>()
+    for (const card of cards) {
+      if (!byKey.has(card.key)) byKey.set(card.key, card)
+    }
+    for (const card of cards) {
+      if (!byKey.has(card.nameKey)) byKey.set(card.nameKey, card)
+    }
+
+    return byKey
   }
 
   /**
@@ -115,8 +158,8 @@ export default class CardManager extends ReadManager<typeof Card> {
     const cards = await Card.query({ client: trx }).select(
       'set',
       'number',
-      'name',
-      'subtitle',
+      'key',
+      'nameKey',
       'type',
       'backArt'
     )
@@ -124,7 +167,7 @@ export default class CardManager extends ReadManager<typeof Card> {
     const seen = new Set<string>()
     const entries: CardArtEntry[] = []
     for (const card of cards) {
-      for (const key of [cardKey(card.name, card.subtitle), cardKey(card.name)]) {
+      for (const key of [card.key, card.nameKey]) {
         // One printing per key per type is enough to draw a picture.
         const dedupe = `${key}|${card.type}`
         if (!key || seen.has(dedupe)) continue

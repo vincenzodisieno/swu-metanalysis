@@ -5,7 +5,6 @@
 	import { m } from '$lib/paraglide/messages';
 	import Button from '$lib/components/common/Button.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
-	import type { FilterDef } from '$lib/components/common/Table.svelte';
 	import type { Registry } from '$api-registry/schema';
 
 	type Player = Registry['players.players.index']['types']['response']['data'][number];
@@ -14,11 +13,6 @@
 	const MIN_MATCHES = 10;
 
 	let loadError = $state(false);
-	let filterValues = $state<Record<string, string>>({});
-
-	const filters: FilterDef[] = [{ key: 'search', label: m.common_search(), type: 'text' }];
-
-	const resetKey = $derived(filterValues.search ?? '');
 
 	async function loadMore(startIndex: number, count: number): Promise<Player[]> {
 		const page = Math.floor(startIndex / count) + 1;
@@ -26,8 +20,7 @@
 			.request('players.players.index', {
 				query: {
 					page,
-					perPage: count,
-					search: filterValues.search || undefined
+					perPage: count
 				}
 			})
 			.safe();
@@ -117,10 +110,6 @@
 			{ key: 'view', header: '', cell: viewCell, class: 'text-right' }
 		]}
 		{loadMore}
-		{resetKey}
 		error={loadError}
-		{filters}
-		{filterValues}
-		onFilterChange={(values) => (filterValues = values)}
 	/>
 </div>

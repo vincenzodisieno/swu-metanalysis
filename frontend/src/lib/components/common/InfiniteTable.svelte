@@ -1,23 +1,17 @@
 <script lang="ts" generics="T">
 	import Inbox from '@lucide/svelte/icons/inbox';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
-	import Search from '@lucide/svelte/icons/search';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
 	import { get } from 'svelte/store';
 	import { m } from '$lib/paraglide/messages';
-	import { debounce } from '$lib/utils';
-	import Input from './Input.svelte';
-	import type { Column, FilterDef } from './Table.svelte';
+	import type { Column } from './Table.svelte';
 
 	interface Props {
 		columns: Column<T>[];
 		loadMore: (startIndex: number, count: number) => Promise<T[]> | T[];
 		resetKey?: unknown;
 		error?: boolean;
-		filters?: FilterDef[];
-		filterValues?: Record<string, string>;
-		onFilterChange?: (values: Record<string, string>) => void;
 		pageSize?: number;
 		rowHeight?: number;
 		maxHeight?: string;
@@ -28,9 +22,6 @@
 		loadMore,
 		resetKey = undefined,
 		error = false,
-		filters = [],
-		filterValues = {},
-		onFilterChange,
 		pageSize = 30,
 		rowHeight = 44,
 		maxHeight = '32rem'
@@ -40,19 +31,6 @@
 	let exhausted = $state(false);
 	let fetching = $state(false);
 	let scrollEl = $state<HTMLDivElement>();
-
-	const emitFilterChange = debounce(
-		(values: Record<string, string>) => onFilterChange?.(values),
-		300
-	);
-
-	function updateTextFilter(key: string, value: string) {
-		emitFilterChange({ ...filterValues, [key]: value });
-	}
-
-	function updateSelectFilter(key: string, value: string) {
-		onFilterChange?.({ ...filterValues, [key]: value });
-	}
 
 	const virtualizerStore = createVirtualizer<HTMLDivElement, HTMLDivElement>({
 		count: 1,
@@ -109,37 +87,6 @@
 </script>
 
 <div class="overflow-hidden rounded-lg border border-border">
-	{#if filters.length > 0}
-		<div class="flex flex-wrap items-center gap-3 border-b border-border p-4">
-			{#each filters as filter (filter.key)}
-				{#if filter.type === 'text'}
-					<Input
-						aria-label={filter.label}
-						placeholder={filter.placeholder ?? filter.label}
-						value={filterValues[filter.key] ?? ''}
-						oninput={(event) => updateTextFilter(filter.key, event.currentTarget.value)}
-						class="max-w-2xs"
-					>
-						{#snippet leadingIcon()}
-							<Search class="size-4" aria-hidden="true" />
-						{/snippet}
-					</Input>
-				{:else}
-					<select
-						aria-label={filter.label}
-						class="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-						value={filterValues[filter.key] ?? ''}
-						onchange={(event) => updateSelectFilter(filter.key, event.currentTarget.value)}
-					>
-						<option value="">{filter.placeholder ?? filter.label}</option>
-						{#each filter.options as option (option.value)}
-							<option value={option.value}>{option.label}</option>
-						{/each}
-					</select>
-				{/if}
-			{/each}
-		</div>
-	{/if}
 	<div
 		class="overflow-x-auto"
 		style="max-height: {maxHeight}; overflow-y: auto;"

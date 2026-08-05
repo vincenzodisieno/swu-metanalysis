@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import KeyRound from '@lucide/svelte/icons/key-round';
+	import Layers from '@lucide/svelte/icons/layers';
 	import ListChecks from '@lucide/svelte/icons/list-checks';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import MenuIcon from '@lucide/svelte/icons/menu';
@@ -26,9 +27,10 @@
 	const primaryLinks = $derived(
 		[
 			{ href: resolve('/meta'), label: m.nav_meta(), icon: ChartColumn, show: true },
-			{ href: resolve('/meta/matchups'), label: m.nav_matchups(), icon: Swords, show: true },
+			{ href: resolve('/matchups'), label: m.nav_matchups(), icon: Swords, show: true },
 			{ href: resolve('/tournaments'), label: m.nav_tournaments(), icon: Trophy, show: true },
-			{ href: resolve('/players'), label: m.nav_players(), icon: UsersRound, show: true }
+			{ href: resolve('/players'), label: m.nav_players(), icon: UsersRound, show: true },
+			{ href: resolve('/cards'), label: m.nav_catalog(), icon: Layers, show: true }
 		].filter((link) => link.show)
 	);
 

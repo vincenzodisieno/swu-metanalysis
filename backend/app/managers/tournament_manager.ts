@@ -3,12 +3,25 @@ import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import Tournament from '#models/tournament'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
-import { equals, search } from '#managers/filters'
+import { equals } from '#managers/filters'
 import transactionService from '#services/transaction_service'
-import Deck from '#models/deck'
+import Entry from '#models/entry'
+import DeckCard from '#models/deck_card'
 import Player from '#models/player'
-import { BASE_ARCHETYPE_MAP, type BaseArchetype } from '#constants/star_wars'
+import CardManager from '#managers/card_manager'
+import { cardKey } from '#constants/cards'
+import type { DeckZone } from '#constants/matches'
 import type { ScrapedTournamentData, RoundData, PlayerData } from '#managers/scraper_manager'
+
+/** What one player brought to one tournament, gathered from every source. */
+type EntryDraft = {
+  playerName: string
+  rank: number | null
+  leaderName: string
+  baseName: string
+  decklistUrl: string | null
+  slots: { name: string; quantity: number; zone: DeckZone }[]
+}
 
 export default class TournamentManager extends ReadManager<typeof Tournament> {
   protected model = Tournament
@@ -17,7 +30,6 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     equals<typeof Tournament>('country'),
     equals<typeof Tournament>('type'),
     equals<typeof Tournament>('set'),
-    search<typeof Tournament>(['type', 'location', 'country', 'set']),
   ]
 
   protected preload(
@@ -29,28 +41,20 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     query.select('tournaments.*').select(
       db.raw(
         `greatest(tournaments.players - (
-          select count(distinct m.player_id)
-          from matches m
-          join rounds r on m.round_id = r.id
-          join decks d on m.player_deck_id = d.id
-          where r.tournament_id = tournaments.id
-            and m.original = true
-            and jsonb_array_length(d.main_deck) > 0
+          select count(*)
+          from entries e
+          where e.tournament_id = tournaments.id
+            and exists (select 1 from deck_cards dc where dc.entry_id = e.id and dc.zone = 'main')
         ), 0) as "missingDecks"`
       )
     )
 
     if (context === 'get') {
-      query.preload('rounds', (roundsQuery) =>
-        roundsQuery.preload('matches', (matchesQuery) =>
-          matchesQuery
-            .where('original', true)
-            .preload('playerDeck')
-            .preload('opponentDeck')
-            .preload('player')
-            .preload('opponentPlayer')
+      query
+        .preload('entries', (entries) =>
+          entries.preload('player').preload('leaderCard').preload('baseCard').withCount('cards')
         )
-      )
+        .preload('rounds', (rounds) => rounds.preload('matches', (m) => m.where('original', true)))
     }
     return query
   }
@@ -76,15 +80,17 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
         meleeLink: data.tournament.meleeLink,
         format: data.tournament.format,
         date: DateTime.fromFormat(data.tournament.date, 'yyyy-MM-dd'),
-        leaderboard: data.leaderboard,
       },
       { client: trx }
     )
 
+    // Entries cascade into their deck cards, and rounds into their matches, so
+    // a re-import rebuilds rather than merges: a decklist edited on melee
+    // between two runs must not leave the cards it dropped behind.
     await tournament.useTransaction(trx).related('rounds').query().delete()
+    await tournament.useTransaction(trx).related('entries').query().delete()
 
-    const deckIdByUrl = await this.upsertDecks(data)
-    const playerIdByName = await this.upsertPlayers(data)
+    const entryIdByPlayer = await this.createEntries(tournament.id, data)
 
     for (const roundData of data.rounds) {
       const round = await tournament
@@ -92,104 +98,171 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
         .create({ name: roundData.roundName }, { client: trx })
       await round
         .related('matches')
-        .createMany(this.buildMatchRows(roundData, deckIdByUrl, playerIdByName), { client: trx })
+        .createMany(this.buildMatchRows(roundData, entryIdByPlayer), { client: trx })
     }
 
     return tournament
   }
 
-  private async upsertPlayers(data: ScrapedTournamentData): Promise<Map<string, number>> {
-    const trx = transactionService.getTransaction()
-    const names = new Set<string>()
+  /**
+   * One entry per player, merged from the two places a player shows up: the
+   * standings, which carry the rank and usually the decklist, and the pairings,
+   * which are the only source for a player who dropped before the final table.
+   */
+  private collectDrafts(data: ScrapedTournamentData): Map<string, EntryDraft> {
+    const drafts = new Map<string, EntryDraft>()
+
+    const upsert = (name: string, player: PlayerData, rank: number | null) => {
+      if (!name || name === 'BYE') return
+      const existing = drafts.get(name)
+      const decklist = player.decklistData
+
+      const draft: EntryDraft = existing ?? {
+        playerName: name,
+        rank: null,
+        leaderName: 'Unknown',
+        baseName: 'Unknown',
+        decklistUrl: null,
+        slots: [],
+      }
+
+      if (rank !== null) draft.rank = rank
+      // A published list is the authoritative spelling; a pairing row only
+      // knows what the standings told it.
+      if (decklist?.leader && decklist.leader !== 'Unknown') draft.leaderName = decklist.leader
+      else if (draft.leaderName === 'Unknown' && player.leader) draft.leaderName = player.leader
+
+      if (decklist?.base && decklist.base !== 'Unknown') draft.baseName = decklist.base
+      else if (draft.baseName === 'Unknown' && player.base) draft.baseName = player.base
+
+      if (player.decklistUrl) draft.decklistUrl = player.decklistUrl
+      if (decklist && draft.slots.length === 0) {
+        draft.slots = [
+          ...decklist.mainDeck.map((card) => ({ ...card, zone: 'main' as const })),
+          ...decklist.sideboard.map((card) => ({ ...card, zone: 'side' as const })),
+        ]
+      }
+
+      drafts.set(name, draft)
+    }
+
+    for (const entry of data.leaderboard) {
+      upsert(
+        entry.playerName,
+        {
+          name: entry.playerName,
+          leader: entry.leader,
+          base: entry.base,
+          decklistUrl: entry.decklistUrl ?? null,
+        },
+        entry.rank
+      )
+    }
 
     for (const round of data.rounds) {
       for (const match of round.matches) {
-        for (const name of [match.player1.name, match.player2.name]) {
-          if (name && name !== 'BYE') names.add(name)
-        }
+        upsert(match.player1.name, match.player1, null)
+        upsert(match.player2.name, match.player2, null)
       }
     }
 
-    const playerIdByName = new Map<string, number>()
-    for (const name of names) {
-      const player = await Player.updateOrCreate({ name }, { name }, { client: trx })
-      playerIdByName.set(name, player.id)
-    }
-
-    return playerIdByName
+    return drafts
   }
 
-  private async upsertDecks(data: ScrapedTournamentData): Promise<Map<string, number>> {
+  private async createEntries(
+    tournamentId: number,
+    data: ScrapedTournamentData
+  ): Promise<Map<string, number>> {
     const trx = transactionService.getTransaction()
-    const byUrl = new Map<string, PlayerData>()
+    const drafts = [...this.collectDrafts(data).values()]
+    if (drafts.length === 0) return new Map()
 
-    for (const round of data.rounds) {
-      for (const player of [
-        ...round.matches.map((m) => m.player1),
-        ...round.matches.map((m) => m.player2),
-      ]) {
-        if (player.decklistUrl && !byUrl.has(player.decklistUrl)) {
-          byUrl.set(player.decklistUrl, player)
-        }
+    const playerIdByName = await this.upsertPlayers(drafts.map((draft) => draft.playerName))
+
+    // One resolve for the whole tournament: the same forty cards recur across
+    // every list in it, and a per-entry lookup would repeat the query once per
+    // player.
+    const names = drafts.flatMap((draft) => [
+      draft.leaderName,
+      draft.baseName,
+      ...draft.slots.map((slot) => slot.name),
+    ])
+    const cardIdByKey = new Map(
+      [...(await new CardManager().resolveByName(names))].map(([key, card]) => [key, card.id])
+    )
+    const cardId = (name: string) => cardIdByKey.get(cardKey(name)) ?? null
+
+    const entries = await Entry.createMany(
+      drafts.map((draft) => ({
+        tournamentId,
+        playerId: playerIdByName.get(draft.playerName)!,
+        rank: draft.rank,
+        leaderName: draft.leaderName,
+        baseName: draft.baseName,
+        leaderCardId: cardId(draft.leaderName),
+        baseCardId: cardId(draft.baseName),
+        decklistUrl: draft.decklistUrl,
+      })),
+      { client: trx }
+    )
+
+    const entryIdByPlayer = new Map<string, number>()
+    const slots: {
+      entryId: number
+      name: string
+      quantity: number
+      zone: DeckZone
+      cardId: number | null
+    }[] = []
+
+    for (const [index, entry] of entries.entries()) {
+      const draft = drafts[index]
+      entryIdByPlayer.set(draft.playerName, entry.id)
+      for (const slot of draft.slots) {
+        slots.push({
+          entryId: entry.id,
+          name: slot.name,
+          quantity: slot.quantity,
+          zone: slot.zone,
+          cardId: cardId(slot.name),
+        })
       }
     }
 
-    const deckIdByUrl = new Map<string, number>()
-    for (const [url, player] of byUrl) {
-      const deck = await Deck.updateOrCreate(
-        { url },
-        {
-          url,
-          leader: player.decklistData?.leader ?? player.leader,
-          // 'Unknown' is what BASE_ARCHETYPE_MAP yields when it does not
-          // recognise the decklist's base, so ?? would keep it: the string is
-          // not nullish. The standings row carries its own base and is often
-          // the one that parsed, so prefer it over a known-failed lookup.
-          base:
-            player.decklistData?.base && player.decklistData.base !== 'Unknown'
-              ? player.decklistData.base
-              : this.baseArchetype(player.base),
-          mainDeck: player.decklistData?.mainDeck ?? [],
-          sideboard: player.decklistData?.sideboard ?? [],
-        },
-        { client: trx }
-      )
-      deckIdByUrl.set(url, deck.id)
-    }
+    if (slots.length > 0) await DeckCard.createMany(slots, { client: trx })
 
-    return deckIdByUrl
+    return entryIdByPlayer
   }
 
-  private baseArchetype(name: string): BaseArchetype {
-    return BASE_ARCHETYPE_MAP[name.trim()] ?? 'Unknown'
+  private async upsertPlayers(names: string[]): Promise<Map<string, number>> {
+    const trx = transactionService.getTransaction()
+    const unique = [...new Set(names)]
+    if (unique.length === 0) return new Map()
+
+    // One statement rather than one per name: a 500-player event was 500
+    // sequential round-trips inside the tournament's transaction.
+    const players = await Player.updateOrCreateMany(
+      ['name'],
+      unique.map((name) => ({ name })),
+      { client: trx }
+    )
+
+    return new Map(players.map((player) => [player.name, player.id]))
   }
 
-  private buildMatchRows(
-    round: RoundData,
-    deckIdByUrl: Map<string, number>,
-    playerIdByName: Map<string, number>
-  ) {
-    const deckId = (url?: string | null) => (url ? (deckIdByUrl.get(url) ?? null) : null)
-    const playerId = (name?: string | null) => (name ? (playerIdByName.get(name) ?? null) : null)
+  private buildMatchRows(round: RoundData, entryIdByPlayer: Map<string, number>) {
+    const entryId = (name?: string | null) => (name ? (entryIdByPlayer.get(name) ?? null) : null)
 
     return round.matches.flatMap((match) => {
       const playerWon = match.winner === match.player1.name
       const opponentWon = match.winner === match.player2.name
-      const p1DeckId = deckId(match.player1.decklistUrl)
-      const p2DeckId = deckId(match.player2.decklistUrl)
-      const p1Id = playerId(match.player1.name)
-      const p2Id = playerId(match.player2.name)
+      const p1 = entryId(match.player1.name)
+      const p2 = entryId(match.player2.name)
 
       return [
         {
-          playerLeader: match.player1.leader,
-          playerBase: this.baseArchetype(match.player1.base),
-          playerDeckId: p1DeckId,
-          playerId: p1Id,
-          opponentLeader: match.player2.leader,
-          opponentBase: this.baseArchetype(match.player2.base),
-          opponentDeckId: p2DeckId,
-          opponentPlayerId: p2Id,
+          entryId: p1,
+          opponentEntryId: p2,
           wins: match.score[playerWon ? 0 : 1],
           losses: match.score[playerWon ? 1 : 0],
           draws: match.score[2],
@@ -201,14 +274,8 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
               : ('draw' as const),
         },
         {
-          playerLeader: match.player2.leader,
-          playerBase: this.baseArchetype(match.player2.base),
-          playerDeckId: p2DeckId,
-          playerId: p2Id,
-          opponentLeader: match.player1.leader,
-          opponentBase: this.baseArchetype(match.player1.base),
-          opponentDeckId: p1DeckId,
-          opponentPlayerId: p1Id,
+          entryId: p2,
+          opponentEntryId: p1,
           wins: match.score[opponentWon ? 0 : 1],
           losses: match.score[opponentWon ? 1 : 0],
           draws: match.score[2],

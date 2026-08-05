@@ -7,6 +7,7 @@
 	import Button from '$lib/components/common/Button.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import Input from '$lib/components/common/Input.svelte';
+	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
 	import DatePicker from '$lib/components/common/DatePicker.svelte';
 	import DateRangePicker from '$lib/components/common/DateRangePicker.svelte';
 	import type { Registry } from '$api-registry/schema';
@@ -15,7 +16,7 @@
 	type Schedule = Registry['jobs.jobs.index_schedules']['types']['response']['data'][number];
 
 	let definitions = $state<JobDefinition[]>([]);
-	let selectedKey = $state('');
+	let selectedDefinitions = $state<JobDefinition[]>([]);
 	let values = $state<Record<string, string>>({});
 	let running = $state(false);
 
@@ -25,13 +26,21 @@
 
 	let schedules = $state<Schedule[]>([]);
 
-	const selected = $derived(definitions.find((d) => d.key === selectedKey) ?? null);
+	const selected = $derived(selectedDefinitions[0] ?? null);
+	const selectedKey = $derived(selected?.key ?? '');
 
 	async function loadDefinitions() {
 		const [result, error] = await api.request('jobs.jobs.definitions', {}).safe();
 		if (error) return;
 		definitions = result.data;
-		if (!selectedKey && definitions.length > 0) selectedKey = definitions[0].key;
+		if (selectedDefinitions.length === 0 && definitions.length > 0) {
+			selectedDefinitions = [definitions[0]];
+		}
+	}
+
+	async function searchDefinitions(search: string): Promise<JobDefinition[]> {
+		const needle = search.trim().toLowerCase();
+		return definitions.filter((definition) => definition.label.toLowerCase().includes(needle));
 	}
 
 	async function loadSchedules() {
@@ -119,19 +128,15 @@
 
 	<Card>
 		<div class="flex flex-col gap-4">
-			<div class="flex flex-col gap-1.5">
-				<label for="job-select" class="text-sm font-medium text-foreground">{m.jobs_select()}</label
-				>
-				<select
-					id="job-select"
-					bind:value={selectedKey}
-					class="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-				>
-					{#each definitions as definition (definition.key)}
-						<option value={definition.key}>{definition.label}</option>
-					{/each}
-				</select>
-			</div>
+			<Autocomplete
+				label={m.jobs_select()}
+				bind:selected={selectedDefinitions}
+				fetcher={searchDefinitions}
+				getId={(definition) => definition.key}
+				getLabel={(definition) => definition.label}
+				placeholder={m.jobs_select()}
+				single
+			/>
 
 			{#if selected && selected.fields.length > 0}
 				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">

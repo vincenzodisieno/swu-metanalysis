@@ -7,16 +7,6 @@
 		cell: Snippet<[T]>;
 		class?: string;
 	}
-
-	export type FilterDef =
-		| { key: string; label: string; type: 'text'; placeholder?: string }
-		| {
-				key: string;
-				label: string;
-				type: 'select';
-				options: { value: string; label: string }[];
-				placeholder?: string;
-		  };
 </script>
 
 <script lang="ts" generics="T">
@@ -24,12 +14,9 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Inbox from '@lucide/svelte/icons/inbox';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
-	import Search from '@lucide/svelte/icons/search';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import { m } from '$lib/paraglide/messages';
-	import { debounce } from '$lib/utils';
 	import Button from './Button.svelte';
-	import Input from './Input.svelte';
 
 	interface Props {
 		columns: Column<T>[];
@@ -40,9 +27,6 @@
 		page?: number;
 		lastPage?: number;
 		onPageChange?: (page: number) => void;
-		filters?: FilterDef[];
-		filterValues?: Record<string, string>;
-		onFilterChange?: (values: Record<string, string>) => void;
 	}
 
 	let {
@@ -53,58 +37,11 @@
 		error = false,
 		page,
 		lastPage,
-		onPageChange,
-		filters = [],
-		filterValues = {},
-		onFilterChange
+		onPageChange
 	}: Props = $props();
-
-	const emitFilterChange = debounce(
-		(values: Record<string, string>) => onFilterChange?.(values),
-		300
-	);
-
-	function updateTextFilter(key: string, value: string) {
-		emitFilterChange({ ...filterValues, [key]: value });
-	}
-
-	function updateSelectFilter(key: string, value: string) {
-		onFilterChange?.({ ...filterValues, [key]: value });
-	}
 </script>
 
 <div class="overflow-hidden rounded-lg border border-border">
-	{#if filters.length > 0}
-		<div class="flex flex-wrap items-center gap-3 border-b border-border p-4">
-			{#each filters as filter (filter.key)}
-				{#if filter.type === 'text'}
-					<Input
-						aria-label={filter.label}
-						placeholder={filter.placeholder ?? filter.label}
-						value={filterValues[filter.key] ?? ''}
-						oninput={(event) => updateTextFilter(filter.key, event.currentTarget.value)}
-						class="max-w-2xs"
-					>
-						{#snippet leadingIcon()}
-							<Search class="size-4" aria-hidden="true" />
-						{/snippet}
-					</Input>
-				{:else}
-					<select
-						aria-label={filter.label}
-						class="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-						value={filterValues[filter.key] ?? ''}
-						onchange={(event) => updateSelectFilter(filter.key, event.currentTarget.value)}
-					>
-						<option value="">{filter.placeholder ?? filter.label}</option>
-						{#each filter.options as option (option.value)}
-							<option value={option.value}>{option.label}</option>
-						{/each}
-					</select>
-				{/if}
-			{/each}
-		</div>
-	{/if}
 	<!-- Column rules as well as row rules: these tables are read across as much
 		 as down, and the eye needs the vertical guide to stay on a row. -->
 	<div class="overflow-x-auto">
