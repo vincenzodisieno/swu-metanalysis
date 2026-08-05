@@ -12,6 +12,13 @@
 		placeholder?: string;
 		hint?: string;
 		single?: boolean;
+		id?: string;
+		/**
+		 * For a caller that keeps its value somewhere other than a bindable prop -
+		 * the filter bar holds every filter in one object, so it cannot bind a
+		 * variable per control.
+		 */
+		onchange?: (selected: T[]) => void;
 	}
 
 	let {
@@ -22,8 +29,15 @@
 		label,
 		placeholder,
 		hint,
-		single = false
+		single = false,
+		id,
+		onchange
 	}: Props = $props();
+
+	// The label was a bare span, so nothing tied it to the input: clicking it did
+	// not focus the field and a screen reader announced an unlabelled combobox.
+	const autoId = $props.id();
+	const fieldId = $derived(id ?? autoId);
 
 	let query = $state('');
 	let options = $state<T[]>([]);
@@ -60,6 +74,7 @@
 
 	function add(item: T) {
 		selected = single ? [item] : [...selected, item];
+		onchange?.(selected);
 		query = '';
 		activeIndex = -1;
 		if (single) open = false;
@@ -69,6 +84,7 @@
 	function remove(item: T) {
 		const id = getId(item);
 		selected = selected.filter((current) => getId(current) !== id);
+		onchange?.(selected);
 	}
 
 	function onKeydown(event: KeyboardEvent) {
@@ -100,7 +116,7 @@
 
 <div class="flex flex-col gap-1.5" bind:this={wrapperEl}>
 	{#if label}
-		<span class="text-sm font-medium text-foreground">{label}</span>
+		<label for={fieldId} class="text-sm font-medium text-foreground">{label}</label>
 	{/if}
 	<div class="relative">
 		<div
@@ -125,6 +141,7 @@
 				</span>
 			{/each}
 			<input
+				id={fieldId}
 				class="min-w-24 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
 				{placeholder}
 				value={query}

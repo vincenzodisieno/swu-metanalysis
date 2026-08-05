@@ -20,3 +20,4 @@ export { default as JsonTree } from './JsonTree.svelte';
 export { default as PageTitle } from './PageTitle.svelte';
 export { default as CountryFlag } from './CountryFlag.svelte';
 export { default as PlayerAvatar } from './PlayerAvatar.svelte';
+export { default as FilterBar } from './FilterBar.svelte';
