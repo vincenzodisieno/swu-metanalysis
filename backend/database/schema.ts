@@ -33,7 +33,7 @@ export class AuthAccessTokenSchema extends BaseModel {
 }
 
 export class CardSchema extends BaseModel {
-  static $columns = ['arenas', 'aspects', 'backArt', 'cost', 'createdAt', 'frontArt', 'hp', 'id', 'name', 'number', 'power', 'rarity', 'set', 'subtitle', 'traits', 'type', 'updatedAt'] as const
+  static $columns = ['arenas', 'aspects', 'backArt', 'cost', 'createdAt', 'frontArt', 'hp', 'id', 'key', 'name', 'nameKey', 'number', 'power', 'rarity', 'set', 'subtitle', 'traits', 'type', 'updatedAt'] as const
   $columns = CardSchema.$columns
   @column()
   declare arenas: any
@@ -52,7 +52,11 @@ export class CardSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
   @column()
+  declare key: string
+  @column()
   declare name: string
+  @column()
+  declare nameKey: string
   @column()
   declare number: string
   @column()
@@ -71,25 +75,52 @@ export class CardSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
-export class DeckSchema extends BaseModel {
-  static $columns = ['base', 'createdAt', 'id', 'leader', 'mainDeck', 'sideboard', 'updatedAt', 'url'] as const
-  $columns = DeckSchema.$columns
+export class DeckCardSchema extends BaseModel {
+  static $columns = ['cardId', 'createdAt', 'entryId', 'id', 'name', 'quantity', 'updatedAt', 'zone'] as const
+  $columns = DeckCardSchema.$columns
   @column()
-  declare base: string
+  declare cardId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
+  @column()
+  declare entryId: number
   @column({ isPrimary: true })
   declare id: number
   @column()
-  declare leader: string
+  declare name: string
   @column()
-  declare mainDeck: any
-  @column()
-  declare sideboard: any
+  declare quantity: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column()
-  declare url: string
+  declare zone: string
+}
+
+export class EntrySchema extends BaseModel {
+  static $columns = ['baseCardId', 'baseName', 'createdAt', 'decklistUrl', 'id', 'leaderCardId', 'leaderName', 'playerId', 'rank', 'tournamentId', 'updatedAt'] as const
+  $columns = EntrySchema.$columns
+  @column()
+  declare baseCardId: number | null
+  @column()
+  declare baseName: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare decklistUrl: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare leaderCardId: number | null
+  @column()
+  declare leaderName: string
+  @column()
+  declare playerId: number
+  @column()
+  declare rank: number | null
+  @column()
+  declare tournamentId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class JobRunSchema extends BaseModel {
@@ -130,34 +161,22 @@ export class JobRunSchema extends BaseModel {
 }
 
 export class MatchSchema extends BaseModel {
-  static $columns = ['createdAt', 'draws', 'id', 'losses', 'opponentBase', 'opponentDeckId', 'opponentLeader', 'opponentPlayerId', 'original', 'playerBase', 'playerDeckId', 'playerId', 'playerLeader', 'roundId', 'updatedAt', 'winner', 'wins'] as const
+  static $columns = ['createdAt', 'draws', 'entryId', 'id', 'losses', 'opponentEntryId', 'original', 'roundId', 'updatedAt', 'winner', 'wins'] as const
   $columns = MatchSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column()
   declare draws: number
+  @column()
+  declare entryId: number | null
   @column({ isPrimary: true })
   declare id: number
   @column()
   declare losses: number
   @column()
-  declare opponentBase: string
-  @column()
-  declare opponentDeckId: number | null
-  @column()
-  declare opponentLeader: string
-  @column()
-  declare opponentPlayerId: number | null
+  declare opponentEntryId: number | null
   @column()
   declare original: boolean
-  @column()
-  declare playerBase: string
-  @column()
-  declare playerDeckId: number | null
-  @column()
-  declare playerId: number | null
-  @column()
-  declare playerLeader: string
   @column()
   declare roundId: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -300,7 +319,7 @@ export class RoundSchema extends BaseModel {
 }
 
 export class TournamentSchema extends BaseModel {
-  static $columns = ['country', 'createdAt', 'date', 'format', 'id', 'leaderboard', 'location', 'meleeLink', 'players', 'set', 'structure', 'type', 'updatedAt'] as const
+  static $columns = ['country', 'createdAt', 'date', 'format', 'id', 'location', 'meleeLink', 'players', 'set', 'structure', 'type', 'updatedAt'] as const
   $columns = TournamentSchema.$columns
   @column()
   declare country: string
@@ -312,8 +331,6 @@ export class TournamentSchema extends BaseModel {
   declare format: string
   @column({ isPrimary: true })
   declare id: number
-  @column()
-  declare leaderboard: any
   @column()
   declare location: string
   @column()
