@@ -331,16 +331,16 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
-  'decks.decks.show': {
+  'entries.entries.show': {
     methods: ["GET","HEAD"]
-    pattern: '/api/v1/decks/:id'
+    pattern: '/api/v1/entries/:id'
     types: {
       body: {}
       paramsTuple: [ParamValue]
       params: { id: ParamValue }
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['show']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/entries_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/entries_controller').default['show']>>>
     }
   }
   'jobs.jobs.definitions': {

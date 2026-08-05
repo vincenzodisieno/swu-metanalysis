@@ -20,6 +20,8 @@ const MAX_RANGE_DAYS = 90
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error))
 const fraction = (done: number, total: number) => (total > 0 ? Math.min(done / total, 1) : 1)
 
+const DATES_FROM = 0
+const DATES_TO = 3
 const PAGES_FROM = 3
 const PAGES_TO = 10
 const SCRAPE_FROM = 10
@@ -56,7 +58,7 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
       const urlSet = new Set<string>()
       for (const [index, day] of dates.entries()) {
         this.progress(
-          lerp(PAGES_FROM, PAGES_FROM + 1, fraction(index, dates.length)),
+          lerp(DATES_FROM, DATES_TO, fraction(index, dates.length)),
           `finding tournaments — ${day.toISODate()} (${index + 1}/${dates.length})`
         )
         const dayUrls = await scraper.getTournamentsByDate(day)
@@ -94,8 +96,15 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
       const end = DateTime.fromISO(dateTo ?? dateFrom!).startOf('day')
       const [from, to] = start <= end ? [start, end] : [end, start]
 
+      // Rejected rather than truncated: silently importing the first 90 days of
+      // a 120-day request and reporting success hides the missing month.
+      const span = to.diff(from, 'days').days + 1
+      if (span > MAX_RANGE_DAYS) {
+        throw new Error(`Date range spans ${span} days; the maximum is ${MAX_RANGE_DAYS}`)
+      }
+
       const days: DateTime[] = []
-      for (let d = from; d <= to && days.length < MAX_RANGE_DAYS; d = d.plus({ day: 1 })) {
+      for (let d = from; d <= to; d = d.plus({ day: 1 })) {
         days.push(d)
       }
       return days
@@ -155,7 +164,23 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
         .filter((f) => f.phase !== 'metadata' && f.link.startsWith('http'))
         .map((f) => f.link)
         .join(','),
-      tournaments: scraped.allTournamentData,
+      // A summary, not the scrape itself: allTournamentData carries every round,
+      // match and full decklist, which is megabytes per run in job_runs.result
+      // and in the JsonTree that renders it.
+      tournaments: scraped.allTournamentData.map((data) => ({
+        link: data.tournament.meleeLink,
+        type: data.tournament.type,
+        date: data.tournament.date,
+        players: data.tournament.players,
+        rounds: data.rounds.length,
+        matches: data.rounds.reduce((sum, round) => sum + round.matches.length, 0),
+        decklists: new Set(
+          data.rounds
+            .flatMap((round) => round.matches.flatMap((match) => [match.player1, match.player2]))
+            .map((player) => player.decklistUrl)
+            .filter(Boolean)
+        ).size,
+      })),
     }
   }
 

@@ -1,200 +1,92 @@
-export type BaseArchetype =
-  | 'Vigilance'
-  | 'Command'
-  | 'Aggression'
-  | 'Cunning'
-  | 'Unknown'
-  | 'Security Complex'
-  | 'Energy Conversion Lab'
-  | 'Tarkintown'
-  | 'Jedha City'
-  | 'Pau City'
-  | 'Droid Manufactory'
-  | 'Shadow Collective Camp'
-  | 'Petranaki Arena'
-  | 'Colossus'
-  | 'Data Vault'
-  | 'Thermal Oscillator'
-  | 'Nabat Village'
-  | 'Lake Country'
-  | 'Vigilance Force'
-  | 'Command Force'
-  | 'Aggression Force'
-  | 'Cunning Force'
-  | 'Vergence Temple'
-  | 'Mystic Monastery'
-  | 'Temple of Destruction'
-  | 'Tomb of Eilram'
-  | 'Vigilance Splash'
-  | 'Command Splash'
-  | 'Aggression Splash'
-  | 'Cunning Splash'
-  | 'Alliance Outpost'
-  | 'Great Pit of Carkoon'
-  | 'Shipbreaking Yard'
-  | 'Citadel Research Center'
-  | 'First Battle Memorial'
-  | "Dooku's Palace"
-  | "Executioner's Arena"
-  | 'Sundari Palace'
-  | 'Echo Caverns'
-  | 'Forward Command Post'
+export const ASPECTS = ['Vigilance', 'Command', 'Aggression', 'Cunning'] as const
 
-export const BASE_ARCHETYPE_MAP: Record<string, BaseArchetype> = {
-  'Unknown': 'Unknown',
-
-  'Security Complex': 'Security Complex',
-  'Capital City': 'Vigilance',
-  'Dagobah Swamp': 'Vigilance',
-  'Energy Conversion Lab': 'Energy Conversion Lab',
-  'Command Center': 'Command',
-  'Echo Base': 'Command',
-  'Tarkintown': 'Tarkintown',
-  'Catacombs of Cadera': 'Aggression',
-  'Kestro City': 'Aggression',
-  'Jedha City': 'Jedha City',
-  "Administrator's Tower": 'Cunning',
-  'Chopper Base': 'Cunning',
-
-  'Remnant Science Facility': 'Vigilance',
-  'Remote Village': 'Vigilance',
-  "Maz Kanata's Castle": 'Command',
-  'Nevarro City': 'Command',
-  'Death Watch Hideout': 'Aggression',
-  'Spice Mines': 'Aggression',
-  'Coronet City': 'Cunning',
-  "Jabba's Palace": 'Cunning',
-
-  'Pau City': 'Pau City',
-  'Sundari': 'Vigilance',
-  'The Crystal City': 'Vigilance',
-  'Droid Manufactory': 'Droid Manufactory',
-  'Lair of Grievous': 'Command',
-  'Tipoca City': 'Command',
-  'Shadow Collective Camp': 'Shadow Collective Camp',
-  'KCM Mining Facility': 'Aggression',
-  'The Nest': 'Aggression',
-  'Petranaki Arena': 'Petranaki Arena',
-  'Level 1313': 'Cunning',
-  'Pyke Palace': 'Cunning',
-
-  'City in the Clouds': 'Vigilance',
-  'Shield Generator Complex': 'Vigilance',
-  'Colossus': 'Colossus',
-  'Resistance Headquarters': 'Command',
-  'Theed Palace': 'Command',
-  'Data Vault': 'Data Vault',
-  'Thermal Oscillator': 'Thermal Oscillator',
-  'Massassi Temple': 'Aggression',
-  'Nadiri Dockyards': 'Aggression',
-  'Nabat Village': 'Nabat Village',
-  'Mos Eisley': 'Cunning',
-  'Lake Country': 'Lake Country',
-
-  'Vergence Temple': 'Vergence Temple',
-  'Nightsister Lair': 'Vigilance Force',
-  'Shadowed Undercity': 'Vigilance Force',
-  'Mystic Monastery': 'Mystic Monastery',
-  'Jedi Temple': 'Command Force',
-  'Starlight Temple': 'Command Force',
-  'Temple of Destruction': 'Temple of Destruction',
-  'Fortress Vader': 'Aggression Force',
-  'Strangled Cliffs': 'Aggression Force',
-  'Tomb of Eilram': 'Tomb of Eilram',
-  'Crystal Caves': 'Cunning Force',
-  'The Holy City': 'Cunning Force',
-
-  'Rix Road': 'Vigilance',
-  'Uscru Entertainment District': 'Vigilance',
-  'Republic City': 'Command',
-  'Senate Rotunda': 'Command',
-  'Imperial Prison Complex': 'Aggression',
-  'Naval Intelligence HQ': 'Aggression',
-  'Amnesty Housing': 'Cunning',
-  'Mount Tantiss': 'Cunning',
-
-  "Daimyo's Palace": 'Vigilance Splash',
-  'Coaxium Mine': 'Vigilance Splash',
-  'Alliance Outpost': 'Alliance Outpost',
-  'Aldhani Garrison': 'Command Splash',
-  'Imperial Command Complex': 'Command Splash',
-  'Great Pit of Carkoon': 'Great Pit of Carkoon',
-  'Shipbreaking Yard': 'Shipbreaking Yard',
-  'Contested Caverns': 'Aggression Splash',
-  'Stygeon Spire': 'Aggression Splash',
-  'Citadel Research Center': 'Citadel Research Center',
-  'Canto Bight': 'Cunning Splash',
-  'Partisan Hideout': 'Cunning Splash',
-
-  'Fortress of the Great Mothers': 'Vigilance',
-  'Nevarro City, Restored': 'Vigilance',
-  "Emperor's Throne Room": 'Command',
-  'Kryze Castle': 'Command',
-  'Ancient Henge': 'Aggression',
-  'Dragonsnake Bog': 'Aggression',
-  "Emperor's Observatory": 'Cunning',
-  'Freetown': 'Cunning',
-
-  'First Battle Memorial': 'First Battle Memorial',
-  "Dooku's Palace": "Dooku's Palace",
-  "Executioner's Arena": "Executioner's Arena",
-  'Sundari Palace': 'Sundari Palace',
-
-  'Echo Caverns': 'Echo Caverns',
-  'Forward Command Post': 'Forward Command Post',
-} as const
+export type Aspect = (typeof ASPECTS)[number]
 
 export type BaseColor = 'blue' | 'green' | 'red' | 'yellow' | 'gray'
 
-export const BASE_COLOR_MAP: Record<BaseArchetype, BaseColor> = {
-  'Unknown': 'gray',
-  'Vigilance': 'blue',
-  'Command': 'green',
-  'Aggression': 'red',
-  'Cunning': 'yellow',
+/**
+ * The one thing about a base that is a design decision rather than a fact in
+ * the catalog. Everything else an archetype needs — whether a base is generic,
+ * which aspect it belongs to — is derived from the card itself.
+ */
+export const ASPECT_COLOR_MAP: Record<Aspect, BaseColor> = {
+  Vigilance: 'blue',
+  Command: 'green',
+  Aggression: 'red',
+  Cunning: 'yellow',
+}
 
-  'Security Complex': 'blue',
-  'Energy Conversion Lab': 'green',
-  'Tarkintown': 'red',
-  'Jedha City': 'yellow',
+export const UNKNOWN_COLOR: BaseColor = 'gray'
 
-  'Pau City': 'blue',
-  'Droid Manufactory': 'green',
-  'Shadow Collective Camp': 'red',
-  'Petranaki Arena': 'yellow',
+export function baseColor(aspect: string | null | undefined): BaseColor {
+  return ASPECT_COLOR_MAP[aspect as Aspect] ?? UNKNOWN_COLOR
+}
 
-  'Vergence Temple': 'blue',
-  'Mystic Monastery': 'green',
-  'Temple of Destruction': 'red',
-  'Tomb of Eilram': 'yellow',
+/**
+ * Sets whose common bases are a variant of the plain aspect base rather than
+ * the plain base itself, so the two do not collapse into one archetype. The
+ * distinction is in the card's rules text, which the catalog does not expose
+ * as a field, but it holds for the whole set.
+ */
+const COMMON_BASE_SUFFIX: Record<string, string> = {
+  LOF: ' Force',
+  LAW: ' Splash',
+}
 
-  'Colossus': 'blue',
-  'Data Vault': 'green',
-  'Thermal Oscillator': 'red',
-  'Nabat Village': 'yellow',
-  'Lake Country': 'gray',
+/**
+ * A base is either generic or it is the archetype.
+ *
+ * Every set prints two common bases per aspect that do nothing but hold hit
+ * points, so a deck on one of them is identified by its aspect. Rare and
+ * special bases each have an ability worth building around, so they name the
+ * archetype themselves. Verified against all 91 printed bases.
+ */
+export function baseArchetype(card: {
+  name: string
+  rarity: string | null
+  set: string
+  aspects: string[]
+}): string {
+  if (card.rarity !== 'Common') return card.name
 
-  'Vigilance Force': 'blue',
-  'Command Force': 'green',
-  'Aggression Force': 'red',
-  'Cunning Force': 'yellow',
+  const aspect = card.aspects[0]
+  if (!aspect) return card.name
 
-  'Alliance Outpost': 'blue',
-  'Great Pit of Carkoon': 'green',
-  'Shipbreaking Yard': 'red',
-  'Citadel Research Center': 'yellow',
-  'Vigilance Splash': 'blue',
-  'Command Splash': 'green',
-  'Aggression Splash': 'red',
-  'Cunning Splash': 'yellow',
+  return `${aspect}${COMMON_BASE_SUFFIX[card.set] ?? ''}`
+}
 
-  'First Battle Memorial': 'blue',
-  "Dooku's Palace": 'green',
-  "Executioner's Arena": 'red',
-  'Sundari Palace': 'yellow',
+/**
+ * The same rule as baseArchetype(), for queries that group by archetype and
+ * would otherwise have to pull every row into JS to do it. `alias` is the
+ * cards alias joined on entries.base_card_id; `fallback` is the raw scraped
+ * name, used when the base matched no printing.
+ */
+export function baseArchetypeSql(alias: string, fallback: string): string {
+  const suffix = Object.entries(COMMON_BASE_SUFFIX)
+    .map(([set, text]) => `when '${set}' then (${alias}.aspects->>0) || '${text}'`)
+    .join(' ')
 
-  'Echo Caverns': 'yellow',
-  'Forward Command Post': 'blue',
+  return `case
+    when ${alias}.id is null or ${alias}.aspects->>0 is null then ${fallback}
+    when ${alias}.rarity = 'Common' then (case ${alias}.set ${suffix} else ${alias}.aspects->>0 end)
+    else ${alias}.name
+  end`
+}
+
+/**
+ * The aspect an archetype is coloured by.
+ *
+ * Only guessed from the name when the base matched no printing at all — a base
+ * that resolved and still has no aspect (Lake Country) is genuinely aspectless
+ * and must come back null, or the first word of its name gets read as one.
+ */
+export function aspectSql(alias: string, fallback: string): string {
+  return `case when ${alias}.id is null then split_part(${fallback}, ' ', 1) else ${alias}.aspects->>0 end`
+}
+
+/** Leaders are spelled "Name, Subtitle" everywhere they are shown. */
+export function leaderLabelSql(alias: string, fallback: string): string {
+  return `coalesce(${alias}.name || coalesce(', ' || ${alias}.subtitle, ''), ${fallback})`
 }
 
 /**

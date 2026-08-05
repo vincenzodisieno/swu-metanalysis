@@ -14,8 +14,3 @@ export function cardKey(name: string, subtitle?: string | null): string {
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
 }
-
-/** A leader as a decklist writes it: "Name | Subtitle" or "Name, Subtitle". */
-export function cardKeyFromLabel(label: string): string {
-  return cardKey(label)
-}

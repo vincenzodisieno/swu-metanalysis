@@ -1,12 +1,11 @@
-import { BASE_COLOR_MAP, type BaseArchetype, type BaseColor } from '$shared/star_wars';
+import { baseColor, type BaseColor } from '$shared/star_wars';
 
 /**
- * Maps a deck's base to its SWU aspect color.
+ * Maps a deck's SWU aspect to its theme classes.
  *
- * The backend already owns which base belongs to which aspect
- * (BASE_COLOR_MAP in backend/app/constants/star_wars.ts, imported here through
- * the $shared alias) - this only turns that answer into theme classes, so a
- * new base added backend-side colors itself with no frontend change.
+ * The aspect comes from the API, derived from the base card the entry resolved
+ * to - so a base printed in a new set colours itself with no change here and
+ * no list to maintain. This only turns an aspect into class names.
  *
  * Class strings are spelled out rather than built from the token name because
  * Tailwind scans source text: an interpolated `bg-aspect-${name}` would never
@@ -21,10 +20,10 @@ const DOT_BY_COLOR: Record<BaseColor, string> = {
 };
 
 /**
- * Tinted surface for a base that has no printed card to show. Half the base
- * archetypes are aspect buckets ("Vigilance", "Command Force") rather than card
- * names, so their art is never going to resolve - the aspect colour is the only
- * honest thing to put in that space.
+ * Tinted surface for a base with no printed card to show. Common bases collapse
+ * into aspect buckets ("Vigilance", "Command Force") rather than card names, so
+ * their art is never going to resolve - the aspect colour is the only honest
+ * thing to put in that space.
  */
 const SURFACE_BY_COLOR: Record<BaseColor, string> = {
 	blue: 'bg-aspect-vigilance/15 text-aspect-vigilance',
@@ -34,10 +33,10 @@ const SURFACE_BY_COLOR: Record<BaseColor, string> = {
 	gray: 'bg-aspect-neutral/15 text-aspect-neutral'
 };
 
-export function aspectDot(base: string): string {
-	return DOT_BY_COLOR[BASE_COLOR_MAP[base as BaseArchetype] ?? 'gray'];
+export function aspectDot(aspect: string | null | undefined): string {
+	return DOT_BY_COLOR[baseColor(aspect) as BaseColor];
 }
 
-export function aspectSurface(base: string): string {
-	return SURFACE_BY_COLOR[BASE_COLOR_MAP[base as BaseArchetype] ?? 'gray'];
+export function aspectSurface(aspect: string | null | undefined): string {
+	return SURFACE_BY_COLOR[baseColor(aspect) as BaseColor];
 }

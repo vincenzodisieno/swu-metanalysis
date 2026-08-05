@@ -7,6 +7,11 @@ export type Filter<Model extends LucidModel> = (
   filters: Record<string, unknown>
 ) => Query<Model>
 
+/**
+ * Backs the type-to-search Autocomplete selectors, which query the database
+ * rather than filtering a fixed list client-side. The list pages have no search
+ * box; this exists only for those pickers.
+ */
 export function search<Model extends LucidModel>(
   columns: string[],
   key: string = 'search'

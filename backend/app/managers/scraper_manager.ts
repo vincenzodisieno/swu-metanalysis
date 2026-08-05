@@ -1,6 +1,5 @@
 import { type Page } from 'playwright'
 import { DateTime } from 'luxon'
-import { BASE_ARCHETYPE_MAP } from '#constants/star_wars'
 import type { CardData, DecklistData } from '#constants/matches'
 import type { Format, LeaderboardEntry } from '#constants/tournaments'
 
@@ -282,7 +281,7 @@ export default class ScraperManager {
             rank: Number(row.Rank ?? 0),
             playerName: name,
             leader: deck.leader,
-            base: BASE_ARCHETYPE_MAP[deck.base] ?? 'Unknown',
+            base: deck.base,
             decklistUrl: deck.url,
           })
         }
@@ -567,7 +566,9 @@ type MeleeStandingRow = {
 const UNKNOWN_DECK = { leader: 'Unknown', base: 'Unknown', url: null as string | null }
 
 function playerName(players?: MeleePlayer[] | null): string {
-  return players?.[0]?.DisplayName?.trim() || 'Unknown'
+  // Decoded on both the standings and the pairings path - they are the same
+  // function, so the name a player is keyed by cannot differ between them.
+  return decodeEntities(players?.[0]?.DisplayName?.trim() ?? '') || 'Unknown'
 }
 
 /**
@@ -575,7 +576,8 @@ function playerName(players?: MeleePlayer[] | null): string {
  * contain a hyphen (Obi-Wan), so the split is on the last one - same rule the
  * DOM version used.
  */
-function parseDeckName(raw: string): { leader: string; base: string } {
+function parseDeckName(input: string): { leader: string; base: string } {
+  const raw = decodeEntities(input)
   if (!raw || raw === '-') return { leader: 'Unknown', base: 'Unknown' }
   const lastDash = raw.lastIndexOf('-')
   if (lastDash === -1) return { leader: raw.trim(), base: 'Unknown' }
@@ -633,18 +635,26 @@ const HTML_ENTITIES: Record<string, string> = {
   '&lt;': '<',
   '&gt;': '>',
   '&quot;': '"',
-  '&#39;': "'",
-  '&#x27;': "'",
   '&nbsp;': ' ',
+}
+
+/**
+ * Melee HTML-escapes card names, and plenty of Star Wars names are accented:
+ * Sabe, Padme and Chirrut all come back as `&#233;` and friends. Numeric
+ * entities have to be decoded as well as the named ones, or the name never
+ * matches a printing and the entry loses its leader.
+ */
+function decodeEntities(value: string): string {
+  return value
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number.parseInt(dec, 10)))
+    .replace(/&[a-z]+;/gi, (entity) => HTML_ENTITIES[entity.toLowerCase()] ?? entity)
 }
 
 function extractDecklistText(html: string): string | null {
   const match = html.match(/<pre[^>]*id=["']decklist-text["'][^>]*>([\s\S]*?)<\/pre>/i)
   if (!match) return null
-  return match[1].replace(
-    /&(?:amp|lt|gt|quot|nbsp|#39|#x27);/gi,
-    (entity) => HTML_ENTITIES[entity.toLowerCase()] ?? entity
-  )
+  return decodeEntities(match[1])
 }
 
 /** Same shape the browser path produced, so nothing downstream changes. */
@@ -676,5 +686,5 @@ function parseDecklist(raw: string): DecklistData {
     else if (currentSection === 'Base') base = name
   }
 
-  return { leader, base: BASE_ARCHETYPE_MAP[base] ?? 'Unknown', mainDeck, sideboard }
+  return { leader, base, mainDeck, sideboard }
 }

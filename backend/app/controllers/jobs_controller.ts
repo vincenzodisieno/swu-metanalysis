@@ -3,6 +3,7 @@ import { DateTime } from 'luxon'
 import JobManager from '#managers/job_manager'
 import JobRun from '#models/job_run'
 import { dispatchJobValidator, scheduleJobValidator } from '#validators/job'
+import userService from '#services/user_service'
 import type { HttpContext } from '@adonisjs/core/http'
 
 function serializeSchedule(schedule: Schedule) {
@@ -26,15 +27,15 @@ export default class JobsController {
     return { data: new JobManager().definitions() }
   }
 
-  async dispatch({ request, auth }: HttpContext) {
+  async dispatch({ request }: HttpContext) {
     const { key, payload } = await request.validateUsing(dispatchJobValidator)
 
-    return new JobManager().dispatch(key, payload ?? {}, auth.user!.id)
+    return new JobManager().dispatch(key, payload ?? {}, userService.getUserId())
   }
 
-  async active({ auth }: HttpContext) {
+  async active({}: HttpContext) {
     const runs = await JobRun.query()
-      .where('userId', auth.user!.id)
+      .where('userId', userService.getUserId())
       .whereIn('status', ['queued', 'running'])
       .whereNull('dismissedAt')
       .orderBy('startedAt', 'desc')
@@ -48,10 +49,10 @@ export default class JobsController {
     }
   }
 
-  async dismiss({ params, auth }: HttpContext) {
+  async dismiss({ params }: HttpContext) {
     await JobRun.query()
       .where('jobId', params.jobId)
-      .where('userId', auth.user!.id)
+      .where('userId', userService.getUserId())
       .update({ dismissedAt: DateTime.now() })
 
     return { message: 'Dismissed' }

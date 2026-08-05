@@ -31,7 +31,7 @@ export type ScannedRoutes = {
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
-    'decks.decks.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.dispatch': { paramsTuple?: []; params?: {} }
@@ -62,7 +62,7 @@ export type ScannedRoutes = {
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
-    'decks.decks.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.index_schedules': { paramsTuple?: []; params?: {} }
@@ -87,7 +87,7 @@ export type ScannedRoutes = {
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
-    'decks.decks.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.index_schedules': { paramsTuple?: []; params?: {} }
