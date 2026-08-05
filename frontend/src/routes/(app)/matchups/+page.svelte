@@ -8,6 +8,10 @@
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import type { Registry } from '$api-registry/schema';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import { facetsState, createScopedListQuery } from '$lib/facets.svelte';
+	import type { FilterDescriptor } from '$lib/list-query.svelte';
 
 	type Report = Registry['meta.meta.matchups']['types']['response']['data'];
 
@@ -34,6 +38,30 @@
 	let report = $state<Report | null>(null);
 	let loading = $state(true);
 	let loadError = $state(false);
+
+	// Not destructured: spreading an object with a getter reads it once and
+	// copies the value, so `ready` would have been frozen at false.
+	const scoped = createScopedListQuery();
+	const query = scoped.query;
+	const ready = $derived(scoped.ready);
+
+	const filters: FilterDescriptor[] = $derived([
+		{ field: 'set', label: m.filter_set(), type: 'autocomplete', options: facetsState.sets },
+		{
+			field: 'format',
+			label: m.filter_format(),
+			type: 'autocomplete',
+			options: facetsState.formats
+		},
+		{
+			field: 'country',
+			label: m.filter_country(),
+			type: 'autocomplete',
+			options: facetsState.countries
+		},
+		{ field: 'type', label: m.filter_type(), type: 'autocomplete', options: facetsState.types },
+		{ field: 'date', label: m.filter_date(), type: 'dateRange' }
+	]);
 
 	let scrollEl = $state<HTMLDivElement>();
 
@@ -71,8 +99,10 @@
 
 	$effect(() => {
 		cardArtState.load();
+		if (!ready) return;
+		loading = true;
 		api
-			.request('meta.meta.matchups', {})
+			.request('meta.meta.matchups', { query: { q: query.param } })
 			.safe()
 			.then(([result, error]) => {
 				loading = false;
@@ -80,6 +110,7 @@
 					loadError = true;
 					return;
 				}
+				loadError = false;
 				report = result.data;
 			});
 	});
@@ -170,11 +201,15 @@
 	</div>
 {/snippet}
 
-<div class="flex flex-col gap-6">
-	<div>
-		<h1 class="text-2xl font-bold tracking-tight">{m.matchups_title()}</h1>
-		<p class="text-sm text-muted-foreground">{m.matchups_subtitle()}</p>
-	</div>
+<!-- The page is exactly as tall as the window, so the matrix below can take
+	 whatever is left of it and the window itself never scrolls: 3.5rem of
+	 header plus the 2rem of padding <main> carries above and below. A matrix
+	 that scrolls inside a box while the page scrolls behind it means two
+	 scrollbars for one axis, and the sticky headers only hold in one of them. -->
+<div class="flex h-[calc(100dvh-7.5rem)] flex-col gap-6">
+	<PageTitle title={m.matchups_title()} subtitle={m.matchups_subtitle()} />
+
+	<FilterBar {filters} {query} />
 
 	{#if loadError}
 		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
@@ -194,7 +229,7 @@
 			 the full archetype count squared. -->
 		<div
 			bind:this={scrollEl}
-			class="max-h-[75vh] overflow-auto rounded-lg border border-border text-sm"
+			class="min-h-0 flex-1 overflow-auto rounded-lg border border-border text-sm"
 			role="grid"
 			aria-rowcount={report.archetypes.length + 1}
 			aria-colcount={report.archetypes.length + 2}

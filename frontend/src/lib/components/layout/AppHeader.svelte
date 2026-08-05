@@ -1,19 +1,11 @@
 <script lang="ts">
-	import ChartColumn from '@lucide/svelte/icons/chart-column';
-	import KeyRound from '@lucide/svelte/icons/key-round';
-	import Layers from '@lucide/svelte/icons/layers';
-	import ListChecks from '@lucide/svelte/icons/list-checks';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import MenuIcon from '@lucide/svelte/icons/menu';
 	import Settings from '@lucide/svelte/icons/settings';
-	import Shield from '@lucide/svelte/icons/shield';
-	import Swords from '@lucide/svelte/icons/swords';
-	import Trophy from '@lucide/svelte/icons/trophy';
-	import Users from '@lucide/svelte/icons/users';
-	import UsersRound from '@lucide/svelte/icons/users-round';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { deLocalizeUrl } from '$lib/paraglide/runtime';
+	import { SECTION_ICONS } from '$lib/navigation';
 	import { authState } from '$lib/auth.svelte';
 	import { permissionsState } from '$lib/permissions.svelte';
 	import { PERMISSION_SLUGS } from '$shared/permissions';
@@ -26,11 +18,26 @@
 
 	const primaryLinks = $derived(
 		[
-			{ href: resolve('/meta'), label: m.nav_meta(), icon: ChartColumn, show: true },
-			{ href: resolve('/matchups'), label: m.nav_matchups(), icon: Swords, show: true },
-			{ href: resolve('/tournaments'), label: m.nav_tournaments(), icon: Trophy, show: true },
-			{ href: resolve('/players'), label: m.nav_players(), icon: UsersRound, show: true },
-			{ href: resolve('/cards'), label: m.nav_catalog(), icon: Layers, show: true }
+			{ href: resolve('/meta'), label: m.nav_meta(), icon: SECTION_ICONS['/meta'], show: true },
+			{
+				href: resolve('/matchups'),
+				label: m.nav_matchups(),
+				icon: SECTION_ICONS['/matchups'],
+				show: true
+			},
+			{
+				href: resolve('/tournaments'),
+				label: m.nav_tournaments(),
+				icon: SECTION_ICONS['/tournaments'],
+				show: true
+			},
+			{
+				href: resolve('/players'),
+				label: m.nav_players(),
+				icon: SECTION_ICONS['/players'],
+				show: true
+			},
+			{ href: resolve('/cards'), label: m.nav_catalog(), icon: SECTION_ICONS['/cards'], show: true }
 		].filter((link) => link.show)
 	);
 
@@ -41,25 +48,25 @@
 			{
 				href: resolve('/users'),
 				label: m.nav_users(),
-				icon: Users,
+				icon: SECTION_ICONS['/users'],
 				show: permissionsState.has(PERMISSION_SLUGS.USERS_VIEW)
 			},
 			{
 				href: resolve('/roles'),
 				label: m.nav_roles(),
-				icon: Shield,
+				icon: SECTION_ICONS['/roles'],
 				show: permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)
 			},
 			{
 				href: resolve('/permissions'),
 				label: m.nav_permissions(),
-				icon: KeyRound,
+				icon: SECTION_ICONS['/permissions'],
 				show: permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)
 			},
 			{
 				href: resolve('/jobs'),
 				label: m.nav_jobs(),
-				icon: ListChecks,
+				icon: SECTION_ICONS['/jobs'],
 				show: permissionsState.has(PERMISSION_SLUGS.JOBS_VIEW)
 			}
 		].filter((link) => link.show)

@@ -1,5 +1,5 @@
 import vine from '@vinejs/vine'
-import { paginationFields } from '#validators/common'
+import { listQueryFields, paginationFields } from '#validators/common'
 
 const email = () => vine.string().email().maxLength(254)
 const password = () => vine.string().minLength(8).maxLength(32)
@@ -7,6 +7,7 @@ const roleId = () => vine.number().exists({ table: 'roles', column: 'id' }).null
 
 export const listUsersValidator = vine.create({
   ...paginationFields,
+  ...listQueryFields,
   search: vine.string().trim().optional(),
 })
 

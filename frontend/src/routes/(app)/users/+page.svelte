@@ -13,6 +13,9 @@
 	import Menu from '$lib/components/common/Menu.svelte';
 	import MenuItem from '$lib/components/common/MenuItem.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
+	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import { createListQuery, type FilterDescriptor } from '$lib/list-query.svelte';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import type { Column } from '$lib/components/common/Table.svelte';
 	import type { Registry } from '$api-registry/schema';
 
@@ -23,13 +26,20 @@
 	let reloadNonce = $state(0);
 
 	const canManage = $derived(permissionsState.has(PERMISSION_SLUGS.USERS_MANAGE));
-	const resetKey = $derived(reloadNonce);
+	const query = createListQuery();
+	// A delete has to restart the list too, so the reset key carries both.
+	const resetKey = $derived(`${reloadNonce}|${query.param}`);
+
+	const filters: FilterDescriptor[] = [
+		{ field: 'fullName', label: m.filter_name(), type: 'text' },
+		{ field: 'email', label: m.filter_email(), type: 'text' }
+	];
 
 	async function loadMore(startIndex: number, count: number): Promise<User[]> {
 		const page = Math.floor(startIndex / count) + 1;
 		const [result, error] = await api
 			.request('users.users.index', {
-				query: { page, perPage: count }
+				query: { page, perPage: count, q: query.param }
 			})
 			.safe();
 		if (error) {
@@ -93,16 +103,18 @@
 
 <div class="flex flex-col gap-6">
 	<div class="flex items-center justify-between">
-		<h1 class="text-2xl font-bold tracking-tight">{m.users_title()}</h1>
+		<PageTitle title={m.users_title()} />
 		{#if canManage}
 			<Button href={resolve('/users/new')} size="sm">{m.users_new()}</Button>
 		{/if}
 	</div>
 
+	<FilterBar {filters} {query} />
+
 	<InfiniteTable
 		columns={[
-			{ key: 'name', header: m.users_column_name(), cell: nameCell },
-			{ key: 'email', header: m.users_column_email(), cell: emailCell },
+			{ key: 'name', header: m.users_column_name(), cell: nameCell, sortField: 'fullName' },
+			{ key: 'email', header: m.users_column_email(), cell: emailCell, sortField: 'email' },
 			...(canManage
 				? [
 						{
@@ -117,6 +129,8 @@
 		{loadMore}
 		{resetKey}
 		error={loadError}
+		sort={query.sort}
+		onSort={(field) => query.toggleSort(field)}
 	/>
 </div>
 

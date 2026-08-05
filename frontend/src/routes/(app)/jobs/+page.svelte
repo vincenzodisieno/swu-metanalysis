@@ -7,15 +7,44 @@
 	import Badge from '$lib/components/common/Badge.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
+	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import { createListQuery, type FilterDescriptor } from '$lib/list-query.svelte';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import type { JobRunStatus } from '$shared/job_runs';
+	import { JOB_NAMES } from '$shared/jobs';
 	import type { Registry } from '$api-registry/schema';
 
 	type JobRun = Registry['jobRuns.job_runs.index']['types']['response']['data'][number];
 
+	const query = createListQuery();
+
+	const filters: FilterDescriptor[] = [
+		{
+			field: 'jobName',
+			label: m.filter_job(),
+			type: 'autocomplete',
+			options: JOB_NAMES.map((job) => ({ value: job.value, label: job.label }))
+		},
+		{ field: 'queue', label: m.filter_queue(), type: 'text' },
+		{
+			field: 'status',
+			label: m.filter_status(),
+			type: 'autocomplete',
+			options: [
+				{ value: 'queued', label: m.jobs_status_queued() },
+				{ value: 'running', label: m.jobs_status_running() },
+				{ value: 'completed', label: m.jobs_status_completed() },
+				{ value: 'failed', label: m.jobs_status_failed() }
+			]
+		}
+	];
+
 	async function loadMoreJobRuns(startIndex: number, count: number): Promise<JobRun[]> {
 		const nextPage = Math.floor(startIndex / count) + 1;
 		const [result, error] = await api
-			.request('jobRuns.job_runs.index', { query: { page: nextPage, perPage: count } })
+			.request('jobRuns.job_runs.index', {
+				query: { page: nextPage, perPage: count, q: query.param }
+			})
 			.safe();
 		if (error) return [];
 		return result.data;
@@ -67,19 +96,29 @@
 
 <div class="flex flex-col gap-6">
 	<div class="flex items-center justify-between">
-		<h1 class="text-2xl font-bold tracking-tight">{m.jobs_title()}</h1>
+		<PageTitle title={m.jobs_title()} />
 		<Button href={resolve('/jobs/new')} size="sm">{m.jobs_new_title()}</Button>
 	</div>
 
+	<FilterBar {filters} {query} />
+
 	<InfiniteTable
 		columns={[
-			{ key: 'jobName', header: m.jobs_column_job_name(), cell: jobNameCell },
-			{ key: 'queue', header: m.jobs_column_queue(), cell: queueCell },
-			{ key: 'status', header: m.jobs_column_status(), cell: statusCell },
-			{ key: 'attempt', header: m.jobs_column_attempt(), cell: attemptCell },
-			{ key: 'startedAt', header: m.jobs_column_started_at(), cell: startedAtCell },
+			{ key: 'jobName', header: m.jobs_column_job_name(), cell: jobNameCell, sortField: 'jobName' },
+			{ key: 'queue', header: m.jobs_column_queue(), cell: queueCell, sortField: 'queue' },
+			{ key: 'status', header: m.jobs_column_status(), cell: statusCell, sortField: 'status' },
+			{ key: 'attempt', header: m.jobs_column_attempt(), cell: attemptCell, sortField: 'attempt' },
+			{
+				key: 'startedAt',
+				header: m.jobs_column_started_at(),
+				cell: startedAtCell,
+				sortField: 'startedAt'
+			},
 			{ key: 'view', header: '', cell: viewCell, class: 'text-right' }
 		]}
 		loadMore={loadMoreJobRuns}
+		resetKey={query.param}
+		sort={query.sort}
+		onSort={(field) => query.toggleSort(field)}
 	/>
 </div>

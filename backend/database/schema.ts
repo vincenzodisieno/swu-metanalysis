@@ -203,7 +203,7 @@ export class PermissionSchema extends BaseModel {
 }
 
 export class PlayerSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'name', 'updatedAt'] as const
+  static $columns = ['createdAt', 'id', 'name', 'profileImageUrl', 'updatedAt'] as const
   $columns = PlayerSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
@@ -211,6 +211,8 @@ export class PlayerSchema extends BaseModel {
   declare id: number
   @column()
   declare name: string
+  @column()
+  declare profileImageUrl: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

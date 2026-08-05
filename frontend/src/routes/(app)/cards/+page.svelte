@@ -14,6 +14,7 @@
 	import Tabs from '$lib/components/common/Tabs.svelte';
 	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
 	import type { Registry } from '$api-registry/schema';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
 
 	type CatalogCard = Registry['cards.cards.index']['types']['response']['data'][number];
 	type TypeOption = { id: CardType; label: string };
@@ -145,10 +146,7 @@
 {/snippet}
 
 <div class="flex flex-col gap-6">
-	<div class="flex flex-col gap-1">
-		<h1 class="text-2xl font-bold tracking-tight">{m.catalog_title()}</h1>
-		<p class="text-sm text-muted-foreground">{m.catalog_subtitle()}</p>
-	</div>
+	<PageTitle title={m.catalog_title()} subtitle={m.catalog_subtitle()} />
 
 	<Tabs tabs={setTabs} active={set} onChange={(id) => (set = id)} />
 

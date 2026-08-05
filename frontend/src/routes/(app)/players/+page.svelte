@@ -5,6 +5,11 @@
 	import { m } from '$lib/paraglide/messages';
 	import Button from '$lib/components/common/Button.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import PlayerAvatar from '$lib/components/common/PlayerAvatar.svelte';
+	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import { createScopedListQuery } from '$lib/facets.svelte';
+	import type { FilterDescriptor } from '$lib/list-query.svelte';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
 
@@ -15,13 +20,27 @@
 
 	let loadError = $state(false);
 
+	// Not destructured: spreading an object with a getter reads it once and
+	// copies the value, so `ready` would have been frozen at false.
+	const scoped = createScopedListQuery();
+	const query = scoped.query;
+	const ready = $derived(scoped.ready);
+
+	// The set/format scope still narrows what is being averaged (see
+	// createScopedListQuery) even though only the name filter is shown here - a
+	// player with nothing inside the default scope drops out entirely.
+	const filters: FilterDescriptor[] = $derived([
+		{ field: 'name', label: m.filter_name(), type: 'text' }
+	]);
+
 	async function loadMore(startIndex: number, count: number): Promise<Player[]> {
 		const page = Math.floor(startIndex / count) + 1;
 		const [result, error] = await api
 			.request('players.players.index', {
 				query: {
 					page,
-					perPage: count
+					perPage: count,
+					q: query.param
 				}
 			})
 			.safe();
@@ -35,11 +54,21 @@
 </script>
 
 {#snippet nameCell(p: Player)}
-	<div class="flex flex-col leading-tight">
-		<span class="font-medium">{p.name}</span>
-		{#if p.topArchetype}
-			<span class="text-xs text-muted-foreground">{p.topArchetype}</span>
-		{/if}
+	<div class="flex min-w-0 items-center gap-2">
+		<!-- The avatar sits in a slot of its own rather than hugging the name, so
+			 every row's name starts at the same x whatever the avatar is. -->
+		<span class="flex w-10 shrink-0 justify-center">
+			<PlayerAvatar name={p.name} src={p.profileImageUrl} />
+		</span>
+		<!-- Wrapping rather than truncating: `truncate` would set the name on one
+			 line, which makes the column's minimum width the longest name in the
+			 batch and pushes the whole table into sideways scrolling. -->
+		<div class="flex min-w-0 flex-col leading-tight">
+			<span class="font-medium">{p.name}</span>
+			{#if p.topArchetype}
+				<span class="text-xs text-muted-foreground">{p.topArchetype}</span>
+			{/if}
+		</div>
 	</div>
 {/snippet}
 {#snippet tournamentsCell(p: Player)}
@@ -83,34 +112,52 @@
 {/snippet}
 
 <div class="flex flex-col gap-6">
-	<h1 class="text-2xl font-bold tracking-tight">{m.players_title()}</h1>
+	<PageTitle title={m.players_title()} />
+
+	<FilterBar {filters} {query} />
 
 	<InfiniteTable
 		columns={[
-			{ key: 'name', header: m.players_column_name(), cell: nameCell },
-			{ key: 'tournaments', header: m.players_column_tournaments(), cell: tournamentsCell },
+			{ key: 'name', header: m.players_column_name(), cell: nameCell, sortField: 'name' },
+			{
+				key: 'tournaments',
+				header: m.players_column_tournaments(),
+				cell: tournamentsCell,
+				sortField: 'tournamentCount'
+			},
 			{
 				key: 'matches',
 				header: m.players_column_matches(),
 				cell: matchesCell,
-				class: 'hidden sm:table-cell'
+				class: 'hidden sm:table-cell',
+				sortField: 'matchCount'
 			},
-			{ key: 'matchWin', header: m.players_column_match_win(), cell: matchWinCell },
+			{
+				key: 'matchWin',
+				header: m.players_column_match_win(),
+				cell: matchWinCell,
+				sortField: 'matchWinPercentage'
+			},
 			{
 				key: 'gameWin',
 				header: m.players_column_game_win(),
 				cell: gameWinCell,
-				class: 'hidden lg:table-cell'
+				class: 'hidden lg:table-cell',
+				sortField: 'gameWinPercentage'
 			},
 			{
 				key: 'lastSeen',
 				header: m.players_column_last_seen(),
 				cell: lastSeenCell,
-				class: 'hidden md:table-cell'
+				class: 'hidden md:table-cell',
+				sortField: 'lastSeen'
 			},
 			{ key: 'view', header: '', cell: viewCell, class: 'text-right' }
 		]}
 		{loadMore}
 		error={loadError}
+		resetKey={ready ? query.param : null}
+		sort={query.sort}
+		onSort={(field) => query.toggleSort(field)}
 	/>
 </div>

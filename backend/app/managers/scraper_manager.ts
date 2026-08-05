@@ -272,11 +272,18 @@ export default class ScraperManager {
           string,
           { leader: string; base: string; url: string | null }
         >()
+        // Only players who have actually uploaded an avatar are worth a request;
+        // see fetchProfileImages.
+        const avatarUsernames = new Set<string>()
 
         for (const row of standings) {
+          const player = row.Team?.Players?.[0]
           const name = playerName(row.Team?.Players)
           const deck = decklistOf(row.Decklists)
           playerDeckMap.set(name, deck)
+          if (player?.Username && Number(player.ProfileImageVersion ?? 0) > 0) {
+            avatarUsernames.add(player.Username)
+          }
           leaderboard.push({
             rank: Number(row.Rank ?? 0),
             playerName: name,
@@ -284,6 +291,12 @@ export default class ScraperManager {
             base: deck.base,
             decklistUrl: deck.url,
           })
+        }
+
+        const avatars = await this.fetchProfileImages([...avatarUsernames])
+        for (const [standingIndex, row] of standings.entries()) {
+          const username = row.Team?.Players?.[0]?.Username
+          if (username) leaderboard[standingIndex].profileImageUrl = avatars[username] ?? null
         }
 
         console.log(`[DEBUG] Extracted ${playerDeckMap.size} player decklists from standings.`)
@@ -456,6 +469,53 @@ export default class ScraperManager {
   }
 
   /**
+   * Player avatars, one profile page per player.
+   *
+   * The standings rows carry a numeric player id and a `ProfileImageVersion`,
+   * but not the image URL: melee stores avatars under a per-user GUID that only
+   * appears in the rendered profile page, so there is no URL to derive. The
+   * version is still what makes this cheap - it is 0 for every player who never
+   * uploaded one (roughly four in five), and those are skipped entirely rather
+   * than fetched and discarded.
+   *
+   * A failure here is not a failure of the import: a tournament is worth having
+   * without its avatars, so a bad response drops that one player and moves on.
+   */
+  private async fetchProfileImages(usernames: string[]): Promise<Record<string, string>> {
+    const images: Record<string, string> = {}
+    const queue = [...usernames]
+
+    const worker = async () => {
+      for (;;) {
+        const username = queue.shift()
+        if (!username) return
+        try {
+          const response = await fetch(
+            `${MELEE_ORIGIN}/Profile/Index/${encodeURIComponent(username)}`,
+            {
+              headers: { 'user-agent': MELEE_USER_AGENT, 'accept-language': 'en-US' },
+              signal: AbortSignal.timeout(MELEE_TIMEOUT_MS),
+            }
+          )
+          if (!response.ok) throw new Error(`HTTP ${response.status}`)
+          const html = await response.text()
+          const url = html.match(PROFILE_IMAGE_PATTERN)?.[0]
+          if (url) images[username] = url
+        } catch (error) {
+          console.error(`Failed to read the profile of ${username}: ${errorMessage(error)}`)
+        }
+      }
+    }
+
+    await Promise.all(
+      Array.from({ length: Math.min(PROFILE_CONCURRENCY, usernames.length || 1) }, worker)
+    )
+
+    console.log(`[DEBUG] Resolved ${Object.keys(images).length}/${usernames.length} avatars.`)
+    return images
+  }
+
+  /**
    * Decklists come over plain HTTP rather than through the browser.
    *
    * melee.gg server-renders the whole list into <pre id="decklist-text">, so
@@ -508,6 +568,10 @@ const MELEE_ORIGIN = 'https://melee.gg'
 const MELEE_TIMEOUT_MS = 30_000
 const MELEE_PAGE_SIZE = 500
 const DECKLIST_CONCURRENCY = 6
+const PROFILE_CONCURRENCY = 6
+/** The one place a player's avatar URL is written out, in their profile page. */
+const PROFILE_IMAGE_PATTERN =
+  /https:\/\/cdn\.melee\.gg\/userphotos\/userprofiles\/[0-9a-f-]+\.[a-z]+(?:\?v=\d+)?/i
 /**
  * Not cosmetic: melee answers Chromium's default headless user-agent with a
  * 403 block page.
@@ -547,7 +611,12 @@ const STANDING_COLUMNS: DataTablesColumn[] = [
   column('OpponentCount', true, true),
 ]
 
-type MeleePlayer = { DisplayName?: string | null }
+type MeleePlayer = {
+  DisplayName?: string | null
+  Username?: string | null
+  /** 0 for a player who never uploaded an avatar; see fetchProfileImages. */
+  ProfileImageVersion?: number | null
+}
 type MeleeDecklist = { DecklistId?: string | null; DecklistName?: string | null }
 type MeleeCompetitor = {
   Team?: { Players?: MeleePlayer[] | null } | null

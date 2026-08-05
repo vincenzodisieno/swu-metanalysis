@@ -1,0 +1,109 @@
+import type { LucidModel, ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
+import {
+  FILTER_OPERATORS,
+  type FilterOperator,
+  type ListFilter,
+  type ListQuery,
+  type ListSort,
+} from '#constants/list_query'
+
+type Query<Model extends LucidModel> = ModelQueryBuilderContract<Model, InstanceType<Model>>
+
+/**
+ * What one field of a list may be narrowed and ordered by.
+ *
+ * The map a manager declares is a whitelist, not a convenience: `field` names
+ * in a ListQuery arrive from the browser, and `column` is spliced into SQL, so
+ * a field the manager did not declare has to be dropped rather than trusted.
+ * Sorting is opt-in for the same reason it is useful - a column nobody can read
+ * is not one a table should offer to order by.
+ */
+export type Modifier = {
+  /** Column or select alias. Qualify it wherever the query joins. */
+  column: string
+  /** Operators this field accepts; anything else is dropped. Default: all. */
+  operators?: FilterOperator[]
+  sortable?: boolean
+}
+
+export type ModifierMap = Record<string, Modifier>
+
+const ALL_OPERATORS: readonly FilterOperator[] = FILTER_OPERATORS
+
+/**
+ * Narrows and orders a query by a ListQuery, through the manager's whitelist.
+ *
+ * Anything unrecognised is skipped rather than rejected: a filter for a field
+ * this list does not have is a stale link or an old bookmark, and answering it
+ * with the unfiltered list is more useful than answering it with an error.
+ */
+export function applyListQuery<Model extends LucidModel>(
+  query: Query<Model>,
+  listQuery: ListQuery,
+  modifiers: ModifierMap,
+  defaultSort: ListSort[] = []
+): Query<Model> {
+  for (const filter of listQuery.filters) applyFilter(query, filter, modifiers)
+
+  const requested = listQuery.sort.filter((sort) => modifiers[sort.field]?.sortable)
+  // An explicit sort replaces whatever the manager ordered by in preload():
+  // appended, it would only ever be a tiebreak behind that ordering, which
+  // looks from the outside like the column header doing nothing.
+  if (requested.length > 0) query.clearOrder()
+
+  for (const { field, direction } of requested.length > 0 ? requested : defaultSort) {
+    const column = modifiers[field]?.column
+    if (column) query.orderBy(column, direction)
+  }
+
+  return query
+}
+
+function applyFilter<Model extends LucidModel>(
+  query: Query<Model>,
+  filter: ListFilter,
+  modifiers: ModifierMap
+): void {
+  const modifier = modifiers[filter.field]
+  if (!modifier) return
+  if (!(modifier.operators ?? ALL_OPERATORS).includes(filter.operator)) return
+
+  const { column } = modifier
+  const { value } = filter
+
+  switch (filter.operator) {
+    case 'eq':
+      if (Array.isArray(value)) return
+      query.where(column, value)
+      return
+
+    case 'in': {
+      const values = Array.isArray(value) ? value : [value]
+      // An empty selection means "no choice made", not "match nothing" - the
+      // filter bar leaves the field in place while its last chip is removed.
+      if (values.length === 0) return
+      query.whereIn(column, values as (string | number)[])
+      return
+    }
+
+    case 'contains':
+      if (typeof value !== 'string' || value === '') return
+      query.whereILike(column, `%${value}%`)
+      return
+
+    case 'gte':
+      if (Array.isArray(value)) return
+      query.where(column, '>=', value)
+      return
+
+    case 'lte':
+      if (Array.isArray(value)) return
+      query.where(column, '<=', value)
+      return
+
+    case 'between':
+      if (!Array.isArray(value) || value.length !== 2) return
+      query.whereBetween(column, [value[0], value[1]])
+      return
+  }
+}

@@ -1,6 +1,8 @@
 import User from '#models/user'
 import { search } from '#managers/filters'
 import BaseManager from '#managers/base_manager'
+import type { ModifierMap } from '#managers/modifiers'
+import type { ListSort } from '#constants/list_query'
 import transactionService from '#services/transaction_service'
 import {
   createUserValidator,
@@ -19,6 +21,15 @@ export default class UserManager extends BaseManager<
   protected createValidator = createUserValidator
   protected updateValidator = updateUserValidator
   protected relations = { role: 'role' }
+
+  protected modifiers: ModifierMap = {
+    fullName: { column: 'full_name', operators: ['contains'], sortable: true },
+    email: { column: 'email', operators: ['contains'], sortable: true },
+    roleId: { column: 'role_id', operators: ['eq', 'in'] },
+    createdAt: { column: 'created_at', operators: ['gte', 'lte', 'between'], sortable: true },
+  }
+
+  protected defaultSort: ListSort[] = [{ field: 'email', direction: 'asc' }]
 
   async create(payload: unknown) {
     const withRole =

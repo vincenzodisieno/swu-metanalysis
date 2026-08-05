@@ -4,12 +4,13 @@
 	import { page } from '$app/state';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
-	import { aspectDot } from '$lib/aspects';
+	import { aspectDot, aspectSurface } from '$lib/aspects';
 	import { cardArtState, type CardType } from '$lib/cards.svelte';
 	import { GROUP_ORDER, compareCards, groupOf, type GroupKey } from '$lib/deck-groups';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import type { Registry } from '$api-registry/schema';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
 
 	type Entry = Registry['entries.entries.show']['types']['response']['data'];
 	type Slot = Entry['mainDeck'][number];
@@ -146,7 +147,7 @@
 			<ChevronLeft class="size-4 shrink-0" aria-hidden="true" />
 			{m.deck_back()}
 		</button>
-		<h1 class="text-2xl font-bold tracking-tight">{m.deck_title()}</h1>
+		<PageTitle title={m.deck_title()} />
 	</div>
 
 	{#if loadError}
@@ -164,12 +165,24 @@
 							<span class="truncate font-semibold" title={entry.leader}>{entry.leader}</span>
 						</div>
 					</div>
-					<div class="flex min-w-0 flex-col justify-center">
-						<span class="text-xs text-muted-foreground">{m.deck_base()}</span>
-						<span class="flex min-w-0 items-center gap-1.5 font-semibold">
-							<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.aspect)}"></span>
-							<span class="truncate" title={entry.base}>{entry.base}</span>
-						</span>
+					<!-- The base gets its art alongside the leader's: this is the one page
+						 with room for both, and a base is half of what identifies the deck.
+						 An aspect bucket has no printing to show, so CardImage falls back to
+						 a tile tinted with that aspect, carrying the name. -->
+					<div class="flex min-w-0 items-center gap-3">
+						<CardImage
+							name={entry.base}
+							type="Base"
+							class="h-28 w-42 shrink-0"
+							tint={aspectSurface(entry.aspect)}
+						/>
+						<div class="flex min-w-0 flex-col">
+							<span class="text-xs text-muted-foreground">{m.deck_base()}</span>
+							<span class="flex min-w-0 items-center gap-1.5 font-semibold">
+								<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.aspect)}"></span>
+								<span class="truncate" title={entry.base}>{entry.base}</span>
+							</span>
+						</div>
 					</div>
 				</div>
 
