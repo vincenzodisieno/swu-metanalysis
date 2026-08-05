@@ -38,7 +38,11 @@
 
 {#snippet nameCell(p: Player)}
 	<div class="flex min-w-0 items-center gap-2">
-		<PlayerAvatar name={p.name} src={p.profileImageUrl} />
+		<!-- The avatar sits in a slot of its own rather than hugging the name, so
+			 every row's name starts at the same x whatever the avatar is. -->
+		<span class="flex w-10 shrink-0 justify-center">
+			<PlayerAvatar name={p.name} src={p.profileImageUrl} />
+		</span>
 		<!-- Wrapping rather than truncating: `truncate` would set the name on one
 			 line, which makes the column's minimum width the longest name in the
 			 batch and pushes the whole table into sideways scrolling. -->
