@@ -4,7 +4,7 @@ import ReadManager, { type QueryContext } from '#managers/read_manager'
 import { equals } from '#managers/filters'
 import transactionService from '#services/transaction_service'
 import { cardKey } from '#constants/cards'
-import { SET_IN_ORDER } from '#constants/star_wars'
+import { baseArchetype, SET_IN_ORDER, type SwuSet } from '#constants/star_wars'
 
 const SWU_DB_API = 'https://api.swu-db.com'
 
@@ -180,6 +180,59 @@ export default class CardManager extends ReadManager<typeof Card> {
           t: card.type,
         })
       }
+    }
+
+    entries.push(...(await this.genericBaseArt(seen)))
+
+    return entries
+  }
+
+  /**
+   * Stand-in art for the aspect buckets the base column uses.
+   *
+   * A deck on a generic base is identified by its aspect rather than by the
+   * base it happened to play, so "Vigilance" and "Command Force" are archetype
+   * names with no printing behind them - nothing in the index above can reach
+   * them, and every generic deck was left with a blank tile where the other
+   * decks show a card.
+   *
+   * Any common base of that aspect is an honest picture of what such a deck
+   * played, so one stands in for the whole bucket: the earliest by release,
+   * which keeps the choice stable between imports. Emitted under the bucket's
+   * own key and type Base, so the base column resolves it with no idea that
+   * the name it asked for was never printed.
+   */
+  private async genericBaseArt(seen: Set<string>): Promise<CardArtEntry[]> {
+    const trx = transactionService.getTransaction()
+    const commons = await Card.query({ client: trx })
+      .where('type', 'Base')
+      .where('rarity', 'Common')
+      .select('set', 'number', 'name', 'rarity', 'aspects', 'backArt')
+
+    const order = (card: Card) =>
+      `${String(SET_IN_ORDER.indexOf(card.set as SwuSet)).padStart(3, '0')}${card.number.padStart(4, '0')}`
+
+    const byArchetype = new Map<string, Card>()
+    for (const card of commons) {
+      const archetype = baseArchetype(card)
+      const chosen = byArchetype.get(archetype)
+      if (!chosen || order(card) < order(chosen)) byArchetype.set(archetype, card)
+    }
+
+    const entries: CardArtEntry[] = []
+    for (const [archetype, card] of byArchetype) {
+      const key = cardKey(archetype)
+      const dedupe = `${key}|Base`
+      // A bucket whose name is also a printed base keeps the printing.
+      if (!key || seen.has(dedupe)) continue
+      seen.add(dedupe)
+      entries.push({
+        k: key,
+        set: card.set,
+        number: card.number,
+        back: card.backArt !== null,
+        t: 'Base',
+      })
     }
 
     return entries
