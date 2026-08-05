@@ -6,7 +6,7 @@
 	import { resolve } from '$app/paths';
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
-	import { formatDate } from '$lib/utils';
+	import { cn, formatDate } from '$lib/utils';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
@@ -59,17 +59,22 @@
 	{@const name = entry?.playerName ?? 'BYE'}
 	{@const leader = entry?.leader ?? 'Unknown'}
 	{@const base = entry?.base ?? 'Unknown'}
-	<!-- The opponent side mirrors, so the two card images frame the score
-		 instead of both hugging the left edge of the row. -->
+	<!-- Stacked (image above name) on a phone, where the column is too narrow
+		 for image-beside-text to fit without the name running into the score
+		 column next to it; side by side from sm up, where there is room, with
+		 the two card images framing the score instead of both hugging the left
+		 edge of the row. -->
 	<div
-		class={align === 'end'
-			? 'flex flex-row-reverse items-center gap-2.5'
-			: 'flex items-center gap-2.5'}
+		class={cn(
+			'flex flex-col items-center gap-1 text-center',
+			align === 'end' ? 'sm:flex-row-reverse sm:text-right' : 'sm:flex-row',
+			'sm:items-center sm:gap-2.5 sm:text-left'
+		)}
 	>
 		<CardImage name={leader} type="Leader" class="h-14 w-21 shrink-0 bg-muted" />
-		<div class="flex min-w-0 flex-col {align === 'end' ? 'items-end text-right' : ''}">
+		<div class="flex min-w-0 flex-col items-center {align === 'end' ? 'sm:items-end' : ''}">
 			<span
-				class="block max-w-40 truncate {won
+				class="block max-w-24 truncate sm:max-w-40 {won
 					? 'font-semibold text-success'
 					: drew
 						? ''
@@ -80,7 +85,7 @@
 			</span>
 			{#if entry && entry.cardCount > 0}
 				<a
-					class="block max-w-40 truncate text-xs text-primary hover:underline"
+					class="block max-w-24 truncate text-xs text-primary hover:underline sm:max-w-40"
 					href={resolve('/(app)/entries/[id]', { id: String(entry.id) })}
 					title="{leader} / {base}"
 				>
@@ -88,7 +93,7 @@
 				</a>
 			{:else}
 				<span
-					class="block max-w-40 truncate text-xs text-muted-foreground"
+					class="block max-w-24 truncate text-xs text-muted-foreground sm:max-w-40"
 					title="{leader} / {base}"
 				>
 					{leader} / {base}
