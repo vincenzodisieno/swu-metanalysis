@@ -1,0 +1,107 @@
+import { api } from '$lib/services/client';
+import { createListQuery, type FilterOption } from '$lib/list-query.svelte';
+
+/**
+ * The values the tournament filters can take, and the scope every data page
+ * starts in.
+ *
+ * Fetched once per session, like the card art index: sets, countries and event
+ * types are facts about what has been imported, not a list anyone maintains, so
+ * the filter bar has to ask the API what exists before it can offer it.
+ *
+ * The default scope is the newest set, Premier only. A meta table averaged over
+ * every set that ever existed describes no format anyone is playing - but it is
+ * a default, not a rule, so it arrives as two ordinary filter chips the reader
+ * can take off.
+ */
+export const DEFAULT_FORMAT = 'Premier';
+
+type Facets = {
+	formats: string[];
+	sets: string[];
+	countries: string[];
+	types: string[];
+	latestSet: string | null;
+};
+
+const EMPTY: Facets = { formats: [], sets: [], countries: [], types: [], latestSet: null };
+
+function createFacetsState() {
+	let facets = $state<Facets | null>(null);
+	let inFlight: Promise<void> | null = null;
+
+	function load(): Promise<void> {
+		if (inFlight) return inFlight;
+		inFlight = api
+			.request('tournaments.tournaments.facets', {})
+			.safe()
+			.then(([result, error]) => {
+				// An empty set of facets simply means every filter offers nothing,
+				// which is the same as a database with no tournaments in it yet.
+				facets = error ? EMPTY : (result.data as Facets);
+			});
+		return inFlight;
+	}
+
+	const options = (values: string[]): FilterOption[] =>
+		values.map((value) => ({ value, label: value }));
+
+	return {
+		load,
+		/** Until this is true a page cannot know what to ask for; see scoped(). */
+		get ready() {
+			return facets !== null;
+		},
+		get latestSet() {
+			return facets?.latestSet ?? null;
+		},
+		get formats() {
+			return options(facets?.formats ?? []);
+		},
+		get sets() {
+			return options(facets?.sets ?? []);
+		},
+		get countries() {
+			return options(facets?.countries ?? []);
+		},
+		get types() {
+			return options(facets?.types ?? []);
+		}
+	};
+}
+
+export const facetsState = createFacetsState();
+
+/**
+ * A list query already narrowed to the default scope, for the pages whose
+ * numbers only mean something inside one.
+ *
+ * The seeding waits for the facets rather than guessing a set name, so a page
+ * must not fetch before `ready` - firing early would show the whole archive for
+ * a moment and then replace it, which reads as the numbers changing on their
+ * own.
+ */
+export function createScopedListQuery() {
+	const query = createListQuery();
+	let ready = $state(false);
+
+	// Called during a component's setup, so an effect belongs to that component
+	// and stops with it. The seeding runs once: after it, the two chips are
+	// ordinary filters the reader owns, and re-applying them would put back
+	// whichever one they had just taken off.
+	$effect(() => {
+		facetsState.load();
+		if (ready || !facetsState.ready) return;
+		if (facetsState.latestSet) query.set('set', 'eq', facetsState.latestSet);
+		query.set('format', 'eq', DEFAULT_FORMAT);
+		ready = true;
+	});
+
+	return {
+		query,
+		/** False until the default scope is in place; nothing should fetch before. */
+		get ready() {
+			return ready;
+		}
+	};
+}

@@ -9,6 +9,9 @@
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import { facetsState, createScopedListQuery } from '$lib/facets.svelte';
+	import type { FilterDescriptor } from '$lib/list-query.svelte';
 
 	type Report = Registry['meta.meta.matchups']['types']['response']['data'];
 
@@ -35,6 +38,24 @@
 	let report = $state<Report | null>(null);
 	let loading = $state(true);
 	let loadError = $state(false);
+
+	// Not destructured: spreading an object with a getter reads it once and
+	// copies the value, so `ready` would have been frozen at false.
+	const scoped = createScopedListQuery();
+	const query = scoped.query;
+	const ready = $derived(scoped.ready);
+
+	const filters: FilterDescriptor[] = $derived([
+		{ field: 'set', label: m.filter_set(), type: 'select', options: facetsState.sets },
+		{ field: 'format', label: m.filter_format(), type: 'select', options: facetsState.formats },
+		{
+			field: 'country',
+			label: m.filter_country(),
+			type: 'autocomplete',
+			options: facetsState.countries
+		},
+		{ field: 'date', label: m.filter_date(), type: 'dateRange' }
+	]);
 
 	let scrollEl = $state<HTMLDivElement>();
 
@@ -72,8 +93,10 @@
 
 	$effect(() => {
 		cardArtState.load();
+		if (!ready) return;
+		loading = true;
 		api
-			.request('meta.meta.matchups', {})
+			.request('meta.meta.matchups', { query: { q: query.param } })
 			.safe()
 			.then(([result, error]) => {
 				loading = false;
@@ -81,6 +104,7 @@
 					loadError = true;
 					return;
 				}
+				loadError = false;
 				report = result.data;
 			});
 	});
@@ -178,6 +202,8 @@
 	 scrollbars for one axis, and the sticky headers only hold in one of them. -->
 <div class="flex h-[calc(100dvh-7.5rem)] flex-col gap-6">
 	<PageTitle title={m.matchups_title()} subtitle={m.matchups_subtitle()} />
+
+	<FilterBar {filters} {query} />
 
 	{#if loadError}
 		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>

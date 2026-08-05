@@ -7,6 +7,9 @@
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import PlayerAvatar from '$lib/components/common/PlayerAvatar.svelte';
+	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import { facetsState, createScopedListQuery } from '$lib/facets.svelte';
+	import type { FilterDescriptor } from '$lib/list-query.svelte';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
 
@@ -17,13 +20,36 @@
 
 	let loadError = $state(false);
 
+	// Not destructured: spreading an object with a getter reads it once and
+	// copies the value, so `ready` would have been frozen at false.
+	const scoped = createScopedListQuery();
+	const query = scoped.query;
+	const ready = $derived(scoped.ready);
+
+	// Every number on this table is an aggregate over the player's entries, so
+	// the tournament filters narrow what is being averaged rather than which
+	// rows survive - a player with nothing inside the scope drops out entirely.
+	const filters: FilterDescriptor[] = $derived([
+		{ field: 'name', label: m.filter_name(), type: 'text' },
+		{ field: 'set', label: m.filter_set(), type: 'select', options: facetsState.sets },
+		{ field: 'format', label: m.filter_format(), type: 'select', options: facetsState.formats },
+		{
+			field: 'country',
+			label: m.filter_country(),
+			type: 'autocomplete',
+			options: facetsState.countries
+		},
+		{ field: 'date', label: m.filter_date(), type: 'dateRange' }
+	]);
+
 	async function loadMore(startIndex: number, count: number): Promise<Player[]> {
 		const page = Math.floor(startIndex / count) + 1;
 		const [result, error] = await api
 			.request('players.players.index', {
 				query: {
 					page,
-					perPage: count
+					perPage: count,
+					q: query.param
 				}
 			})
 			.safe();
@@ -97,40 +123,50 @@
 <div class="flex flex-col gap-6">
 	<PageTitle title={m.players_title()} />
 
+	<FilterBar {filters} {query} />
+
 	<InfiniteTable
 		columns={[
-			{ key: 'name', header: m.players_column_name(), cell: nameCell },
+			{ key: 'name', header: m.players_column_name(), cell: nameCell, sortField: 'name' },
 			{
 				key: 'tournaments',
 				header: m.players_column_tournaments(),
-				cell: tournamentsCell
+				cell: tournamentsCell,
+				sortField: 'tournamentCount'
 			},
 			{
 				key: 'matches',
 				header: m.players_column_matches(),
 				cell: matchesCell,
-				class: 'hidden sm:table-cell'
+				class: 'hidden sm:table-cell',
+				sortField: 'matchCount'
 			},
 			{
 				key: 'matchWin',
 				header: m.players_column_match_win(),
-				cell: matchWinCell
+				cell: matchWinCell,
+				sortField: 'matchWinPercentage'
 			},
 			{
 				key: 'gameWin',
 				header: m.players_column_game_win(),
 				cell: gameWinCell,
-				class: 'hidden lg:table-cell'
+				class: 'hidden lg:table-cell',
+				sortField: 'gameWinPercentage'
 			},
 			{
 				key: 'lastSeen',
 				header: m.players_column_last_seen(),
 				cell: lastSeenCell,
-				class: 'hidden md:table-cell'
+				class: 'hidden md:table-cell',
+				sortField: 'lastSeen'
 			},
 			{ key: 'view', header: '', cell: viewCell, class: 'text-right' }
 		]}
 		{loadMore}
 		error={loadError}
+		resetKey={ready ? query.param : null}
+		sort={query.sort}
+		onSort={(field) => query.toggleSort(field)}
 	/>
 </div>

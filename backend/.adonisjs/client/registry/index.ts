@@ -120,6 +120,12 @@ const routes = {
     tokens: [{"old":"/api/v1/tournaments","type":0,"val":"api","end":""},{"old":"/api/v1/tournaments","type":0,"val":"v1","end":""},{"old":"/api/v1/tournaments","type":0,"val":"tournaments","end":""}],
     types: placeholder as Registry['tournaments.tournaments.index']['types'],
   },
+  'tournaments.tournaments.facets': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/tournaments/facets',
+    tokens: [{"old":"/api/v1/tournaments/facets","type":0,"val":"api","end":""},{"old":"/api/v1/tournaments/facets","type":0,"val":"v1","end":""},{"old":"/api/v1/tournaments/facets","type":0,"val":"tournaments","end":""},{"old":"/api/v1/tournaments/facets","type":0,"val":"facets","end":""}],
+    types: placeholder as Registry['tournaments.tournaments.facets']['types'],
+  },
   'tournaments.tournaments.show': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/tournaments/:id',
