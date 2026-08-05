@@ -171,7 +171,12 @@
 	</div>
 {/snippet}
 
-<div class="flex flex-col gap-6">
+<!-- The page is exactly as tall as the window, so the matrix below can take
+	 whatever is left of it and the window itself never scrolls: 3.5rem of
+	 header plus the 2rem of padding <main> carries above and below. A matrix
+	 that scrolls inside a box while the page scrolls behind it means two
+	 scrollbars for one axis, and the sticky headers only hold in one of them. -->
+<div class="flex h-[calc(100dvh-7.5rem)] flex-col gap-6">
 	<PageTitle title={m.matchups_title()} subtitle={m.matchups_subtitle()} />
 
 	{#if loadError}
@@ -192,7 +197,7 @@
 			 the full archetype count squared. -->
 		<div
 			bind:this={scrollEl}
-			class="max-h-[75vh] overflow-auto rounded-lg border border-border text-sm"
+			class="min-h-0 flex-1 overflow-auto rounded-lg border border-border text-sm"
 			role="grid"
 			aria-rowcount={report.archetypes.length + 1}
 			aria-colcount={report.archetypes.length + 2}
