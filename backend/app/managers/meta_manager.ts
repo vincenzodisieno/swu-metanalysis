@@ -1,5 +1,7 @@
 import transactionService from '#services/transaction_service'
 import { aspectSql, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
+import { tournamentScope } from '#managers/tournament_scope'
+import type { ListFilter } from '#constants/list_query'
 
 export type CardCopyStats = {
   zone: 'main' | 'side'
@@ -95,10 +97,17 @@ const OPP_LEADER = leaderLabelSql('olc', 'oe.leader_name')
 const OPP_BASE = baseArchetypeSql('obc', 'oe.base_name')
 const ASPECT = aspectSql('bc', 'e.base_name')
 
-/** A match with the player's side resolved to an archetype. */
+/**
+ * A match with the player's side resolved to an archetype.
+ *
+ * tournaments is joined even when nothing is being filtered on it: every one of
+ * these reports answers to the same tournament filters as the list pages, and a
+ * join on a primary key the row already carries costs nothing.
+ */
 const FROM_PLAYER = `
   from matches m
   join entries e on e.id = m.entry_id
+  join tournaments t on t.id = e.tournament_id
   left join cards lc on lc.id = e.leader_card_id
   left join cards bc on bc.id = e.base_card_id`
 
@@ -119,8 +128,9 @@ export default class MetaManager {
    * the field was this deck" actually means. Win rate is counted over every
    * match row, both perspectives included, because that is the per-deck view.
    */
-  async getDeckScores(): Promise<DeckScore[]> {
+  async getDeckScores(filters: ListFilter[] = []): Promise<DeckScore[]> {
     const trx = transactionService.getTransaction()
+    const scope = tournamentScope(filters)
 
     const result = await trx.rawQuery(
       `select ${LEADER} as leader,
@@ -131,8 +141,9 @@ export default class MetaManager {
               coalesce(sum(m.losses), 0)::int as "totalLosses",
               coalesce(sum(m.draws), 0)::int as "totalDraws"
        ${FROM_PLAYER}
-       where ${KNOWN}
-       group by 1, 2, 3`
+       where ${KNOWN}${scope.sql}
+       group by 1, 2, 3`,
+      scope.bindings
     )
 
     const stats = (result.rows as Record<string, unknown>[]).map((row) => {
@@ -207,8 +218,12 @@ export default class MetaManager {
    * matrix reads in the same order as the meta table. Pairs the meta table
    * does not score - they only ever show up as an opponent - sort last.
    */
-  async getMatchups(limit: number | null = null): Promise<MatchupReport> {
+  async getMatchups(
+    limit: number | null = null,
+    filters: ListFilter[] = []
+  ): Promise<MatchupReport> {
     const trx = transactionService.getTransaction()
+    const scope = tournamentScope(filters)
 
     /*
      * The clause is built rather than bound because a null bind parameter has
@@ -226,7 +241,7 @@ export default class MetaManager {
                 ${OPP_BASE} as opp_base,
                 m.winner
          ${FROM_BOTH}
-         where ${KNOWN} and ${OPP_KNOWN}
+         where ${KNOWN} and ${OPP_KNOWN}${scope.sql}
        ),
        ranked as (
          select leader, base, count(*) as matches
@@ -243,7 +258,8 @@ export default class MetaManager {
        from played p
        join ranked r1 on r1.leader = p.leader and r1.base = p.base
        join ranked r2 on r2.leader = p.opp_leader and r2.base = p.opp_base
-       group by p.leader, p.base, p.opp_leader, p.opp_base`
+       group by p.leader, p.base, p.opp_leader, p.opp_base`,
+      scope.bindings
     )
 
     const totals = await trx.rawQuery(
@@ -255,10 +271,11 @@ export default class MetaManager {
               count(*) filter (where m.winner = 'opponent')::int as losses,
               count(*) filter (where m.winner = 'draw')::int as draws
        ${FROM_BOTH}
-       where ${KNOWN} and ${OPP_KNOWN}
+       where ${KNOWN} and ${OPP_KNOWN}${scope.sql}
        group by 1, 2, 3
        order by matches desc
-       ${limitClause}`
+       ${limitClause}`,
+      scope.bindings
     )
 
     const archetypes: MatchupArchetype[] = (totals.rows as Record<string, unknown>[]).map((row) => {
@@ -278,7 +295,7 @@ export default class MetaManager {
     // Meta order, so the first row of the matrix is the deck at the top of
     // /meta and the two pages read the same way. Archetypes the meta table
     // does not score - they only ever appear as an opponent - sort last.
-    const scores = await this.getDeckScores()
+    const scores = await this.getDeckScores(filters)
     const rankOf = new Map(scores.map((score, i) => [archetypeKey(score.leader, score.base), i]))
     const rank = (a: MatchupArchetype) =>
       rankOf.get(archetypeKey(a.leader, a.base)) ?? Number.MAX_SAFE_INTEGER
@@ -322,8 +339,14 @@ export default class MetaManager {
    * the player never published a list, and those entries still belong in the
    * baseline the card splits are compared against.
    */
-  async getDeckCards(leader: string, base: string): Promise<DeckCardsReport> {
+  async getDeckCards(
+    leader: string,
+    base: string,
+    filters: ListFilter[] = []
+  ): Promise<DeckCardsReport> {
     const trx = transactionService.getTransaction()
+    const scope = tournamentScope(filters)
+    const bindings = { leader, base, ...scope.bindings }
 
     const baselineResult = await trx.rawQuery(
       `select max(${ASPECT}) as aspect,
@@ -332,8 +355,8 @@ export default class MetaManager {
               coalesce(sum(m.wins + m.losses + m.draws), 0)::int as games,
               coalesce(sum(m.wins), 0)::int as wins
        ${FROM_PLAYER}
-       where ${LEADER} = :leader and ${BASE} = :base`,
-      { leader, base }
+       where ${LEADER} = :leader and ${BASE} = :base${scope.sql}`,
+      bindings
     )
 
     const baselineRow = (baselineResult.rows as Record<string, unknown>[])[0]
@@ -355,7 +378,7 @@ export default class MetaManager {
       `with arch as (
          select e.id as entry_id, m.wins, m.losses, m.draws
          ${FROM_PLAYER}
-         where ${LEADER} = :leader and ${BASE} = :base
+         where ${LEADER} = :leader and ${BASE} = :base${scope.sql}
        ),
        entry_stats as (
          select entry_id,
@@ -406,13 +429,13 @@ export default class MetaManager {
       `with arch as (
          select distinct e.id as entry_id
          ${FROM_PLAYER}
-         where ${LEADER} = :leader and ${BASE} = :base
+         where ${LEADER} = :leader and ${BASE} = :base${scope.sql}
        )
        select dc.name, count(distinct dc.entry_id)::int as decks
        from deck_cards dc
        where dc.entry_id in (select entry_id from arch)
        group by dc.name`,
-      { leader, base }
+      bindings
     )
 
     for (const row of totals.rows as Record<string, unknown>[]) {
