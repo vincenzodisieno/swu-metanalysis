@@ -130,10 +130,12 @@
 							<td
 								class="border-x border-border px-3 py-2 text-center whitespace-nowrap tabular-nums"
 							>
-								{match.wins}-{match.losses}-{match.draws}
-								{#if drew}
-									<Badge variant="warning" class="ml-1">{m.matches_draw()}</Badge>
-								{/if}
+								<div class="flex flex-col items-center gap-1">
+									<span>{match.wins}-{match.losses}-{match.draws}</span>
+									{#if drew}
+										<Badge variant="warning">{m.matches_draw()}</Badge>
+									{/if}
+								</div>
 							</td>
 							<td class="py-2 pr-2 pl-3 {opponentWon ? 'bg-success/10' : ''}">
 								{@render side(entryById.get(match.opponentEntryId ?? -1), opponentWon, drew, 'end')}
