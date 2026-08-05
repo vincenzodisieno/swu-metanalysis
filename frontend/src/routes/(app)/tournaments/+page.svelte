@@ -27,8 +27,13 @@
 	const ready = $derived(scoped.ready);
 
 	const filters: FilterDescriptor[] = $derived([
-		{ field: 'set', label: m.filter_set(), type: 'select', options: facetsState.sets },
-		{ field: 'format', label: m.filter_format(), type: 'select', options: facetsState.formats },
+		{ field: 'set', label: m.filter_set(), type: 'autocomplete', options: facetsState.sets },
+		{
+			field: 'format',
+			label: m.filter_format(),
+			type: 'autocomplete',
+			options: facetsState.formats
+		},
 		{
 			field: 'country',
 			label: m.filter_country(),

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import FilterIcon from '@lucide/svelte/icons/filter';
 	import X from '@lucide/svelte/icons/x';
 	import Autocomplete from './Autocomplete.svelte';
@@ -22,6 +24,16 @@
 	}
 
 	let { filters, query }: Props = $props();
+
+	/**
+	 * Collapsed to start if filters already arrive applied - a page seeded with
+	 * a default scope (set/format) has nothing the reader needs to look at
+	 * immediately, so the bar saves the space instead. Once the reader opens or
+	 * closes it themselves that choice sticks, regardless of what the query
+	 * does afterwards.
+	 */
+	let manualOpen = $state<boolean | null>(null);
+	const open = $derived(manualOpen ?? query.active === 0);
 
 	/** Autocomplete works in objects; the query holds the plain values. */
 	function selectedOf(descriptor: FilterDescriptor & { type: 'autocomplete' }): FilterOption[] {
@@ -78,10 +90,24 @@
 
 <div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:p-4">
 	<div class="flex items-center justify-between gap-4">
-		<span class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+		<button
+			type="button"
+			class="flex items-center gap-2 rounded text-sm font-medium text-muted-foreground hover:text-foreground"
+			aria-expanded={open}
+			aria-controls="filter-bar-controls"
+			onclick={() => (manualOpen = !open)}
+		>
 			<FilterIcon class="size-4 shrink-0" aria-hidden="true" />
 			{m.filters_title()}
-		</span>
+			{#if query.active > 0}
+				<span class="tabular-nums">({query.active})</span>
+			{/if}
+			{#if open}
+				<ChevronDown class="size-4 shrink-0" aria-hidden="true" />
+			{:else}
+				<ChevronRight class="size-4 shrink-0" aria-hidden="true" />
+			{/if}
+		</button>
 		{#if query.active > 0}
 			<Button variant="ghost" size="sm" onclick={() => query.clearAll()}>
 				{#snippet leadingIcon()}
@@ -95,31 +121,14 @@
 	<!-- One column on a phone, and never a fixed width: a filter control that
 		 outgrows a 390px viewport is what puts a horizontal scrollbar on a page
 		 that has no wide content of its own. -->
-	<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+	<div
+		id="filter-bar-controls"
+		class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+		class:hidden={!open}
+	>
 		{#each filters as descriptor (descriptor.field)}
 			<div class="flex min-w-0 flex-col gap-1">
-				{#if descriptor.type === 'select'}
-					{@const value = query.valueOf(descriptor.field)}
-					<label class="text-xs text-muted-foreground" for="filter-{descriptor.field}">
-						{descriptor.label}
-					</label>
-					<select
-						id="filter-{descriptor.field}"
-						class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus:border-ring focus:ring-2 focus:ring-ring/30 focus:outline-none"
-						value={value === undefined ? '' : String(value)}
-						onchange={(event) =>
-							query.set(
-								descriptor.field,
-								descriptor.operator ?? 'eq',
-								event.currentTarget.value || null
-							)}
-					>
-						<option value="">{m.filters_any()}</option>
-						{#each descriptor.options as option (option.value)}
-							<option value={option.value}>{option.label}</option>
-						{/each}
-					</select>
-				{:else if descriptor.type === 'autocomplete'}
+				{#if descriptor.type === 'autocomplete'}
 					{@const selected = selectedOf(descriptor)}
 					<Autocomplete
 						label={descriptor.label}

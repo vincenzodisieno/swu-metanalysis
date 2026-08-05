@@ -24,14 +24,7 @@ type Common = { field: string; label: string };
 export type FilterDescriptor = Common &
 	(
 		| {
-				/** One value out of a fixed set. */
-				type: 'select';
-				options: FilterOption[];
-				/** Defaults to `eq`. */
-				operator?: FilterOperator;
-		  }
-		| {
-				/** Type to narrow a long list - countries, card names, job names. */
+				/** Type to narrow a list - countries, card names, job names, or a fixed set. */
 				type: 'autocomplete';
 				/** The items to complete against, when the page already has them. */
 				options?: FilterOption[];

@@ -204,6 +204,12 @@ Reactive state lives in `.svelte.ts` files exporting a singleton built by a
 `toast.svelte.ts`, `theme.svelte.ts`); form state sits next to its component as
 `<name>-form.svelte.ts`. Shared UI is in `$lib/components/common`.
 
+Relation pickers always use the type-to-search `Autocomplete` component
+(`$lib/components/common/Autocomplete.svelte`), fetching options from the API
+as the user types — never a native `<select>` that loads all rows up front,
+even when the field is single-select. Use `Autocomplete`'s single mode rather
+than reaching for `<select>`.
+
 Auth is guarded server-side in `routes/(app)/+layout.server.ts`, which forwards
 the raw Cookie header to the backend's `/account/profile` — a real SSR guard, so
 protected pages never render unauthenticated. Vite proxies `/api` and

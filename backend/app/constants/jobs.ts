@@ -1,0 +1,11 @@
+/**
+ * Every job the queue can run, keyed by the JS class name - that is what
+ * `@boringnode/queue` writes into `job_runs.job_name` on dispatch (see
+ * `BaseJob`), not the dispatch key in `app/jobs/registry.ts`. Kept as its own
+ * list, rather than derived from the registry, so this file stays free of the
+ * registry's job-class imports and can be reached from the frontend.
+ */
+export const JOB_NAMES = [
+  { value: 'ImportMeleeTournaments', label: 'Melee import' },
+  { value: 'ImportSwuCards', label: 'Card catalog import' },
+] as const
