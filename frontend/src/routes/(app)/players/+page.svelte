@@ -8,7 +8,7 @@
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import PlayerAvatar from '$lib/components/common/PlayerAvatar.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
-	import { facetsState, createScopedListQuery } from '$lib/facets.svelte';
+	import { createScopedListQuery } from '$lib/facets.svelte';
 	import type { FilterDescriptor } from '$lib/list-query.svelte';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
@@ -26,20 +26,11 @@
 	const query = scoped.query;
 	const ready = $derived(scoped.ready);
 
-	// Every number on this table is an aggregate over the player's entries, so
-	// the tournament filters narrow what is being averaged rather than which
-	// rows survive - a player with nothing inside the scope drops out entirely.
+	// The set/format scope still narrows what is being averaged (see
+	// createScopedListQuery) even though only the name filter is shown here - a
+	// player with nothing inside the default scope drops out entirely.
 	const filters: FilterDescriptor[] = $derived([
-		{ field: 'name', label: m.filter_name(), type: 'text' },
-		{ field: 'set', label: m.filter_set(), type: 'select', options: facetsState.sets },
-		{ field: 'format', label: m.filter_format(), type: 'select', options: facetsState.formats },
-		{
-			field: 'country',
-			label: m.filter_country(),
-			type: 'autocomplete',
-			options: facetsState.countries
-		},
-		{ field: 'date', label: m.filter_date(), type: 'dateRange' }
+		{ field: 'name', label: m.filter_name(), type: 'text' }
 	]);
 
 	async function loadMore(startIndex: number, count: number): Promise<Player[]> {
