@@ -4,10 +4,11 @@
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { aspectDot } from '$lib/aspects';
+	import { aspectDot, aspectSurface } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
 	import { cn, formatDate } from '$lib/utils';
 	import CardImage from '$lib/components/common/CardImage.svelte';
+	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Card from '$lib/components/common/Card.svelte';
@@ -15,6 +16,7 @@
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import Tabs from '$lib/components/common/Tabs.svelte';
 	import type { Registry } from '$api-registry/schema';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
 
 	type Tournament = Registry['tournaments.tournaments.show']['types']['response']['data'];
 	type RoundData = NonNullable<Tournament['rounds']>[number];
@@ -59,6 +61,7 @@
 	{@const name = entry?.playerName ?? 'BYE'}
 	{@const leader = entry?.leader ?? 'Unknown'}
 	{@const base = entry?.base ?? 'Unknown'}
+	{@const aspect = entry?.aspect ?? null}
 	<!-- Stacked (image above name) on a phone, where the column is too narrow
 		 for image-beside-text to fit without the name running into the score
 		 column next to it; side by side from sm up, where there is room, with
@@ -71,7 +74,19 @@
 			'sm:items-center sm:gap-2.5 sm:text-left'
 		)}
 	>
-		<CardImage name={leader} type="Leader" class="h-14 w-21 shrink-0 bg-muted" />
+		<!-- Leader and base together, never the leader alone: two decks on the same
+			 leader can be different archetypes, and which one a pairing was against
+			 is the whole point of reading a round. The base art rides along from sm
+			 up, where the column is wide enough for two thumbnails. -->
+		<div class="flex shrink-0 items-center gap-1">
+			<CardImage name={leader} type="Leader" class="h-14 w-21 shrink-0 bg-muted" />
+			<CardImage
+				name={base}
+				type="Base"
+				class="hidden h-14 w-21 shrink-0 sm:flex"
+				tint={aspectSurface(aspect)}
+			/>
+		</div>
 		<div class="flex min-w-0 flex-col items-center {align === 'end' ? 'sm:items-end' : ''}">
 			<span
 				class="block max-w-24 truncate sm:max-w-40 {won
@@ -83,20 +98,35 @@
 			>
 				{name}
 			</span>
+			{#snippet archetype()}
+				<span class="block max-w-24 truncate sm:max-w-40" title={leader}>{leader}</span>
+				<span
+					class="flex max-w-24 items-center gap-1.5 sm:max-w-40 {align === 'end'
+						? 'sm:flex-row-reverse'
+						: ''}"
+					title={base}
+				>
+					<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(aspect)}"></span>
+					<span class="truncate">{base}</span>
+				</span>
+			{/snippet}
 			{#if entry && entry.cardCount > 0}
 				<a
-					class="block max-w-24 truncate text-xs text-primary hover:underline sm:max-w-40"
+					class="flex min-w-0 flex-col items-center text-xs text-primary hover:underline {align ===
+					'end'
+						? 'sm:items-end'
+						: ''}"
 					href={resolve('/(app)/entries/[id]', { id: String(entry.id) })}
-					title="{leader} / {base}"
 				>
-					{leader} / {base}
+					{@render archetype()}
 				</a>
 			{:else}
 				<span
-					class="block max-w-24 truncate text-xs text-muted-foreground sm:max-w-40"
-					title="{leader} / {base}"
+					class="flex min-w-0 flex-col items-center text-xs text-muted-foreground {align === 'end'
+						? 'sm:items-end'
+						: ''}"
 				>
-					{leader} / {base}
+					{@render archetype()}
 				</span>
 			{/if}
 		</div>
@@ -160,7 +190,7 @@
 			<ChevronLeft class="size-4 shrink-0" aria-hidden="true" />
 			{m.deck_back()}
 		</button>
-		<h1 class="text-2xl font-bold tracking-tight">{m.tournaments_detail_title()}</h1>
+		<PageTitle title={m.tournaments_detail_title()} />
 	</div>
 
 	<Card>
@@ -182,11 +212,19 @@
 				</div>
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.tournaments_column_country()}</dt>
-					<dd>{tournament.country}</dd>
+					<dd class="flex min-w-0 items-center gap-1.5">
+						<CountryFlag country={tournament.country} />
+						<span class="truncate">{tournament.country}</span>
+					</dd>
 				</div>
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.tournaments_location()}</dt>
-					<dd>{tournament.location}</dd>
+					<!-- The venue line ends in the same country, so it carries the same
+						 flag rather than making the eye jump back up a row for it. -->
+					<dd class="flex min-w-0 items-center gap-1.5">
+						<CountryFlag country={tournament.country} />
+						<span class="truncate">{tournament.location}</span>
+					</dd>
 				</div>
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.tournaments_column_players()}</dt>
@@ -276,11 +314,19 @@
 												</div>
 											</td>
 											<td class="hidden px-3 py-2 sm:table-cell">
-												<span class="flex items-center gap-1.5">
-													<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.aspect)}"
-													></span>
-													{entry.base}
-												</span>
+												<div class="flex items-center gap-2">
+													<CardImage
+														name={entry.base}
+														type="Base"
+														class="h-16 w-24 shrink-0"
+														tint={aspectSurface(entry.aspect)}
+													/>
+													<span class="flex min-w-0 items-center gap-1.5">
+														<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.aspect)}"
+														></span>
+														<span class="truncate" title={entry.base}>{entry.base}</span>
+													</span>
+												</div>
 											</td>
 											<td class="px-3 py-2">
 												{#if entry.cardCount > 0}
