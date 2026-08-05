@@ -7,6 +7,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { SET_IN_ORDER } from '$shared/star_wars';
 	import { cardPreviewState } from '$lib/card-preview.svelte';
+	import { pointerState } from '$lib/pointer.svelte';
 	import type { CardType } from '$lib/cards.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import Button from '$lib/components/common/Button.svelte';
@@ -112,7 +113,11 @@
 	// The grid thumbnails are too small to read a card on, same as the table
 	// thumbnails elsewhere, so they feed the shared hover overlay. By URL rather
 	// than by name: the catalog already knows the printing it is drawing.
+	// Skipped on touch: a tap opens the detail overlay below anyway, and touch
+	// fires mouseenter without a matching mouseleave, which would otherwise
+	// leave this preview stuck open.
 	function preview(card: CatalogCard, event: MouseEvent) {
+		if (pointerState.coarse) return;
 		cardPreviewState.showArt(
 			{ front: art(card), back: backArt(card), name: fullName(card) },
 			event.clientX,
@@ -186,8 +191,9 @@
 					decoding="async"
 					class="w-full cursor-zoom-in rounded transition-transform group-hover:scale-105"
 					onmouseenter={(event) => preview(card, event)}
-					onmousemove={(event) => cardPreviewState.move(event.clientX, event.clientY)}
-					onmouseleave={() => cardPreviewState.hide()}
+					onmousemove={(event) =>
+						!pointerState.coarse && cardPreviewState.move(event.clientX, event.clientY)}
+					onmouseleave={() => !pointerState.coarse && cardPreviewState.hide()}
 				/>
 				<span class="truncate text-xs font-medium" title={fullName(card)}>{card.name}</span>
 				<span class="truncate text-xs text-muted-foreground">{card.set} {card.number}</span>

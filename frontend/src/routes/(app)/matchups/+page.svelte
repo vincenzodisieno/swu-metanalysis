@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { get } from 'svelte/store';
+	import { createVirtualizer } from '@tanstack/svelte-virtual';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot } from '$lib/aspects';
@@ -17,9 +19,54 @@
 	const ABSOLUTE_FLOOR = 5;
 	const EDGE = 3;
 
+	/**
+	 * A meta this size (300+ archetypes) is 90000+ cells - mounting all of them
+	 * is what made the page slow. Both axes are windowed instead: the browser
+	 * only ever holds the rows and columns actually on screen, swapped as the
+	 * matrix scrolls, the same idea as the players/tournaments infinite tables
+	 * but in two dimensions instead of one.
+	 */
+	const ROW_HEIGHT = 64;
+	const COL_WIDTH = 64;
+	const OVERALL_WIDTH = 84;
+
 	let report = $state<Report | null>(null);
 	let loading = $state(true);
 	let loadError = $state(false);
+
+	let scrollEl = $state<HTMLDivElement>();
+
+	const rowVirtualizerStore = createVirtualizer<HTMLDivElement, HTMLDivElement>({
+		count: 0,
+		getScrollElement: () => scrollEl ?? null,
+		estimateSize: () => ROW_HEIGHT,
+		overscan: 6
+	});
+
+	const colVirtualizerStore = createVirtualizer<HTMLDivElement, HTMLDivElement>({
+		horizontal: true,
+		count: 0,
+		getScrollElement: () => scrollEl ?? null,
+		estimateSize: () => COL_WIDTH,
+		overscan: 6
+	});
+
+	$effect(() => {
+		const count = report?.archetypes.length ?? 0;
+		get(rowVirtualizerStore).setOptions({
+			count,
+			getScrollElement: () => scrollEl ?? null,
+			estimateSize: () => ROW_HEIGHT,
+			overscan: 6
+		});
+		get(colVirtualizerStore).setOptions({
+			horizontal: true,
+			count,
+			getScrollElement: () => scrollEl ?? null,
+			estimateSize: () => COL_WIDTH,
+			overscan: 6
+		});
+	});
 
 	$effect(() => {
 		cardArtState.load();
@@ -36,12 +83,22 @@
 			});
 	});
 
-	/** Cells arrive as a sparse list; the grid wants random access. */
+	/** Cells arrive as a sparse list; the grid wants random access by index pair. */
 	const byPair = $derived.by(() => {
 		const map: Record<string, Report['cells'][number]> = {};
 		for (const cell of report?.cells ?? []) map[`${cell.player}:${cell.opponent}`] = cell;
 		return map;
 	});
+
+	// The unrendered space before/after the visible window, on both axes -
+	// a spacer the size of everything scrolled past keeps the scrollbar and
+	// scroll position correct without those rows/columns actually existing.
+	const rowItems = $derived($rowVirtualizerStore.getVirtualItems());
+	const colItems = $derived($colVirtualizerStore.getVirtualItems());
+	const colLeftPad = $derived(colItems[0]?.start ?? 0);
+	const colRightPad = $derived($colVirtualizerStore.getTotalSize() - (colItems.at(-1)?.end ?? 0));
+	const rowTopPad = $derived(rowItems[0]?.start ?? 0);
+	const rowBottomPad = $derived($rowVirtualizerStore.getTotalSize() - (rowItems.at(-1)?.end ?? 0));
 
 	/*
 	 * How much data the matrix wants before it paints a cell, taken from how
@@ -76,6 +133,33 @@
 	}
 </script>
 
+{#snippet leaderCell(archetype: Report['archetypes'][number])}
+	<!-- Full name and base on a wide screen, where the fixed column has room;
+		 down to just the art and the aspect dot on a phone, where the same
+		 column pinned at full width would eat most of the viewport. -->
+	<div
+		class="hidden min-w-0 items-center gap-2 sm:flex"
+		title="{archetype.leader} / {archetype.base}"
+	>
+		<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 shrink-0 bg-muted" />
+		<div class="flex min-w-0 flex-col leading-tight">
+			<span class="max-w-36 truncate" title={archetype.leader}>{archetype.leader}</span>
+			<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
+				<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(archetype.aspect)}"></span>
+				<span class="max-w-28 truncate">{archetype.base}</span>
+			</span>
+		</div>
+	</div>
+	<div class="relative flex sm:hidden" title="{archetype.leader} / {archetype.base}">
+		<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 shrink-0 bg-muted" />
+		<span
+			class="absolute right-0.5 bottom-0.5 h-2 w-2 rounded-full ring-1 ring-background {aspectDot(
+				archetype.aspect
+			)}"
+		></span>
+	</div>
+{/snippet}
+
 <div class="flex flex-col gap-6">
 	<div>
 		<h1 class="text-2xl font-bold tracking-tight">{m.matchups_title()}</h1>
@@ -94,93 +178,124 @@
 			</span>
 		</p>
 
-		<!-- The matrix is wider and taller than any screen, so it scrolls in its
-			 own box with the deck column and the header row pinned; the page
-			 itself never scrolls sideways. Rows opt into content-visibility so a
-			 200 by 200 grid only lays out what is actually on screen. -->
-		<div class="max-h-[75vh] overflow-auto rounded-lg border border-border">
-			<table class="text-left text-sm">
-				<thead class="text-muted-foreground">
-					<tr>
-						<th
-							class="sticky top-0 left-0 z-20 border-r border-b border-border bg-muted px-3 py-2 font-medium"
+		<!-- Only the archetypes on screen are ever mounted, in both directions -
+			 the deck column and the overall column don't need windowing, they are
+			 two fixed columns, but the N-by-N matchup body would otherwise mount
+			 the full archetype count squared. -->
+		<div
+			bind:this={scrollEl}
+			class="max-h-[75vh] overflow-auto rounded-lg border border-border text-sm"
+			role="grid"
+			aria-rowcount={report.archetypes.length + 1}
+			aria-colcount={report.archetypes.length + 2}
+		>
+			<div class="flex flex-col" role="rowgroup">
+				<!-- Header row: pinned to the top of the scroll box, scrolls
+					 horizontally with the body since only its corner cell pins left. -->
+				<div
+					class="sticky top-0 z-20 flex border-b border-border bg-muted text-muted-foreground"
+					role="row"
+				>
+					<div
+						class="sticky left-0 z-10 flex w-20 shrink-0 items-center border-r border-border bg-muted px-2 py-2 font-medium sm:w-56"
+						role="columnheader"
+					>
+						{m.matchups_deck()}
+					</div>
+					<div
+						class="flex shrink-0 items-center justify-end border-r border-border px-2 py-2 font-medium"
+						style="width: {OVERALL_WIDTH}px"
+						role="columnheader"
+					>
+						{m.matchups_overall()}
+					</div>
+					{#if colLeftPad > 0}
+						<div style="width: {colLeftPad}px" class="shrink-0"></div>
+					{/if}
+					{#each colItems as vcol (vcol.key)}
+						{@const archetype = report.archetypes[vcol.index]}
+						<div
+							class="flex shrink-0 flex-col items-center justify-center gap-1 border-r border-border px-1 py-2 last:border-r-0"
+							style="width: {vcol.size}px"
+							title="{archetype.leader} / {archetype.base}"
+							role="columnheader"
 						>
-							{m.matchups_deck()}
-						</th>
-						<th
-							class="sticky top-0 z-10 border-r border-b border-border bg-muted px-2 py-2 text-right font-medium"
-						>
-							{m.matchups_overall()}
-						</th>
-						{#each report.archetypes as archetype, i (i)}
-							<th
-								class="sticky top-0 z-10 border-r border-b border-border bg-muted px-1 py-2 last:border-r-0"
-								title="{archetype.leader} / {archetype.base}"
-							>
-								<div class="flex flex-col items-center gap-1">
-									<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 bg-muted" />
-									<span class="h-2 w-2 rounded-full {aspectDot(archetype.aspect)}"></span>
-								</div>
-							</th>
-						{/each}
-					</tr>
-				</thead>
-				<tbody class="divide-y divide-border">
-					{#each report.archetypes as row, i (i)}
-						<tr
-							class="[contain-intrinsic-size:auto_3.5rem] [content-visibility:auto] hover:bg-accent/40"
-						>
-							<th
-								class="sticky left-0 z-10 border-r border-border bg-background px-3 py-2 text-left font-normal"
-								scope="row"
-							>
-								<div class="flex items-center gap-2">
-									<CardImage name={row.leader} type="Leader" class="h-10 w-14 shrink-0 bg-muted" />
-									<div class="flex min-w-0 flex-col leading-tight">
-										<span class="max-w-44 truncate" title={row.leader}>{row.leader}</span>
-										<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
-											<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(row.aspect)}"></span>
-											<span class="max-w-36 truncate">{row.base}</span>
-										</span>
-									</div>
-								</div>
-							</th>
-							<td class="border-r border-border px-2 py-2 text-right">
-								<span class="tabular-nums {cellClass(row.winPercentage, row.matches)}">
-									{row.winPercentage.toFixed(0)}%
-								</span>
-								<div class="text-[0.65rem] whitespace-nowrap text-muted-foreground tabular-nums">
-									{record(row)}
-								</div>
-							</td>
-							{#each report.archetypes, j (j)}
-								{@const cell = byPair[`${i}:${j}`]}
-								<td
-									class="border-r border-border/60 px-1 py-2 text-center last:border-r-0 {i === j
-										? 'bg-muted/40'
-										: ''}"
-									title={cell ? m.matchups_cell_detail({ matches: cell.matches }) : undefined}
-								>
-									{#if !cell}
-										<span class="text-muted-foreground">&mdash;</span>
-									{:else if i === j}
-										<span class="text-xs text-muted-foreground">{m.matchups_mirror()}</span>
-									{:else}
-										<span class="tabular-nums {cellClass(cell.winPercentage, cell.matches)}">
-											{cell.winPercentage.toFixed(0)}%
-										</span>
-										<div
-											class="text-[0.65rem] whitespace-nowrap text-muted-foreground tabular-nums"
-										>
-											{record(cell)}
-										</div>
-									{/if}
-								</td>
-							{/each}
-						</tr>
+							<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 bg-muted" />
+							<span class="h-2 w-2 rounded-full {aspectDot(archetype.aspect)}"></span>
+						</div>
 					{/each}
-				</tbody>
-			</table>
+					{#if colRightPad > 0}
+						<div style="width: {colRightPad}px" class="shrink-0"></div>
+					{/if}
+				</div>
+
+				{#if rowTopPad > 0}
+					<div style="height: {rowTopPad}px" class="shrink-0"></div>
+				{/if}
+
+				{#each rowItems as vrow (vrow.key)}
+					{@const row = report.archetypes[vrow.index]}
+					<div
+						class="flex shrink-0 border-b border-border hover:bg-accent/40"
+						style="height: {vrow.size}px"
+						role="row"
+					>
+						<div
+							class="sticky left-0 z-10 flex w-20 shrink-0 items-center border-r border-border bg-background px-2 py-2 sm:w-56"
+							role="rowheader"
+						>
+							{@render leaderCell(row)}
+						</div>
+						<div
+							class="flex shrink-0 flex-col items-end justify-center border-r border-border/60 px-2 py-2"
+							style="width: {OVERALL_WIDTH}px"
+							role="gridcell"
+						>
+							<span class="tabular-nums {cellClass(row.winPercentage, row.matches)}">
+								{row.winPercentage.toFixed(0)}%
+							</span>
+							<div class="text-[0.65rem] whitespace-nowrap text-muted-foreground tabular-nums">
+								{record(row)}
+							</div>
+						</div>
+						{#if colLeftPad > 0}
+							<div style="width: {colLeftPad}px" class="shrink-0"></div>
+						{/if}
+						{#each colItems as vcol (vcol.key)}
+							{@const cell = byPair[`${vrow.index}:${vcol.index}`]}
+							<div
+								class="flex shrink-0 flex-col items-center justify-center border-r border-border/60 px-1 py-2 text-center {vrow.index ===
+								vcol.index
+									? 'bg-muted/40'
+									: ''}"
+								style="width: {vcol.size}px"
+								title={cell ? m.matchups_cell_detail({ matches: cell.matches }) : undefined}
+								role="gridcell"
+							>
+								{#if !cell}
+									<span class="text-muted-foreground">&mdash;</span>
+								{:else if vrow.index === vcol.index}
+									<span class="text-xs text-muted-foreground">{m.matchups_mirror()}</span>
+								{:else}
+									<span class="tabular-nums {cellClass(cell.winPercentage, cell.matches)}">
+										{cell.winPercentage.toFixed(0)}%
+									</span>
+									<div class="text-[0.65rem] whitespace-nowrap text-muted-foreground tabular-nums">
+										{record(cell)}
+									</div>
+								{/if}
+							</div>
+						{/each}
+						{#if colRightPad > 0}
+							<div style="width: {colRightPad}px" class="shrink-0"></div>
+						{/if}
+					</div>
+				{/each}
+
+				{#if rowBottomPad > 0}
+					<div style="height: {rowBottomPad}px" class="shrink-0"></div>
+				{/if}
+			</div>
 		</div>
 	{:else}
 		<Card><p class="text-sm text-muted-foreground">{m.common_no_results()}</p></Card>
