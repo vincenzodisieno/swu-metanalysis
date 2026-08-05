@@ -190,20 +190,22 @@
 			aria-colcount={report.archetypes.length + 2}
 		>
 			<div class="flex flex-col" role="rowgroup">
-				<!-- Header row: pinned to the top of the scroll box, scrolls
-					 horizontally with the body since only its corner cell pins left. -->
-				<div
-					class="sticky top-0 z-20 flex border-b border-border bg-muted text-muted-foreground"
-					role="row"
-				>
+				<!-- Header row: a plain (non-positioned) flex row that scrolls
+					 horizontally like any other row - each cell is sticky on its own
+					 instead. A left-sticky cell nested inside a top-sticky parent that
+					 itself scrolls horizontally has its stick range bounded by that
+					 parent's box, which is sliding away underneath it: past a small
+					 scroll distance there is no box left to stick within, and the
+					 corner cell falls behind instead of staying pinned. -->
+				<div class="flex border-b border-border text-muted-foreground" role="row">
 					<div
-						class="sticky left-0 z-10 flex w-20 shrink-0 items-center border-r border-border bg-muted px-2 py-2 font-medium sm:w-56"
+						class="sticky top-0 left-0 z-20 flex w-20 shrink-0 items-center border-r border-border bg-muted px-2 py-2 font-medium sm:w-56"
 						role="columnheader"
 					>
 						{m.matchups_deck()}
 					</div>
 					<div
-						class="flex shrink-0 items-center justify-end border-r border-border px-2 py-2 font-medium"
+						class="sticky top-0 z-10 flex shrink-0 items-center justify-end border-r border-border bg-muted px-2 py-2 font-medium"
 						style="width: {OVERALL_WIDTH}px"
 						role="columnheader"
 					>
@@ -215,13 +217,14 @@
 					{#each colItems as vcol (vcol.key)}
 						{@const archetype = report.archetypes[vcol.index]}
 						<div
-							class="flex shrink-0 flex-col items-center justify-center gap-1 border-r border-border px-1 py-2 last:border-r-0"
+							class="sticky top-0 z-10 flex shrink-0 flex-col items-center justify-center gap-1 border-r border-border bg-muted px-1 py-2 last:border-r-0"
 							style="width: {vcol.size}px"
 							title="{archetype.leader} / {archetype.base}"
 							role="columnheader"
 						>
 							<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 bg-muted" />
 							<span class="h-2 w-2 rounded-full {aspectDot(archetype.aspect)}"></span>
+							<span class="max-w-14 truncate text-[0.6rem] leading-tight">{archetype.base}</span>
 						</div>
 					{/each}
 					{#if colRightPad > 0}
