@@ -6,6 +6,7 @@
 	import Button from '$lib/components/common/Button.svelte';
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
+	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
 
 	type Tournament = Registry['tournaments.tournaments.index']['types']['response']['data'][number];
@@ -32,7 +33,7 @@
 </script>
 
 {#snippet dateCell(t: Tournament)}
-	{t.date?.slice(0, 10) ?? '—'}
+	{formatDate(t.date)}
 {/snippet}
 {#snippet typeCell(t: Tournament)}
 	{t.type}
@@ -77,19 +78,9 @@
 	<InfiniteTable
 		columns={[
 			{ key: 'date', header: m.tournaments_column_date(), cell: dateCell },
-			{
-				key: 'type',
-				header: m.tournaments_column_type(),
-				cell: typeCell,
-				class: 'hidden sm:table-cell'
-			},
+			{ key: 'type', header: m.tournaments_column_type(), cell: typeCell },
 			{ key: 'format', header: m.tournaments_column_format(), cell: formatCell },
-			{
-				key: 'country',
-				header: m.tournaments_column_country(),
-				cell: countryCell,
-				class: 'hidden lg:table-cell'
-			},
+			{ key: 'country', header: m.tournaments_column_country(), cell: countryCell },
 			{ key: 'players', header: m.tournaments_column_players(), cell: playersCell },
 			{
 				key: 'missing',

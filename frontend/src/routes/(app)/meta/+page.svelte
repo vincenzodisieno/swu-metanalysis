@@ -110,16 +110,15 @@
 	</div>
 {/snippet}
 
-{#snippet winScoreCell(deck: DeckScore)}
-	<span class="text-muted-foreground tabular-nums">{deck.winScore.toFixed(1)}</span>
-{/snippet}
-
-{#snippet metaScoreCell(deck: DeckScore)}
-	<span class="text-muted-foreground tabular-nums">{deck.metaScore.toFixed(1)}</span>
-{/snippet}
-
 {#snippet totalCell(deck: DeckScore)}
-	<span class="font-semibold tabular-nums">{deck.totalScore.toFixed(1)}</span>
+	<div class="flex flex-col items-end">
+		<span class="font-semibold tabular-nums">{deck.totalScore.toFixed(1)}</span>
+		<span class="text-xs text-muted-foreground tabular-nums">
+			{m.meta_win_score()}
+			{deck.winScore.toFixed(1)} · {m.meta_meta_score()}
+			{deck.metaScore.toFixed(1)}
+		</span>
+	</div>
 {/snippet}
 
 <div class="flex flex-col gap-6">
@@ -140,18 +139,6 @@
 			},
 			{ key: 'win', header: m.meta_win_rate(), cell: winCell },
 			{ key: 'meta', header: m.meta_share(), cell: metaCell },
-			{
-				key: 'winScore',
-				header: m.meta_win_score(),
-				cell: winScoreCell,
-				class: 'hidden lg:table-cell'
-			},
-			{
-				key: 'metaScore',
-				header: m.meta_meta_score(),
-				cell: metaScoreCell,
-				class: 'hidden lg:table-cell'
-			},
 			{
 				key: 'total',
 				header: m.meta_total_score(),
