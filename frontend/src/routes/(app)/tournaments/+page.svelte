@@ -9,8 +9,7 @@
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
-	import { facetsState, createScopedListQuery } from '$lib/facets.svelte';
-	import type { FilterDescriptor } from '$lib/list-query.svelte';
+	import { tournamentFilters, createScopedListQuery } from '$lib/facets.svelte';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
 
@@ -26,23 +25,7 @@
 	const query = scoped.query;
 	const ready = $derived(scoped.ready);
 
-	const filters: FilterDescriptor[] = $derived([
-		{ field: 'set', label: m.filter_set(), type: 'autocomplete', options: facetsState.sets },
-		{
-			field: 'format',
-			label: m.filter_format(),
-			type: 'autocomplete',
-			options: facetsState.formats
-		},
-		{
-			field: 'country',
-			label: m.filter_country(),
-			type: 'autocomplete',
-			options: facetsState.countries
-		},
-		{ field: 'type', label: m.filter_type(), type: 'autocomplete', options: facetsState.types },
-		{ field: 'date', label: m.filter_date(), type: 'dateRange' }
-	]);
+	const filters = $derived(tournamentFilters());
 
 	async function loadMore(startIndex: number, count: number): Promise<Tournament[]> {
 		const page = Math.floor(startIndex / count) + 1;

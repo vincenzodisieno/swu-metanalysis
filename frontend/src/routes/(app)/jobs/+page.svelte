@@ -11,7 +11,7 @@
 	import { createListQuery, type FilterDescriptor } from '$lib/list-query.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import type { JobRunStatus } from '$shared/job_runs';
-	import { JOB_NAMES } from '$shared/jobs';
+	import { jobLabel, jobNameOptions } from '$lib/job-name';
 	import type { Registry } from '$api-registry/schema';
 
 	type JobRun = Registry['jobRuns.job_runs.index']['types']['response']['data'][number];
@@ -23,7 +23,7 @@
 			field: 'jobName',
 			label: m.filter_job(),
 			type: 'autocomplete',
-			options: JOB_NAMES.map((job) => ({ value: job.value, label: job.label }))
+			options: jobNameOptions()
 		},
 		{ field: 'queue', label: m.filter_queue(), type: 'text' },
 		{
@@ -65,7 +65,7 @@
 </script>
 
 {#snippet jobNameCell(jobRun: JobRun)}
-	{jobRun.jobName}
+	{jobLabel(jobRun.jobName)}
 {/snippet}
 {#snippet queueCell(jobRun: JobRun)}
 	{jobRun.queue}

@@ -3,6 +3,7 @@ import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { toastState } from '$lib/toast.svelte';
 import { api } from '$lib/services/client';
 import { m } from '$lib/paraglide/messages';
+import { jobLabel } from '$lib/job-name';
 
 type JobEvent = {
 	jobId?: string;
@@ -47,7 +48,7 @@ function handle(event: JobEvent) {
 	const variant = status === 'failed' ? 'error' : status === 'completed' ? 'success' : 'info';
 	const progress = !terminal && typeof event.progress === 'number' ? event.progress : null;
 
-	const header = `${event.jobName ?? 'Job'} — ${statusLabel(status)}`;
+	const header = `${jobLabel(event.jobName) || m.jobs_title()} — ${statusLabel(status)}`;
 	let message = header;
 	if (!terminal && event.message) message = `${header}\n${event.message}`;
 	if (status === 'failed' && event.message) message = `${header}: ${event.message}`;
