@@ -1,4 +1,5 @@
 import {
+  PLACEMENT_FIELD,
   TOURNAMENT_SCOPE_FIELDS,
   type ListFilter,
   type TournamentScopeField,
@@ -87,5 +88,39 @@ export function tournamentScope(filters: ListFilter[], alias = 't'): SqlScope {
   return {
     sql: clauses.length === 0 ? '' : ` and ${clauses.join(' and ')}`,
     bindings,
+  }
+}
+
+/**
+ * Narrows to the decks that made a cut, rather than to whole events.
+ *
+ * The filter bar can only send `eq`, so the value is the cut itself - 8 means
+ * "finished 8th or better", not "finished 8th". Every event is measured by the
+ * same absolute placement: normalising by field size would make a 12-player
+ * store showdown's top 8 count as heavily as a 400-player qualifier's, which is
+ * the opposite of why anyone asks for the cut.
+ *
+ * `rank` is null on an entry with no recorded standing, and null fails the
+ * comparison, so those drop out - which is right, an unplaced deck did not make
+ * any cut.
+ *
+ * The bind is named after the alias so the same cut can be applied to both
+ * sides of a self-joined match without the two clauses fighting over one name.
+ */
+export function entryScope(filters: ListFilter[], alias = 'e'): SqlScope {
+  const filter = filters.find((candidate) => candidate.field === PLACEMENT_FIELD)
+  if (!filter || Array.isArray(filter.value)) return EMPTY_SCOPE
+
+  const cut = Number(filter.value)
+  if (!Number.isInteger(cut) || cut < 1) return EMPTY_SCOPE
+
+  return { sql: ` and ${alias}."rank" <= :es_${alias}`, bindings: { [`es_${alias}`]: cut } }
+}
+
+/** Safe because each builder names its binds under its own prefix. */
+export function mergeScopes(...scopes: SqlScope[]): SqlScope {
+  return {
+    sql: scopes.map((scope) => scope.sql).join(''),
+    bindings: Object.assign({}, ...scopes.map((scope) => scope.bindings)),
   }
 }

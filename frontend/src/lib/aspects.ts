@@ -33,10 +33,23 @@ const SURFACE_BY_COLOR: Record<BaseColor, string> = {
 	gray: 'bg-aspect-neutral/15 text-aspect-neutral'
 };
 
+/** Ink, for the marks that inherit their colour through `currentColor`. */
+const TEXT_BY_COLOR: Record<BaseColor, string> = {
+	blue: 'text-aspect-vigilance',
+	green: 'text-aspect-command',
+	red: 'text-aspect-aggression',
+	yellow: 'text-aspect-cunning',
+	gray: 'text-aspect-neutral'
+};
+
 export function aspectDot(aspect: string | null | undefined): string {
 	return DOT_BY_COLOR[baseColor(aspect) as BaseColor];
 }
 
 export function aspectSurface(aspect: string | null | undefined): string {
 	return SURFACE_BY_COLOR[baseColor(aspect) as BaseColor];
+}
+
+export function aspectText(aspect: string | null | undefined): string {
+	return TEXT_BY_COLOR[baseColor(aspect) as BaseColor];
 }
