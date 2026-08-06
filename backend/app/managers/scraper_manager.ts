@@ -67,6 +67,35 @@ export type ScrapeContentProgress = (event: {
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
+/**
+ * `location` is `<venue> <city>, <country>`, and the venue slot is a shop name -
+ * "Hobby Game Mall Seoul, South Korea". So a store called "Eternal Games" or a
+ * UK "... Limited" must not be read as a format; only a flight word that is not
+ * part of a trade name counts.
+ */
+const TRADE_NAME_WORDS = /^(?:games?|gaming|store|shop|cards?|comics?|hobby|tcg|toys?)\b/i
+
+function locationNamesFlight(location: string, flight: 'Limited' | 'Eternal'): boolean {
+  const match = new RegExp(String.raw`\b${flight}\b\s*(\S*)`, 'i').exec(location)
+  if (!match) return false
+  // A trailing "Limited"/"Eternal" is a company suffix, never a flight name.
+  if (!match[1]) return false
+  return !TRADE_NAME_WORDS.test(match[1])
+}
+
+/**
+ * competitivehub's event-level suffix is sometimes missing on the multi-flight
+ * events (a "Galactic Open" row with no suffix), but melee's location still
+ * names the flight - "FFG - Eternal Red Las Vegas" - so fall back to it.
+ */
+function deriveFormat(rawType: string, location: string): Format {
+  if (rawType.endsWith('Limited')) return 'Limited'
+  if (rawType.endsWith('Eternal')) return 'Eternal'
+  if (locationNamesFlight(location, 'Limited')) return 'Limited'
+  if (locationNamesFlight(location, 'Eternal')) return 'Eternal'
+  return 'Premier'
+}
+
 export default class ScraperManager {
   private page: Page
 
@@ -192,10 +221,7 @@ export default class ScraperManager {
         const meleeLink = await page.locator('a:has-text("Melee.gg Link")').getAttribute('href')
 
         const rawType = type?.trim() || ''
-        const isLimited = rawType.endsWith('Limited')
-        const isEternal = rawType.endsWith('Eternal')
-        const format: Format = isLimited ? 'Limited' : isEternal ? 'Eternal' : 'Premier'
-
+        const format = deriveFormat(rawType, location)
         const cleanType = rawType.replace(/\s+(Limited|Eternal)$/i, '').trim()
 
         tournaments.push({

@@ -1,5 +1,7 @@
 import { api } from '$lib/services/client';
-import { createListQuery, type FilterOption } from '$lib/list-query.svelte';
+import { m } from '$lib/paraglide/messages';
+import { createListQuery, type FilterDescriptor, type FilterOption } from '$lib/list-query.svelte';
+import { PLACEMENT_CUTS, PLACEMENT_FIELD } from '$shared/list_query';
 
 /**
  * The values the tournament filters can take, and the scope every data page
@@ -71,6 +73,57 @@ function createFacetsState() {
 }
 
 export const facetsState = createFacetsState();
+
+/**
+ * The tournament filters, as one array rather than four copies of it.
+ *
+ * Every data page narrows by the same five things and has to spell them the way
+ * the backend's TOURNAMENT_SCOPE_FIELDS does; a page that wrote `country` where
+ * another wrote `tournamentCountry` would filter nothing and say so nowhere.
+ *
+ * A function, not a constant: the labels are Paraglide calls, so they have to be
+ * read where the locale is reactive - the caller wraps this in `$derived`.
+ */
+export function tournamentFilters(): FilterDescriptor[] {
+	return [
+		{ field: 'set', label: m.filter_set(), type: 'autocomplete', options: facetsState.sets },
+		{
+			field: 'format',
+			label: m.filter_format(),
+			type: 'autocomplete',
+			options: facetsState.formats
+		},
+		{
+			field: 'country',
+			label: m.filter_country(),
+			type: 'autocomplete',
+			options: facetsState.countries
+		},
+		{ field: 'type', label: m.filter_type(), type: 'autocomplete', options: facetsState.types },
+		{ field: 'date', label: m.filter_date(), type: 'dateRange' }
+	];
+}
+
+/**
+ * ...plus the cut, for the pages whose rows are decks rather than events.
+ *
+ * Only meta and matchups get this one: it narrows to the entries that placed,
+ * which is a question a tournament list or a player list cannot answer.
+ */
+export function deckFilters(): FilterDescriptor[] {
+	return [
+		...tournamentFilters(),
+		{
+			field: PLACEMENT_FIELD,
+			label: m.filter_placement(),
+			type: 'autocomplete',
+			options: PLACEMENT_CUTS.map((cut) => ({
+				value: String(cut),
+				label: m.filter_placement_cut({ cut })
+			}))
+		}
+	];
+}
 
 /**
  * A list query already narrowed to the default scope, for the pages whose

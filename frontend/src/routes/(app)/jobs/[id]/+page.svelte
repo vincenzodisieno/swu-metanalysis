@@ -3,6 +3,7 @@
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { JOB_STATUS_ICON, JOB_STATUS_ICON_CLASS, JOB_STATUS_VARIANT } from '$lib/job-status';
+	import { jobLabel } from '$lib/job-name';
 	import Card from '$lib/components/common/Card.svelte';
 	import Badge from '$lib/components/common/Badge.svelte';
 	import JsonTree from '$lib/components/common/JsonTree.svelte';
@@ -79,7 +80,7 @@
 				</div>
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.jobs_job_name()}</dt>
-					<dd>{jobRun.jobName}</dd>
+					<dd>{jobLabel(jobRun.jobName)}</dd>
 				</div>
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.jobs_queue()}</dt>

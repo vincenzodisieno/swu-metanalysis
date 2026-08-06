@@ -1,5 +1,10 @@
 <script lang="ts">
+	import Download from '@lucide/svelte/icons/download';
+	import Layers from '@lucide/svelte/icons/layers';
+	import TrendingUp from '@lucide/svelte/icons/trending-up';
+	import { datedFilename, downloadCsv, toCsv } from '$lib/csv';
 	import { resolve } from '$app/paths';
+	import Button from '$lib/components/common/Button.svelte';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Table, { type Column } from '$lib/components/common/Table.svelte';
@@ -9,8 +14,7 @@
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
-	import { facetsState, createScopedListQuery } from '$lib/facets.svelte';
-	import type { FilterDescriptor } from '$lib/list-query.svelte';
+	import { deckFilters, createScopedListQuery } from '$lib/facets.svelte';
 
 	type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][number];
 
@@ -24,23 +28,7 @@
 	const query = scoped.query;
 	const ready = $derived(scoped.ready);
 
-	const filters: FilterDescriptor[] = $derived([
-		{ field: 'set', label: m.filter_set(), type: 'autocomplete', options: facetsState.sets },
-		{
-			field: 'format',
-			label: m.filter_format(),
-			type: 'autocomplete',
-			options: facetsState.formats
-		},
-		{
-			field: 'country',
-			label: m.filter_country(),
-			type: 'autocomplete',
-			options: facetsState.countries
-		},
-		{ field: 'type', label: m.filter_type(), type: 'autocomplete', options: facetsState.types },
-		{ field: 'date', label: m.filter_date(), type: 'dateRange' }
-	]);
+	const filters = $derived(deckFilters());
 
 	/**
 	 * Sorted here rather than by the API: the whole table arrives in one
@@ -70,6 +58,44 @@
 	/** MetaManager caps meta share at 15% when scoring; the bar shows that
 	 *  ceiling rather than hiding it. */
 	const META_SHARE_CAP = 15;
+
+	/**
+	 * The rows as sorted on screen, not as the API returned them: the export is
+	 * meant to be the table the reader is looking at.
+	 */
+	function exportCsv() {
+		downloadCsv(
+			datedFilename('meta'),
+			toCsv(
+				[
+					m.meta_rank(),
+					'Leader',
+					'Base',
+					'Aspect',
+					m.meta_matches(),
+					m.meta_win_rate(),
+					m.meta_win_raw_hint(),
+					m.meta_share(),
+					m.meta_win_score(),
+					m.meta_meta_score(),
+					m.meta_total_score()
+				],
+				rows.map((deck, index) => [
+					index + 1,
+					deck.leader,
+					deck.base,
+					deck.aspect,
+					deck.totalMatches,
+					deck.winPercentage,
+					deck.rawWinPercentage,
+					deck.metaPercentage,
+					deck.winScore,
+					deck.metaScore,
+					deck.totalScore
+				])
+			)
+		);
+	}
 
 	/** Archetype is identified by leader + base, so both travel in the query. */
 	function deckHref(deck: DeckScore): string {
@@ -178,7 +204,29 @@
 {/snippet}
 
 <div class="flex flex-col gap-6">
-	<PageTitle title={m.meta_title()} subtitle={m.meta_subtitle()} />
+	<div class="flex flex-wrap items-start justify-between gap-4">
+		<PageTitle title={m.meta_title()} subtitle={m.meta_subtitle()} />
+		<div class="flex flex-wrap gap-2">
+			<Button variant="outline" size="sm" href={resolve('/meta/trend')}>
+				{#snippet leadingIcon()}
+					<TrendingUp class="size-4" aria-hidden="true" />
+				{/snippet}
+				{m.trend_link()}
+			</Button>
+			<Button variant="outline" size="sm" href={resolve('/meta/card')}>
+				{#snippet leadingIcon()}
+					<Layers class="size-4" aria-hidden="true" />
+				{/snippet}
+				{m.card_meta_link()}
+			</Button>
+			<Button variant="outline" size="sm" onclick={exportCsv} disabled={rows.length === 0}>
+				{#snippet leadingIcon()}
+					<Download class="size-4" aria-hidden="true" />
+				{/snippet}
+				{m.common_export_csv()}
+			</Button>
+		</div>
+	</div>
 
 	<FilterBar {filters} {query} />
 
