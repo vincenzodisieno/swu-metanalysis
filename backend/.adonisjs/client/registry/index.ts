@@ -156,6 +156,18 @@ const routes = {
     tokens: [{"old":"/api/v1/meta/deck-cards","type":0,"val":"api","end":""},{"old":"/api/v1/meta/deck-cards","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/deck-cards","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/deck-cards","type":0,"val":"deck-cards","end":""}],
     types: placeholder as Registry['meta.meta.deck_cards']['types'],
   },
+  'meta.meta.deck_trend': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/meta/deck-trend',
+    tokens: [{"old":"/api/v1/meta/deck-trend","type":0,"val":"api","end":""},{"old":"/api/v1/meta/deck-trend","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/deck-trend","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/deck-trend","type":0,"val":"deck-trend","end":""}],
+    types: placeholder as Registry['meta.meta.deck_trend']['types'],
+  },
+  'meta.meta.card_meta': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/meta/card-meta',
+    tokens: [{"old":"/api/v1/meta/card-meta","type":0,"val":"api","end":""},{"old":"/api/v1/meta/card-meta","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/card-meta","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/card-meta","type":0,"val":"card-meta","end":""}],
+    types: placeholder as Registry['meta.meta.card_meta']['types'],
+  },
   'meta.meta.matchups': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/meta/matchups',

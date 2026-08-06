@@ -1,6 +1,6 @@
 import transactionService from '#services/transaction_service'
 import { aspectSql, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
-import { tournamentScope } from '#managers/tournament_scope'
+import { entryScope, mergeScopes, tournamentScope } from '#managers/sql_scope'
 import type { ListFilter } from '#constants/list_query'
 
 export type CardCopyStats = {
@@ -54,6 +54,62 @@ export type MatchupCell = {
 export type MatchupReport = {
   archetypes: MatchupArchetype[]
   cells: MatchupCell[]
+}
+
+export type CardArchetypeUsage = {
+  leader: string
+  base: string
+  aspect: string
+  /** Decks of this archetype running the card. */
+  decks: number
+  archetypeDecks: number
+  /** decks / archetypeDecks, as a percentage. */
+  inclusion: number
+  averageCopies: number
+  matches: number
+  games: number
+  winPercentage: number
+  /** Null where every deck of the archetype runs it, so there is nothing to compare against. */
+  withoutWinPercentage: number | null
+  delta: number | null
+}
+
+export type CardMetaReport = {
+  cardId: number
+  name: string
+  /** Decks running the card anywhere in the scope, and the field it is measured against. */
+  decks: number
+  totalDecks: number
+  inclusion: number
+  archetypes: CardArchetypeUsage[]
+}
+
+export const TREND_BUCKETS = ['week', 'month'] as const
+
+export type TrendBucket = (typeof TREND_BUCKETS)[number]
+
+export type TrendPoint = {
+  /** ISO date of the period's first day. */
+  bucket: string
+  decks: number
+  matches: number
+  metaPercentage: number
+  /** Null where the archetype played nothing that period - a gap, not a zero. */
+  winPercentage: number | null
+}
+
+export type DeckTrend = {
+  leader: string
+  base: string
+  aspect: string
+  /** One point per entry in the report's `buckets`, in the same order. */
+  points: TrendPoint[]
+}
+
+export type TrendReport = {
+  bucket: TrendBucket
+  buckets: string[]
+  decks: DeckTrend[]
 }
 
 export type DeckScore = {
@@ -130,7 +186,7 @@ export default class MetaManager {
    */
   async getDeckScores(filters: ListFilter[] = []): Promise<DeckScore[]> {
     const trx = transactionService.getTransaction()
-    const scope = tournamentScope(filters)
+    const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
 
     const result = await trx.rawQuery(
       `select ${LEADER} as leader,
@@ -202,6 +258,100 @@ export default class MetaManager {
   }
 
   /**
+   * The same archetypes, cut into periods, so a deck's direction is visible.
+   *
+   * The meta table answers "what is good"; it cannot answer "what is rising",
+   * because a deck that doubled its share last week and one that halved it show
+   * up as the same average.
+   *
+   * Which decks appear, and in what order, comes from getDeckScores over the
+   * whole range rather than from any single period - a deck that spiked once
+   * would otherwise displace one that has been strong throughout, and the order
+   * would stop matching the meta table the reader just came from.
+   *
+   * Meta share is per period: the denominator is that period's entries, not the
+   * range's, so a share is comparable across a set's life even as attendance
+   * grows. Win rate is raw here - the Bayesian smoothing the meta table applies
+   * needs a population to shrink toward, and one week is not one.
+   */
+  async getDeckTrend(
+    filters: ListFilter[] = [],
+    bucket: TrendBucket = 'week',
+    limit = 8
+  ): Promise<TrendReport> {
+    const trx = transactionService.getTransaction()
+    const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
+
+    // Whitelisted rather than bound: date_trunc's field is a keyword, not a
+    // value, so it cannot be a parameter.
+    const unit = TREND_BUCKETS.includes(bucket) ? bucket : 'week'
+
+    const result = await trx.rawQuery(
+      `select to_char(date_trunc('${unit}', t."date"), 'YYYY-MM-DD') as bucket,
+              ${LEADER} as leader,
+              ${BASE} as base,
+              ${ASPECT} as aspect,
+              count(distinct e.id)::int as decks,
+              coalesce(sum(m.wins), 0)::int as wins,
+              coalesce(sum(m.losses), 0)::int as losses,
+              coalesce(sum(m.draws), 0)::int as draws
+       ${FROM_PLAYER}
+       where ${KNOWN} and t."date" is not null${scope.sql}
+       group by 1, 2, 3, 4`,
+      scope.bindings
+    )
+
+    type Row = { bucket: string; decks: number; wins: number; games: number }
+    const byArchetype = new Map<string, Map<string, Row>>()
+    const bucketTotals = new Map<string, number>()
+    const buckets = new Set<string>()
+
+    for (const raw of result.rows as Record<string, unknown>[]) {
+      const period = String(raw.bucket)
+      const decks = Number(raw.decks ?? 0)
+      const wins = Number(raw.wins ?? 0)
+      const games = wins + Number(raw.losses ?? 0) + Number(raw.draws ?? 0)
+
+      buckets.add(period)
+      bucketTotals.set(period, (bucketTotals.get(period) ?? 0) + decks)
+
+      const key = archetypeKey(String(raw.leader), String(raw.base))
+      const periods = byArchetype.get(key) ?? new Map<string, Row>()
+      periods.set(period, { bucket: period, decks, wins, games })
+      byArchetype.set(key, periods)
+    }
+
+    const ordered = [...buckets].sort()
+    const scores = await this.getDeckScores(filters)
+    const ranked = scores.slice(0, Math.max(1, Math.trunc(limit)))
+
+    const decks: DeckTrend[] = ranked.map((score) => {
+      const periods = byArchetype.get(archetypeKey(score.leader, score.base))
+      return {
+        leader: score.leader,
+        base: score.base,
+        aspect: score.aspect,
+        // Filled across every period, not only the ones the deck showed up in:
+        // a chart that skipped the empty weeks would draw a straight line over
+        // an absence and call it continuity.
+        points: ordered.map((period) => {
+          const row = periods?.get(period)
+          const total = bucketTotals.get(period) ?? 0
+          return {
+            bucket: period,
+            decks: row?.decks ?? 0,
+            matches: row?.games ?? 0,
+            metaPercentage: total > 0 ? round2(((row?.decks ?? 0) / total) * 100) : 0,
+            winPercentage: row && row.games > 0 ? round2((row.wins / row.games) * 100) : null,
+          }
+        }),
+      }
+    })
+
+    return { bucket: unit, buckets: ordered, decks }
+  }
+
+  /**
    * Archetype versus archetype, as a matrix.
    *
    * Every match is stored twice, once from each side, which is exactly what a
@@ -223,7 +373,17 @@ export default class MetaManager {
     filters: ListFilter[] = []
   ): Promise<MatchupReport> {
     const trx = transactionService.getTransaction()
-    const scope = tournamentScope(filters)
+    /*
+     * The cut applies to both sides here, unlike everywhere else. A matrix whose
+     * rows were cut decks and whose columns were the whole field would stop
+     * mirroring - "cut A beat any B" is not the reverse of "cut B beat any A" -
+     * and the mirror is how a reader checks a cell.
+     */
+    const scope = mergeScopes(
+      tournamentScope(filters),
+      entryScope(filters),
+      entryScope(filters, 'oe')
+    )
 
     /*
      * The clause is built rather than bound because a null bind parameter has
@@ -345,7 +505,7 @@ export default class MetaManager {
     filters: ListFilter[] = []
   ): Promise<DeckCardsReport> {
     const trx = transactionService.getTransaction()
-    const scope = tournamentScope(filters)
+    const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
     const bindings = { leader, base, ...scope.bindings }
 
     const baselineResult = await trx.rawQuery(
@@ -400,7 +560,7 @@ export default class MetaManager {
        group by dc.name, dc.zone, dc.quantity
        having sum(es.games) > 0
        order by dc.name, dc.zone, dc.quantity`,
-      { leader, base }
+      bindings
     )
 
     const byCard = new Map<string, DeckCardStats>()
@@ -448,5 +608,122 @@ export default class MetaManager {
     )
 
     return { leader, base, aspect: String(baselineRow?.aspect ?? ''), baseline, cards }
+  }
+
+  /**
+   * The inverse of getDeckCards: one card, and every archetype that runs it.
+   *
+   * getDeckCards answers "given this deck, which cards earn their slot"; this
+   * answers "given this card, who plays it and does it help" - the question a
+   * new set actually raises, when nobody knows yet which shells want the card.
+   *
+   * Matched on `card_id` rather than on the decklist's text, so the printing
+   * the import already resolved is the one being counted; a decklist that spells
+   * a name the catalog never matched has no card_id and is simply not running
+   * it as far as this is concerned.
+   *
+   * Main deck only. A three-of in the side is a plan against one matchup, not a
+   * deckbuilding choice, and averaging the two would report a copy count no
+   * decklist contains.
+   */
+  async getCardMeta(cardId: number, filters: ListFilter[] = []): Promise<CardMetaReport> {
+    const trx = transactionService.getTransaction()
+    const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
+    const bindings = { cardId, ...scope.bindings }
+
+    const card = await trx.rawQuery(`select id, name, subtitle from cards where id = :cardId`, {
+      cardId,
+    })
+    const cardRow = (card.rows as Record<string, unknown>[])[0]
+    if (!cardRow) throw new Error(`No card with id ${cardId}`)
+
+    /*
+     * entry_stats collapses each entry to one row before the card slots are
+     * joined on, so an entry that played nine matches is one deck here rather
+     * than nine.
+     */
+    const result = await trx.rawQuery(
+      `with entry_stats as (
+         select e.id as entry_id,
+                ${LEADER} as leader,
+                ${BASE} as base,
+                ${ASPECT} as aspect,
+                count(*)::int as matches,
+                coalesce(sum(m.wins), 0)::int as wins,
+                coalesce(sum(m.wins + m.losses + m.draws), 0)::int as games
+         ${FROM_PLAYER}
+         where ${KNOWN}${scope.sql}
+         group by 1, 2, 3, 4
+       ),
+       running as (
+         select dc.entry_id, sum(dc.quantity)::int as copies
+         from deck_cards dc
+         where dc.card_id = :cardId and dc.zone = 'main'
+         group by dc.entry_id
+       )
+       select s.leader,
+              s.base,
+              s.aspect,
+              count(*)::int as "archetypeDecks",
+              count(r.entry_id)::int as decks,
+              coalesce(avg(r.copies), 0)::float8 as "averageCopies",
+              coalesce(sum(s.matches) filter (where r.entry_id is not null), 0)::int as matches,
+              coalesce(sum(s.games) filter (where r.entry_id is not null), 0)::int as games,
+              coalesce(sum(s.wins) filter (where r.entry_id is not null), 0)::int as wins,
+              coalesce(sum(s.games) filter (where r.entry_id is null), 0)::int as "gamesWithout",
+              coalesce(sum(s.wins) filter (where r.entry_id is null), 0)::int as "winsWithout"
+       from entry_stats s
+       left join running r on r.entry_id = s.entry_id
+       group by 1, 2, 3`,
+      bindings
+    )
+
+    const rows = result.rows as Record<string, unknown>[]
+
+    // Every archetype comes back, not only the ones running the card: the ones
+    // that never play it are the denominator for how much of the field it
+    // reaches, and dropping them in SQL would leave that unanswerable.
+    const totalDecks = rows.reduce((sum, row) => sum + Number(row.archetypeDecks ?? 0), 0)
+    const running = rows.filter((row) => Number(row.decks ?? 0) > 0)
+    const decks = running.reduce((sum, row) => sum + Number(row.decks ?? 0), 0)
+
+    const archetypes: CardArchetypeUsage[] = running
+      .map((row) => {
+        const withDecks = Number(row.decks ?? 0)
+        const archetypeDecks = Number(row.archetypeDecks ?? 0)
+        const games = Number(row.games ?? 0)
+        const gamesWithout = Number(row.gamesWithout ?? 0)
+        const winPercentage = games > 0 ? (Number(row.wins ?? 0) / games) * 100 : 0
+        const withoutWinPercentage =
+          gamesWithout > 0 ? (Number(row.winsWithout ?? 0) / gamesWithout) * 100 : null
+
+        return {
+          leader: String(row.leader),
+          base: String(row.base),
+          aspect: String(row.aspect ?? ''),
+          decks: withDecks,
+          archetypeDecks,
+          inclusion: archetypeDecks > 0 ? round2((withDecks / archetypeDecks) * 100) : 0,
+          averageCopies: round2(Number(row.averageCopies ?? 0)),
+          matches: Number(row.matches ?? 0),
+          games,
+          winPercentage: round2(winPercentage),
+          withoutWinPercentage: withoutWinPercentage === null ? null : round2(withoutWinPercentage),
+          delta:
+            withoutWinPercentage === null ? null : round2(winPercentage - withoutWinPercentage),
+        }
+      })
+      .sort((a, b) => b.decks - a.decks || a.leader.localeCompare(b.leader))
+
+    const subtitle = cardRow.subtitle ? ` | ${String(cardRow.subtitle)}` : ''
+
+    return {
+      cardId,
+      name: `${String(cardRow.name)}${subtitle}`,
+      decks,
+      totalDecks,
+      inclusion: totalDecks > 0 ? round2((decks / totalDecks) * 100) : 0,
+      archetypes,
+    }
   }
 }

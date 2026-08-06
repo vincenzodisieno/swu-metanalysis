@@ -1,5 +1,11 @@
 import MetaManager from '#managers/meta_manager'
-import { deckCardsValidator, deckScoresValidator, matchupsValidator } from '#validators/meta'
+import {
+  cardMetaValidator,
+  deckCardsValidator,
+  deckScoresValidator,
+  deckTrendValidator,
+  matchupsValidator,
+} from '#validators/meta'
 import { decodeListQuery, LIST_QUERY_PARAM } from '#constants/list_query'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -17,6 +23,22 @@ export default class MetaController {
     const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
 
     return { data: await manager.getMatchups(params.limit ?? null, filters) }
+  }
+
+  async cardMeta({ request }: HttpContext) {
+    const params = await request.validateUsing(cardMetaValidator)
+    const manager = new MetaManager()
+    const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
+
+    return { data: await manager.getCardMeta(params.cardId, filters) }
+  }
+
+  async deckTrend({ request }: HttpContext) {
+    const params = await request.validateUsing(deckTrendValidator)
+    const manager = new MetaManager()
+    const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
+
+    return { data: await manager.getDeckTrend(filters, params.bucket, params.limit) }
   }
 
   async deckCards({ request }: HttpContext) {

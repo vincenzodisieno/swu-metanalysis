@@ -109,3 +109,13 @@ function isListSort(value: unknown): value is ListSort {
 export const TOURNAMENT_SCOPE_FIELDS = ['format', 'country', 'set', 'type', 'date'] as const
 
 export type TournamentScopeField = (typeof TOURNAMENT_SCOPE_FIELDS)[number]
+
+/**
+ * Placement is deliberately not one of the above: it narrows the decks inside
+ * an event, not the events, so it applies to `entries` and would be wrong to
+ * hand to a query that only joins `tournaments`.
+ */
+export const PLACEMENT_FIELD = 'placement'
+
+/** The cuts offered as a choice. Any positive integer works on the wire. */
+export const PLACEMENT_CUTS = [8, 16, 32, 64] as const
