@@ -149,6 +149,7 @@
 	"jobs_column_status": "Stato",
 	"jobs_column_attempt": "Tentativo",
 	"jobs_column_started_at": "Avviato",
+	"jobs_back": "Torna ai job",
 	"jobs_detail_title": "Job",
 	"jobs_job_id": "ID job",
 	"jobs_job_name": "Job",

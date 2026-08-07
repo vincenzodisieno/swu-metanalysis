@@ -33,7 +33,7 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         name: 'dateRange',
         label: 'Date range',
         type: 'daterange',
-        hint: 'Optional. Defaults to yesterday. Max 90 days.',
+        hint: 'Optional. Defaults to yesterday. Max 120 days.',
       },
       {
         name: 'targetMeleeLinks',

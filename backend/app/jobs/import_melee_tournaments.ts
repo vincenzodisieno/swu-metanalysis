@@ -15,7 +15,7 @@ type ImportMeleeTournamentsPayload = {
   targetMeleeLinks?: string
 }
 
-const MAX_RANGE_DAYS = 90
+const MAX_RANGE_DAYS = 120
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error))
 const fraction = (done: number, total: number) => (total > 0 ? Math.min(done / total, 1) : 1)
@@ -96,8 +96,8 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
       const end = DateTime.fromISO(dateTo ?? dateFrom!).startOf('day')
       const [from, to] = start <= end ? [start, end] : [end, start]
 
-      // Rejected rather than truncated: silently importing the first 90 days of
-      // a 120-day request and reporting success hides the missing month.
+      // Rejected rather than truncated: silently importing the first 120 days of
+      // a 150-day request and reporting success hides the missing month.
       const span = to.diff(from, 'days').days + 1
       if (span > MAX_RANGE_DAYS) {
         throw new Error(`Date range spans ${span} days; the maximum is ${MAX_RANGE_DAYS}`)

@@ -1,5 +1,7 @@
 <script lang="ts">
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { JOB_STATUS_ICON, JOB_STATUS_ICON_CLASS, JOB_STATUS_VARIANT } from '$lib/job-status';
@@ -67,7 +69,16 @@
 {/snippet}
 
 <div class="mx-auto flex max-w-2xl flex-col gap-6">
-	<PageTitle title={m.jobs_detail_title()} />
+	<div class="flex flex-col gap-1">
+		<a
+			href={resolve('/jobs')}
+			class="inline-flex w-fit items-center gap-1 text-sm text-primary hover:underline"
+		>
+			<ChevronLeft class="size-4 shrink-0" aria-hidden="true" />
+			{m.jobs_back()}
+		</a>
+		<PageTitle title={m.jobs_detail_title()} />
+	</div>
 
 	<Card>
 		{#if loadError}
