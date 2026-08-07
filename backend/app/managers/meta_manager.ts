@@ -88,13 +88,21 @@ export const TREND_BUCKETS = ['week', 'month'] as const
 
 export type TrendBucket = (typeof TREND_BUCKETS)[number]
 
+/**
+ * Below this, a period's win rate is noise rather than a reading: matches are
+ * stored once per side, so a lone player's swiss run is roughly this many rows,
+ * and a single 3-0 would otherwise plot as a 100% week.
+ */
+const MIN_TREND_GAMES = 5
+
 export type TrendPoint = {
   /** ISO date of the period's first day. */
   bucket: string
   decks: number
   matches: number
-  metaPercentage: number
-  /** Null where the archetype played nothing that period - a gap, not a zero. */
+  /** Null where the archetype was absent that period - a gap, not a zero. */
+  metaPercentage: number | null
+  /** Null where the period is too thin to read a rate off, as well as on absence. */
   winPercentage: number | null
 }
 
@@ -341,8 +349,9 @@ export default class MetaManager {
             bucket: period,
             decks: row?.decks ?? 0,
             matches: row?.games ?? 0,
-            metaPercentage: total > 0 ? round2(((row?.decks ?? 0) / total) * 100) : 0,
-            winPercentage: row && row.games > 0 ? round2((row.wins / row.games) * 100) : null,
+            metaPercentage: row && total > 0 ? round2((row.decks / total) * 100) : null,
+            winPercentage:
+              row && row.games >= MIN_TREND_GAMES ? round2((row.wins / row.games) * 100) : null,
           }
         }),
       }
