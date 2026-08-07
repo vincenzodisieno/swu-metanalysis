@@ -23,7 +23,8 @@
 			field: 'jobName',
 			label: m.filter_job(),
 			type: 'autocomplete',
-			options: jobNameOptions()
+			options: jobNameOptions(),
+			multiple: true
 		},
 		{ field: 'queue', label: m.filter_queue(), type: 'text' },
 		{
@@ -35,7 +36,8 @@
 				{ value: 'running', label: m.jobs_status_running() },
 				{ value: 'completed', label: m.jobs_status_completed() },
 				{ value: 'failed', label: m.jobs_status_failed() }
-			]
+			],
+			multiple: true
 		}
 	];
 
