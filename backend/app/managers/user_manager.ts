@@ -4,7 +4,7 @@ import BaseManager from '#managers/base_manager'
 import type { ModifierMap } from '#managers/modifiers'
 import {
   decodeListQuery,
-  TOURNAMENT_SCOPE_FIELDS,
+  STICKY_SCOPE_FIELDS,
   type ListFilter,
   type ListSort,
 } from '#constants/list_query'
@@ -90,12 +90,8 @@ export default class UserManager extends BaseManager<
   }
 }
 
-/**
- * Stored narrow rather than wide: everything else on a filter bar is a search
- * box, and a name typed to find one player is not a setting to carry into the
- * next visit.
- */
+/** Enforced here and not only in the client; see STICKY_SCOPE_FIELDS. */
 function scopeOnly(filters: ListFilter[]): ListFilter[] {
-  const allowed = new Set<string>(TOURNAMENT_SCOPE_FIELDS)
+  const allowed = new Set<string>(STICKY_SCOPE_FIELDS)
   return filters.filter((filter) => allowed.has(filter.field))
 }
