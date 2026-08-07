@@ -8,6 +8,8 @@
 	import { cardArtState } from '$lib/cards.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
+	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 
@@ -39,17 +41,26 @@
 	let loading = $state(true);
 	let loadError = $state(false);
 
+	// Not destructured: spreading an object with a getter reads it once and
+	// copies the value, so `ready` would have been frozen at false.
+	const scoped = createScopedListQuery();
+	const query = scoped.query;
+	const ready = $derived(scoped.ready);
+
+	const filters = $derived(deckFilters());
+
 	$effect(() => {
 		cardArtState.load();
-		const query = { leader, base };
-		if (!query.leader || !query.base) {
+		if (!leader || !base) {
 			loading = false;
 			loadError = true;
 			return;
 		}
+		if (!ready) return;
+
 		loading = true;
 		api
-			.request('meta.meta.deck_cards', { query })
+			.request('meta.meta.deck_cards', { query: { leader, base, q: query.param } })
 			.safe()
 			.then(([result, error]) => {
 				loading = false;
@@ -132,6 +143,12 @@
 		</a>
 		<PageTitle title={m.cards_title()} />
 	</div>
+
+	<!-- The same bar as the meta table this page is reached from, cut included:
+		 the reason to open one archetype's card list is usually to ask what the
+		 decks that finished well were running, and without the cut the answer is
+		 averaged with every list that went 1-4. -->
+	<FilterBar {filters} {query} />
 
 	<Card>
 		{#if loadError}

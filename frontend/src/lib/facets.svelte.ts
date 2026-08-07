@@ -2,7 +2,7 @@ import { api } from '$lib/services/client';
 import { m } from '$lib/paraglide/messages';
 import { createListQuery, type FilterDescriptor, type FilterOption } from '$lib/list-query.svelte';
 import { scopeState } from '$lib/scope.svelte';
-import { PLACEMENT_CUTS, PLACEMENT_FIELD, TOURNAMENT_SCOPE_FIELDS } from '$shared/list_query';
+import { PLACEMENT_CUTS, PLACEMENT_FIELD, STICKY_SCOPE_FIELDS } from '$shared/list_query';
 
 /**
  * The values the tournament filters can take, and the scope every data page
@@ -175,6 +175,6 @@ export function createScopedListQuery() {
 	};
 }
 
-const SCOPE_FIELDS = new Set<string>(TOURNAMENT_SCOPE_FIELDS);
+const SCOPE_FIELDS = new Set<string>(STICKY_SCOPE_FIELDS);
 
 const isScopeField = (field: string) => SCOPE_FIELDS.has(field);

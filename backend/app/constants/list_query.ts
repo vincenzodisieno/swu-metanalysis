@@ -119,3 +119,14 @@ export const PLACEMENT_FIELD = 'placement'
 
 /** The cuts offered as a choice. Any positive integer works on the wire. */
 export const PLACEMENT_CUTS = [8, 16, 32, 64] as const
+
+/**
+ * What survives a navigation, stored per user.
+ *
+ * The tournament attributes plus the cut, because those are settings - which
+ * slice of the archive the reader is working in - and following a deck from the
+ * meta table into its card list is one question, not two. Everything else on a
+ * filter bar is a search box: a name typed to find one player belongs to that
+ * visit and would be baffling to find still applied a day later.
+ */
+export const STICKY_SCOPE_FIELDS = [...TOURNAMENT_SCOPE_FIELDS, PLACEMENT_FIELD] as const

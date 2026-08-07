@@ -44,13 +44,28 @@ test.group('Scope', () => {
     })
   })
 
-  test('drops fields that are not part of the tournament scope', async ({ client }) => {
+  test('keeps the cut, which follows a deck from the table into its card list', async ({
+    client,
+  }) => {
+    const user = await makeUser('scope-cut@example.com')
+    const q = encodeListQuery({
+      filters: [{ field: 'placement', operator: 'eq', value: 8 }],
+      sort: [],
+    })
+
+    const response = await client.put('/api/v1/account/scope').json({ q }).loginAs(user)
+
+    response.assertStatus(200)
+    response.assertBody({ data: [{ field: 'placement', operator: 'eq', value: 8 }] })
+  })
+
+  test('drops a search box, which belongs to one visit', async ({ client }) => {
     const user = await makeUser('scope-search@example.com')
     const q = encodeListQuery({
       filters: [
         { field: 'set', operator: 'eq', value: 'LAW' },
         { field: 'name', operator: 'contains', value: 'Vincenzo' },
-        { field: 'placement', operator: 'eq', value: 8 },
+        { field: 'search', operator: 'contains', value: 'Vader' },
       ],
       sort: [],
     })
