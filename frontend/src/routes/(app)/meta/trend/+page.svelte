@@ -11,22 +11,21 @@
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import LineChart from '$lib/components/common/LineChart.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
-	import Tabs from '$lib/components/common/Tabs.svelte';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
 	import type { Registry } from '$api-registry/schema';
 
 	type Report = Registry['meta.meta.deck_trend']['types']['response']['data'];
 	type Deck = Report['decks'][number];
+	type Metric = 'share' | 'win';
 
-	/**
-	 * Enough archetypes to show the shape of the format without turning the grid
-	 * into a wall - past a dozen plots nobody compares the twelfth to the first.
-	 */
-	const DECK_LIMIT = 12;
+	/** How many more plots each scroll to the bottom reveals. */
+	const PAGE_SIZE = 12;
 
 	let report = $state<Report | null>(null);
 	let loading = $state(true);
 	let loadError = $state(false);
+	let shown = $state(PAGE_SIZE);
+	let hovered = $state<{ deck: string; index: number } | null>(null);
 
 	// Not destructured: spreading an object with a getter reads it once and
 	// copies the value, so `ready` would have been frozen at false.
@@ -36,43 +35,32 @@
 
 	const filters = $derived(deckFilters());
 
-	let bucket = $state<'week' | 'month'>('week');
-	let metric = $state<'share' | 'win'>('share');
-	let view = $state<'chart' | 'table'>('chart');
-	let hovered = $state<{ deck: string; index: number } | null>(null);
-
-	const metricTabs = $derived([
-		{ id: 'share', label: m.trend_metric_share() },
-		{ id: 'win', label: m.trend_metric_win() }
-	]);
-	const bucketTabs = $derived([
-		{ id: 'week', label: m.trend_bucket_week() },
-		{ id: 'month', label: m.trend_bucket_month() }
-	]);
-	const viewTabs = $derived([
-		{ id: 'chart', label: m.trend_view_chart() },
-		{ id: 'table', label: m.trend_view_table() }
-	]);
-
 	const deckKey = (deck: Deck) => `${deck.leader}||${deck.base}`;
 
-	function seriesOf(deck: Deck): (number | null)[] {
+	function seriesOf(deck: Deck, metric: Metric): (number | null)[] {
 		return deck.points.map((point) =>
 			metric === 'share' ? point.metaPercentage : point.winPercentage
 		);
 	}
 
 	/**
-	 * One domain across every plot, so a steep line means a big move rather than
-	 * a small move on a tight axis. Per-chart scaling is the fastest way to make
-	 * small multiples lie.
+	 * One domain per metric across every plot, so a steep line means a big move
+	 * rather than a small move on a tight axis. Per-chart scaling is the fastest
+	 * way to make small multiples lie.
+	 *
+	 * Computed over all decks, not just the revealed ones: otherwise scrolling
+	 * would rescale every chart above as new decks arrived.
 	 */
-	const domain = $derived.by((): [number, number] => {
+	function domainFor(metric: Metric): [number, number] {
 		const values = (report?.decks ?? []).flatMap((deck) =>
-			seriesOf(deck).filter((value): value is number => value !== null)
+			seriesOf(deck, metric).filter((value): value is number => value !== null)
 		);
 		return metric === 'share' ? niceDomain([0, ...values]) : niceDomain(values, [50]);
-	});
+	}
+
+	const shareDomain = $derived(domainFor('share'));
+	const winDomain = $derived(domainFor('win'));
+	const domainOf = (metric: Metric) => (metric === 'share' ? shareDomain : winDomain);
 
 	const format = (value: number) => `${value.toFixed(1)}%`;
 
@@ -81,46 +69,42 @@
 	 * a tick on it the reader has no way to tell that rule from a gridline, and
 	 * "is this deck above even" is the whole question.
 	 */
-	const axisTicks = $derived(
-		metric === 'win' && domain[0] < 50 && domain[1] > 50
-			? [domain[1], 50, domain[0]]
-			: [domain[1], domain[0]]
-	);
-
-	/** Periods are dense and the labels collide, so only the ends are drawn. */
-	function periodLabel(iso: string): string {
-		const date = new Date(iso);
-		if (Number.isNaN(date.getTime())) return iso;
-		return bucket === 'month'
-			? date.toLocaleDateString(undefined, { month: 'short', year: '2-digit' })
-			: date.toLocaleDateString(undefined, { day: '2-digit', month: 'short' });
+	function axisTicks(metric: Metric): number[] {
+		const [low, high] = domainOf(metric);
+		return metric === 'win' && low < 50 && high > 50 ? [high, 50, low] : [high, low];
 	}
 
-	function latest(deck: Deck): number | null {
-		const values = seriesOf(deck).filter((value): value is number => value !== null);
+	function weekLabel(iso: string): string {
+		const date = new Date(iso);
+		if (Number.isNaN(date.getTime())) return iso;
+		return date.toLocaleDateString(undefined, { day: '2-digit', month: 'short' });
+	}
+
+	function latest(deck: Deck, metric: Metric): number | null {
+		const values = seriesOf(deck, metric).filter((value): value is number => value !== null);
 		return values.at(-1) ?? null;
 	}
 
 	/**
-	 * Against the previous period that had data, not the previous slot: a deck
+	 * Against the previous week that had data, not the previous slot: a deck
 	 * absent last week has not "fallen to zero and recovered", it was absent.
 	 */
-	function delta(deck: Deck): number | null {
-		const values = seriesOf(deck).filter((value): value is number => value !== null);
+	function delta(deck: Deck, metric: Metric): number | null {
+		const values = seriesOf(deck, metric).filter((value): value is number => value !== null);
 		if (values.length < 2) return null;
 		return values[values.length - 1] - values[values.length - 2];
 	}
 
-	function deltaLabel(deck: Deck): string {
-		const change = delta(deck);
+	function deltaLabel(deck: Deck, metric: Metric): string {
+		const change = delta(deck, metric);
 		if (change === null) return m.trend_delta_new();
-		const size = format(Math.abs(change));
 		if (Math.abs(change) < 0.05) return m.trend_delta_flat();
+		const size = format(Math.abs(change));
 		return change > 0 ? m.trend_delta_up({ delta: size }) : m.trend_delta_down({ delta: size });
 	}
 
-	function deltaClass(deck: Deck): string {
-		const change = delta(deck);
+	function deltaClass(deck: Deck, metric: Metric): string {
+		const change = delta(deck, metric);
 		if (change === null || Math.abs(change) < 0.05) return 'text-muted-foreground';
 		return change > 0 ? 'text-success' : 'text-destructive';
 	}
@@ -130,18 +114,31 @@
 		return deck.points[hovered.index] ?? null;
 	}
 
+	const visible = $derived((report?.decks ?? []).slice(0, shown));
+	const total = $derived(report?.decks.length ?? 0);
+
+	// The sentinel sits below the last card; reaching it reveals the next batch.
+	// Everything is already in memory - the trend arrives in one response - so
+	// this paces the rendering rather than the fetching.
+	function sentinel(node: HTMLElement) {
+		const observer = new IntersectionObserver((entries) => {
+			if (entries[0].isIntersecting && shown < total) shown += PAGE_SIZE;
+		});
+		observer.observe(node);
+		return { destroy: () => observer.disconnect() };
+	}
+
 	async function load(q: string) {
 		loading = true;
 		loadError = false;
-		const [result, error] = await api
-			.request('meta.meta.deck_trend', { query: { q, bucket, limit: DECK_LIMIT } })
-			.safe();
+		const [result, error] = await api.request('meta.meta.deck_trend', { query: { q } }).safe();
 		loading = false;
 		if (error) {
 			loadError = true;
 			return;
 		}
 		report = result.data;
+		shown = PAGE_SIZE;
 	}
 
 	$effect(() => {
@@ -152,6 +149,48 @@
 		load(query.param);
 	});
 </script>
+
+{#snippet plot(deck: Deck, metric: Metric, heading: string)}
+	{@const value = latest(deck, metric)}
+	{@const domain = domainOf(metric)}
+	<div class="flex min-w-0 flex-col gap-1.5">
+		<span class="text-xs font-medium text-muted-foreground">{heading}</span>
+		<!-- Proportional figures, not tabular: these are standalone values, and
+			 equal-width digits make them look loose at this size. -->
+		<div class="flex flex-wrap items-baseline gap-x-2">
+			<span class="text-xl font-semibold">{value === null ? '—' : format(value)}</span>
+			<span class="min-w-0 truncate text-xs {deltaClass(deck, metric)}">
+				{deltaLabel(deck, metric)}
+			</span>
+		</div>
+		<!-- The axis is HTML beside the SVG, not text inside it: the chart scales
+			 to its column, and text in a scaled viewBox would render at a
+			 different size in every breakpoint. -->
+		<div class="relative pl-9">
+			{#each axisTicks(metric) as tick (tick)}
+				<span
+					class="absolute left-0 -translate-y-1/2 text-[10px] tabular-nums {tick === 50 &&
+					metric === 'win'
+						? 'font-medium text-foreground'
+						: 'text-muted-foreground'}"
+					style="top: {topPercent(tick, domain)}%"
+				>
+					{format(tick)}
+				</span>
+			{/each}
+			<LineChart
+				values={seriesOf(deck, metric)}
+				{domain}
+				{format}
+				labels={(report?.buckets ?? []).map(weekLabel)}
+				colorClass={aspectText(deck.aspect)}
+				reference={metric === 'win' ? 50 : null}
+				activeIndex={hovered?.deck === deckKey(deck) ? hovered.index : null}
+				onhover={(index) => (hovered = index === null ? null : { deck: deckKey(deck), index })}
+			/>
+		</div>
+	</div>
+{/snippet}
 
 <div class="flex flex-col gap-6">
 	<div class="flex flex-col gap-1">
@@ -170,26 +209,7 @@
 		 a comparison at all. -->
 	<FilterBar {filters} {query} />
 
-	<!-- Each strip is labelled: three unlabelled tab strips in a row read as one
-		 strip of six tabs, and on a phone they wrap into something worse. -->
-	<div class="flex flex-wrap items-end gap-x-8 gap-y-4">
-		<div class="flex min-w-0 flex-col gap-1">
-			<span class="text-xs font-medium text-muted-foreground">{m.trend_group_metric()}</span>
-			<Tabs tabs={metricTabs} active={metric} onChange={(id) => (metric = id as typeof metric)} />
-		</div>
-		<div class="flex min-w-0 flex-col gap-1">
-			<span class="text-xs font-medium text-muted-foreground">{m.trend_group_period()}</span>
-			<Tabs tabs={bucketTabs} active={bucket} onChange={(id) => (bucket = id as typeof bucket)} />
-		</div>
-		<div class="flex min-w-0 flex-col gap-1">
-			<span class="text-xs font-medium text-muted-foreground">{m.trend_group_view()}</span>
-			<Tabs tabs={viewTabs} active={view} onChange={(id) => (view = id as typeof view)} />
-		</div>
-	</div>
-
-	<p class="text-sm text-muted-foreground">
-		{metric === 'share' ? m.trend_hint_share() : m.trend_hint_win()}
-	</p>
+	<p class="text-sm text-muted-foreground">{m.trend_hint()}</p>
 
 	{#if loadError}
 		<p class="text-sm text-destructive">{m.common_error_loading()}</p>
@@ -205,133 +225,58 @@
 		<!-- Held at reduced opacity while refetching rather than replaced by a
 			 skeleton: the grid keeps its height and nothing jumps. -->
 		<div class={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-			{#if view === 'chart'}
-				<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					{#each report.decks as deck (deckKey(deck))}
-						{@const point = hoveredPoint(deck)}
-						{@const value = latest(deck)}
-						<Card>
-							<div class="flex flex-col gap-3">
-								<div class="flex min-w-0 items-center gap-2">
-									<CardImage name={deck.leader} type="Leader" class="h-11 w-16 shrink-0 bg-muted" />
-									<div class="flex min-w-0 flex-col">
-										<span class="truncate text-sm font-semibold" title={deck.leader}>
-											{deck.leader}
-										</span>
-										<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-											<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
-											<span class="truncate">{deck.base}</span>
-										</span>
-									</div>
-								</div>
-
-								<!-- Proportional figures, not tabular: these are standalone values,
-									 and equal-width digits make them look loose at this size. -->
-								<div class="flex items-baseline gap-2">
-									<span class="text-2xl font-semibold">
-										{value === null ? '—' : format(value)}
+			<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+				{#each visible as deck (deckKey(deck))}
+					{@const point = hoveredPoint(deck)}
+					<Card>
+						<div class="flex flex-col gap-4">
+							<div class="flex min-w-0 items-center gap-2">
+								<CardImage name={deck.leader} type="Leader" class="h-11 w-16 shrink-0 bg-muted" />
+								<div class="flex min-w-0 flex-col">
+									<span class="truncate text-sm font-semibold" title={deck.leader}>
+										{deck.leader}
 									</span>
-									<span class="min-w-0 truncate text-xs {deltaClass(deck)}">
-										{deltaLabel(deck)}
+									<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+										<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
+										<span class="truncate">{deck.base}</span>
 									</span>
-								</div>
-
-								<!-- The axis is HTML beside the SVG, not text inside it: the chart
-									 scales to its column, and text in a scaled viewBox would render
-									 at a different size in every breakpoint. -->
-								<div class="relative pl-9">
-									{#each axisTicks as tick (tick)}
-										<span
-											class="absolute left-0 -translate-y-1/2 text-[10px] tabular-nums {tick ===
-												50 && metric === 'win'
-												? 'font-medium text-foreground'
-												: 'text-muted-foreground'}"
-											style="top: {topPercent(tick, domain)}%"
-										>
-											{format(tick)}
-										</span>
-									{/each}
-									<LineChart
-										values={seriesOf(deck)}
-										{domain}
-										{format}
-										labels={report.buckets.map(periodLabel)}
-										colorClass={aspectText(deck.aspect)}
-										reference={metric === 'win' ? 50 : null}
-										activeIndex={hovered?.deck === deckKey(deck) ? hovered.index : null}
-										onhover={(index) =>
-											(hovered = index === null ? null : { deck: deckKey(deck), index })}
-									/>
-								</div>
-
-								<div class="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-									{#if point}
-										<span class="truncate tabular-nums">
-											{periodLabel(point.bucket)} ·
-											{m.trend_point_detail({
-												value:
-													metric === 'share'
-														? format(point.metaPercentage)
-														: point.winPercentage === null
-															? '—'
-															: format(point.winPercentage),
-												matches: point.matches
-											})}
-										</span>
-									{:else}
-										<span class="tabular-nums">{periodLabel(report.buckets[0])}</span>
-										<span class="tabular-nums">{periodLabel(report.buckets.at(-1)!)}</span>
-									{/if}
 								</div>
 							</div>
-						</Card>
-					{/each}
-				</div>
-			{:else}
-				<!-- The table twin. Every value the charts encode is readable here as
-					 text, so nothing is gated behind hover or behind colour. -->
-				<div class="overflow-x-auto rounded-lg border border-border">
-					<table class="w-full text-sm">
-						<thead class="bg-muted/50">
-							<tr>
-								<th
-									class="sticky left-0 z-10 bg-muted/50 px-3 py-2 text-left font-medium whitespace-nowrap"
-								>
-									{m.trend_column_deck()}
-								</th>
-								{#each report.buckets as period (period)}
-									<th class="px-3 py-2 text-right font-medium whitespace-nowrap">
-										{periodLabel(period)}
-									</th>
-								{/each}
-							</tr>
-						</thead>
-						<tbody>
-							{#each report.decks as deck (deckKey(deck))}
-								<tr class="border-t border-border">
-									<th
-										class="sticky left-0 z-10 max-w-64 bg-card px-3 py-2 text-left font-normal"
-										title="{deck.leader} · {deck.base}"
-									>
-										<!-- The base is spelled out, not left to the dot: one leader can
-											 appear twice under different bases, and those two rows would
-											 otherwise be told apart by colour alone. -->
-										<span class="flex min-w-0 items-center gap-1.5">
-											<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
-											<span class="truncate">{deck.leader}</span>
-											<span class="shrink-0 text-xs text-muted-foreground">{deck.base}</span>
-										</span>
-									</th>
-									{#each seriesOf(deck) as value, index (report.buckets[index])}
-										<td class="px-3 py-2 text-right tabular-nums">
-											{value === null ? '—' : format(value)}
-										</td>
-									{/each}
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
+
+							<!-- Both measures side by side, each on its own axis. One plot with
+								 two y-scales would invent a correlation between share and win
+								 rate that is not in the data. -->
+							<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+								{@render plot(deck, 'share', m.trend_metric_share())}
+								{@render plot(deck, 'win', m.trend_metric_win())}
+							</div>
+
+							<div class="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+								{#if point}
+									<span class="truncate tabular-nums">
+										{weekLabel(point.bucket)} ·
+										{m.trend_point_detail({
+											value: format(point.metaPercentage),
+											matches: point.matches
+										})}
+									</span>
+								{:else}
+									<span class="tabular-nums">{weekLabel(report.buckets[0])}</span>
+									<span class="tabular-nums">{weekLabel(report.buckets.at(-1)!)}</span>
+								{/if}
+							</div>
+						</div>
+					</Card>
+				{/each}
+			</div>
+
+			{#if total > 0}
+				<p class="pt-4 text-center text-xs text-muted-foreground tabular-nums">
+					{m.trend_showing({ shown: visible.length, total })}
+				</p>
+			{/if}
+			{#if shown < total}
+				<div use:sentinel class="h-10"></div>
 			{/if}
 		</div>
 	{/if}

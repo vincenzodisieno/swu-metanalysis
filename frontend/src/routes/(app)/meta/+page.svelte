@@ -1,8 +1,6 @@
 <script lang="ts">
-	import Download from '@lucide/svelte/icons/download';
 	import Layers from '@lucide/svelte/icons/layers';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
-	import { datedFilename, downloadCsv, toCsv } from '$lib/csv';
 	import { resolve } from '$app/paths';
 	import Button from '$lib/components/common/Button.svelte';
 	import { api } from '$lib/services/client';
@@ -58,44 +56,6 @@
 	/** MetaManager caps meta share at 15% when scoring; the bar shows that
 	 *  ceiling rather than hiding it. */
 	const META_SHARE_CAP = 15;
-
-	/**
-	 * The rows as sorted on screen, not as the API returned them: the export is
-	 * meant to be the table the reader is looking at.
-	 */
-	function exportCsv() {
-		downloadCsv(
-			datedFilename('meta'),
-			toCsv(
-				[
-					m.meta_rank(),
-					'Leader',
-					'Base',
-					'Aspect',
-					m.meta_matches(),
-					m.meta_win_rate(),
-					m.meta_win_raw_hint(),
-					m.meta_share(),
-					m.meta_win_score(),
-					m.meta_meta_score(),
-					m.meta_total_score()
-				],
-				rows.map((deck, index) => [
-					index + 1,
-					deck.leader,
-					deck.base,
-					deck.aspect,
-					deck.totalMatches,
-					deck.winPercentage,
-					deck.rawWinPercentage,
-					deck.metaPercentage,
-					deck.winScore,
-					deck.metaScore,
-					deck.totalScore
-				])
-			)
-		);
-	}
 
 	/** Archetype is identified by leader + base, so both travel in the query. */
 	function deckHref(deck: DeckScore): string {
@@ -218,12 +178,6 @@
 					<Layers class="size-4" aria-hidden="true" />
 				{/snippet}
 				{m.card_meta_link()}
-			</Button>
-			<Button variant="outline" size="sm" onclick={exportCsv} disabled={rows.length === 0}>
-				{#snippet leadingIcon()}
-					<Download class="size-4" aria-hidden="true" />
-				{/snippet}
-				{m.common_export_csv()}
 			</Button>
 		</div>
 	</div>
