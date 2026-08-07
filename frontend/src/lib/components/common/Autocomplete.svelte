@@ -45,9 +45,31 @@
 	let loading = $state(false);
 	let activeIndex = $state(-1);
 	let wrapperEl = $state<HTMLDivElement>();
+	let inputEl = $state<HTMLInputElement>();
 
 	const selectedIds = $derived(new Set(selected.map(getId)));
 	const available = $derived(options.filter((option) => !selectedIds.has(getId(option))));
+
+	/**
+	 * How many chips stay in the field before the rest collapse behind a count.
+	 *
+	 * A multi-select on a filter bar is one cell of a grid, so an unbounded chip
+	 * list pushes every control below it down the page - and on a phone four
+	 * tournament types are taller than the table they filter. Two is what fits
+	 * next to the input at 390px without wrapping twice.
+	 */
+	const MAX_CHIPS = 2;
+
+	const chips = $derived(single ? selected : selected.slice(0, MAX_CHIPS));
+	const overflow = $derived(single ? [] : selected.slice(MAX_CHIPS));
+	let overflowOpen = $state(false);
+
+	function toggleOverflow() {
+		// The two panels share the space under the field, so opening one puts the
+		// other away rather than stacking them.
+		overflowOpen = !overflowOpen;
+		if (overflowOpen) open = false;
+	}
 
 	async function runFetch(search: string) {
 		loading = true;
@@ -63,12 +85,14 @@
 	function onInput(value: string) {
 		query = value;
 		open = true;
+		overflowOpen = false;
 		activeIndex = -1;
 		debouncedFetch(value);
 	}
 
 	async function onFocus() {
 		open = true;
+		overflowOpen = false;
 		if (options.length === 0) await runFetch(query);
 	}
 
@@ -77,13 +101,21 @@
 		onchange?.(selected);
 		query = '';
 		activeIndex = -1;
-		if (single) open = false;
-		else runFetch('');
+		if (single) {
+			open = false;
+			return;
+		}
+		// Picking one value of several is rarely the last thing the reader wants,
+		// so the list stays open - and the focus goes back to the input, which the
+		// click had left on an option button that is now gone from the list.
+		runFetch('');
+		inputEl?.focus();
 	}
 
 	function remove(item: T) {
 		const id = getId(item);
 		selected = selected.filter((current) => getId(current) !== id);
+		if (overflow.length === 0) overflowOpen = false;
 		onchange?.(selected);
 	}
 
@@ -108,11 +140,34 @@
 	}
 
 	function onWindowClick(event: MouseEvent) {
-		if (open && wrapperEl && !wrapperEl.contains(event.target as Node)) open = false;
+		const target = event.target as Node;
+		// Picking an option takes it out of the list, so by the time the click
+		// reaches the window its target is a detached node - which is inside no
+		// wrapper, and closed the list on every mouse pick.
+		if (!target.isConnected) return;
+		if (wrapperEl && wrapperEl.contains(target)) return;
+		open = false;
+		overflowOpen = false;
 	}
 </script>
 
 <svelte:window onclick={onWindowClick} />
+
+{#snippet chip(item: T)}
+	<span
+		class="inline-flex max-w-full items-center gap-1 rounded bg-secondary px-2 py-0.5 text-xs text-secondary-foreground"
+	>
+		<span class="truncate">{getLabel(item)}</span>
+		<button
+			type="button"
+			class="shrink-0 text-muted-foreground hover:text-foreground"
+			onclick={() => remove(item)}
+			aria-label={m.common_remove()}
+		>
+			<X class="size-3" aria-hidden="true" />
+		</button>
+	</span>
+{/snippet}
 
 <div class="flex flex-col gap-1.5" bind:this={wrapperEl}>
 	{#if label}
@@ -125,23 +180,23 @@
 				'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring'
 			)}
 		>
-			{#each selected as item (getId(item))}
-				<span
-					class="inline-flex items-center gap-1 rounded bg-secondary px-2 py-0.5 text-xs text-secondary-foreground"
-				>
-					{getLabel(item)}
-					<button
-						type="button"
-						class="text-muted-foreground hover:text-foreground"
-						onclick={() => remove(item)}
-						aria-label={m.common_remove()}
-					>
-						<X class="size-3" aria-hidden="true" />
-					</button>
-				</span>
+			{#each chips as item (getId(item))}
+				{@render chip(item)}
 			{/each}
+			{#if overflow.length > 0}
+				<button
+					type="button"
+					class="shrink-0 rounded bg-secondary px-2 py-0.5 text-xs text-secondary-foreground tabular-nums hover:bg-accent"
+					onclick={toggleOverflow}
+					aria-expanded={overflowOpen}
+					aria-label={m.autocomplete_show_selected()}
+				>
+					{m.common_more_count({ count: overflow.length })}
+				</button>
+			{/if}
 			<input
 				id={fieldId}
+				bind:this={inputEl}
 				class="min-w-24 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
 				{placeholder}
 				value={query}
@@ -174,6 +229,16 @@
 						</button>
 					{/each}
 				{/if}
+			</div>
+		{/if}
+
+		{#if overflowOpen}
+			<div
+				class="absolute z-20 mt-1 flex max-h-56 w-full flex-wrap gap-1.5 overflow-y-auto rounded-md border border-border bg-popover p-2 text-popover-foreground shadow-lg"
+			>
+				{#each overflow as item (getId(item))}
+					{@render chip(item)}
+				{/each}
 			</div>
 		{/if}
 	</div>

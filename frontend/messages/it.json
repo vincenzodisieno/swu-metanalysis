@@ -20,6 +20,8 @@
 	"common_error_generic": "Qualcosa è andato storto. Riprova.",
 	"common_actions": "Azioni",
 	"common_remove": "Rimuovi",
+	"common_more_count": "+{count}",
+	"autocomplete_show_selected": "Mostra il resto della selezione",
 	"common_dismiss": "Chiudi",
 	"common_toggle_theme": "Cambia tema",
 	"common_switch_language": "Cambia lingua",
