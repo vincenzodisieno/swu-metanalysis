@@ -21,6 +21,8 @@ router
       .group(() => {
         router.get('profile', [controllers.Auth, 'profile'])
         router.post('logout', [controllers.Auth, 'logout'])
+        router.get('scope', [controllers.Scope, 'show'])
+        router.put('scope', [controllers.Scope, 'update'])
       })
       .prefix('account')
       .as('profile')

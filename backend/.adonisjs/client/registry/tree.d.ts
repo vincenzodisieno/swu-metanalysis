@@ -13,6 +13,10 @@ export interface ApiDefinition {
       profile: typeof routes['profile.auth.profile']
       logout: typeof routes['profile.auth.logout']
     }
+    scope: {
+      show: typeof routes['profile.scope.show']
+      update: typeof routes['profile.scope.update']
+    }
   }
   roles: {
     roles: {

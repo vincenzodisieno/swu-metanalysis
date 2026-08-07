@@ -11,6 +11,10 @@ export const listUsersValidator = vine.create({
   search: vine.string().trim().optional(),
 })
 
+export const saveScopeValidator = vine.create({
+  ...listQueryFields,
+})
+
 export const signupValidator = vine.create({
   fullName: vine.string().nullable(),
   email: email().unique({ table: 'users', column: 'email' }),

@@ -13,6 +13,7 @@ export const controllers = {
   Permissions: () => import('#controllers/permissions_controller'),
   Players: () => import('#controllers/players_controller'),
   Roles: () => import('#controllers/roles_controller'),
+  Scope: () => import('#controllers/scope_controller'),
   Tournaments: () => import('#controllers/tournaments_controller'),
   Users: () => import('#controllers/users_controller'),
 }

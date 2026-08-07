@@ -1,7 +1,8 @@
 import { api } from '$lib/services/client';
 import { m } from '$lib/paraglide/messages';
 import { createListQuery, type FilterDescriptor, type FilterOption } from '$lib/list-query.svelte';
-import { PLACEMENT_CUTS, PLACEMENT_FIELD } from '$shared/list_query';
+import { scopeState } from '$lib/scope.svelte';
+import { PLACEMENT_CUTS, PLACEMENT_FIELD, TOURNAMENT_SCOPE_FIELDS } from '$shared/list_query';
 
 /**
  * The values the tournament filters can take, and the scope every data page
@@ -126,35 +127,54 @@ export function deckFilters(): FilterDescriptor[] {
 }
 
 /**
- * A list query already narrowed to the default scope, for the pages whose
+ * A list query already narrowed to the reader's scope, for the pages whose
  * numbers only mean something inside one.
  *
- * The seeding waits for the facets rather than guessing a set name, so a page
- * must not fetch before `ready` - firing early would show the whole archive for
- * a moment and then replace it, which reads as the numbers changing on their
- * own.
+ * The seeding waits for the facets and the stored scope rather than guessing a
+ * set name, so a page must not fetch before `ready` - firing early would show
+ * the whole archive for a moment and then replace it, which reads as the
+ * numbers changing on their own.
  */
 export function createScopedListQuery() {
 	const query = createListQuery();
 	let ready = $state(false);
 
 	// Called during a component's setup, so an effect belongs to that component
-	// and stops with it. The seeding runs once: after it, the two chips are
-	// ordinary filters the reader owns, and re-applying them would put back
-	// whichever one they had just taken off.
+	// and stops with it. The seeding runs once: after it, the chips are ordinary
+	// filters the reader owns, and re-applying them would put back whichever one
+	// they had just taken off.
 	$effect(() => {
 		facetsState.load();
-		if (ready || !facetsState.ready) return;
-		if (facetsState.latestSet) query.set('set', 'eq', facetsState.latestSet);
-		query.set('format', 'eq', DEFAULT_FORMAT);
+		scopeState.load();
+		if (ready || !facetsState.ready || !scopeState.ready) return;
+
+		const stored = scopeState.filters;
+		if (stored === null) {
+			if (facetsState.latestSet) query.set('set', 'eq', facetsState.latestSet);
+			query.set('format', 'eq', DEFAULT_FORMAT);
+		} else {
+			for (const filter of stored) query.set(filter.field, filter.operator, filter.value);
+		}
 		ready = true;
+	});
+
+	// Written back on every change rather than on leaving the page: there is no
+	// event for closing a tab that can be relied on, and the write is one small
+	// request that the state itself drops when the scope has not moved.
+	$effect(() => {
+		if (!ready) return;
+		scopeState.save(query.filters.filter((filter) => isScopeField(filter.field)));
 	});
 
 	return {
 		query,
-		/** False until the default scope is in place; nothing should fetch before. */
+		/** False until the scope is in place; nothing should fetch before. */
 		get ready() {
 			return ready;
 		}
 	};
 }
+
+const SCOPE_FIELDS = new Set<string>(TOURNAMENT_SCOPE_FIELDS);
+
+const isScopeField = (field: string) => SCOPE_FIELDS.has(field);
