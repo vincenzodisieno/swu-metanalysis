@@ -64,10 +64,13 @@ export default abstract class BaseJob<
     const finishedAt = DateTime.now()
     run.status = 'failed'
     run.finishedAt = finishedAt
-    run.error = error.message
+    // The queue calls this after the last retry with its own generic
+    // "reached the maximum number of retry attempts" error. Keep whatever
+    // execute() recorded — that is the message that says what actually broke.
+    run.error = run.error ?? error.message
     run.durationMs = Math.round(finishedAt.diff(run.startedAt).toMillis())
     await run.save()
-    this.report({ status: 'failed', message: error.message })
+    this.report({ status: 'failed', message: run.error })
   }
 
   abstract perform(): Promise<unknown>

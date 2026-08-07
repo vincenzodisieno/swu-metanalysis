@@ -149,6 +149,7 @@
 	"jobs_column_status": "Status",
 	"jobs_column_attempt": "Attempt",
 	"jobs_column_started_at": "Started",
+	"jobs_back": "Back to jobs",
 	"jobs_detail_title": "Job run",
 	"jobs_job_id": "Job ID",
 	"jobs_job_name": "Job",
