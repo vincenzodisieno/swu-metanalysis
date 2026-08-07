@@ -20,6 +20,8 @@
 	"common_error_generic": "Something went wrong. Please try again.",
 	"common_actions": "Actions",
 	"common_remove": "Remove",
+	"common_more_count": "+{count}",
+	"autocomplete_show_selected": "Show the rest of the selection",
 	"common_dismiss": "Dismiss",
 	"common_toggle_theme": "Toggle color theme",
 	"common_switch_language": "Switch language",
