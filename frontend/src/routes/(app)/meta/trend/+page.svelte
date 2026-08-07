@@ -25,7 +25,7 @@
 	let loading = $state(true);
 	let loadError = $state(false);
 	let shown = $state(PAGE_SIZE);
-	let hovered = $state<{ deck: string; index: number } | null>(null);
+	let hovered = $state<{ deck: string; index: number; metric: Metric } | null>(null);
 
 	// Not destructured: spreading an object with a getter reads it once and
 	// copies the value, so `ready` would have been frozen at false.
@@ -103,6 +103,18 @@
 		return change > 0 ? m.trend_delta_up({ delta: size }) : m.trend_delta_down({ delta: size });
 	}
 
+	/**
+	 * Signed and compact, with the sentence kept on `title`: the long form does
+	 * not fit beside a 20px figure in a half-width column, and truncating it hid
+	 * the number - the only part that carries information.
+	 */
+	function deltaText(deck: Deck, metric: Metric): string {
+		const change = delta(deck, metric);
+		if (change === null) return '—';
+		if (Math.abs(change) < 0.05) return format(0);
+		return `${change > 0 ? '+' : '-'}${format(Math.abs(change))}`;
+	}
+
 	function deltaClass(deck: Deck, metric: Metric): string {
 		const change = delta(deck, metric);
 		if (change === null || Math.abs(change) < 0.05) return 'text-muted-foreground';
@@ -111,7 +123,15 @@
 
 	function hoveredPoint(deck: Deck) {
 		if (!hovered || hovered.deck !== deckKey(deck)) return null;
-		return deck.points[hovered.index] ?? null;
+		const point = deck.points[hovered.index];
+		if (!point) return null;
+		const metric = hovered.metric;
+		return {
+			bucket: point.bucket,
+			matches: point.matches,
+			metric,
+			value: metric === 'share' ? point.metaPercentage : point.winPercentage
+		};
 	}
 
 	const visible = $derived((report?.decks ?? []).slice(0, shown));
@@ -159,8 +179,11 @@
 			 equal-width digits make them look loose at this size. -->
 		<div class="flex flex-wrap items-baseline gap-x-2">
 			<span class="text-xl font-semibold">{value === null ? '—' : format(value)}</span>
-			<span class="min-w-0 truncate text-xs {deltaClass(deck, metric)}">
-				{deltaLabel(deck, metric)}
+			<span
+				class="text-xs whitespace-nowrap {deltaClass(deck, metric)}"
+				title={deltaLabel(deck, metric)}
+			>
+				{deltaText(deck, metric)}
 			</span>
 		</div>
 		<!-- The axis is HTML beside the SVG, not text inside it: the chart scales
@@ -186,7 +209,8 @@
 				colorClass={aspectText(deck.aspect)}
 				reference={metric === 'win' ? 50 : null}
 				activeIndex={hovered?.deck === deckKey(deck) ? hovered.index : null}
-				onhover={(index) => (hovered = index === null ? null : { deck: deckKey(deck), index })}
+				onhover={(index) =>
+					(hovered = index === null ? null : { deck: deckKey(deck), index, metric })}
 			/>
 		</div>
 	</div>
@@ -251,12 +275,17 @@
 								{@render plot(deck, 'win', m.trend_metric_win())}
 							</div>
 
-							<div class="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+							<div
+								class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs text-muted-foreground"
+							>
 								{#if point}
-									<span class="truncate tabular-nums">
+									<!-- Named, because the two plots share this line: without the metric
+										 the reading belongs to whichever one the reader assumes. -->
+									<span class="min-w-0 tabular-nums">
 										{weekLabel(point.bucket)} ·
+										{point.metric === 'share' ? m.trend_metric_share() : m.trend_metric_win()}
 										{m.trend_point_detail({
-											value: format(point.metaPercentage),
+											value: point.value === null ? '—' : format(point.value),
 											matches: point.matches
 										})}
 									</span>
