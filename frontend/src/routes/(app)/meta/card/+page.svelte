@@ -41,9 +41,16 @@
 
 	const filters = $derived(deckFilters());
 
-	// The card lives in the URL so a finding can be linked to, the same way the
-	// archetype does on the deck page.
-	const cardId = $derived(Number(page.url.searchParams.get('cardId')) || null);
+	/**
+	 * The selection is local state, and the URL only seeds it and then mirrors
+	 * it, rather than being the source of truth.
+	 *
+	 * Deriving it from `page.url.searchParams` instead looked tidier and did not
+	 * work: `replaceState` changes the address bar without producing a
+	 * navigation, so nothing re-read the search params and picking a card left
+	 * the page on its empty state.
+	 */
+	let cardId = $state<number | null>(Number(page.url.searchParams.get('cardId')) || null);
 
 	// The set is a disambiguator in the picker, but a card restored from the URL
 	// has only the name the report gave back - so it is appended only when known.
@@ -73,9 +80,12 @@
 
 	function pick(selected: CardOption[]) {
 		picked = selected;
+		cardId = selected[0]?.id ?? null;
+		if (cardId === null) report = null;
+
 		const next = new URL(page.url);
-		if (selected[0]) next.searchParams.set('cardId', String(selected[0].id));
-		else next.searchParams.delete('cardId');
+		if (cardId === null) next.searchParams.delete('cardId');
+		else next.searchParams.set('cardId', String(cardId));
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- this is the current URL with one search param changed, not a route to resolve
 		replaceState(next, page.state);
 	}
