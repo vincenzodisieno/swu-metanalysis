@@ -38,7 +38,7 @@ export default class MetaController {
     const manager = new MetaManager()
     const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
 
-    return { data: await manager.getDeckTrend(filters, params.bucket, params.limit) }
+    return { data: await manager.getDeckTrend(filters, params.bucket, params.limit ?? null) }
   }
 
   async deckCards({ request }: HttpContext) {

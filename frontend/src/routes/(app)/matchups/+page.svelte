@@ -5,10 +5,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
-	import Download from '@lucide/svelte/icons/download';
-	import Button from '$lib/components/common/Button.svelte';
 	import Card from '$lib/components/common/Card.svelte';
-	import { datedFilename, downloadCsv, toCsv } from '$lib/csv';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
@@ -149,29 +146,6 @@
 	 * width of a matchup cell on one line, and wrapping mid-token ("19W 4L
 	 * \n5D") reads worse than one clean line per result.
 	 */
-	/**
-	 * The matrix as a grid, one row per deck and one column per opponent, so it
-	 * opens in a spreadsheet the same shape it has on screen. Empty where the
-	 * pair never met, rather than 0 - a matchup that was never played is not a
-	 * matchup that was lost.
-	 */
-	function exportCsv() {
-		const archetypes = report?.archetypes ?? [];
-		const label = (a: Report['archetypes'][number]) => `${a.leader} / ${a.base}`;
-
-		downloadCsv(
-			datedFilename('matchups'),
-			toCsv(
-				[m.matchups_title(), m.meta_matches(), ...archetypes.map(label)],
-				archetypes.map((archetype, row) => [
-					label(archetype),
-					archetype.matches,
-					...archetypes.map((_, column) => byPair[`${row}:${column}`]?.winPercentage ?? null)
-				])
-			)
-		);
-	}
-
 	function record(entry: { wins: number; draws: number; losses: number }): string[] {
 		const text =
 			entry.draws === 0
@@ -216,20 +190,7 @@
 	 that scrolls inside a box while the page scrolls behind it means two
 	 scrollbars for one axis, and the sticky headers only hold in one of them. -->
 <div class="flex h-[calc(100dvh-7.5rem)] flex-col gap-6">
-	<div class="flex flex-wrap items-start justify-between gap-4">
-		<PageTitle title={m.matchups_title()} subtitle={m.matchups_subtitle()} />
-		<Button
-			variant="outline"
-			size="sm"
-			onclick={exportCsv}
-			disabled={!report || report.archetypes.length === 0}
-		>
-			{#snippet leadingIcon()}
-				<Download class="size-4" aria-hidden="true" />
-			{/snippet}
-			{m.common_export_csv()}
-		</Button>
-	</div>
+	<PageTitle title={m.matchups_title()} subtitle={m.matchups_subtitle()} />
 
 	<FilterBar {filters} {query} />
 
