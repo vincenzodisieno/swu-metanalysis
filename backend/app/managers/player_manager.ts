@@ -6,7 +6,12 @@ import type { ModifierMap } from '#managers/modifiers'
 import { EMPTY_SCOPE, tournamentScope, type SqlScope } from '#managers/sql_scope'
 import transactionService from '#services/transaction_service'
 import { aspectSql, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
-import { decodeListQuery, LIST_QUERY_PARAM, type ListSort } from '#constants/list_query'
+import {
+  decodeListQuery,
+  LIST_QUERY_PARAM,
+  type ListFilter,
+  type ListSort,
+} from '#constants/list_query'
 
 export type PlayerTournament = {
   id: number
@@ -152,9 +157,20 @@ export default class PlayerManager extends ReadManager<typeof Player> {
     return query
   }
 
-  async getWithTournaments(id: number | string) {
+  /**
+   * The same scope the list applies, not the player's whole history.
+   *
+   * The two disagreed otherwise, and visibly: the table counted a player's
+   * entries inside the default set/format scope while this counted every entry
+   * they had ever made, so a row reading "1 tournament, 54.5% games" opened
+   * onto a page reading "2 tournaments, 61.9%". Whatever narrowing the reader
+   * arrived under has to survive the click.
+   */
+  async getWithTournaments(id: number | string, filters: ListFilter[] = []) {
+    this.scope = tournamentScope(filters)
     const player = await this.get(id)
     const trx = transactionService.getTransaction()
+    const { sql: scope, bindings } = this.scope
 
     // The placement comes off the entry itself now, rather than from matching
     // the player's name against a leaderboard JSON blob.
@@ -177,12 +193,12 @@ export default class PlayerManager extends ReadManager<typeof Player> {
        join tournaments t on t.id = e.tournament_id
        ${ARCHETYPE_JOIN}
        left join matches m on m.entry_id = e.id
-       where e.player_id = :playerId
+       where e.player_id = :playerId${scope}
        group by t.id, t.type, t.date, t.format, t.country, t.players, e.id, e.rank,
                 lc.id, lc.name, lc.subtitle, bc.id, bc.name, bc.rarity, bc.set, bc.aspects,
                 e.leader_name, e.base_name
        order by t.date desc`,
-      { playerId: player.id }
+      { playerId: player.id, ...bindings }
     )
 
     const tournaments: PlayerTournament[] = (result.rows as Record<string, unknown>[]).map(

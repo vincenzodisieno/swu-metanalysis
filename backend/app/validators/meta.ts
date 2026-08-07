@@ -30,9 +30,9 @@ export const deckTrendValidator = vine.create({
   ...listQueryFields,
   bucket: vine.enum(TREND_BUCKETS).optional(),
   /**
-   * How many archetypes to chart, meta rank first. Capped low on purpose: the
-   * page draws one plot per deck, and past a couple of dozen the grid stops
-   * being readable long before the query stops being cheap.
+   * How many archetypes to chart, meta rank first. Omitted, every archetype in
+   * scope comes back: the page reveals them as the reader scrolls rather than
+   * asking for another page, so it needs the whole ranking up front.
    */
-  limit: vine.number().positive().withoutDecimals().min(1).max(24).optional(),
+  limit: vine.number().positive().withoutDecimals().min(1).optional(),
 })

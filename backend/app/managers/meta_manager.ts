@@ -277,7 +277,7 @@ export default class MetaManager {
   async getDeckTrend(
     filters: ListFilter[] = [],
     bucket: TrendBucket = 'week',
-    limit = 8
+    limit: number | null = null
   ): Promise<TrendReport> {
     const trx = transactionService.getTransaction()
     const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
@@ -323,7 +323,7 @@ export default class MetaManager {
 
     const ordered = [...buckets].sort()
     const scores = await this.getDeckScores(filters)
-    const ranked = scores.slice(0, Math.max(1, Math.trunc(limit)))
+    const ranked = limit === null ? scores : scores.slice(0, Math.max(1, Math.trunc(limit)))
 
     const decks: DeckTrend[] = ranked.map((score) => {
       const periods = byArchetype.get(archetypeKey(score.leader, score.base))

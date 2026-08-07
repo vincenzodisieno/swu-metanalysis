@@ -12,6 +12,8 @@
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import PlayerAvatar from '$lib/components/common/PlayerAvatar.svelte';
+	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import { createScopedListQuery, tournamentFilters } from '$lib/facets.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 
@@ -22,16 +24,34 @@
 	let player = $state<Player | null>(null);
 	let loadError = $state(false);
 
+	/**
+	 * The same default scope as the players table, and the same bar to widen it.
+	 *
+	 * Without this the row and the page it opens disagreed: the table counts a
+	 * player's entries inside the set/format scope, this counted their whole
+	 * career, so the two showed different tournament counts and win rates for
+	 * the same player.
+	 */
+	// Not destructured: spreading an object with a getter reads it once and
+	// copies the value, so `ready` would have been frozen at false.
+	const scoped = createScopedListQuery();
+	const query = scoped.query;
+	const ready = $derived(scoped.ready);
+
+	const filters = $derived(tournamentFilters());
+
 	$effect(() => {
 		cardArtState.load();
+		if (!ready) return;
 		api
-			.request('players.players.show', { params: { id } })
+			.request('players.players.show', { params: { id }, query: { q: query.param } })
 			.safe()
 			.then(([result, error]) => {
 				if (error) {
 					loadError = true;
 					return;
 				}
+				loadError = false;
 				player = result.data;
 			});
 	});
@@ -56,6 +76,8 @@
 		</button>
 		<PageTitle title={m.players_detail_title()} />
 	</div>
+
+	<FilterBar {filters} {query} />
 
 	{#if loadError}
 		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
