@@ -1,5 +1,4 @@
 <script lang="ts">
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import { page } from '$app/state';
 	import { api } from '$lib/services/client';
@@ -138,17 +137,7 @@
 {/snippet}
 
 <div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
-	<div class="flex flex-col gap-1">
-		<button
-			type="button"
-			class="inline-flex w-fit items-center gap-1 text-sm text-primary hover:underline"
-			onclick={() => history.back()}
-		>
-			<ChevronLeft class="size-4 shrink-0" aria-hidden="true" />
-			{m.deck_back()}
-		</button>
-		<PageTitle title={m.deck_title()} />
-	</div>
+	<PageTitle title={m.deck_title()} back={() => history.back()} />
 
 	{#if loadError}
 		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>

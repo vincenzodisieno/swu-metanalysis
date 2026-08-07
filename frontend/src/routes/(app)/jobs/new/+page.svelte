@@ -1,8 +1,10 @@
 <script lang="ts">
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import { resolve } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { api } from '$lib/services/client';
 	import { toastState } from '$lib/toast.svelte';
+	import { trackJob } from '$lib/jobs.svelte';
 	import Badge from '$lib/components/common/Badge.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import Card from '$lib/components/common/Card.svelte';
@@ -86,11 +88,17 @@
 
 	async function runNow() {
 		running = true;
-		const [, error] = await api
+		const [result, error] = await api
 			.request('jobs.jobs.dispatch', { body: { key: selectedKey, payload: buildPayload() } })
 			.safe();
 		running = false;
-		if (error) toastState.error(m.common_error_generic());
+		if (error) {
+			toastState.error(m.common_error_generic());
+			return;
+		}
+		// The stream would say the same thing a moment later, but only if it is
+		// connected - see trackJob.
+		if (result.jobId) trackJob(result.jobId, selected?.label ?? '');
 	}
 
 	async function createSchedule() {
@@ -125,7 +133,7 @@
 </script>
 
 <div class="mx-auto flex max-w-2xl flex-col gap-6">
-	<PageTitle title={m.jobs_new_title()} />
+	<PageTitle title={m.jobs_new_title()} back={resolve('/jobs')} backLabel={m.jobs_back()} />
 
 	<Card>
 		<div class="flex flex-col gap-4">

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
@@ -262,16 +261,12 @@
 {/snippet}
 
 <div class="flex flex-col gap-6">
-	<div class="flex flex-col gap-1">
-		<a
-			href={resolve('/meta')}
-			class="inline-flex w-fit items-center gap-1 text-sm text-primary hover:underline"
-		>
-			<ChevronLeft class="size-4 shrink-0" aria-hidden="true" />
-			{m.trend_back()}
-		</a>
-		<PageTitle title={m.trend_title()} subtitle={m.trend_subtitle()} />
-	</div>
+	<PageTitle
+		title={m.trend_title()}
+		subtitle={m.trend_subtitle()}
+		back={resolve('/meta')}
+		backLabel={m.trend_back()}
+	/>
 
 	<!-- One filter row above everything it scopes, rather than a control inside
 		 each card: every plot has to be showing the same slice for the grid to be

@@ -18,7 +18,7 @@
 
 {#if permissionsState.has(PERMISSION_SLUGS.USERS_MANAGE)}
 	<div class="mx-auto flex max-w-md flex-col gap-6">
-		<PageTitle title={m.users_new_title()} />
+		<PageTitle title={m.users_new_title()} back={resolve('/users')} backLabel={m.users_back()} />
 		<Card>
 			<UserForm {form} />
 		</Card>
