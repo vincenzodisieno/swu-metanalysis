@@ -124,7 +124,7 @@
 		<label for={fieldId} class="text-sm font-medium text-foreground">{label}</label>
 	{/if}
 
-	<Menu placement="bottom-start" class="w-72 p-3">
+	<Menu placement="bottom-start" class="w-72 p-3" triggerClass="block w-full">
 		{#snippet trigger({ open, toggle })}
 			<button
 				id={fieldId}
@@ -137,7 +137,7 @@
 					toggle();
 				}}
 				class={cn(
-					'flex h-10 w-72 items-center justify-between gap-2 rounded-md border bg-background px-3 text-sm transition-colors',
+					'flex h-10 w-full items-center justify-between gap-2 rounded-md border bg-background px-3 text-sm transition-colors',
 					'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
 					'disabled:cursor-not-allowed disabled:opacity-50',
 					error ? 'border-destructive' : 'border-input',

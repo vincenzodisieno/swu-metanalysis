@@ -1,5 +1,4 @@
 <script lang="ts">
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -65,17 +64,7 @@
 {/snippet}
 
 <div class="mx-auto flex w-full max-w-4xl flex-col gap-6">
-	<div class="flex flex-col gap-1">
-		<button
-			type="button"
-			class="inline-flex w-fit items-center gap-1 text-sm text-primary hover:underline"
-			onclick={() => history.back()}
-		>
-			<ChevronLeft class="size-4 shrink-0" aria-hidden="true" />
-			{m.deck_back()}
-		</button>
-		<PageTitle title={m.players_detail_title()} />
-	</div>
+	<PageTitle title={m.players_detail_title()} back={() => history.back()} />
 
 	<FilterBar {filters} {query} />
 

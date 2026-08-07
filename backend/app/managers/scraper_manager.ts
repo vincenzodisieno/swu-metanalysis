@@ -1,5 +1,5 @@
 import { type Page } from 'playwright'
-import { DateTime } from 'luxon'
+import type { DateTime } from 'luxon'
 import type { CardData, DecklistData } from '#constants/matches'
 import type { Format, LeaderboardEntry } from '#constants/tournaments'
 
@@ -67,6 +67,12 @@ export type ScrapeContentProgress = (event: {
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
+const TOURNAMENTS_URL = 'https://www.swu-competitivehub.com/tournaments-results'
+const TOURNAMENT_SEARCH = '#tableTournaments_filter input'
+const TOURNAMENT_RANGE = '#range'
+/** The select's value for "All"; it opens on "3" (months). */
+const TOURNAMENT_RANGE_ALL = '0'
+
 /**
  * `location` is `<venue> <city>, <country>`, and the venue slot is a shop name -
  * "Hobby Game Mall Seoul, South Korea". So a store called "Eternal Games" or a
@@ -105,75 +111,78 @@ export default class ScraperManager {
 
   public async getTournamentsByDate(date: DateTime): Promise<string[]> {
     const page = this.page
+    const targetDateString = date.toISODate()!
+    console.log(`Looking for tournaments on: ${targetDateString}`)
+
+    await this.openTournamentTable()
+
+    // The table's own search box, rather than paging until the date shows up:
+    // it filters the whole set server-side of the DataTable, so one day costs
+    // one query instead of walking every event more recent than it.
+    await page.fill(TOURNAMENT_SEARCH, targetDateString)
+    await page.waitForTimeout(1000)
 
     const tournamentUrls: string[] = []
 
-    const targetUrl = 'https://www.swu-competitivehub.com/tournaments-results'
-    const targetDateString = date.toISODate()
-    console.log(`Navigating to: ${targetUrl}`)
-    console.log(`Looking for tournaments on: ${targetDateString}`)
+    while (true) {
+      const rows = await page.locator('#tableTournaments tbody tr').all()
 
-    await page.goto(targetUrl, { waitUntil: 'domcontentloaded' })
-    console.log('Page loaded! Waiting for JS DataTables to render...')
+      for (const row of rows) {
+        const dateText = await row.locator('td:nth-child(1)').textContent()
+        // The search matches the whole row, so the date column still has to
+        // agree - a tournament named after a date would otherwise come along.
+        if (dateText?.trim() !== targetDateString) continue
+
+        const link = await row.locator('td:nth-child(2) a').getAttribute('href')
+        if (link) tournamentUrls.push(link)
+      }
+
+      const nextButton = page.locator('#tableTournaments_next')
+      const buttonClass = await nextButton.getAttribute('class')
+      if (buttonClass?.includes('disabled')) break
+
+      await nextButton.click()
+      await page.waitForTimeout(800)
+    }
+
+    console.log(`Scraping complete. Found ${tournamentUrls.length} tournaments.`)
+    return tournamentUrls
+  }
+
+  /**
+   * Loads the results table once and widens it to the full archive.
+   *
+   * The page opens on its "3 Months" range, so anything older than that is
+   * simply not in the DOM: an import of a past set found zero tournaments per
+   * day and reported success. Selecting "All" is what makes the other 1,100
+   * events reachable.
+   *
+   * Kept idempotent because a range import calls this once per day and the
+   * table is expensive to rebuild - it reloads only if the page moved away.
+   */
+  private async openTournamentTable(): Promise<void> {
+    const page = this.page
+
+    if (page.url().startsWith(TOURNAMENTS_URL)) {
+      await page.fill(TOURNAMENT_SEARCH, '')
+      await page.waitForTimeout(300)
+      return
+    }
+
+    await page.goto(TOURNAMENTS_URL, { waitUntil: 'domcontentloaded' })
     await page.waitForTimeout(3000)
 
     try {
       const bannerAcceptButton = page.locator('button[onclick="__npcmp(\'save\')"]')
-
       await bannerAcceptButton.waitFor({ state: 'visible', timeout: 5000 })
       await bannerAcceptButton.click()
-      console.log('Cookie banner accepted and closed.')
-
       await page.waitForTimeout(500)
     } catch {
       console.log('No cookie banner found (or it took too long). Moving on.')
     }
 
-    let keepSearching = true
-
-    while (keepSearching) {
-      const rows = await page.locator('#tableTournaments tbody tr').all()
-
-      for (const row of rows) {
-        const dateText = await row.locator('td:nth-child(1)').textContent()
-
-        if (!dateText) continue
-
-        const rowDate = DateTime.fromISO(dateText.trim())
-        if (!rowDate.isValid) continue
-
-        if (rowDate < date) {
-          console.log(`Reached an older date (${dateText}). Stopping search.`)
-          keepSearching = false
-          break
-        }
-
-        if (rowDate.hasSame(date, 'day')) {
-          const link = await row.locator('td:nth-child(2) a').getAttribute('href')
-          if (link) {
-            console.log(`Found matching tournament: ${link}`)
-            tournamentUrls.push(link)
-          }
-        }
-      }
-
-      if (!keepSearching) break
-
-      const nextButton = page.locator('#tableTournaments_next')
-      const buttonClass = await nextButton.getAttribute('class')
-
-      if (buttonClass && buttonClass.includes('disabled')) {
-        console.log('Reached the end of the table pagination.')
-        break
-      }
-
-      console.log('Target date not fully covered yet. Clicking "Next" page...')
-      await nextButton.click()
-      await page.waitForTimeout(1000)
-    }
-
-    console.log(`Scraping complete. Found ${tournamentUrls.length} tournaments.`)
-    return tournamentUrls
+    await page.selectOption(TOURNAMENT_RANGE, TOURNAMENT_RANGE_ALL)
+    await page.waitForTimeout(3000)
   }
 
   public async scrapeTournamentPages(

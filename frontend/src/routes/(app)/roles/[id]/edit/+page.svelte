@@ -41,7 +41,7 @@
 
 {#if permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)}
 	<div class="mx-auto flex max-w-md flex-col gap-6">
-		<PageTitle title={m.roles_edit_title()} />
+		<PageTitle title={m.roles_edit_title()} back={resolve('/roles')} backLabel={m.roles_back()} />
 		<Card>
 			{#if loadError}
 				<p class="text-sm text-destructive">{loadError}</p>

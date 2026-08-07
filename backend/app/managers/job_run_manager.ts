@@ -16,6 +16,9 @@ export default class JobRunManager extends BaseManager<
   protected filters = [equals<typeof JobRun>('status')]
 
   protected modifiers: ModifierMap = {
+    // Not offered on the list page: it backs the toast layer, which asks for the
+    // state of the runs it is tracking after a dropped event stream.
+    jobId: { column: 'job_id', operators: ['eq', 'in'] },
     jobName: { column: 'job_name', operators: ['eq', 'in', 'contains'], sortable: true },
     queue: { column: 'queue', operators: ['eq', 'in'], sortable: true },
     status: { column: 'status', operators: ['eq', 'in'], sortable: true },

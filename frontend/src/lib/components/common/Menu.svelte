@@ -14,6 +14,12 @@
 		placement?: Placement;
 		offsetPx?: number;
 		class?: string;
+		/**
+		 * The trigger sits in a wrapper of its own, which floating-ui measures, so
+		 * a trigger that has to fill its column - a form control rather than an
+		 * icon button - has to widen that wrapper too.
+		 */
+		triggerClass?: string;
 	}
 
 	let {
@@ -21,7 +27,8 @@
 		children,
 		placement = 'bottom-end',
 		offsetPx = 4,
-		class: className
+		class: className,
+		triggerClass
 	}: Props = $props();
 
 	let open = $state(false);
@@ -68,7 +75,7 @@
 
 <svelte:window onclick={handleOutsideClick} onkeydown={handleKeydown} />
 
-<div bind:this={triggerEl} class="inline-block">
+<div bind:this={triggerEl} class={cn('inline-block', triggerClass)}>
 	{@render trigger({ open, toggle })}
 </div>
 

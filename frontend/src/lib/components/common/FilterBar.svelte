@@ -36,19 +36,16 @@
 	);
 
 	/**
-	 * Collapsed to start if filters already arrive applied - a page seeded with
-	 * a default scope (set/format) has nothing the reader needs to look at
-	 * immediately, so the bar saves the space instead. Once the reader opens or
-	 * closes it themselves that choice sticks, regardless of what the query
-	 * does afterwards - and so does using a control, which would otherwise fold
-	 * the bar away under the hand that had just applied the first filter.
+	 * Collapsed until the reader asks for it: a filter bar is a control panel,
+	 * not content, and on a phone an open one is a screenful of inputs between
+	 * the heading and the table that was the point of the page. Opening it is
+	 * one tap; the count on the toggle says whether anything is applied without
+	 * unfolding it.
+	 *
+	 * Once opened it stays open, including while a control is being used - the
+	 * bar cannot fold away under the hand that is filtering with it.
 	 */
-	let manualOpen = $state<boolean | null>(null);
-	const open = $derived(manualOpen ?? applied === 0);
-
-	function touched() {
-		manualOpen ??= true;
-	}
+	let open = $state(false);
 
 	/** Autocomplete works in objects; the query holds the plain values. */
 	function selectedOf(descriptor: FilterDescriptor & { type: 'autocomplete' }): FilterOption[] {
@@ -65,7 +62,6 @@
 		descriptor: FilterDescriptor & { type: 'autocomplete' },
 		selected: FilterOption[]
 	) {
-		touched();
 		if (descriptor.multiple) {
 			query.set(
 				descriptor.field,
@@ -100,7 +96,6 @@
 	}
 
 	function commitDate(field: string, from?: string, to?: string) {
-		touched();
 		// Half a range is still a bound worth applying, so an open end becomes a
 		// one-sided comparison rather than being thrown away until both are set.
 		if (from && to) query.set(field, 'between', [from, to]);
@@ -117,7 +112,7 @@
 			class="flex items-center gap-2 rounded text-sm font-medium text-muted-foreground hover:text-foreground"
 			aria-expanded={open}
 			aria-controls="filter-bar-controls"
-			onclick={() => (manualOpen = !open)}
+			onclick={() => (open = !open)}
 		>
 			<FilterIcon class="size-4 shrink-0" aria-hidden="true" />
 			{m.filters_title()}
@@ -175,14 +170,12 @@
 						label={descriptor.label}
 						value={value === undefined ? '' : String(value)}
 						placeholder={m.filters_search()}
-						oninput={(event: Event) => {
-							touched();
+						oninput={(event: Event) =>
 							query.set(
 								descriptor.field,
 								'contains',
 								(event.currentTarget as HTMLInputElement).value
-							);
-						}}
+							)}
 					/>
 				{/if}
 			</div>
