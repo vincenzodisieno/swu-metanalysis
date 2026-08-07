@@ -8,6 +8,8 @@ export type ScannedRoutes = {
     'auth.auth.login': { paramsTuple?: []; params?: {} }
     'profile.auth.profile': { paramsTuple?: []; params?: {} }
     'profile.auth.logout': { paramsTuple?: []; params?: {} }
+    'profile.scope.show': { paramsTuple?: []; params?: {} }
+    'profile.scope.update': { paramsTuple?: []; params?: {} }
     'roles.roles.index': { paramsTuple?: []; params?: {} }
     'roles.roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'roles.roles.store': { paramsTuple?: []; params?: {} }
@@ -48,6 +50,7 @@ export type ScannedRoutes = {
   }
   GET: {
     'profile.auth.profile': { paramsTuple?: []; params?: {} }
+    'profile.scope.show': { paramsTuple?: []; params?: {} }
     'roles.roles.index': { paramsTuple?: []; params?: {} }
     'roles.roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'permissions.permissions.index': { paramsTuple?: []; params?: {} }
@@ -76,6 +79,7 @@ export type ScannedRoutes = {
   }
   HEAD: {
     'profile.auth.profile': { paramsTuple?: []; params?: {} }
+    'profile.scope.show': { paramsTuple?: []; params?: {} }
     'roles.roles.index': { paramsTuple?: []; params?: {} }
     'roles.roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'permissions.permissions.index': { paramsTuple?: []; params?: {} }
@@ -115,6 +119,7 @@ export type ScannedRoutes = {
     'unsubscribe': { paramsTuple?: []; params?: {} }
   }
   PUT: {
+    'profile.scope.update': { paramsTuple?: []; params?: {} }
     'roles.roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }

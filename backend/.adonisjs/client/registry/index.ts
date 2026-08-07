@@ -30,6 +30,18 @@ const routes = {
     tokens: [{"old":"/api/v1/account/logout","type":0,"val":"api","end":""},{"old":"/api/v1/account/logout","type":0,"val":"v1","end":""},{"old":"/api/v1/account/logout","type":0,"val":"account","end":""},{"old":"/api/v1/account/logout","type":0,"val":"logout","end":""}],
     types: placeholder as Registry['profile.auth.logout']['types'],
   },
+  'profile.scope.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/account/scope',
+    tokens: [{"old":"/api/v1/account/scope","type":0,"val":"api","end":""},{"old":"/api/v1/account/scope","type":0,"val":"v1","end":""},{"old":"/api/v1/account/scope","type":0,"val":"account","end":""},{"old":"/api/v1/account/scope","type":0,"val":"scope","end":""}],
+    types: placeholder as Registry['profile.scope.show']['types'],
+  },
+  'profile.scope.update': {
+    methods: ["PUT"],
+    pattern: '/api/v1/account/scope',
+    tokens: [{"old":"/api/v1/account/scope","type":0,"val":"api","end":""},{"old":"/api/v1/account/scope","type":0,"val":"v1","end":""},{"old":"/api/v1/account/scope","type":0,"val":"account","end":""},{"old":"/api/v1/account/scope","type":0,"val":"scope","end":""}],
+    types: placeholder as Registry['profile.scope.update']['types'],
+  },
   'roles.roles.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/roles',
