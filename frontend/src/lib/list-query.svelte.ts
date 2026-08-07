@@ -58,10 +58,6 @@ export function createListQuery(initial: Partial<ListQuery> = {}) {
 		get param() {
 			return encodeListQuery({ filters, sort });
 		},
-		get active() {
-			return filters.length;
-		},
-
 		valueOf(field: string): FilterValue | undefined {
 			return find(field)?.value;
 		},
@@ -79,10 +75,6 @@ export function createListQuery(initial: Partial<ListQuery> = {}) {
 
 		clear(field: string) {
 			filters = filters.filter((filter) => filter.field !== field);
-		},
-
-		clearAll() {
-			filters = [];
 		},
 
 		directionOf(field: string): SortDirection | null {

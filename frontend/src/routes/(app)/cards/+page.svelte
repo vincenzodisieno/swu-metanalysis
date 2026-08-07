@@ -6,6 +6,7 @@
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { SET_IN_ORDER } from '$shared/star_wars';
+	import { encodeListQuery } from '$shared/list_query';
 	import { cardPreviewState } from '$lib/card-preview.svelte';
 	import { pointerState } from '$lib/pointer.svelte';
 	import type { CardType } from '$lib/cards.svelte';
@@ -24,7 +25,16 @@
 
 	let set = $state('');
 	let selectedTypes = $state<TypeOption[]>([]);
-	const type = $derived(selectedTypes[0]?.id ?? '');
+	// Sent as a ListQuery rather than as the `type` parameter, which takes one
+	// value: several types at once is an `in`, and that is what `q` spells.
+	const typeQuery = $derived(
+		selectedTypes.length === 0
+			? undefined
+			: encodeListQuery({
+					filters: [{ field: 'type', operator: 'in', value: selectedTypes.map((o) => o.id) }],
+					sort: []
+				})
+	);
 
 	const typeLabels = $derived<Record<string, string>>({
 		Leader: m.card_type_leader(),
@@ -64,7 +74,7 @@
 	// re-run itself.
 	$effect(() => {
 		void set;
-		void type;
+		void typeQuery;
 		cards = [];
 		page = 1;
 		done = false;
@@ -80,7 +90,7 @@
 					page: next,
 					perPage: PER_PAGE,
 					set: set || undefined,
-					type: type || undefined
+					q: typeQuery
 				}
 			})
 			.safe();
@@ -158,7 +168,6 @@
 				getId={(option) => option.id}
 				getLabel={(option) => option.label}
 				placeholder={m.catalog_all_types()}
-				single
 			/>
 		</div>
 		<span class="text-sm text-muted-foreground sm:ml-auto">

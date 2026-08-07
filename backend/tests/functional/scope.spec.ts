@@ -44,6 +44,25 @@ test.group('Scope', () => {
     })
   })
 
+  test('stores a scope narrowed to several values of one field', async ({ client }) => {
+    const user = await makeUser('scope-multi@example.com')
+    const q = encodeListQuery({
+      filters: [
+        { field: 'type', operator: 'in', value: ['Regional Qualifier', 'Sector Qualifier'] },
+      ],
+      sort: [],
+    })
+
+    const saved = await client.put('/api/v1/account/scope').json({ q }).loginAs(user)
+    saved.assertStatus(200)
+
+    const response = await client.get('/api/v1/account/scope').loginAs(user)
+    response.assertStatus(200)
+    response.assertBody({
+      data: [{ field: 'type', operator: 'in', value: ['Regional Qualifier', 'Sector Qualifier'] }],
+    })
+  })
+
   test('keeps the cut, which follows a deck from the table into its card list', async ({
     client,
   }) => {

@@ -87,20 +87,34 @@ export const facetsState = createFacetsState();
  */
 export function tournamentFilters(): FilterDescriptor[] {
 	return [
-		{ field: 'set', label: m.filter_set(), type: 'autocomplete', options: facetsState.sets },
+		{
+			field: 'set',
+			label: m.filter_set(),
+			type: 'autocomplete',
+			options: facetsState.sets,
+			multiple: true
+		},
 		{
 			field: 'format',
 			label: m.filter_format(),
 			type: 'autocomplete',
-			options: facetsState.formats
+			options: facetsState.formats,
+			multiple: true
 		},
 		{
 			field: 'country',
 			label: m.filter_country(),
 			type: 'autocomplete',
-			options: facetsState.countries
+			options: facetsState.countries,
+			multiple: true
 		},
-		{ field: 'type', label: m.filter_type(), type: 'autocomplete', options: facetsState.types },
+		{
+			field: 'type',
+			label: m.filter_type(),
+			type: 'autocomplete',
+			options: facetsState.types,
+			multiple: true
+		},
 		{ field: 'date', label: m.filter_date(), type: 'dateRange' }
 	];
 }
@@ -110,6 +124,9 @@ export function tournamentFilters(): FilterDescriptor[] {
  *
  * Only meta and matchups get this one: it narrows to the entries that placed,
  * which is a question a tournament list or a player list cannot answer.
+ *
+ * The only single-valued filter left: a cut is cumulative - 16 already contains
+ * 8 - so picking several would only ever mean the widest of them.
  */
 export function deckFilters(): FilterDescriptor[] {
 	return [
@@ -150,8 +167,11 @@ export function createScopedListQuery() {
 
 		const stored = scopeState.filters;
 		if (stored === null) {
-			if (facetsState.latestSet) query.set('set', 'eq', facetsState.latestSet);
-			query.set('format', 'eq', DEFAULT_FORMAT);
+			// Seeded as `in` with one value rather than `eq`: the same operator the
+			// bar writes once the reader adds a second set, so the stored scope has
+			// one shape whether it was defaulted or chosen.
+			if (facetsState.latestSet) query.set('set', 'in', [facetsState.latestSet]);
+			query.set('format', 'in', [DEFAULT_FORMAT]);
 		} else {
 			for (const filter of stored) query.set(filter.field, filter.operator, filter.value);
 		}

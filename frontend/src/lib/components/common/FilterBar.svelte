@@ -26,14 +26,29 @@
 	let { filters, query }: Props = $props();
 
 	/**
+	 * Counted over the descriptors, not over the whole query: a page can hold
+	 * filters it does not draw - the player list narrows by the stored set and
+	 * format while showing only a name box - and counting those said "Filters (4)"
+	 * above a bar with one control in it.
+	 */
+	const applied = $derived(
+		filters.filter((descriptor) => query.valueOf(descriptor.field) !== undefined).length
+	);
+
+	/**
 	 * Collapsed to start if filters already arrive applied - a page seeded with
 	 * a default scope (set/format) has nothing the reader needs to look at
 	 * immediately, so the bar saves the space instead. Once the reader opens or
 	 * closes it themselves that choice sticks, regardless of what the query
-	 * does afterwards.
+	 * does afterwards - and so does using a control, which would otherwise fold
+	 * the bar away under the hand that had just applied the first filter.
 	 */
 	let manualOpen = $state<boolean | null>(null);
-	const open = $derived(manualOpen ?? query.active === 0);
+	const open = $derived(manualOpen ?? applied === 0);
+
+	function touched() {
+		manualOpen ??= true;
+	}
 
 	/** Autocomplete works in objects; the query holds the plain values. */
 	function selectedOf(descriptor: FilterDescriptor & { type: 'autocomplete' }): FilterOption[] {
@@ -50,6 +65,7 @@
 		descriptor: FilterDescriptor & { type: 'autocomplete' },
 		selected: FilterOption[]
 	) {
+		touched();
 		if (descriptor.multiple) {
 			query.set(
 				descriptor.field,
@@ -73,12 +89,18 @@
 		};
 	}
 
+	/** Same reason as `applied`: clearing the bar cannot drop a filter it hides. */
+	function clearShown() {
+		for (const descriptor of filters) query.clear(descriptor.field);
+	}
+
 	function dateBound(field: string, index: 0 | 1): string | undefined {
 		const value = query.valueOf(field);
 		return Array.isArray(value) ? (value[index] as string | undefined) : undefined;
 	}
 
 	function commitDate(field: string, from?: string, to?: string) {
+		touched();
 		// Half a range is still a bound worth applying, so an open end becomes a
 		// one-sided comparison rather than being thrown away until both are set.
 		if (from && to) query.set(field, 'between', [from, to]);
@@ -99,8 +121,8 @@
 		>
 			<FilterIcon class="size-4 shrink-0" aria-hidden="true" />
 			{m.filters_title()}
-			{#if query.active > 0}
-				<span class="tabular-nums">({query.active})</span>
+			{#if applied > 0}
+				<span class="tabular-nums">({applied})</span>
 			{/if}
 			{#if open}
 				<ChevronDown class="size-4 shrink-0" aria-hidden="true" />
@@ -108,8 +130,8 @@
 				<ChevronRight class="size-4 shrink-0" aria-hidden="true" />
 			{/if}
 		</button>
-		{#if query.active > 0}
-			<Button variant="ghost" size="sm" onclick={() => query.clearAll()}>
+		{#if applied > 0}
+			<Button variant="ghost" size="sm" onclick={clearShown}>
 				{#snippet leadingIcon()}
 					<X class="size-4" aria-hidden="true" />
 				{/snippet}
@@ -153,12 +175,14 @@
 						label={descriptor.label}
 						value={value === undefined ? '' : String(value)}
 						placeholder={m.filters_search()}
-						oninput={(event: Event) =>
+						oninput={(event: Event) => {
+							touched();
 							query.set(
 								descriptor.field,
 								'contains',
 								(event.currentTarget as HTMLInputElement).value
-							)}
+							);
+						}}
 					/>
 				{/if}
 			</div>
