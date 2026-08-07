@@ -77,17 +77,42 @@
 	const activeDot = $derived(
 		activeIndex === null ? null : (dots.find((dot) => dot.index === activeIndex) ?? null)
 	);
+
+	/**
+	 * A touch clears the reading only when it is a mouse leaving the element.
+	 * On a touchscreen `pointerleave` fires immediately after `pointerup`, so
+	 * clearing there made a tap show a value and drop it in the same frame -
+	 * which is why the chart could only be read by holding a finger down.
+	 */
+	function release(event: PointerEvent) {
+		if (event.pointerType === 'mouse') onhover?.(null);
+	}
 </script>
 
+<!--
+	`touch-pan-y` rather than `touch-none`: the charts are most of the page on a
+	phone, and taking every gesture meant a swipe that started on one could not
+	scroll the page at all. Vertical panning stays with the browser, horizontal
+	dragging scrubs the series.
+
+	Selection is off because a press-and-drag over an SVG otherwise starts a text
+	selection, and iOS raises its callout menu on the long press.
+-->
 <svg
-	class={cn('block w-full touch-none', colorClass, className)}
+	class={cn(
+		'block w-full touch-pan-y select-none [-webkit-touch-callout:none]',
+		colorClass,
+		className
+	)}
 	viewBox="0 0 {BOX.width} {BOX.height}"
 	role="img"
 	aria-label={labels
 		.map((label, index) => `${label}: ${values[index] === null ? '—' : format(values[index]!)}`)
 		.join(', ')}
+	onpointerdown={nearest}
 	onpointermove={nearest}
-	onpointerleave={() => onhover?.(null)}
+	onpointerleave={release}
+	onpointercancel={() => onhover?.(null)}
 >
 	<!-- Hairline and solid: a dashed grid reads as a threshold the data has to
 		 clear, which is not what a gridline says. -->
