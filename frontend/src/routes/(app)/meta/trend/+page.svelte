@@ -5,7 +5,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot, aspectText } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
-	import { niceDomain, topPercent } from '$lib/chart';
+	import { topPercent, trimmedDomain } from '$lib/chart';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
@@ -50,12 +50,23 @@
 	 *
 	 * Computed over all decks, not just the revealed ones: otherwise scrolling
 	 * would rescale every chart above as new decks arrived.
+	 *
+	 * Both tails are trimmed on win rate, where decks cluster within a few points
+	 * of even and one thin week would otherwise own the scale.
+	 *
+	 * Meta share keeps its floor at zero - a share is read against nothing, not
+	 * against the quietest deck in the grid - and is barely trimmed at the top.
+	 * Its long tail is the dominant archetype, which is the one thing nobody
+	 * wants clipped; the trim is only there to stop a freak week setting the
+	 * ceiling for everyone.
 	 */
 	function domainFor(metric: Metric): [number, number] {
 		const values = (report?.decks ?? []).flatMap((deck) =>
 			seriesOf(deck, metric).filter((value): value is number => value !== null)
 		);
-		return metric === 'share' ? niceDomain([0, ...values]) : niceDomain(values, [50]);
+		return metric === 'share'
+			? trimmedDomain(values, 0, 0.98, [0])
+			: trimmedDomain(values, 0.1, 0.9, [50]);
 	}
 
 	const shareDomain = $derived(domainFor('share'));
@@ -80,19 +91,42 @@
 		return date.toLocaleDateString(undefined, { day: '2-digit', month: 'short' });
 	}
 
+	/**
+	 * The last period the deck actually turned up in, which is the period both
+	 * headline figures are read off. Taking each metric's own last reading
+	 * instead would pair a share from this week with a win rate from three weeks
+	 * ago and present the two as one snapshot.
+	 */
+	function latestIndex(deck: Deck): number | null {
+		for (let index = deck.points.length - 1; index >= 0; index--) {
+			if (deck.points[index].metaPercentage !== null) return index;
+		}
+		return null;
+	}
+
 	function latest(deck: Deck, metric: Metric): number | null {
-		const values = seriesOf(deck, metric).filter((value): value is number => value !== null);
-		return values.at(-1) ?? null;
+		const index = latestIndex(deck);
+		return index === null ? null : seriesOf(deck, metric)[index];
 	}
 
 	/**
-	 * Against the previous week that had data, not the previous slot: a deck
-	 * absent last week has not "fallen to zero and recovered", it was absent.
+	 * Against the previous period that had a reading, not the previous slot: a
+	 * deck absent last week has not "fallen to zero and recovered", it was
+	 * absent.
 	 */
 	function delta(deck: Deck, metric: Metric): number | null {
-		const values = seriesOf(deck, metric).filter((value): value is number => value !== null);
-		if (values.length < 2) return null;
-		return values[values.length - 1] - values[values.length - 2];
+		const index = latestIndex(deck);
+		if (index === null) return null;
+
+		const values = seriesOf(deck, metric);
+		const current = values[index];
+		if (current === null) return null;
+
+		for (let before = index - 1; before >= 0; before--) {
+			const previous = values[before];
+			if (previous !== null) return current - previous;
+		}
+		return null;
 	}
 
 	function deltaLabel(deck: Deck, metric: Metric): string {
@@ -119,6 +153,17 @@
 		const change = delta(deck, metric);
 		if (change === null || Math.abs(change) < 0.05) return 'text-muted-foreground';
 		return change > 0 ? 'text-success' : 'text-destructive';
+	}
+
+	function latestPoint(deck: Deck) {
+		const index = latestIndex(deck);
+		return index === null ? null : deck.points[index];
+	}
+
+	/** The deck missed the most recent period, so its figures are not current. */
+	function isStale(deck: Deck): boolean {
+		const index = latestIndex(deck);
+		return index !== null && index < (report?.buckets.length ?? 0) - 1;
 	}
 
 	function hoveredPoint(deck: Deck) {
@@ -234,6 +279,7 @@
 	<FilterBar {filters} {query} />
 
 	<p class="text-sm text-muted-foreground">{m.trend_hint()}</p>
+	<p class="-mt-4 text-sm text-muted-foreground">{m.trend_order()}</p>
 
 	{#if loadError}
 		<p class="text-sm text-destructive">{m.common_error_loading()}</p>
@@ -252,6 +298,7 @@
 			<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
 				{#each visible as deck (deckKey(deck))}
 					{@const point = hoveredPoint(deck)}
+					{@const current = latestPoint(deck)}
 					<Card>
 						<div class="flex flex-col gap-4">
 							<div class="flex min-w-0 items-center gap-2">
@@ -264,6 +311,24 @@
 										<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
 										<span class="truncate">{deck.base}</span>
 									</span>
+									<!-- Sample size beside the figures rather than only on hover: 58%
+										 off six games and 58% off two hundred read identically at this
+										 size, and the grid is full of the former. Amber once the deck
+										 missed the latest period - the figures are still true, they are
+										 just not about now. -->
+									{#if current}
+										<span
+											class="truncate text-xs tabular-nums {isStale(deck)
+												? 'text-warning'
+												: 'text-muted-foreground'}"
+										>
+											{m.trend_latest({
+												week: weekLabel(current.bucket),
+												decks: current.decks,
+												matches: current.matches
+											})}
+										</span>
+									{/if}
 								</div>
 							</div>
 

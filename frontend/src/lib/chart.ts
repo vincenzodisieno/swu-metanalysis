@@ -42,10 +42,16 @@ export function createScale(box: ChartBox, count: number, min: number, max: numb
 
 	return {
 		x: (index) => (count > 1 ? box.padX + index * step : box.width / 2),
-		y: (value) =>
-			span > 0
-				? box.height - box.padY - ((value - min) / span) * innerHeight
-				: box.height - box.padY - innerHeight / 2
+		// Pinned to the edge rather than drawn off it: the domain is trimmed, so
+		// a value can sit outside it, and the viewBox would clip that mark away
+		// entirely - leaving an empty plot where the card's own headline figure
+		// says the deck is the biggest in the grid.
+		y: (value) => {
+			const bounded = Math.min(max, Math.max(min, value));
+			return span > 0
+				? box.height - box.padY - ((bounded - min) / span) * innerHeight
+				: box.height - box.padY - innerHeight / 2;
+		}
 	};
 }
 
@@ -99,6 +105,36 @@ export function niceDomain(values: number[], include: number[] = []): [number, n
 
 	const step = niceStep((high - low) / 4);
 	return [Math.floor(low / step) * step, Math.ceil(high / step) * step];
+}
+
+/**
+ * A domain over the bulk of the data rather than its extremes.
+ *
+ * A shared scale is only worth having if the shapes on it move. One deck that
+ * went 3-0 in a thin week reads as a 100% period, and on a min-max domain that
+ * single reading flattens every win-rate plot in the grid against the 50% line.
+ * Trimming the tails costs the outlier its exact position - it draws outside
+ * the box and the viewBox clips it - and buys every other plot its shape back.
+ */
+export function trimmedDomain(
+	values: number[],
+	lowQuantile: number,
+	highQuantile: number,
+	include: number[] = []
+): [number, number] {
+	if (values.length === 0) return niceDomain([], include);
+	const sorted = [...values].sort((a, b) => a - b);
+	return niceDomain([quantile(sorted, lowQuantile), quantile(sorted, highQuantile)], include);
+}
+
+/** Linear interpolation between the two neighbouring ranks, on sorted input. */
+function quantile(sorted: number[], fraction: number): number {
+	if (sorted.length === 1) return sorted[0];
+	const position = (sorted.length - 1) * Math.min(1, Math.max(0, fraction));
+	const lower = Math.floor(position);
+	const upper = Math.ceil(position);
+	if (lower === upper) return sorted[lower];
+	return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
 }
 
 /**
