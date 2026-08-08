@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Trophy from '@lucide/svelte/icons/trophy';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
@@ -8,7 +9,7 @@
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import PlayerAvatar from '$lib/components/common/PlayerAvatar.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
-	import { createScopedListQuery } from '$lib/facets.svelte';
+	import { createCareerListQuery, tournamentFilters } from '$lib/facets.svelte';
 	import type { FilterDescriptor } from '$lib/list-query.svelte';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
@@ -20,17 +21,21 @@
 
 	let loadError = $state(false);
 
-	// Not destructured: spreading an object with a getter reads it once and
-	// copies the value, so `ready` would have been frozen at false.
-	const scoped = createScopedListQuery();
-	const query = scoped.query;
-	const ready = $derived(scoped.ready);
+	/**
+	 * Never scoped, unlike the other data tables.
+	 *
+	 * Every number here is an aggregate over a player's whole record, and the
+	 * page it opens shows that record; when the table was narrowed to the sticky
+	 * set/format scope and the detail page was not, a row reading "1 tournament"
+	 * opened onto a page listing twelve. The tournament filters are still on the
+	 * bar, so narrowing is available - it is just something the reader does, not
+	 * something that happened to them on another page.
+	 */
+	const query = createCareerListQuery();
 
-	// The set/format scope still narrows what is being averaged (see
-	// createScopedListQuery) even though only the name filter is shown here - a
-	// player with nothing inside the default scope drops out entirely.
 	const filters: FilterDescriptor[] = $derived([
-		{ field: 'name', label: m.filter_name(), type: 'text' }
+		{ field: 'name', label: m.filter_name(), type: 'text' },
+		...tournamentFilters()
 	]);
 
 	async function loadMore(startIndex: number, count: number): Promise<Player[]> {
@@ -68,6 +73,15 @@
 			{#if p.topArchetype}
 				<span class="text-xs text-muted-foreground">{p.topArchetype}</span>
 			{/if}
+			<!-- The events played, where its own column does not fit: three number
+				 columns and a wrapping name is more than 390px holds. -->
+			<span
+				class="flex items-center gap-1 text-xs text-muted-foreground tabular-nums sm:hidden"
+				aria-label={m.players_column_tournaments()}
+			>
+				<Trophy class="size-3 shrink-0" aria-hidden="true" />
+				{p.tournamentCount}
+			</span>
 		</div>
 	</div>
 {/snippet}
@@ -123,6 +137,7 @@
 				key: 'tournaments',
 				header: m.players_column_tournaments(),
 				cell: tournamentsCell,
+				class: 'hidden sm:table-cell',
 				sortField: 'tournamentCount'
 			},
 			{
@@ -156,7 +171,7 @@
 		]}
 		{loadMore}
 		error={loadError}
-		resetKey={ready ? query.param : null}
+		resetKey={query.param}
 		sort={query.sort}
 		onSort={(field) => query.toggleSort(field)}
 	/>

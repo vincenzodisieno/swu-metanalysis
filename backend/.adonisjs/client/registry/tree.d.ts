@@ -66,6 +66,7 @@ export interface ApiDefinition {
       deckScores: typeof routes['meta.meta.deck_scores']
       deckCards: typeof routes['meta.meta.deck_cards']
       deckTrend: typeof routes['meta.meta.deck_trend']
+      deckMatchups: typeof routes['meta.meta.deck_matchups']
       cardMeta: typeof routes['meta.meta.card_meta']
       matchups: typeof routes['meta.meta.matchups']
     }

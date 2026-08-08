@@ -72,6 +72,9 @@ const TOURNAMENT_SEARCH = '#tableTournaments_filter input'
 const TOURNAMENT_RANGE = '#range'
 /** The select's value for "All"; it opens on "3" (months). */
 const TOURNAMENT_RANGE_ALL = '0'
+/** DataTables' own "Showing 1 to 10 of N entries" line, one per draw. */
+const TOURNAMENT_INFO = '#tableTournaments_info'
+const REDRAW_TIMEOUT = 15000
 
 /**
  * `location` is `<venue> <city>, <country>`, and the venue slot is a shop name -
@@ -111,7 +114,12 @@ export default class ScraperManager {
 
   public async getTournamentsByDate(date: DateTime): Promise<string[]> {
     const page = this.page
-    const targetDateString = date.toISODate()!
+    const targetDateString = date.toISODate()
+    if (!targetDateString) {
+      // Playwright's failure for a null selector value says nothing about where
+      // the null came from, and the payload is where it came from.
+      throw new Error(`Cannot scrape an invalid date: ${date.invalidReason ?? date.toString()}`)
+    }
     console.log(`Looking for tournaments on: ${targetDateString}`)
 
     await this.openTournamentTable()
@@ -119,8 +127,7 @@ export default class ScraperManager {
     // The table's own search box, rather than paging until the date shows up:
     // it filters the whole set server-side of the DataTable, so one day costs
     // one query instead of walking every event more recent than it.
-    await page.fill(TOURNAMENT_SEARCH, targetDateString)
-    await page.waitForTimeout(1000)
+    await this.afterRedraw(() => page.fill(TOURNAMENT_SEARCH, targetDateString))
 
     const tournamentUrls: string[] = []
 
@@ -141,8 +148,7 @@ export default class ScraperManager {
       const buttonClass = await nextButton.getAttribute('class')
       if (buttonClass?.includes('disabled')) break
 
-      await nextButton.click()
-      await page.waitForTimeout(800)
+      await this.afterRedraw(() => nextButton.click())
     }
 
     console.log(`Scraping complete. Found ${tournamentUrls.length} tournaments.`)
@@ -164,8 +170,7 @@ export default class ScraperManager {
     const page = this.page
 
     if (page.url().startsWith(TOURNAMENTS_URL)) {
-      await page.fill(TOURNAMENT_SEARCH, '')
-      await page.waitForTimeout(300)
+      await this.afterRedraw(() => page.fill(TOURNAMENT_SEARCH, ''))
       return
     }
 
@@ -181,8 +186,39 @@ export default class ScraperManager {
       console.log('No cookie banner found (or it took too long). Moving on.')
     }
 
-    await page.selectOption(TOURNAMENT_RANGE, TOURNAMENT_RANGE_ALL)
-    await page.waitForTimeout(3000)
+    await this.afterRedraw(() => page.selectOption(TOURNAMENT_RANGE, TOURNAMENT_RANGE_ALL))
+  }
+
+  /**
+   * Runs something that redraws the table, and waits for the draw it caused.
+   *
+   * Every one of these used to be a fixed sleep, which is a bet on how fast the
+   * machine is: on a loaded worker the search ran against the rows of the
+   * previous range, so an older date read zero tournaments and the job reported
+   * success on an empty day. A late redraw arriving mid-pagination also resets
+   * the table to page 1 and cuts the loop short. The "Showing ... of N entries"
+   * line changes once per draw, so waiting for it to change is waiting for
+   * exactly the thing that was asked for.
+   */
+  private async afterRedraw(action: () => Promise<unknown>): Promise<void> {
+    const page = this.page
+    const info = page.locator(TOURNAMENT_INFO)
+    const read = async () => ((await info.textContent().catch(() => null)) ?? '').trim()
+
+    const before = await read()
+    await action()
+
+    const deadline = Date.now() + REDRAW_TIMEOUT
+    while (Date.now() < deadline) {
+      const current = await read()
+      if (current && current !== before) return
+      await page.waitForTimeout(100)
+    }
+
+    // A draw that lands on the same summary line - re-filtering to the same
+    // count - is indistinguishable from one that never came, so fall back to
+    // the old fixed wait rather than failing the day outright.
+    await page.waitForTimeout(2000)
   }
 
   public async scrapeTournamentPages(

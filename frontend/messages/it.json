@@ -289,5 +289,10 @@
 	"filter_job": "Job",
 	"filter_queue": "Coda",
 	"filter_rarity": "Rarità",
-	"sort_by": "Ordina per {column}"
+	"sort_by": "Ordina per {column}",
+	"meta_conversion": "Top 8 %",
+	"meta_conversion_entries": "{entries} iscrizioni",
+	"deck_matchups_title": "Matchup",
+	"deck_matchups_hint": "In grigio sotto {matches} match.",
+	"players_by_set_title": "Per set"
 }

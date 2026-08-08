@@ -15,6 +15,7 @@
 	type Report = Registry['meta.meta.deck_cards']['types']['response']['data'];
 	type CardRow = Report['cards'][number];
 	type Copy = CardRow['copies'][number];
+	type Matchup = Registry['meta.meta.deck_matchups']['types']['response']['data'][number];
 
 	/**
 	 * Below the threshold a split is shown but never coloured. One deck that
@@ -39,6 +40,8 @@
 	let report = $state<Report | null>(null);
 	let loading = $state(true);
 	let loadError = $state(false);
+	let matchups = $state<Matchup[]>([]);
+	let matchupsError = $state(false);
 
 	// Not destructured: spreading an object with a getter reads it once and
 	// copies the value, so `ready` would have been frozen at false.
@@ -70,6 +73,49 @@
 				report = result.data;
 			});
 	});
+
+	/**
+	 * Below this a matchup is a story about two matches, so it is listed after
+	 * the ones that mean something and never coloured.
+	 */
+	const MIN_MATCHUP_MATCHES = 6;
+
+	$effect(() => {
+		if (!leader || !base || !ready) return;
+
+		api
+			.request('meta.meta.deck_matchups', { query: { leader, base, q: query.param } })
+			.safe()
+			.then(([result, error]) => {
+				matchupsError = !!error;
+				matchups = error ? [] : result.data;
+			});
+	});
+
+	/**
+	 * Read matchups, then thin ones - not one list sorted by win rate.
+	 *
+	 * A single 2-0 against a fringe deck is a 100% matchup, and sorted purely by
+	 * rate it would sit above every matchup the reader can act on. The mirror is
+	 * dropped: it is 50% by construction and says nothing about the deck.
+	 */
+	const rankedMatchups = $derived(
+		matchups
+			.filter((row) => !(row.leader === leader && row.base === base))
+			.sort((a, b) => {
+				const aThin = a.matches < MIN_MATCHUP_MATCHES;
+				const bThin = b.matches < MIN_MATCHUP_MATCHES;
+				if (aThin !== bThin) return aThin ? 1 : -1;
+				return aThin ? b.matches - a.matches : b.winPercentage - a.winPercentage;
+			})
+	);
+
+	function matchupClass(row: (typeof matchups)[number]): string {
+		if (row.matches < MIN_MATCHUP_MATCHES) return 'text-muted-foreground';
+		if (row.winPercentage >= 55) return 'text-success font-medium';
+		if (row.winPercentage <= 45) return 'text-destructive font-medium';
+		return 'text-foreground';
+	}
 
 	const minDecksForColour = $derived(
 		Math.max(ABSOLUTE_FLOOR, Math.round(Math.sqrt(report?.baseline.decks ?? 0)))
@@ -181,6 +227,69 @@
 			</div>
 		{/if}
 	</Card>
+
+	<!-- One row of the matchup matrix, for the reader who has already chosen the
+		 deck the row is about: they came here asking what beats it, and the grid
+		 makes them find their own deck in it first. -->
+	{#if matchupsError}
+		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
+	{:else if rankedMatchups.length > 0}
+		<Card>
+			<div class="flex flex-col gap-3">
+				<div class="flex flex-wrap items-baseline justify-between gap-2">
+					<h2 class="font-semibold">{m.deck_matchups_title()}</h2>
+					<span class="text-xs text-muted-foreground">
+						{m.deck_matchups_hint({ matches: MIN_MATCHUP_MATCHES })}
+					</span>
+				</div>
+				<div class="overflow-x-auto">
+					<table class="w-full text-left text-sm">
+						<thead class="border-b border-border text-muted-foreground">
+							<tr>
+								<th class="py-2 pr-2 font-medium sm:pr-4">{m.matchups_deck()}</th>
+								<th class="py-2 pr-2 font-medium whitespace-nowrap sm:pr-4">
+									{m.meta_win_rate()}
+								</th>
+								<th class="py-2 font-medium whitespace-nowrap">{m.players_record()}</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-border">
+							{#each rankedMatchups as row (`${row.leader}||${row.base}`)}
+								<tr>
+									<td class="min-w-0 py-2 pr-2 sm:pr-4">
+										<div class="flex min-w-0 items-center gap-2">
+											<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(row.aspect)}"></span>
+											<div class="flex min-w-0 flex-col leading-tight">
+												<span class="block max-w-40 truncate sm:max-w-none" title={row.leader}>
+													{row.leader}
+												</span>
+												<span
+													class="block max-w-40 truncate text-xs text-muted-foreground sm:max-w-none"
+													title={row.base}
+												>
+													{row.base}
+												</span>
+											</div>
+										</div>
+									</td>
+									<td class="py-2 pr-2 tabular-nums sm:pr-4 {matchupClass(row)}">
+										{row.winPercentage.toFixed(1)}%
+									</td>
+									<td class="py-2 whitespace-nowrap tabular-nums">
+										<span class="text-success">{row.wins}</span><span class="text-muted-foreground"
+											>-</span
+										><span class="text-destructive">{row.losses}</span><span
+											class="text-muted-foreground">-{row.draws}</span
+										>
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</Card>
+	{/if}
 
 	{#if report && report.cards.length > 0}
 		<p class="text-sm text-muted-foreground">

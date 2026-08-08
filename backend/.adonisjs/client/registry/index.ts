@@ -174,6 +174,12 @@ const routes = {
     tokens: [{"old":"/api/v1/meta/deck-trend","type":0,"val":"api","end":""},{"old":"/api/v1/meta/deck-trend","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/deck-trend","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/deck-trend","type":0,"val":"deck-trend","end":""}],
     types: placeholder as Registry['meta.meta.deck_trend']['types'],
   },
+  'meta.meta.deck_matchups': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/meta/deck-matchups',
+    tokens: [{"old":"/api/v1/meta/deck-matchups","type":0,"val":"api","end":""},{"old":"/api/v1/meta/deck-matchups","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/deck-matchups","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/deck-matchups","type":0,"val":"deck-matchups","end":""}],
+    types: placeholder as Registry['meta.meta.deck_matchups']['types'],
+  },
   'meta.meta.card_meta': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/meta/card-meta',
