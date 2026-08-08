@@ -291,6 +291,26 @@ cards", no `@param`/`@returns` for types TypeScript already declares, no
 section banners. If a comment would only paraphrase the line under it, delete
 the comment and, if the line is unclear, rename something instead.
 
+## The user guide is part of the change
+
+`docs/guida-utente.md` is the manual handed to the people who read this data —
+it is written for them, in Italian, and it is the source the shared web version
+is published from. It is not a snapshot of how the app looked once.
+
+Any change that a reader would notice updates it in the same commit: a column
+added or removed, a filter that stops accepting several values, a threshold
+that stops being fixed, a page that changes what it answers, a formula whose
+meaning moves. The test is not "did I touch the UI" but "does the guide still
+describe what someone will see".
+
+Two rules for writing in it: no numbers that the code derives from the data —
+say what the rule is, not what it evaluated to on one dataset — and explain
+every figure against the baseline it is read on, because the mistakes readers
+actually make are reading a 5% conversion rate as bad and a 52% win rate as
+noise.
+
+Nothing in `README.md` covers this; the guide is the only user-facing document.
+
 ## Working in this repo
 
 This is a friend's repository (`vincenzodisieno/rex`) that we have write access
