@@ -327,7 +327,7 @@ export class TournamentSchema extends BaseModel {
   declare country: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
-  @column.dateTime()
+  @column.date()
   declare date: DateTime
   @column()
   declare format: string

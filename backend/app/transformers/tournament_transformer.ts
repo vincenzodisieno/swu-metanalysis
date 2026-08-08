@@ -27,6 +27,9 @@ export default class TournamentTransformer extends BaseTransformer<Tournament> {
 
     return {
       ...this.pick(this.resource, TOURNAMENT_READ_FIELDS),
+      // The day the event happened, not an instant on it: sent as YYYY-MM-DD so
+      // a reader west of UTC is not shown the day before.
+      date: this.resource.date.toISODate(),
       missingDecks: Number(this.resource.$extras.missingDecks ?? 0),
       entries: entries.sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity)),
       rounds: (this.resource.rounds ?? []).map((round) => ({

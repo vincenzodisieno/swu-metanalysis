@@ -90,37 +90,27 @@ export const facetsState = createFacetsState();
  *
  * A function, not a constant: the labels are Paraglide calls, so they have to be
  * read where the locale is reactive - the caller wraps this in `$derived`.
+ *
+ * All single-valued. Two sets or two formats averaged together describe a meta
+ * nobody played, and the same goes for two countries: the answer is a blend of
+ * two answers, and a reader cannot tell from the number which one they got.
  */
 export function tournamentFilters(): FilterDescriptor[] {
 	return [
-		{
-			field: 'set',
-			label: m.filter_set(),
-			type: 'autocomplete',
-			options: facetsState.sets,
-			multiple: true
-		},
+		{ field: 'set', label: m.filter_set(), type: 'autocomplete', options: facetsState.sets },
 		{
 			field: 'format',
 			label: m.filter_format(),
 			type: 'autocomplete',
-			options: facetsState.formats,
-			multiple: true
+			options: facetsState.formats
 		},
 		{
 			field: 'country',
 			label: m.filter_country(),
 			type: 'autocomplete',
-			options: facetsState.countries,
-			multiple: true
+			options: facetsState.countries
 		},
-		{
-			field: 'type',
-			label: m.filter_type(),
-			type: 'autocomplete',
-			options: facetsState.types,
-			multiple: true
-		},
+		{ field: 'type', label: m.filter_type(), type: 'autocomplete', options: facetsState.types },
 		{ field: 'date', label: m.filter_date(), type: 'dateRange' }
 	];
 }
@@ -131,8 +121,8 @@ export function tournamentFilters(): FilterDescriptor[] {
  * Only meta and matchups get this one: it narrows to the entries that placed,
  * which is a question a tournament list or a player list cannot answer.
  *
- * The only single-valued filter left: a cut is cumulative - 16 already contains
- * 8 - so picking several would only ever mean the widest of them.
+ * Single-valued like the rest, and for its own reason too: a cut is cumulative -
+ * 16 already contains 8 - so picking several would only ever mean the widest.
  */
 export function deckFilters(): FilterDescriptor[] {
 	return [
@@ -188,11 +178,11 @@ export function createScopedListQuery() {
 			for (const filter of linked.filters) query.set(filter.field, filter.operator, filter.value);
 			query.setSort(linked.sort);
 		} else if (stored === null) {
-			// Seeded as `in` with one value rather than `eq`: the same operator the
-			// bar writes once the reader adds a second set, so the stored scope has
-			// one shape whether it was defaulted or chosen.
-			if (facetsState.latestSet) query.set('set', 'in', [facetsState.latestSet]);
-			query.set('format', 'in', [DEFAULT_FORMAT]);
+			// `eq`, the operator the bar itself writes for a single-valued filter:
+			// seeding a different one would leave the chip looking empty while the
+			// filter was on.
+			if (facetsState.latestSet) query.set('set', 'eq', facetsState.latestSet);
+			query.set('format', 'eq', DEFAULT_FORMAT);
 		} else {
 			for (const filter of stored) query.set(filter.field, filter.operator, filter.value);
 		}

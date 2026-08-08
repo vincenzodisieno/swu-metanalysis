@@ -16,7 +16,8 @@ import {
 export type PlayerTournament = {
   id: number
   type: string
-  date: unknown
+  /** A calendar day, sent as YYYY-MM-DD so no zone can shift it in transit. */
+  date: string
   format: string
   set: string
   country: string
@@ -74,9 +75,21 @@ export default class PlayerManager extends ReadManager<typeof Player> {
   /*
    * The list is a scouting table, so it carries the numbers you would actually
    * sort a field by: how much a player has played, how they did, their best
-   * finish, what they play and when they were last seen. All of it as
-   * subqueries on the player row - joining and grouping instead would multiply
-   * the rows and need a distinct pass to undo.
+   * finish, what they play and when they were last seen.
+   *
+   * All of it comes from one grouped join rather than one correlated subquery
+   * per number. The default sort is on an aggregate, so Postgres has to have
+   * every player's aggregate in hand before it can take a page of twenty -
+   * eight correlated subqueries meant eight index lookups per player in the
+   * table, which is the shape that held up in development and timed out in
+   * production. Grouping entries once and hash-joining the result reads the
+   * table a single time regardless of how many players there are.
+   *
+   * Left, not inner: get() has to answer for a player with nothing inside the
+   * current filter. The list drops them through the EXISTS guard below.
+   *
+   * Byes are left out of every rate, as they are in the meta reports: an
+   * unpaired round is a property of the bracket, not of the player.
    *
    * Everything hangs off entries now, so "tournaments played" is a count of
    * entries rather than a distinct count over matches.
@@ -87,73 +100,72 @@ export default class PlayerManager extends ReadManager<typeof Player> {
   ) {
     super.preload(query, context)
 
-    // Every subquery joins tournaments, whether or not anything is being
-    // filtered on them, so the one scope fragment can be spliced into all of
-    // them - an unfiltered join costs a lookup on the primary key.
+    // tournaments is joined whether or not anything is being filtered on it, so
+    // the one scope fragment applies - an unfiltered join costs a primary key
+    // lookup.
     const { sql: scope, bindings } = this.scope
-    const OVER_MATCHES = `from matches m
-          join entries e on e.id = m.entry_id
-          join tournaments t on t.id = e.tournament_id
-          where e.player_id = players.id${scope}`
 
-    query.select('players.*').select(
-      db.raw(
-        `(select count(*) from entries e
-          join tournaments t on t.id = e.tournament_id
-          where e.player_id = players.id${scope}) as "tournamentCount"`,
-        bindings
-      ),
-      db.raw(`(select count(*) ${OVER_MATCHES}) as "matchCount"`, bindings),
-      db.raw(`(select coalesce(sum(m.wins), 0) ${OVER_MATCHES}) as "gameWins"`, bindings),
-      db.raw(
-        `(select coalesce(sum(m.wins + m.losses + m.draws), 0) ${OVER_MATCHES}) as "gamePlayed"`,
-        bindings
-      ),
-      db.raw(`(select count(*) ${OVER_MATCHES} and m.winner = 'player') as "matchWins"`, bindings),
-      // Sortable percentages have to be columns of the statement: ORDER BY can
-      // name a select alias but cannot recompute one from two others.
-      db.raw(
-        `(select case when count(*) = 0 then 0
-                 else round(count(*) filter (where m.winner = 'player') * 100.0 / count(*), 1)
-                 end ${OVER_MATCHES}) as "matchWinPercentage"`,
-        bindings
-      ),
-      db.raw(
-        `(select case when coalesce(sum(m.wins + m.losses + m.draws), 0) = 0 then 0
-                 else round(sum(m.wins) * 100.0 / sum(m.wins + m.losses + m.draws), 1)
-                 end ${OVER_MATCHES}) as "gameWinPercentage"`,
-        bindings
-      ),
-      db.raw(
-        `(select max(t.date)
-          from entries e
-          join tournaments t on t.id = e.tournament_id
-          where e.player_id = players.id${scope}) as "lastSeen"`,
-        bindings
-      ),
-      // Most played archetype: the pair the player brought to the most events.
-      db.raw(
-        `(select ${LEADER} || ' / ' || ${BASE}
-          from entries e ${ARCHETYPE_JOIN}
-          join tournaments t on t.id = e.tournament_id
-          where e.player_id = players.id and ${LEADER} <> 'Unknown'${scope}
-          group by 1
-          order by count(*) desc
-          limit 1) as "topArchetype"`,
+    query
+      .select('players.*')
+      .joinRaw(
+        `left join (
+           select e.player_id as player_id,
+                  count(distinct e.id) as "tournamentCount",
+                  count(m.id) as "matchCount",
+                  coalesce(sum(m.wins), 0) as "gameWins",
+                  coalesce(sum(m.wins + m.losses + m.draws), 0) as "gamePlayed",
+                  count(*) filter (where m.winner = 'player') as "matchWins",
+                  case when count(m.id) = 0 then 0
+                       else round(
+                         (count(*) filter (where m.winner = 'player')
+                          + count(*) filter (where m.winner = 'draw') / 2.0)
+                         * 100.0 / count(m.id), 1)
+                  end as "matchWinPercentage",
+                  case when coalesce(sum(m.wins + m.losses + m.draws), 0) = 0 then 0
+                       else round(
+                         (sum(m.wins) + sum(m.draws) / 2.0)
+                         * 100.0 / sum(m.wins + m.losses + m.draws), 1)
+                  end as "gameWinPercentage",
+                  to_char(max(t.date), 'YYYY-MM-DD') as "lastSeen"
+           from entries e
+           join tournaments t on t.id = e.tournament_id
+           left join matches m
+             on m.entry_id = e.id and m.opponent_entry_id is not null
+           where true${scope}
+           group by e.player_id
+         ) stats on stats.player_id = players.id`,
         bindings
       )
-    )
+      .select(
+        db.raw(
+          `coalesce(stats."tournamentCount", 0) as "tournamentCount",
+           coalesce(stats."matchCount", 0) as "matchCount",
+           coalesce(stats."gameWins", 0) as "gameWins",
+           coalesce(stats."gamePlayed", 0) as "gamePlayed",
+           coalesce(stats."matchWins", 0) as "matchWins",
+           coalesce(stats."matchWinPercentage", 0) as "matchWinPercentage",
+           coalesce(stats."gameWinPercentage", 0) as "gameWinPercentage",
+           stats."lastSeen" as "lastSeen"`
+        ),
+        // Most played archetype: the pair the player brought to the most
+        // events. Left correlated, unlike the rest: nothing sorts on it, so it
+        // is only ever evaluated for the twenty rows a page actually returns.
+        db.raw(
+          `(select ${LEADER} || ' / ' || ${BASE}
+            from entries e ${ARCHETYPE_JOIN}
+            join tournaments t on t.id = e.tournament_id
+            where e.player_id = players.id and ${LEADER} <> 'Unknown'${scope}
+            group by 1
+            order by count(*) desc
+            limit 1) as "topArchetype"`,
+          bindings
+        )
+      )
 
     // A player with nothing inside the filter is not a player with zeroes, it
     // is a player who does not belong in this table at all.
-    if (context === 'list') {
-      query.whereRaw(
-        `exists (select 1 from entries e
-                 join tournaments t on t.id = e.tournament_id
-                 where e.player_id = players.id${scope})`,
-        bindings
-      )
-    }
+    // The joined aggregate already answers that, so this needs no second pass.
+    if (context === 'list') query.whereRaw(`stats.player_id is not null`)
 
     return query
   }
@@ -176,7 +188,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
     const result = await trx.rawQuery(
       `select t.id as id,
               t.type as type,
-              t.date as date,
+              to_char(t.date, 'YYYY-MM-DD') as date,
               t.format as format,
               t.set as "set",
               t.country as country,
@@ -205,7 +217,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
       (row) => ({
         id: Number(row.id),
         type: String(row.type),
-        date: row.date,
+        date: String(row.date),
         format: String(row.format),
         set: String(row.set),
         country: String(row.country),
