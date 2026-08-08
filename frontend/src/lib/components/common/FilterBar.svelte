@@ -90,9 +90,19 @@
 		for (const descriptor of filters) query.clear(descriptor.field);
 	}
 
+	/**
+	 * A one-sided range is stored as gte or lte with a bare string, so reading
+	 * only the two-element array left the picker looking empty while the filter
+	 * was applied - and the next edit then wrote a range the reader had not asked
+	 * for, because the bound that was already there had not been read back.
+	 */
 	function dateBound(field: string, index: 0 | 1): string | undefined {
-		const value = query.valueOf(field);
-		return Array.isArray(value) ? (value[index] as string | undefined) : undefined;
+		const filter = query.filters.find((candidate) => candidate.field === field);
+		if (!filter) return undefined;
+		if (Array.isArray(filter.value)) return filter.value[index] as string | undefined;
+		if (filter.operator === 'gte') return index === 0 ? String(filter.value) : undefined;
+		if (filter.operator === 'lte') return index === 1 ? String(filter.value) : undefined;
+		return undefined;
 	}
 
 	function commitDate(field: string, from?: string, to?: string) {

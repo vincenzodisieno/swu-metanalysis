@@ -36,6 +36,15 @@
 		sort?: ListSort[];
 		/** Called with the column's `sortField`; the caller cycles the direction. */
 		onSort?: (field: string) => void;
+		/**
+		 * Caps the table's height and scrolls it inside the box, pinning the head.
+		 *
+		 * For the tables that are read rather than paged through - a decklist is
+		 * sixty rows and the meta is every archetype in the format. Without it the
+		 * page is metres long, reaching the bottom means losing the headings, and
+		 * a phone has no way to get back to them but to scroll all the way up.
+		 */
+		maxHeight?: string;
 	}
 
 	let {
@@ -48,18 +57,29 @@
 		lastPage,
 		onPageChange,
 		sort = [],
-		onSort
+		onSort,
+		maxHeight
 	}: Props = $props();
 </script>
 
 <div class="overflow-hidden rounded-lg border border-border">
 	<!-- Column rules as well as row rules: these tables are read across as much
 		 as down, and the eye needs the vertical guide to stay on a row. -->
-	<div class="scrollbar-visible overflow-x-auto">
+	<div
+		class="scrollbar-visible overflow-x-auto"
+		class:overflow-y-auto={maxHeight !== undefined}
+		style={maxHeight ? `max-height: ${maxHeight}` : undefined}
+	>
 		<table
 			class="w-full text-left text-sm [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50"
 		>
-			<thead class="border-b border-border bg-muted/50 text-muted-foreground">
+			<!-- Opaque, not the translucent muted the flat table uses: rows scroll
+				 underneath a pinned head, and a see-through one shows them. -->
+			<thead
+				class="border-b border-border text-muted-foreground {maxHeight
+					? 'sticky top-0 z-10 bg-muted'
+					: 'bg-muted/50'}"
+			>
 				<tr>
 					{#each columns as column (column.key)}
 						<th class="px-3 py-3 font-medium sm:px-4 {column.class ?? ''}">

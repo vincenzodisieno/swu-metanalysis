@@ -11,7 +11,9 @@
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import Stat from '$lib/components/common/Stat.svelte';
 	import Table, { type Column } from '$lib/components/common/Table.svelte';
+	import { confidenceFloor } from '$lib/confidence';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
 	import { encodeListQuery } from '$shared/list_query';
 	import type { Registry } from '$api-registry/schema';
@@ -123,12 +125,19 @@
 	 * of +40 over the one deck in the archetype that left it out is a fact about
 	 * that deck, not about the card.
 	 */
-	const MIN_DECKS = 3;
 	const EDGE = 2;
+
+	/** Read off the archetypes on screen rather than fixed; see confidenceFloor. */
+	const minDecks = $derived(
+		confidenceFloor(
+			(report?.archetypes ?? []).map((usage) => usage.archetypeDecks),
+			2
+		)
+	);
 
 	function deltaClass(usage: Usage): string {
 		const without = usage.archetypeDecks - usage.decks;
-		if (usage.delta === null || Math.min(usage.decks, without) < MIN_DECKS) {
+		if (usage.delta === null || Math.min(usage.decks, without) < minDecks) {
 			return 'text-muted-foreground';
 		}
 		if (usage.delta >= EDGE) return 'text-success';
@@ -138,23 +147,20 @@
 
 	const pct = (value: number) => `${value.toFixed(1)}%`;
 
+	/** Held out of the markup so the anchor fits one line, which is the only
+	 *  place a per-line eslint exemption can be attached to its href. */
+	const CARD_CLASS =
+		'flex flex-col gap-3 rounded-lg border border-border bg-card p-3 active:bg-accent/50';
+
 	function deckHref(usage: Usage): string {
 		const params = new URLSearchParams({ leader: usage.leader, base: usage.base });
 		return `${resolve('/meta/deck')}?${params}`;
 	}
 </script>
 
-{#snippet deckCell(usage: Usage)}
-	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- deckHref() resolves the route and appends the archetype as a query string; the rule cannot see through the call -->
-	<a href={deckHref(usage)} class="flex min-w-0 items-center gap-2 hover:underline">
-		<!-- The art goes on a phone: it costs 64px of a 390px row, and the numbers
-			 it pushes off screen are what the page is for. The name and the aspect
-			 dot still say which deck this is. -->
-		<CardImage
-			name={usage.leader}
-			type="Leader"
-			class="hidden h-11 w-16 shrink-0 bg-muted sm:flex"
-		/>
+{#snippet deckName(usage: Usage, imageClass: string)}
+	<span class="flex min-w-0 items-center gap-2">
+		<CardImage name={usage.leader} type="Leader" class="{imageClass} shrink-0 bg-muted" />
 		<span class="flex min-w-0 flex-col">
 			<span class="truncate text-sm font-medium" title={usage.leader}>{usage.leader}</span>
 			<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
@@ -162,6 +168,13 @@
 				<span class="truncate">{usage.base}</span>
 			</span>
 		</span>
+	</span>
+{/snippet}
+
+{#snippet deckCell(usage: Usage)}
+	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- deckHref() resolves the route and appends the archetype as a query string; the rule cannot see through the call -->
+	<a href={deckHref(usage)} class="flex min-w-0 items-center gap-2 hover:underline">
+		{@render deckName(usage, 'h-11 w-16')}
 	</a>
 {/snippet}
 
@@ -248,35 +261,61 @@
 		{#if report.archetypes.length === 0}
 			<p class="text-sm text-muted-foreground">{m.card_meta_none()}</p>
 		{:else}
-			<Table
-				columns={[
-					{ key: 'deck', header: m.card_meta_column_deck(), cell: deckCell },
-					{ key: 'inclusion', header: m.card_meta_column_inclusion(), cell: inclusionCell },
-					{
-						key: 'copies',
-						header: m.card_meta_column_copies(),
-						cell: copiesCell,
-						class: 'hidden sm:table-cell'
-					},
-					{ key: 'with', header: m.card_meta_column_with(), cell: withCell },
-					{
-						key: 'without',
-						header: m.card_meta_column_without(),
-						cell: withoutCell,
-						class: 'hidden sm:table-cell'
-					},
-					{
-						key: 'delta',
-						header: m.card_meta_column_delta(),
-						cell: deltaCell,
-						class: 'text-right'
-					} satisfies Column<Usage>
-				]}
-				rows={report.archetypes}
-				rowKey={(usage) => `${usage.leader}\n${usage.base}`}
-				{loading}
-				error={loadError}
-			/>
+			<!-- One number per line with the word for what it is. The table's own
+				 headings are off the top of a phone by the time the reader is on the
+				 third row, which left four bare percentages per deck and no way to
+				 tell the one measured with the card from the one measured without. -->
+			<div class="flex flex-col gap-2 sm:hidden">
+				{#each report.archetypes as usage (`${usage.leader}\n${usage.base}`)}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- see deckCell -->
+					<a href={deckHref(usage)} class={CARD_CLASS}>
+						{@render deckName(usage, 'h-12 w-18')}
+						<div class="grid grid-cols-4 gap-2 border-t border-border pt-2 text-sm">
+							<Stat label={m.card_meta_column_inclusion()} value={pct(usage.inclusion)} />
+							<Stat label={m.card_meta_column_copies()} value={usage.averageCopies.toFixed(1)} />
+							<Stat label={m.card_meta_column_with()} value={pct(usage.winPercentage)} />
+							<Stat
+								label={m.card_meta_column_without()}
+								value={usage.withoutWinPercentage === null ? '—' : pct(usage.withoutWinPercentage)}
+							/>
+						</div>
+						<div class="flex items-baseline justify-between gap-2 text-sm">
+							<span class="text-xs text-muted-foreground">
+								{m.card_meta_decks_of({ decks: usage.decks, total: usage.archetypeDecks })}
+							</span>
+							<span class="tabular-nums {deltaClass(usage)}">
+								{m.card_meta_column_delta()}
+								{usage.delta === null
+									? '—'
+									: `${usage.delta > 0 ? '+' : ''}${usage.delta.toFixed(1)}`}
+							</span>
+						</div>
+					</a>
+				{/each}
+			</div>
+
+			<div class="hidden sm:block">
+				<Table
+					columns={[
+						{ key: 'deck', header: m.card_meta_column_deck(), cell: deckCell },
+						{ key: 'inclusion', header: m.card_meta_column_inclusion(), cell: inclusionCell },
+						{ key: 'copies', header: m.card_meta_column_copies(), cell: copiesCell },
+						{ key: 'with', header: m.card_meta_column_with(), cell: withCell },
+						{ key: 'without', header: m.card_meta_column_without(), cell: withoutCell },
+						{
+							key: 'delta',
+							header: m.card_meta_column_delta(),
+							cell: deltaCell,
+							class: 'text-right'
+						} satisfies Column<Usage>
+					]}
+					rows={report.archetypes}
+					rowKey={(usage) => `${usage.leader}\n${usage.base}`}
+					{loading}
+					error={loadError}
+					maxHeight="calc(100dvh - 22rem)"
+				/>
+			</div>
 		{/if}
 	{/if}
 </div>

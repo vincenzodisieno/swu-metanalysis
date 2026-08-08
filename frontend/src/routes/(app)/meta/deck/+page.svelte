@@ -1,13 +1,17 @@
 <script lang="ts">
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot, aspectSurface } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
+	import Button from '$lib/components/common/Button.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import { confidenceFloor } from '$lib/confidence';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
@@ -16,20 +20,6 @@
 	type CardRow = Report['cards'][number];
 	type Copy = CardRow['copies'][number];
 	type Matchup = Registry['meta.meta.deck_matchups']['types']['response']['data'][number];
-
-	/**
-	 * Below the threshold a split is shown but never coloured. One deck that
-	 * happened to win its tournament produces a 100% card, which is exactly the
-	 * conclusion this page must not invite.
-	 *
-	 * The threshold scales with the archetype's own sample rather than being a
-	 * flat number: ten decks is most of the evidence there is for a fringe deck
-	 * and a rounding error for a tier-one one. sqrt, because that is how the
-	 * error on a win rate shrinks - it tracks the point where a split stops
-	 * being noise instead of a share, which would keep raising the bar on a
-	 * popular archetype until real tech cards fell under it.
-	 */
-	const ABSOLUTE_FLOOR = 3;
 
 	/** Same band as the meta table: two points either side counts as level. */
 	const EDGE = 2;
@@ -42,6 +32,18 @@
 	let loadError = $state(false);
 	let matchups = $state<Matchup[]>([]);
 	let matchupsError = $state(false);
+
+	/**
+	 * The matchups open closed.
+	 *
+	 * This page is reached to answer "what should I be running", and the answer
+	 * is the card table. The full matchup list is twenty-odd rows of the same
+	 * thing the matrix already says, and putting it first pushed the decklist
+	 * below the fold on every screen - so it stays, because the matrix is hard
+	 * to read a single deck out of, but it stays underneath and folded, with
+	 * the handful of rows worth acting on shown above the fold.
+	 */
+	let matchupsOpen = $state(false);
 
 	// Not destructured: spreading an object with a getter reads it once and
 	// copies the value, so `ready` would have been frozen at false.
@@ -74,12 +76,6 @@
 			});
 	});
 
-	/**
-	 * Below this a matchup is a story about two matches, so it is listed after
-	 * the ones that mean something and never coloured.
-	 */
-	const MIN_MATCHUP_MATCHES = 6;
-
 	$effect(() => {
 		if (!leader || !base || !ready) return;
 
@@ -92,6 +88,16 @@
 			});
 	});
 
+	const played = $derived(matchups.filter((row) => !(row.leader === leader && row.base === base)));
+
+	/** Read off this deck's own matchups; see confidenceFloor. */
+	const minMatchupMatches = $derived(
+		confidenceFloor(
+			played.map((row) => row.matches),
+			3
+		)
+	);
+
 	/**
 	 * Read matchups, then thin ones - not one list sorted by win rate.
 	 *
@@ -100,26 +106,32 @@
 	 * dropped: it is 50% by construction and says nothing about the deck.
 	 */
 	const rankedMatchups = $derived(
-		matchups
-			.filter((row) => !(row.leader === leader && row.base === base))
-			.sort((a, b) => {
-				const aThin = a.matches < MIN_MATCHUP_MATCHES;
-				const bThin = b.matches < MIN_MATCHUP_MATCHES;
-				if (aThin !== bThin) return aThin ? 1 : -1;
-				return aThin ? b.matches - a.matches : b.winPercentage - a.winPercentage;
-			})
+		[...played].sort((a, b) => {
+			const aThin = a.matches < minMatchupMatches;
+			const bThin = b.matches < minMatchupMatches;
+			if (aThin !== bThin) return aThin ? 1 : -1;
+			return aThin ? b.matches - a.matches : b.winPercentage - a.winPercentage;
+		})
 	);
 
-	function matchupClass(row: (typeof matchups)[number]): string {
-		if (row.matches < MIN_MATCHUP_MATCHES) return 'text-muted-foreground';
+	/** The rows worth acting on, at both ends, and only where they differ. */
+	const solid = $derived(rankedMatchups.filter((row) => row.matches >= minMatchupMatches));
+	const bestMatchups = $derived(solid.slice(0, 3));
+	// Never the rows already listed as the best ones: with five readable
+	// matchups the two lists would otherwise print the same deck twice.
+	const worstMatchups = $derived(
+		solid.slice(Math.max(bestMatchups.length, solid.length - 3)).reverse()
+	);
+
+	function matchupClass(row: Matchup): string {
+		if (row.matches < minMatchupMatches) return 'text-muted-foreground';
 		if (row.winPercentage >= 55) return 'text-success font-medium';
 		if (row.winPercentage <= 45) return 'text-destructive font-medium';
 		return 'text-foreground';
 	}
 
-	const minDecksForColour = $derived(
-		Math.max(ABSOLUTE_FLOOR, Math.round(Math.sqrt(report?.baseline.decks ?? 0)))
-	);
+	/** Same rule, read off the archetype's own decks rather than a flat number. */
+	const minDecksForColour = $derived(confidenceFloor([report?.baseline.decks ?? 0], 3));
 
 	/** Only render columns the data actually uses - SWU allows three copies. */
 	const quantities = $derived.by(() => {
@@ -145,36 +157,66 @@
 		return card.copies.find((c) => c.zone === zone && c.quantity === quantity);
 	}
 
-	function cellClass(copy: Copy): string {
-		if (copy.decks < minDecksForColour) return 'text-muted-foreground';
+	function cellClass(split: { decks: number; winPercentage: number }): string {
+		if (split.decks < minDecksForColour) return 'text-muted-foreground';
 		const baseline = report?.baseline.winPercentage ?? 50;
-		if (copy.winPercentage >= baseline + EDGE) return 'text-success font-medium';
-		if (copy.winPercentage <= baseline - EDGE) return 'text-destructive font-medium';
+		if (split.winPercentage >= baseline + EDGE) return 'text-success font-medium';
+		if (split.winPercentage <= baseline - EDGE) return 'text-destructive font-medium';
 		return 'text-foreground';
 	}
 </script>
 
+{#snippet split(entry: { decks: number; matches: number; winPercentage: number } | null)}
+	{#if entry}
+		<div
+			class="flex flex-col items-end leading-tight"
+			title={m.cards_cell_detail({
+				winPercentage: entry.winPercentage.toFixed(1),
+				matches: entry.matches,
+				decks: entry.decks
+			})}
+		>
+			<span class="tabular-nums {cellClass(entry)}">{entry.winPercentage.toFixed(1)}%</span>
+			<span class="text-[0.65rem] text-muted-foreground tabular-nums">
+				{decksLabel(entry.decks)}
+			</span>
+		</div>
+	{:else}
+		<span class="text-muted-foreground">&mdash;</span>
+	{/if}
+{/snippet}
+
 {#snippet cell(card: CardRow, zone: 'main' | 'side', quantity: number)}
-	{@const copy = find(card, zone, quantity)}
 	<td class="border-l border-border/50 px-2 py-2 text-right">
-		{#if copy}
-			<div
-				class="flex flex-col items-end leading-tight"
-				title={m.cards_cell_detail({
-					winPercentage: copy.winPercentage.toFixed(1),
-					matches: copy.matches,
-					decks: copy.decks
-				})}
-			>
-				<span class="tabular-nums {cellClass(copy)}">{copy.winPercentage.toFixed(1)}%</span>
-				<span class="text-[0.65rem] text-muted-foreground tabular-nums">
-					{decksLabel(copy.decks)}
+		{@render split(find(card, zone, quantity) ?? null)}
+	</td>
+{/snippet}
+
+{#snippet matchupName(row: Matchup, imageClass: string)}
+	<div class="flex min-w-0 items-center gap-2">
+		<CardImage name={row.leader} type="Leader" class="{imageClass} shrink-0 bg-muted" />
+		<div class="flex min-w-0 flex-col leading-tight">
+			<span class="block truncate" title={row.leader}>{row.leader}</span>
+			<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+				<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(row.aspect)}"></span>
+				<span class="truncate" title={row.base}>{row.base}</span>
+			</span>
+		</div>
+	</div>
+{/snippet}
+
+{#snippet matchupSummary(title: string, rows: Matchup[])}
+	<div class="flex min-w-0 flex-col gap-2">
+		<span class="text-xs font-medium text-muted-foreground">{title}</span>
+		{#each rows as row (`${row.leader}||${row.base}`)}
+			<div class="flex min-w-0 items-center justify-between gap-3">
+				{@render matchupName(row, 'h-9 w-13')}
+				<span class="shrink-0 text-sm tabular-nums {matchupClass(row)}">
+					{row.winPercentage.toFixed(1)}%
 				</span>
 			</div>
-		{:else}
-			<span class="text-muted-foreground">&mdash;</span>
-		{/if}
-	</td>
+		{/each}
+	</div>
 {/snippet}
 
 <div class="flex flex-col gap-6">
@@ -228,82 +270,31 @@
 		{/if}
 	</Card>
 
-	<!-- One row of the matchup matrix, for the reader who has already chosen the
-		 deck the row is about: they came here asking what beats it, and the grid
-		 makes them find their own deck in it first. -->
-	{#if matchupsError}
-		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
-	{:else if rankedMatchups.length > 0}
-		<Card>
-			<div class="flex flex-col gap-3">
-				<div class="flex flex-wrap items-baseline justify-between gap-2">
-					<h2 class="font-semibold">{m.deck_matchups_title()}</h2>
-					<span class="text-xs text-muted-foreground">
-						{m.deck_matchups_hint({ matches: MIN_MATCHUP_MATCHES })}
-					</span>
-				</div>
-				<div class="overflow-x-auto">
-					<table class="w-full text-left text-sm">
-						<thead class="border-b border-border text-muted-foreground">
-							<tr>
-								<th class="py-2 pr-2 font-medium sm:pr-4">{m.matchups_deck()}</th>
-								<th class="py-2 pr-2 font-medium whitespace-nowrap sm:pr-4">
-									{m.meta_win_rate()}
-								</th>
-								<th class="py-2 font-medium whitespace-nowrap">{m.players_record()}</th>
-							</tr>
-						</thead>
-						<tbody class="divide-y divide-border">
-							{#each rankedMatchups as row (`${row.leader}||${row.base}`)}
-								<tr>
-									<td class="min-w-0 py-2 pr-2 sm:pr-4">
-										<div class="flex min-w-0 items-center gap-2">
-											<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(row.aspect)}"></span>
-											<div class="flex min-w-0 flex-col leading-tight">
-												<span class="block max-w-40 truncate sm:max-w-none" title={row.leader}>
-													{row.leader}
-												</span>
-												<span
-													class="block max-w-40 truncate text-xs text-muted-foreground sm:max-w-none"
-													title={row.base}
-												>
-													{row.base}
-												</span>
-											</div>
-										</div>
-									</td>
-									<td class="py-2 pr-2 tabular-nums sm:pr-4 {matchupClass(row)}">
-										{row.winPercentage.toFixed(1)}%
-									</td>
-									<td class="py-2 whitespace-nowrap tabular-nums">
-										<span class="text-success">{row.wins}</span><span class="text-muted-foreground"
-											>-</span
-										><span class="text-destructive">{row.losses}</span><span
-											class="text-muted-foreground">-{row.draws}</span
-										>
-									</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-			</div>
-		</Card>
-	{/if}
-
 	{#if report && report.cards.length > 0}
 		<p class="text-sm text-muted-foreground">
 			{m.cards_hint()}
 		</p>
 
-		<div class="overflow-x-auto rounded-lg border border-border">
+		<!-- Capped and scrolled rather than run out down the page: a decklist is
+			 sixty-odd rows, and a reader at the bottom of one has no headings left
+			 to tell the main columns from the side ones. -->
+		<div
+			class="scrollbar-visible max-h-[calc(100dvh-16rem)] overflow-auto rounded-lg border border-border"
+		>
 			<table class="w-full text-left text-sm">
-				<thead class="border-b border-border bg-muted/50 text-muted-foreground">
+				<thead class="sticky top-0 z-10 border-b border-border bg-muted text-muted-foreground">
 					<!-- A rule under the zone row: without it "Main" and "Side" sit
 						 directly on top of the 1/2/3 counts and read as one heading
 						 stack rather than as a heading and its sub-headings. -->
 					<tr class="[&>th]:border-b [&>th]:border-border/60">
 						<th class="px-3 py-3 font-medium sm:px-4">{m.cards_column_card()}</th>
+						<!-- The decks that left the card out, which is the only group that
+							 answers "is this card doing anything" - a card every list runs
+							 otherwise has nothing but the archetype average to beat, and it
+							 is part of that average. -->
+						<th class="border-l border-border px-2 py-2 text-right font-medium" rowspan="2">
+							{m.cards_without()}
+						</th>
 						<th
 							class="border-l border-border px-2 py-2 text-center font-medium"
 							colspan={quantities.length}
@@ -357,6 +348,9 @@
 									</div>
 								</div>
 							</td>
+							<td class="border-l border-border px-2 py-2 text-right">
+								{@render split(card.without)}
+							</td>
 							{#each quantities as quantity (`m${quantity}`)}
 								{@render cell(card, 'main', quantity)}
 							{/each}
@@ -370,5 +364,82 @@
 		</div>
 	{:else if report}
 		<p class="text-sm text-muted-foreground">{m.common_no_results()}</p>
+	{/if}
+
+	<!-- One row of the matchup matrix, for the reader who has already chosen the
+		 deck the row is about: they came here asking what beats it, and the grid
+		 makes them find their own deck in it first. -->
+	{#if matchupsError}
+		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
+	{:else if rankedMatchups.length > 0}
+		<Card>
+			<div class="flex flex-col gap-4">
+				<div class="flex flex-wrap items-baseline justify-between gap-2">
+					<h2 class="font-semibold">{m.deck_matchups_title()}</h2>
+					<span class="text-xs text-muted-foreground">
+						{m.deck_matchups_hint({ matches: minMatchupMatches })}
+					</span>
+				</div>
+
+				{#if bestMatchups.length > 0}
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						{@render matchupSummary(m.deck_matchups_best(), bestMatchups)}
+						{@render matchupSummary(m.deck_matchups_worst(), worstMatchups)}
+					</div>
+				{/if}
+
+				<div>
+					<Button variant="outline" size="sm" onclick={() => (matchupsOpen = !matchupsOpen)}>
+						{#snippet leadingIcon()}
+							{#if matchupsOpen}
+								<ChevronDown class="size-4" aria-hidden="true" />
+							{:else}
+								<ChevronRight class="size-4" aria-hidden="true" />
+							{/if}
+						{/snippet}
+						{matchupsOpen
+							? m.deck_matchups_hide()
+							: m.deck_matchups_show({ count: rankedMatchups.length })}
+					</Button>
+				</div>
+
+				{#if matchupsOpen}
+					<div class="scrollbar-visible max-h-128 overflow-auto">
+						<table class="w-full text-left text-sm">
+							<thead
+								class="sticky top-0 z-10 border-b border-border bg-muted text-muted-foreground"
+							>
+								<tr>
+									<th class="py-2 pr-2 font-medium sm:pr-4">{m.matchups_deck()}</th>
+									<th class="py-2 pr-2 font-medium whitespace-nowrap sm:pr-4">
+										{m.meta_win_rate()}
+									</th>
+									<th class="py-2 font-medium whitespace-nowrap">{m.players_record()}</th>
+								</tr>
+							</thead>
+							<tbody class="divide-y divide-border">
+								{#each rankedMatchups as row (`${row.leader}||${row.base}`)}
+									<tr>
+										<td class="min-w-0 py-2 pr-2 sm:pr-4">
+											{@render matchupName(row, 'h-10 w-14')}
+										</td>
+										<td class="py-2 pr-2 tabular-nums sm:pr-4 {matchupClass(row)}">
+											{row.winPercentage.toFixed(1)}%
+										</td>
+										<td class="py-2 whitespace-nowrap tabular-nums">
+											<span class="text-success">{row.wins}</span><span
+												class="text-muted-foreground">-</span
+											><span class="text-destructive">{row.losses}</span><span
+												class="text-muted-foreground">-{row.draws}</span
+											>
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				{/if}
+			</div>
+		</Card>
 	{/if}
 </div>

@@ -9,9 +9,11 @@
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
+	import { confidenceFloor } from '$lib/confidence';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import Stat from '$lib/components/common/Stat.svelte';
 	import { deckFilters, createScopedListQuery } from '$lib/facets.svelte';
 
 	type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][number];
@@ -38,8 +40,8 @@
 		matches: (deck) => deck.totalMatches,
 		win: (deck) => deck.winPercentage,
 		meta: (deck) => deck.metaPercentage,
-		// An archetype nobody took to an event with a cut sorts below every one
-		// that did, rather than tying with the ones that never converted.
+		// The shrunk rate, not the raw one: a deck taken to a single event and cut
+		// once is a 100% converter on the raw number and would head the table.
 		conversion: (deck) => deck.conversionPercentage ?? -1,
 		total: (deck) => deck.totalScore
 	};
@@ -60,8 +62,28 @@
 	 *  ceiling rather than hiding it. */
 	const META_SHARE_CAP = 15;
 
-	/** Below this many qualifying entries a conversion rate is an anecdote. */
-	const MIN_CONVERSION_ENTRIES = 10;
+	/** Read off the scope rather than fixed: see confidenceFloor. */
+	const minConversionEntries = $derived(
+		confidenceFloor(
+			decks.map((deck) => deck.conversionEntries),
+			2
+		)
+	);
+
+	/** The orders worth offering where there are no column headers to click. */
+	const SORTS = $derived([
+		{ field: 'total', label: m.meta_total_score() },
+		{ field: 'meta', label: m.meta_share() },
+		{ field: 'win', label: m.meta_win_rate() },
+		{ field: 'conversion', label: m.meta_conversion() }
+	]);
+
+	const activeSort = $derived(query.sort[0]?.field ?? 'total');
+
+	/** Held out of the markup so the anchor fits one line, which is the only
+	 *  place a per-line eslint exemption can be attached to its href. */
+	const CARD_CLASS =
+		'flex flex-col gap-3 rounded-lg border border-border bg-card p-3 active:bg-accent/50';
 
 	/** Archetype is identified by leader + base, so both travel in the query. */
 	function deckHref(deck: DeckScore): string {
@@ -70,14 +92,21 @@
 	}
 
 	/**
-	 * winPercentage is Bayesian-smoothed toward 50, so the real spread is
-	 * narrow - roughly 44 to 56 on current data. A wide band would leave every
-	 * row the same colour, so the threshold sits at 2 points either side.
+	 * winPercentage is shrunk toward the field, so the real spread is narrow -
+	 * roughly 44 to 56 on current data. A wide band would leave every row the
+	 * same colour, so the threshold sits at 2 points either side.
 	 */
 	function winClass(pct: number): string {
 		if (pct >= 52) return 'text-success';
 		if (pct <= 48) return 'text-destructive';
 		return 'text-foreground';
+	}
+
+	function scoreBreakdown(deck: DeckScore): string {
+		return m.meta_score_breakdown({
+			win: deck.winScore.toFixed(1),
+			meta: deck.metaScore.toFixed(1)
+		});
 	}
 
 	async function load(q: string) {
@@ -103,7 +132,9 @@
 </script>
 
 {#snippet rankCell(deck: DeckScore)}
-	{@const rank = decks.indexOf(deck) + 1}
+	<!-- Numbered off the order on screen: reading 1, 2, 3 down a column the
+		 reader has just sorted by win rate is the only thing the number can mean. -->
+	{@const rank = rows.indexOf(deck) + 1}
 	<span
 		class={rank === 1
 			? 'font-semibold text-primary'
@@ -118,29 +149,13 @@
 {#snippet deckCell(deck: DeckScore)}
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- deckHref() resolves the route and appends the archetype as a query string; the rule cannot see through the call -->
 	<a href={deckHref(deck)} class="flex items-center gap-2.5 hover:underline">
-		<CardImage
-			name={deck.leader}
-			type="Leader"
-			class="h-12 w-18 shrink-0 bg-muted sm:h-18 sm:w-27"
-		/>
+		<CardImage name={deck.leader} type="Leader" class="h-18 w-27 shrink-0 bg-muted" />
 		<div class="flex min-w-0 items-center gap-2">
 			<span class="h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
 			<div class="flex min-w-0 flex-col">
-				<span class="block max-w-32 truncate font-medium sm:max-w-40" title={deck.leader}>
-					{deck.leader}
-				</span>
-				<span
-					class="block max-w-32 truncate text-xs text-muted-foreground sm:max-w-40"
-					title={deck.base}
-				>
+				<span class="block max-w-40 truncate font-medium" title={deck.leader}>{deck.leader}</span>
+				<span class="block max-w-40 truncate text-xs text-muted-foreground" title={deck.base}>
 					{deck.base}
-				</span>
-				<!-- The two numbers whose columns do not fit a phone, carried inside
-					 the row that does. A ranking nobody can read the scores of is a
-					 list of names, and this is a table people open at an event. -->
-				<span class="flex gap-2 text-xs tabular-nums sm:hidden">
-					<span class="text-muted-foreground">{deck.metaPercentage.toFixed(1)}%</span>
-					<span class="font-semibold">{deck.totalScore.toFixed(1)}</span>
 				</span>
 			</div>
 		</div>
@@ -171,14 +186,17 @@
 	{:else}
 		<div class="flex flex-col">
 			<span
-				class="tabular-nums {deck.conversionEntries < MIN_CONVERSION_ENTRIES
+				class="tabular-nums {deck.conversionEntries < minConversionEntries
 					? 'text-muted-foreground'
 					: ''}"
 			>
 				{deck.conversionPercentage.toFixed(1)}%
 			</span>
 			<span class="text-xs text-muted-foreground tabular-nums">
-				{m.meta_conversion_entries({ entries: deck.conversionEntries })}
+				{m.meta_conversion_detail({
+					raw: (deck.rawConversionPercentage ?? 0).toFixed(1),
+					entries: deck.conversionEntries
+				})}
 			</span>
 		</div>
 	{/if}
@@ -197,14 +215,65 @@
 {/snippet}
 
 {#snippet totalCell(deck: DeckScore)}
-	<div class="flex flex-col items-end">
-		<span class="font-semibold tabular-nums">{deck.totalScore.toFixed(1)}</span>
-		<span class="text-xs text-muted-foreground tabular-nums">
-			{m.meta_win_score()}
-			{deck.winScore.toFixed(1)} · {m.meta_meta_score()}
-			{deck.metaScore.toFixed(1)}
-		</span>
-	</div>
+	<!-- The score, and nothing else. Two more numbers explaining how it was
+		 reached belong to whoever goes looking for them, and printing them under
+		 every row made the busiest column on the table the one nobody reads. -->
+	<span class="font-semibold tabular-nums" title={scoreBreakdown(deck)}>
+		{deck.totalScore.toFixed(1)}
+	</span>
+{/snippet}
+
+{#snippet deckCard(deck: DeckScore, rank: number)}
+	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- see deckCell -->
+	<a href={deckHref(deck)} class={CARD_CLASS}>
+		<div class="flex items-center gap-3">
+			<span
+				class="w-5 shrink-0 text-sm tabular-nums {rank === 1
+					? 'font-semibold text-primary'
+					: 'text-muted-foreground'}"
+			>
+				{rank}
+			</span>
+			<CardImage name={deck.leader} type="Leader" class="h-14 w-21 shrink-0 bg-muted" />
+			<div class="flex min-w-0 flex-1 items-start gap-2">
+				<span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
+				<div class="flex min-w-0 flex-col">
+					<span class="truncate text-sm font-medium">{deck.leader}</span>
+					<span class="truncate text-xs text-muted-foreground">{deck.base}</span>
+				</div>
+			</div>
+		</div>
+		<div class="grid grid-cols-4 gap-2 border-t border-border pt-2 text-sm">
+			<Stat
+				label={m.meta_total_score()}
+				value={deck.totalScore.toFixed(1)}
+				valueClass="font-semibold"
+			/>
+			<Stat label={m.meta_share()} value="{deck.metaPercentage.toFixed(1)}%" />
+			<Stat
+				label={m.meta_win_rate()}
+				value="{deck.winPercentage.toFixed(1)}%"
+				valueClass={winClass(deck.winPercentage)}
+			/>
+			<Stat
+				label={m.meta_conversion()}
+				value={deck.conversionPercentage === null
+					? '—'
+					: `${deck.conversionPercentage.toFixed(1)}%`}
+				valueClass={deck.conversionPercentage !== null &&
+				deck.conversionEntries < minConversionEntries
+					? 'text-muted-foreground'
+					: ''}
+			/>
+		</div>
+		<p class="text-xs text-muted-foreground tabular-nums">
+			{m.meta_card_footnote({
+				matches: deck.totalMatches,
+				entries: deck.entries,
+				raw: deck.rawWinPercentage.toFixed(1)
+			})}
+		</p>
+	</a>
 {/snippet}
 
 <div class="flex flex-col gap-6">
@@ -228,48 +297,73 @@
 
 	<FilterBar {filters} {query} />
 
-	<Table
-		columns={[
-			{ key: 'rank', header: m.meta_rank(), cell: rankCell },
-			{ key: 'deck', header: m.meta_deck(), cell: deckCell, sortField: 'deck' },
-			{
-				key: 'matches',
-				header: m.meta_matches(),
-				cell: matchesCell,
-				class: 'hidden sm:table-cell',
-				sortField: 'matches'
-			},
-			{ key: 'win', header: m.meta_win_rate(), cell: winCell, sortField: 'win' },
-			{
-				key: 'conversion',
-				header: m.meta_conversion(),
-				cell: conversionCell,
-				class: 'hidden md:table-cell',
-				sortField: 'conversion'
-			},
-			// Meta share and total score are the two the deck cell repeats on a
-			// phone, so their columns - a bar and a three-line breakdown - are the
-			// ones that give way rather than pushing the win rate off the screen.
-			{
-				key: 'meta',
-				header: m.meta_share(),
-				cell: metaCell,
-				class: 'hidden sm:table-cell',
-				sortField: 'meta'
-			},
-			{
-				key: 'total',
-				header: m.meta_total_score(),
-				cell: totalCell,
-				class: 'hidden text-right sm:table-cell',
-				sortField: 'total'
-			} satisfies Column<DeckScore>
-		]}
-		{rows}
-		rowKey={(deck) => `${deck.leader}\n${deck.base}`}
-		{loading}
-		error={loadError}
-		sort={query.sort}
-		onSort={(field) => query.toggleSort(field)}
-	/>
+	<!-- The cards below have no column headers to click, so the orders they
+		 would have offered are buttons instead. -->
+	<div class="flex flex-col gap-2 sm:hidden">
+		<span class="text-xs text-muted-foreground">{m.meta_sort_by()}</span>
+		<div class="flex flex-wrap gap-2">
+			{#each SORTS as option (option.field)}
+				<Button
+					variant={activeSort === option.field ? 'primary' : 'outline'}
+					size="sm"
+					onclick={() => query.toggleSort(option.field)}
+				>
+					{option.label}
+				</Button>
+			{/each}
+		</div>
+	</div>
+
+	<div class="flex flex-col gap-2 sm:hidden">
+		{#if loading}
+			<p class="rounded-lg border border-border p-4 text-sm text-muted-foreground">
+				{m.common_loading()}
+			</p>
+		{:else if loadError}
+			<p class="rounded-lg border border-border p-4 text-sm text-destructive">
+				{m.common_error_loading()}
+			</p>
+		{:else if rows.length === 0}
+			<p class="rounded-lg border border-border p-4 text-sm text-muted-foreground">
+				{m.common_no_results()}
+			</p>
+		{:else}
+			{#each rows as deck, index (`${deck.leader}\n${deck.base}`)}
+				{@render deckCard(deck, index + 1)}
+			{/each}
+		{/if}
+	</div>
+
+	<div class="hidden sm:block">
+		<Table
+			columns={[
+				{ key: 'rank', header: m.meta_rank(), cell: rankCell },
+				{ key: 'deck', header: m.meta_deck(), cell: deckCell, sortField: 'deck' },
+				{ key: 'matches', header: m.meta_matches(), cell: matchesCell, sortField: 'matches' },
+				{ key: 'win', header: m.meta_win_rate(), cell: winCell, sortField: 'win' },
+				{
+					key: 'conversion',
+					header: m.meta_conversion(),
+					cell: conversionCell,
+					class: 'hidden md:table-cell',
+					sortField: 'conversion'
+				},
+				{ key: 'meta', header: m.meta_share(), cell: metaCell, sortField: 'meta' },
+				{
+					key: 'total',
+					header: m.meta_total_score(),
+					cell: totalCell,
+					class: 'text-right',
+					sortField: 'total'
+				} satisfies Column<DeckScore>
+			]}
+			{rows}
+			rowKey={(deck) => `${deck.leader}\n${deck.base}`}
+			{loading}
+			error={loadError}
+			sort={query.sort}
+			onSort={(field) => query.toggleSort(field)}
+			maxHeight="calc(100dvh - 20rem)"
+		/>
+	</div>
 </div>

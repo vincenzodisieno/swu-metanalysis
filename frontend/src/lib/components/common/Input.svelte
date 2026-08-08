@@ -26,6 +26,30 @@
 
 	const autoId = $props.id();
 	let inputId = $derived(id ?? autoId);
+
+	/**
+	 * Autofill off unless the field asked for it.
+	 *
+	 * Nothing in this app is an address or a card number, so a browser guessing
+	 * one from a label covers the field with a value it cannot hold - and the
+	 * password managers guess from the same signals, which is why they are told
+	 * separately, each by the flag it reads. A field that does want autofill -
+	 * the login, the user form - passes an `autocomplete` token, and then none
+	 * of this applies to it.
+	 */
+	const suppressAutofill = $derived(
+		rest.autocomplete === undefined
+			? ({
+					autocomplete: 'off',
+					autocorrect: 'off',
+					autocapitalize: 'none',
+					spellcheck: false,
+					'data-1p-ignore': '',
+					'data-lpignore': 'true',
+					'data-form-type': 'other'
+				} as const)
+			: {}
+	);
 </script>
 
 <div class="flex flex-col gap-1.5">
@@ -41,6 +65,7 @@
 		<input
 			id={inputId}
 			bind:value
+			{...suppressAutofill}
 			class={cn(
 				'h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground transition-colors',
 				'placeholder:text-muted-foreground',

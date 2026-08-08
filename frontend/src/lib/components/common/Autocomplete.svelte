@@ -194,12 +194,25 @@
 					{m.common_more_count({ count: overflow.length })}
 				</button>
 			{/if}
+			<!-- This box already has a list of answers under it, fetched from the
+				 data the reader is filtering. A browser guessing "Country" from the
+				 label and offering an address on top of that list covers it with
+				 values no filter can take; the password managers are told the same,
+				 by the flags each of them reads. `name` is left off deliberately -
+				 Chrome's heuristics key on it as much as on the label. -->
 			<input
 				id={fieldId}
 				bind:this={inputEl}
 				class="min-w-24 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
 				{placeholder}
 				value={query}
+				autocomplete="off"
+				autocorrect="off"
+				autocapitalize="none"
+				spellcheck="false"
+				data-1p-ignore
+				data-lpignore="true"
+				data-form-type="other"
 				oninput={(event) => onInput(event.currentTarget.value)}
 				onfocus={onFocus}
 				onkeydown={onKeydown}

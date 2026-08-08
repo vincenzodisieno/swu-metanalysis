@@ -7,6 +7,7 @@
 	import { cardArtState } from '$lib/cards.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
+	import { confidenceFloor } from '$lib/confidence';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
@@ -116,22 +117,19 @@
 	const rowBottomPad = $derived($rowVirtualizerStore.getTotalSize() - (rowItems.at(-1)?.end ?? 0));
 
 	/*
-	 * How much data the matrix wants before it paints a cell, taken from how
-	 * much data this meta has: ten matches is a whole matchup's worth of
-	 * evidence in a small sample and a rounding error in a large one. sqrt of
-	 * the average archetype's match count, because that is the rate at which
-	 * the error on a win rate shrinks.
+	 * How much data the matrix wants before it paints a cell; see
+	 * confidenceFloor for why it is read off the scope rather than picked.
 	 *
 	 * One threshold for the whole matrix, never one per row: the two halves are
 	 * the same matchups read from either side, so a per-row bar would colour
 	 * a pair in one direction and grey it out in the other.
 	 */
-	const minMatches = $derived.by(() => {
-		const archetypes = report?.archetypes ?? [];
-		if (archetypes.length === 0) return ABSOLUTE_FLOOR;
-		const mean = archetypes.reduce((sum, a) => sum + a.matches, 0) / archetypes.length;
-		return Math.max(ABSOLUTE_FLOOR, Math.round(Math.sqrt(mean)));
-	});
+	const minMatches = $derived(
+		confidenceFloor(
+			(report?.archetypes ?? []).map((archetype) => archetype.matches),
+			ABSOLUTE_FLOOR
+		)
+	);
 
 	function cellClass(winPercentage: number, matches: number): string {
 		if (matches < minMatches) return 'text-muted-foreground';
@@ -172,14 +170,18 @@
 			</span>
 		</div>
 	</div>
+	<!-- w-full, not width-by-content: this is a flex item of the row header, so
+		 without it the block is as wide as whatever is inside it, and centring
+		 the art in a box that grows with the base name moved the art a few
+		 pixels right on every row whose name was long enough to truncate. -->
 	<div
-		class="flex flex-col items-center gap-0.5 sm:hidden"
+		class="flex w-full min-w-0 flex-col items-center gap-0.5 sm:hidden"
 		title="{archetype.leader} / {archetype.base}"
 	>
 		<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 shrink-0 bg-muted" />
-		<span class="flex min-w-0 items-center gap-1 text-[0.6rem] leading-tight">
+		<span class="flex w-full min-w-0 items-center justify-center gap-1 text-[0.6rem] leading-tight">
 			<span class="h-1.5 w-1.5 shrink-0 rounded-full {aspectDot(archetype.aspect)}"></span>
-			<span class="max-w-16 truncate">{archetype.base}</span>
+			<span class="truncate">{archetype.base}</span>
 		</span>
 	</div>
 {/snippet}

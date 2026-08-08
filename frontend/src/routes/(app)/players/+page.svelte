@@ -9,15 +9,13 @@
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import PlayerAvatar from '$lib/components/common/PlayerAvatar.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
-	import { createCareerListQuery, tournamentFilters } from '$lib/facets.svelte';
+	import { confidenceFloor } from '$lib/confidence';
+	import { createCareerListQuery } from '$lib/facets.svelte';
 	import type { FilterDescriptor } from '$lib/list-query.svelte';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
 
 	type Player = Registry['players.players.index']['types']['response']['data'][number];
-
-	/** Below this a win rate is noise rather than a read on the player. */
-	const MIN_MATCHES = 10;
 
 	let loadError = $state(false);
 
@@ -27,16 +25,31 @@
 	 * Every number here is an aggregate over a player's whole record, and the
 	 * page it opens shows that record; when the table was narrowed to the sticky
 	 * set/format scope and the detail page was not, a row reading "1 tournament"
-	 * opened onto a page listing twelve. The tournament filters are still on the
-	 * bar, so narrowing is available - it is just something the reader does, not
-	 * something that happened to them on another page.
+	 * opened onto a page listing twelve.
 	 */
 	const query = createCareerListQuery();
 
+	/**
+	 * The name, and nothing else.
+	 *
+	 * This table is a way in to a player's history, not a report about the
+	 * field: a set or a format filter here narrows the aggregates in the row
+	 * but not the career page the row opens, which is the disagreement that put
+	 * the two out of step in the first place. Whoever wants the field cut by set
+	 * is on /meta, where every number answers to the cut.
+	 */
 	const filters: FilterDescriptor[] = $derived([
-		{ field: 'name', label: m.filter_name(), type: 'text' },
-		...tournamentFilters()
+		{ field: 'name', label: m.filter_name(), type: 'text' }
 	]);
+
+	/**
+	 * The match counts seen so far, so the colouring bar can be read off the
+	 * table rather than fixed; see confidenceFloor. Only the loaded rows are
+	 * available - the list is paged - so it firms up as the reader scrolls
+	 * rather than being right from the first batch.
+	 */
+	let seenMatchCounts = $state<number[]>([]);
+	const minMatches = $derived(confidenceFloor(seenMatchCounts, 3));
 
 	async function loadMore(startIndex: number, count: number): Promise<Player[]> {
 		const page = Math.floor(startIndex / count) + 1;
@@ -54,6 +67,10 @@
 			return [];
 		}
 		loadError = false;
+		seenMatchCounts = [
+			...(startIndex === 0 ? [] : seenMatchCounts),
+			...result.data.map((player) => player.matchCount)
+		];
 		return result.data;
 	}
 </script>
@@ -95,7 +112,7 @@
 	<!-- Coloured only once there are enough matches to mean anything; a 2-0
 		 weekend is not a 100% player. -->
 	<span
-		class="tabular-nums {p.matchCount < MIN_MATCHES
+		class="tabular-nums {p.matchCount < minMatches
 			? 'text-muted-foreground'
 			: p.matchWinPercentage >= 55
 				? 'text-success'
