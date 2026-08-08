@@ -6,6 +6,7 @@
 	import { page } from '$app/state';
 	import { deLocalizeUrl } from '$lib/paraglide/runtime';
 	import { SECTION_ICONS } from '$lib/navigation';
+	import logo from '$lib/assets/logo.svg';
 	import { authState } from '$lib/auth.svelte';
 	import { permissionsState } from '$lib/permissions.svelte';
 	import { PERMISSION_SLUGS } from '$shared/permissions';
@@ -68,6 +69,12 @@
 				label: m.nav_jobs(),
 				icon: SECTION_ICONS['/jobs'],
 				show: permissionsState.has(PERMISSION_SLUGS.JOBS_VIEW)
+			},
+			{
+				href: resolve('/plans'),
+				label: m.plans_title(),
+				icon: SECTION_ICONS['/plans'],
+				show: permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)
 			}
 		].filter((link) => link.show)
 	);
@@ -134,8 +141,14 @@
 	class="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur supports-backdrop-filter:bg-background/60"
 >
 	<div class="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
-		<a bind:this={logoEl} href={resolve('/')} class="font-semibold tracking-tight">{m.app_name()}</a
+		<a
+			bind:this={logoEl}
+			href={resolve('/')}
+			class="flex items-center gap-2 font-semibold tracking-tight"
 		>
+			<img src={logo} alt="" class="size-6 shrink-0" aria-hidden="true" />
+			{m.app_name()}
+		</a>
 		<div class="flex items-center gap-2">
 			{#if !authState.initializing}
 				{#if authState.isAuthenticated}

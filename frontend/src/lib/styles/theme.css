@@ -167,6 +167,20 @@
 		outline-color: color-mix(in oklch, var(--color-ring) 50%, transparent);
 	}
 
+	/*
+	 * The page's scrollbar gutter is always there, whether or not the page is
+	 * long enough to scroll.
+	 *
+	 * The bars below are laid out rather than overlaid, so a page that crosses
+	 * the "does this scroll" line takes ten pixels off the viewport as it does -
+	 * and unfolding a filter bar is exactly what crosses it. Every table box then
+	 * re-measures against a width that changed for a reason the reader cannot
+	 * see, which is what made a table jump and spill over its box on a toggle.
+	 */
+	html {
+		scrollbar-gutter: stable;
+	}
+
 	body {
 		background-color: var(--color-background);
 		color: var(--color-foreground);

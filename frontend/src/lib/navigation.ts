@@ -1,4 +1,5 @@
 import ChartColumn from '@lucide/svelte/icons/chart-column';
+import CreditCard from '@lucide/svelte/icons/credit-card';
 import KeyRound from '@lucide/svelte/icons/key-round';
 import Layers from '@lucide/svelte/icons/layers';
 import ListChecks from '@lucide/svelte/icons/list-checks';
@@ -31,6 +32,7 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/roles': Shield,
 	'/permissions': KeyRound,
 	'/jobs': ListChecks,
+	'/plans': CreditCard,
 	'/login': LogIn
 };
 

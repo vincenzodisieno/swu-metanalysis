@@ -281,8 +281,13 @@
 		<div
 			class="scrollbar-visible max-h-[calc(100dvh-16rem)] overflow-auto rounded-lg border border-border"
 		>
-			<table class="w-full text-left text-sm">
-				<thead class="sticky top-0 z-10 border-b border-border bg-muted text-muted-foreground">
+			<!-- Separate borders, and every rule drawn by a cell: with the collapsed
+				 borders the rest of the app uses, Chromium leaves a hairline between the
+				 two rows of a sticky head that the scrolling rows show through. Row
+				 groups paint no borders in this model, so the head's own rule and the
+				 row rules move onto the cells. -->
+			<table class="w-full border-separate border-spacing-0 text-left text-sm">
+				<thead class="sticky top-0 z-10 bg-muted text-muted-foreground [&_th]:bg-muted">
 					<!-- A rule under the zone row: without it "Main" and "Side" sit
 						 directly on top of the 1/2/3 counts and read as one heading
 						 stack rather than as a heading and its sub-headings. -->
@@ -292,7 +297,12 @@
 							 answers "is this card doing anything" - a card every list runs
 							 otherwise has nothing but the archetype average to beat, and it
 							 is part of that average. -->
-						<th class="border-l border-border px-2 py-2 text-right font-medium" rowspan="2">
+						<!-- Spanning both head rows, so its bottom edge is the head's own
+							 rule rather than the lighter one between the two rows. -->
+						<th
+							class="border-b border-l border-border px-2 py-2 text-right font-medium"
+							rowspan="2"
+						>
 							{m.cards_without()}
 						</th>
 						<th
@@ -308,7 +318,7 @@
 							{m.cards_side()}
 						</th>
 					</tr>
-					<tr>
+					<tr class="[&>th]:border-b [&>th]:border-b-border">
 						<!-- Naming this row is what makes the bare 1/2/3 above the columns
 							 read as copies of the card rather than as some other count. -->
 						<th class="px-3 py-1.5 text-xs font-medium sm:px-4">{m.cards_copies()}</th>
@@ -334,7 +344,7 @@
 						{/each}
 					</tr>
 				</thead>
-				<tbody class="divide-y divide-border">
+				<tbody class="[&>tr+tr>td]:border-t [&>tr+tr>td]:border-t-border">
 					{#each report.cards as card (card.name)}
 						<tr class="hover:bg-accent/50">
 							<td class="px-3 py-2 sm:px-4">
@@ -405,9 +415,11 @@
 
 				{#if matchupsOpen}
 					<div class="scrollbar-visible max-h-128 overflow-auto">
-						<table class="w-full text-left text-sm">
+						<!-- Separate borders and cell-drawn rules, for the same reason as the
+							 card table above. -->
+						<table class="w-full border-separate border-spacing-0 text-left text-sm">
 							<thead
-								class="sticky top-0 z-10 border-b border-border bg-muted text-muted-foreground"
+								class="sticky top-0 z-10 bg-muted text-muted-foreground [&_th]:bg-muted [&>tr>th]:border-b [&>tr>th]:border-border"
 							>
 								<tr>
 									<th class="py-2 pr-2 font-medium sm:pr-4">{m.matchups_deck()}</th>
@@ -417,7 +429,7 @@
 									<th class="py-2 font-medium whitespace-nowrap">{m.players_record()}</th>
 								</tr>
 							</thead>
-							<tbody class="divide-y divide-border">
+							<tbody class="[&>tr+tr>td]:border-t [&>tr+tr>td]:border-t-border">
 								{#each rankedMatchups as row (`${row.leader}||${row.base}`)}
 									<tr>
 										<td class="min-w-0 py-2 pr-2 sm:pr-4">
