@@ -4,14 +4,18 @@
 	import { page } from '$app/state';
 	import { locales, localizeHref } from '$lib/paraglide/runtime';
 	import '$lib/styles/theme.css';
-	import favicon from '$lib/assets/favicon.svg';
+	import logo from '$lib/assets/logo.svg';
 	import AppHeader from '$lib/components/layout/AppHeader.svelte';
 	import { Toaster } from '$lib/components/common';
+	import { m } from '$lib/paraglide/messages';
 
 	let { children } = $props();
 </script>
 
-<svelte:head><link rel="icon" href={favicon} /></svelte:head>
+<svelte:head>
+	<title>{m.app_name()}</title>
+	<link rel="icon" href={logo} />
+</svelte:head>
 
 <div class="flex min-h-dvh flex-col">
 	<AppHeader />

@@ -236,7 +236,7 @@
 						<tbody class="divide-y divide-border">
 							{#each player.tournaments as t (t.id)}
 								<tr>
-									<td class="py-2 pr-2 align-top sm:pr-4">
+									<td class="py-2 pr-2 align-middle sm:pr-4">
 										<div class="flex flex-col gap-1 leading-tight">
 											<span class="whitespace-nowrap">
 												{formatDate(typeof t.date === 'string' ? t.date : null)}
@@ -250,18 +250,20 @@
 											</span>
 										</div>
 									</td>
-									<td class="hidden truncate py-2 pr-2 sm:table-cell sm:pr-4">{t.type}</td>
-									<td class="hidden py-2 pr-2 sm:table-cell sm:pr-4"
+									<td class="hidden py-2 pr-2 align-middle sm:table-cell sm:pr-4">
+										<span class="block max-w-40 truncate" title={t.type}>{t.type}</span>
+									</td>
+									<td class="hidden py-2 pr-2 align-middle sm:table-cell sm:pr-4"
 										><FormatBadge format={t.format} /></td
 									>
-									<td class="hidden py-2 pr-2 sm:table-cell sm:pr-4">
+									<td class="hidden py-2 pr-2 align-middle sm:table-cell sm:pr-4">
 										<code class="text-xs">{t.set}</code>
 									</td>
 									<!-- The deck brought to that event, which is the thing you came to
 										 this page to find out. min-w-0 down the flex chain: without it the
 										 leader name pushed past the column and over the placement cell
 										 next to it instead of truncating. -->
-									<td class="min-w-0 py-2 pr-2 align-top sm:pr-4">
+									<td class="min-w-0 py-2 pr-2 align-middle sm:pr-4">
 										{#if t.leader}
 											<div class="flex min-w-0 items-center gap-2">
 												<CardImage
@@ -309,16 +311,16 @@
 											>
 										</span>
 									{/snippet}
-									<td class="py-2 pr-2 align-top sm:pr-4">
+									<td class="py-2 pr-2 align-middle sm:pr-4">
 										<div class="flex flex-col gap-1 leading-tight">
-											<span>{t.placement ?? '—'}</span>
+											<span class="tabular-nums">{t.placement ?? '—'}</span>
 											<span class="text-xs sm:hidden">{@render record()}</span>
 										</div>
 									</td>
-									<td class="hidden py-2 pr-2 align-top sm:table-cell sm:pr-4"
+									<td class="hidden py-2 pr-2 align-middle sm:table-cell sm:pr-4"
 										>{@render record()}</td
 									>
-									<td class="py-2 text-right align-top">
+									<td class="py-2 text-right align-middle">
 										<a
 											class="inline-flex items-center gap-1 text-primary hover:underline"
 											href={resolve('/(app)/tournaments/[id]', { id: String(t.id) })}
