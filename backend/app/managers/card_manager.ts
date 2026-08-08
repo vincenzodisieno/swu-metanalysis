@@ -4,7 +4,7 @@ import ReadManager, { type QueryContext } from '#managers/read_manager'
 import type { ModifierMap } from '#managers/modifiers'
 import { equals } from '#managers/filters'
 import transactionService from '#services/transaction_service'
-import { cardKey } from '#constants/cards'
+import { cardKey, cardNameKey } from '#constants/cards'
 import { baseArchetype, SET_IN_ORDER, type SwuSet } from '#constants/star_wars'
 
 const SWU_DB_API = 'https://api.swu-db.com'
@@ -131,13 +131,22 @@ export default class CardManager extends ReadManager<typeof Card> {
    * `key` carries the subtitle and `name_key` does not; a decklist writes it
    * either way, so both are matched and the fuller one wins. Names that reach
    * no printing are simply absent from the map.
+   *
+   * A label whose subtitle reaches nothing is then retried on the name alone,
+   * and only when that name reaches a single card: swu-db's own subtitles
+   * carry typos, and a leader played by sixty people should not sit outside
+   * the catalog because the catalog spells its subtitle wrong.
    */
   async resolveByName(names: string[]): Promise<Map<string, Card>> {
-    const keys = [...new Set(names.map((name) => cardKey(name)).filter(Boolean))]
+    const labels = [...new Set(names)].filter((name) => cardKey(name))
+    const keys = [...new Set(labels.map((name) => cardKey(name)))]
+    const nameKeys = [...new Set(labels.map((name) => cardNameKey(name)).filter(Boolean))]
     if (keys.length === 0) return new Map()
 
     const trx = transactionService.getTransaction()
-    const cards = await Card.query({ client: trx }).whereIn('key', keys).orWhereIn('nameKey', keys)
+    const cards = await Card.query({ client: trx })
+      .whereIn('key', keys)
+      .orWhereIn('nameKey', [...keys, ...nameKeys])
 
     const byKey = new Map<string, Card>()
     for (const card of cards) {
@@ -145,6 +154,22 @@ export default class CardManager extends ReadManager<typeof Card> {
     }
     for (const card of cards) {
       if (!byKey.has(card.nameKey)) byKey.set(card.nameKey, card)
+    }
+
+    const cardsPerName = new Map<string, Set<string>>()
+    for (const card of cards) {
+      const keysUnderName = cardsPerName.get(card.nameKey) ?? new Set<string>()
+      keysUnderName.add(card.key)
+      cardsPerName.set(card.nameKey, keysUnderName)
+    }
+
+    for (const label of labels) {
+      const key = cardKey(label)
+      if (byKey.has(key)) continue
+      const nameKey = cardNameKey(label)
+      if (cardsPerName.get(nameKey)?.size !== 1) continue
+      const card = byKey.get(nameKey)
+      if (card) byKey.set(key, card)
     }
 
     return byKey
@@ -173,6 +198,21 @@ export default class CardManager extends ReadManager<typeof Card> {
       'backArt'
     )
 
+    /*
+     * A name without its subtitle is only usable where it reaches one card.
+     * Two leaders are called Chancellor Palpatine, and emitting the first of
+     * them under the bare name meant a lookup that fell back to it drew the
+     * wrong one - which is worse than drawing nothing. Reprints of the same
+     * card are not a collision: they share the full key too.
+     */
+    const cardsPerName = new Map<string, Set<string>>()
+    for (const card of cards) {
+      const slot = `${card.nameKey}|${card.type}`
+      const keys = cardsPerName.get(slot) ?? new Set<string>()
+      keys.add(card.key)
+      cardsPerName.set(slot, keys)
+    }
+
     const seen = new Set<string>()
     const entries: CardArtEntry[] = []
     for (const card of cards) {
@@ -180,6 +220,7 @@ export default class CardManager extends ReadManager<typeof Card> {
         // One printing per key per type is enough to draw a picture.
         const dedupe = `${key}|${card.type}`
         if (!key || seen.has(dedupe)) continue
+        if (key === card.nameKey && (cardsPerName.get(dedupe)?.size ?? 0) > 1) continue
         seen.add(dedupe)
         entries.push({
           k: key,

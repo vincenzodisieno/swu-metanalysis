@@ -1,5 +1,5 @@
 import { api } from '$lib/services/client';
-import { cardKey } from '$shared/cards';
+import { cardKey, cardNameKey } from '$shared/cards';
 
 /**
  * Card art, resolved by name and card type.
@@ -54,7 +54,11 @@ function createCardArtState() {
 
 	function lookup(label: string | null | undefined, type?: CardType): ArtEntry | null {
 		if (!label || !index) return null;
-		const candidates = index[cardKey(label)];
+		// The name alone is the second try, not the first, and the index only
+		// carries it where it reaches a single printing - so a subtitle the
+		// catalog spells wrong still draws its card, and a name two leaders
+		// share still draws nothing rather than the wrong one.
+		const candidates = index[cardKey(label)] ?? index[cardNameKey(label)];
 		if (!candidates || candidates.length === 0) return null;
 		// With a type asked for, a miss is a miss: falling back to another type
 		// is how an event ends up standing in for a base.
