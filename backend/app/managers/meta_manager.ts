@@ -216,6 +216,14 @@ type Sample = { successes: number; trials: number }
  * noise - and a field where decks really do separate barely shrinks at all.
  * Neither is a constant anyone had to pick, which is the point: with a top-8
  * filter on, the scope shrinks and the threshold moves with it.
+ *
+ * The spread is read only off the archetypes whose own rate is readable, and
+ * the prior can never outweigh the best-evidenced row. Both guards exist for
+ * the same failure, which the conversion column showed first: a format has
+ * hundreds of archetypes somebody brought once, their rates are pure noise,
+ * and subtracting that noise leaves nothing - so the estimator concluded that
+ * every difference was luck and flattened a deck with 400 entries onto the
+ * field average alongside the deck with one.
  */
 function shrinkage(samples: Sample[]): { mean: number; strength: number } {
   const trials = samples.reduce((sum, s) => sum + s.trials, 0)
@@ -227,16 +235,22 @@ function shrinkage(samples: Sample[]): { mean: number; strength: number } {
   // A field of one deck, or one that never lost, has no spread to read.
   if (rated.length < 2 || spread <= 0) return { mean, strength: trials }
 
+  const bar = minGamesToRead(rated.map((s) => s.trials))
+  const readable = rated.filter((s) => s.trials >= bar)
+  // The prior is allowed to be as strong as the row it would be shrinking, and
+  // no stronger: past that it stops being a correction and becomes the answer.
+  const cap = Math.max(...rated.map((s) => s.trials))
+  if (readable.length < 2) return { mean, strength: cap }
+
+  const weight = readable.reduce((sum, s) => sum + s.trials, 0)
   const observed =
-    rated.reduce((sum, s) => sum + s.trials * (s.successes / s.trials - mean) ** 2, 0) / trials
+    readable.reduce((sum, s) => sum + s.trials * (s.successes / s.trials - mean) ** 2, 0) / weight
   // What sampling alone would have produced, given these sample sizes.
-  const sampling = (spread * rated.length) / trials
+  const sampling = (spread * readable.length) / weight
   const between = observed - sampling
 
-  // Nothing left once sampling is accounted for: every difference on show is
-  // noise, so the prior outweighs any single deck - but never the whole field.
-  if (between <= 0) return { mean, strength: trials }
-  return { mean, strength: clamp(spread / between, 1, trials) }
+  if (between <= 0) return { mean, strength: cap }
+  return { mean, strength: clamp(spread / between, 1, cap) }
 }
 
 const shrink = (successes: number, trials: number, prior: { mean: number; strength: number }) =>
