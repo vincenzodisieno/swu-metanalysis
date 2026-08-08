@@ -1,6 +1,12 @@
 import { api } from '$lib/services/client';
 import { m } from '$lib/paraglide/messages';
-import { createListQuery, type FilterDescriptor, type FilterOption } from '$lib/list-query.svelte';
+import {
+	bindQueryToUrl,
+	createListQuery,
+	urlListQuery,
+	type FilterDescriptor,
+	type FilterOption
+} from '$lib/list-query.svelte';
 import { scopeState } from '$lib/scope.svelte';
 import { PLACEMENT_CUTS, PLACEMENT_FIELD, STICKY_SCOPE_FIELDS } from '$shared/list_query';
 
@@ -151,10 +157,19 @@ export function deckFilters(): FilterDescriptor[] {
  * set name, so a page must not fetch before `ready` - firing early would show
  * the whole archive for a moment and then replace it, which reads as the
  * numbers changing on their own.
+ *
+ * Three sources, in this order: the link the page was opened with, the scope
+ * the reader last left, then the defaults. A link has to win, or sending
+ * someone a view would show them their own.
  */
 export function createScopedListQuery() {
 	const query = createListQuery();
 	let ready = $state(false);
+
+	// A view arrived by link belongs to whoever sent it, so it seeds the page
+	// without becoming this reader's stored scope. The first write is skipped
+	// for exactly that reason; anything they change afterwards is theirs.
+	let fromLink = false;
 
 	// Called during a component's setup, so an effect belongs to that component
 	// and stops with it. The seeding runs once: after it, the chips are ordinary
@@ -165,8 +180,14 @@ export function createScopedListQuery() {
 		scopeState.load();
 		if (ready || !facetsState.ready || !scopeState.ready) return;
 
+		const linked = urlListQuery();
 		const stored = scopeState.filters;
-		if (stored === null) {
+
+		if (linked !== null) {
+			fromLink = true;
+			for (const filter of linked.filters) query.set(filter.field, filter.operator, filter.value);
+			query.setSort(linked.sort);
+		} else if (stored === null) {
 			// Seeded as `in` with one value rather than `eq`: the same operator the
 			// bar writes once the reader adds a second set, so the stored scope has
 			// one shape whether it was defaulted or chosen.
@@ -182,9 +203,16 @@ export function createScopedListQuery() {
 	// event for closing a tab that can be relied on, and the write is one small
 	// request that the state itself drops when the scope has not moved.
 	$effect(() => {
+		const filters = query.filters;
 		if (!ready) return;
-		scopeState.save(query.filters.filter((filter) => isScopeField(filter.field)));
+		if (fromLink) {
+			fromLink = false;
+			return;
+		}
+		scopeState.save(filters.filter((filter) => isScopeField(filter.field)));
 	});
+
+	bindQueryToUrl(query, () => ready);
 
 	return {
 		query,
@@ -193,6 +221,31 @@ export function createScopedListQuery() {
 			return ready;
 		}
 	};
+}
+
+/**
+ * A list query with no scope at all, for the pages that must never be narrowed
+ * behind the reader's back.
+ *
+ * The player pages use this. A player's record is a career: hiding the events
+ * outside the current set is not a smaller answer, it is a different question,
+ * and it made the row in the table disagree with the page it opened. Filters
+ * are still offered - they just belong to this page and are never written back
+ * to the stored scope.
+ *
+ * Seeded synchronously rather than in an effect, so a page opened from a link
+ * fetches the linked view once instead of fetching everything and replacing it.
+ */
+export function createCareerListQuery() {
+	const query = createListQuery(urlListQuery() ?? {});
+
+	$effect(() => {
+		facetsState.load();
+	});
+
+	bindQueryToUrl(query);
+
+	return query;
 }
 
 const SCOPE_FIELDS = new Set<string>(STICKY_SCOPE_FIELDS);

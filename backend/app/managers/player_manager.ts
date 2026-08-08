@@ -18,6 +18,7 @@ export type PlayerTournament = {
   type: string
   date: unknown
   format: string
+  set: string
   country: string
   players: number
   placement: number | null
@@ -158,13 +159,11 @@ export default class PlayerManager extends ReadManager<typeof Player> {
   }
 
   /**
-   * The same scope the list applies, not the player's whole history.
+   * A player's record under whatever filters the caller sends, empty included.
    *
-   * The two disagreed otherwise, and visibly: the table counted a player's
-   * entries inside the default set/format scope while this counted every entry
-   * they had ever made, so a row reading "1 tournament, 54.5% games" opened
-   * onto a page reading "2 tournaments, 61.9%". Whatever narrowing the reader
-   * arrived under has to survive the click.
+   * The page asks for the whole career by default and narrows only when the
+   * reader works the bar, so the stats block has to be computed from the same
+   * rows the table lists rather than from a scope fixed here.
    */
   async getWithTournaments(id: number | string, filters: ListFilter[] = []) {
     this.scope = tournamentScope(filters)
@@ -179,6 +178,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
               t.type as type,
               t.date as date,
               t.format as format,
+              t.set as "set",
               t.country as country,
               t.players as players,
               e.id as "entryId",
@@ -194,7 +194,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
        ${ARCHETYPE_JOIN}
        left join matches m on m.entry_id = e.id
        where e.player_id = :playerId${scope}
-       group by t.id, t.type, t.date, t.format, t.country, t.players, e.id, e.rank,
+       group by t.id, t.type, t.date, t.format, t.set, t.country, t.players, e.id, e.rank,
                 lc.id, lc.name, lc.subtitle, bc.id, bc.name, bc.rarity, bc.set, bc.aspects,
                 e.leader_name, e.base_name
        order by t.date desc`,
@@ -207,6 +207,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
         type: String(row.type),
         date: row.date,
         format: String(row.format),
+        set: String(row.set),
         country: String(row.country),
         players: Number(row.players),
         placement: row.placement === null ? null : Number(row.placement),

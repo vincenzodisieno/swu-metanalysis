@@ -38,6 +38,9 @@
 		matches: (deck) => deck.totalMatches,
 		win: (deck) => deck.winPercentage,
 		meta: (deck) => deck.metaPercentage,
+		// An archetype nobody took to an event with a cut sorts below every one
+		// that did, rather than tying with the ones that never converted.
+		conversion: (deck) => deck.conversionPercentage ?? -1,
 		total: (deck) => deck.totalScore
 	};
 
@@ -56,6 +59,9 @@
 	/** MetaManager caps meta share at 15% when scoring; the bar shows that
 	 *  ceiling rather than hiding it. */
 	const META_SHARE_CAP = 15;
+
+	/** Below this many qualifying entries a conversion rate is an anecdote. */
+	const MIN_CONVERSION_ENTRIES = 10;
 
 	/** Archetype is identified by leader + base, so both travel in the query. */
 	function deckHref(deck: DeckScore): string {
@@ -112,13 +118,29 @@
 {#snippet deckCell(deck: DeckScore)}
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- deckHref() resolves the route and appends the archetype as a query string; the rule cannot see through the call -->
 	<a href={deckHref(deck)} class="flex items-center gap-2.5 hover:underline">
-		<CardImage name={deck.leader} type="Leader" class="h-18 w-27 shrink-0 bg-muted" />
+		<CardImage
+			name={deck.leader}
+			type="Leader"
+			class="h-12 w-18 shrink-0 bg-muted sm:h-18 sm:w-27"
+		/>
 		<div class="flex min-w-0 items-center gap-2">
 			<span class="h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
 			<div class="flex min-w-0 flex-col">
-				<span class="block max-w-40 truncate font-medium" title={deck.leader}>{deck.leader}</span>
-				<span class="block max-w-40 truncate text-xs text-muted-foreground" title={deck.base}>
+				<span class="block max-w-32 truncate font-medium sm:max-w-40" title={deck.leader}>
+					{deck.leader}
+				</span>
+				<span
+					class="block max-w-32 truncate text-xs text-muted-foreground sm:max-w-40"
+					title={deck.base}
+				>
 					{deck.base}
+				</span>
+				<!-- The two numbers whose columns do not fit a phone, carried inside
+					 the row that does. A ranking nobody can read the scores of is a
+					 list of names, and this is a table people open at an event. -->
+				<span class="flex gap-2 text-xs tabular-nums sm:hidden">
+					<span class="text-muted-foreground">{deck.metaPercentage.toFixed(1)}%</span>
+					<span class="font-semibold">{deck.totalScore.toFixed(1)}</span>
 				</span>
 			</div>
 		</div>
@@ -138,6 +160,28 @@
 			{deck.rawWinPercentage.toFixed(1)}% {m.meta_win_raw_hint()}
 		</span>
 	</div>
+{/snippet}
+
+{#snippet conversionCell(deck: DeckScore)}
+	<!-- Grey where it rests on a handful of entries: a deck taken to two big
+		 events and cut once is not a 50% converter. The entry count is shown
+		 rather than hidden, because that is the whole of the caveat. -->
+	{#if deck.conversionPercentage === null}
+		<span class="text-muted-foreground">—</span>
+	{:else}
+		<div class="flex flex-col">
+			<span
+				class="tabular-nums {deck.conversionEntries < MIN_CONVERSION_ENTRIES
+					? 'text-muted-foreground'
+					: ''}"
+			>
+				{deck.conversionPercentage.toFixed(1)}%
+			</span>
+			<span class="text-xs text-muted-foreground tabular-nums">
+				{m.meta_conversion_entries({ entries: deck.conversionEntries })}
+			</span>
+		</div>
+	{/if}
 {/snippet}
 
 {#snippet metaCell(deck: DeckScore)}
@@ -196,12 +240,28 @@
 				sortField: 'matches'
 			},
 			{ key: 'win', header: m.meta_win_rate(), cell: winCell, sortField: 'win' },
-			{ key: 'meta', header: m.meta_share(), cell: metaCell, sortField: 'meta' },
+			{
+				key: 'conversion',
+				header: m.meta_conversion(),
+				cell: conversionCell,
+				class: 'hidden md:table-cell',
+				sortField: 'conversion'
+			},
+			// Meta share and total score are the two the deck cell repeats on a
+			// phone, so their columns - a bar and a three-line breakdown - are the
+			// ones that give way rather than pushing the win rate off the screen.
+			{
+				key: 'meta',
+				header: m.meta_share(),
+				cell: metaCell,
+				class: 'hidden sm:table-cell',
+				sortField: 'meta'
+			},
 			{
 				key: 'total',
 				header: m.meta_total_score(),
 				cell: totalCell,
-				class: 'text-right',
+				class: 'hidden text-right sm:table-cell',
 				sortField: 'total'
 			} satisfies Column<DeckScore>
 		]}

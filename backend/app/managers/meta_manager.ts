@@ -132,6 +132,14 @@ export type DeckScore = {
   metaScore: number
   winScore: number
   totalScore: number
+  /**
+   * Entries that finished in the cut, over entries at events big enough to
+   * have one. Null where the archetype was only ever brought to small events,
+   * which is a different statement from "never converted".
+   */
+  conversionPercentage: number | null
+  /** The denominator above, so a reader can see how much it rests on. */
+  conversionEntries: number
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max))
@@ -143,6 +151,18 @@ const archetypeKey = (leader: string, base: string) => `${leader}||${base}`
 
 const META_WEIGHT = 40
 const WIN_WEIGHT = 60
+
+/**
+ * The cut a conversion rate is measured against, and the field size below which
+ * measuring one is meaningless.
+ *
+ * A twelve-player store showdown has a top 8 that half the room makes, so
+ * counting it would say more about which events a deck was taken to than about
+ * the deck. Sixteen is the smallest field where a top 8 is a cut rather than
+ * attendance.
+ */
+const CONVERSION_CUT = 8
+const CONVERSION_MIN_PLAYERS = 16
 const META_SHARE_CAP = 15
 const WIN_BASELINE = 50
 const WIN_SOFTNESS = 10
@@ -160,6 +180,7 @@ const BASE = baseArchetypeSql('bc', 'e.base_name')
 const OPP_LEADER = leaderLabelSql('olc', 'oe.leader_name')
 const OPP_BASE = baseArchetypeSql('obc', 'oe.base_name')
 const ASPECT = aspectSql('bc', 'e.base_name')
+const OPP_ASPECT = aspectSql('obc', 'oe.base_name')
 
 /**
  * A match with the player's side resolved to an archetype.
@@ -203,7 +224,14 @@ export default class MetaManager {
               count(distinct e.id)::int as "playCount",
               coalesce(sum(m.wins), 0)::int as "totalWins",
               coalesce(sum(m.losses), 0)::int as "totalLosses",
-              coalesce(sum(m.draws), 0)::int as "totalDraws"
+              coalesce(sum(m.draws), 0)::int as "totalDraws",
+              count(distinct e.id) filter (
+                where t.players >= ${CONVERSION_MIN_PLAYERS}
+              )::int as "conversionEntries",
+              count(distinct e.id) filter (
+                where t.players >= ${CONVERSION_MIN_PLAYERS}
+                  and e.rank is not null and e.rank <= ${CONVERSION_CUT}
+              )::int as "conversionMade"
        ${FROM_PLAYER}
        where ${KNOWN}${scope.sql}
        group by 1, 2, 3`,
@@ -221,6 +249,8 @@ export default class MetaManager {
         playCount: Number(row.playCount ?? 0),
         wins,
         games: wins + losses + draws,
+        conversionEntries: Number(row.conversionEntries ?? 0),
+        conversionMade: Number(row.conversionMade ?? 0),
       }
     })
 
@@ -259,6 +289,9 @@ export default class MetaManager {
         metaScore: round2(metaScore),
         winScore: round2(winScore),
         totalScore: round2(metaScore + winScore),
+        conversionEntries: r.conversionEntries,
+        conversionPercentage:
+          r.conversionEntries > 0 ? round2((r.conversionMade / r.conversionEntries) * 100) : null,
       }
     })
 
@@ -490,6 +523,61 @@ export default class MetaManager {
     }
 
     return { archetypes, cells }
+  }
+
+  /**
+   * One row of the matrix, for the page about one archetype.
+   *
+   * The matrix answers "how does the field play against the field", which is
+   * 25 by 25 cells the reader has to find their deck inside. Someone on the
+   * deck page has already picked a deck; what they are asking is what beats it,
+   * and that is a list, not a grid.
+   *
+   * No cut on the opponent side, unlike the matrix: every archetype this deck
+   * actually faced is an answer to the question, including the fringe one that
+   * happens to beat it. The caller decides how few matches is too few to show.
+   */
+  async getDeckMatchups(
+    leader: string,
+    base: string,
+    filters: ListFilter[] = []
+  ): Promise<MatchupArchetype[]> {
+    const trx = transactionService.getTransaction()
+    const scope = mergeScopes(
+      tournamentScope(filters),
+      entryScope(filters),
+      entryScope(filters, 'oe')
+    )
+
+    const result = await trx.rawQuery(
+      `select ${OPP_LEADER} as leader,
+              ${OPP_BASE} as base,
+              ${OPP_ASPECT} as aspect,
+              count(*)::int as matches,
+              count(*) filter (where m.winner = 'player')::int as wins,
+              count(*) filter (where m.winner = 'opponent')::int as losses,
+              count(*) filter (where m.winner = 'draw')::int as draws
+       ${FROM_BOTH}
+       where ${KNOWN} and ${OPP_KNOWN}
+         and ${LEADER} = :leader and ${BASE} = :base${scope.sql}
+       group by 1, 2, 3
+       order by matches desc`,
+      { leader, base, ...scope.bindings }
+    )
+
+    return (result.rows as Record<string, unknown>[]).map((row) => {
+      const matches = Number(row.matches)
+      return {
+        leader: String(row.leader),
+        base: String(row.base),
+        aspect: String(row.aspect ?? ''),
+        matches,
+        wins: Number(row.wins),
+        losses: Number(row.losses),
+        draws: Number(row.draws),
+        winPercentage: matches > 0 ? round2((Number(row.wins) / matches) * 100) : 0,
+      }
+    })
   }
 
   /**

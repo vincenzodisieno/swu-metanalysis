@@ -12,6 +12,12 @@ export const deckScoresValidator = vine.create({
   ...listQueryFields,
 })
 
+export const deckMatchupsValidator = vine.create({
+  ...listQueryFields,
+  leader: vine.string().trim().minLength(1),
+  base: vine.string().trim().minLength(1),
+})
+
 export const matchupsValidator = vine.create({
   ...listQueryFields,
   /**

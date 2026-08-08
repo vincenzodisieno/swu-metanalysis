@@ -289,5 +289,10 @@
 	"filter_job": "Job",
 	"filter_queue": "Queue",
 	"filter_rarity": "Rarity",
-	"sort_by": "Sort by {column}"
+	"sort_by": "Sort by {column}",
+	"meta_conversion": "Top 8 %",
+	"meta_conversion_entries": "{entries} entries",
+	"deck_matchups_title": "Matchups",
+	"deck_matchups_hint": "Grey under {matches} matches.",
+	"players_by_set_title": "By set"
 }

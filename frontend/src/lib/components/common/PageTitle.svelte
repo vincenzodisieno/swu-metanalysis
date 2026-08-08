@@ -26,8 +26,9 @@
 		 * detail, a form, a report under a section.
 		 *
 		 * An href when the page has one parent, so it survives being opened from a
-		 * shared link; a callback (`history.back`) for the pages reached from more
-		 * than one place, where the list is not necessarily where the reader was.
+		 * shared link; a callback (`() => history.back()`, which has to stay
+		 * bound to `history` or it throws) for the pages reached from more than
+		 * one place, where the list is not necessarily where the reader was.
 		 */
 		back?: string | (() => void);
 		/** Names the destination when there is one to name. Default: "Back". */

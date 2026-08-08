@@ -12,7 +12,7 @@
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import PlayerAvatar from '$lib/components/common/PlayerAvatar.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
-	import { createScopedListQuery, tournamentFilters } from '$lib/facets.svelte';
+	import { createCareerListQuery, tournamentFilters } from '$lib/facets.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 
@@ -23,25 +23,75 @@
 	let player = $state<Player | null>(null);
 	let loadError = $state(false);
 
+	/** Below this a set's win rate is a coin flip with a decimal point. */
+	const MIN_GAMES = 10;
+
 	/**
-	 * The same default scope as the players table, and the same bar to widen it.
+	 * A player page is a career page: it starts unscoped and stays out of the
+	 * stored scope entirely.
 	 *
-	 * Without this the row and the page it opens disagreed: the table counts a
-	 * player's entries inside the set/format scope, this counted their whole
-	 * career, so the two showed different tournament counts and win rates for
-	 * the same player.
+	 * The sticky set/format scope the data tables share would hide most of what
+	 * someone opens a player for - the events they played before the current
+	 * set - and narrowing here would write that choice back onto every other
+	 * page. The bar is still offered, as filters this page alone owns.
 	 */
-	// Not destructured: spreading an object with a getter reads it once and
-	// copies the value, so `ready` would have been frozen at false.
-	const scoped = createScopedListQuery();
-	const query = scoped.query;
-	const ready = $derived(scoped.ready);
+	const query = createCareerListQuery();
 
 	const filters = $derived(tournamentFilters());
 
+	/**
+	 * The career cut by set, because a career total mixes games that were not
+	 * the same game.
+	 *
+	 * A player who went from 45% to 62% when the set rotated reads identically
+	 * to one who has been level at 53% the whole time, and the single figure at
+	 * the top of this page is the one that hides it. Grouped here rather than in
+	 * SQL: the rows are already loaded, and one player's events are tens of rows,
+	 * not thousands.
+	 */
+	const bySet = $derived.by(() => {
+		type SetRow = {
+			set: string;
+			tournaments: number;
+			wins: number;
+			games: number;
+			best: number | null;
+			decks: Record<string, number>;
+		};
+		// Plain objects rather than Maps: set codes are non-numeric keys, so
+		// insertion order holds, and the tournaments arrive newest first - which
+		// is already the order to show the sets in.
+		const rows: Record<string, SetRow> = {};
+
+		for (const t of player?.tournaments ?? []) {
+			const row = (rows[t.set] ??= {
+				set: t.set,
+				tournaments: 0,
+				wins: 0,
+				games: 0,
+				best: null,
+				decks: {}
+			});
+			row.tournaments += 1;
+			row.wins += t.wins;
+			row.games += t.wins + t.losses + t.draws;
+			if (t.placement !== null && (row.best === null || t.placement < row.best))
+				row.best = t.placement;
+			if (t.leader) row.decks[t.leader] = (row.decks[t.leader] ?? 0) + 1;
+		}
+
+		return Object.values(rows).map((row) => ({
+			set: row.set,
+			tournaments: row.tournaments,
+			games: row.games,
+			winPercentage: row.games > 0 ? (row.wins / row.games) * 100 : null,
+			best: row.best,
+			topDeck: Object.entries(row.decks).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+		}));
+	});
+
 	$effect(() => {
 		cardArtState.load();
-		if (!ready) return;
 		api
 			.request('players.players.show', { params: { id }, query: { q: query.param } })
 			.safe()
@@ -90,65 +140,155 @@
 			</div>
 		</Card>
 
+		<!-- Only once there is more than one set to compare: with a single set this
+			 says exactly what the block above it already says. -->
+		{#if bySet.length > 1}
+			<Card>
+				<div class="flex flex-col gap-3">
+					<h2 class="text-sm font-medium text-muted-foreground">{m.players_by_set_title()}</h2>
+					<div class="overflow-x-auto">
+						<table class="w-full text-left text-sm">
+							<thead class="border-b border-border text-muted-foreground">
+								<tr>
+									<th class="py-2 pr-2 font-medium whitespace-nowrap sm:pr-4">
+										{m.tournaments_column_set()}
+									</th>
+									<th class="py-2 pr-2 font-medium whitespace-nowrap sm:pr-4">
+										{m.players_stat_tournaments()}
+									</th>
+									<th class="py-2 pr-2 font-medium whitespace-nowrap sm:pr-4">
+										{m.players_stat_win()}
+									</th>
+									<th class="py-2 pr-2 font-medium whitespace-nowrap sm:pr-4">
+										{m.players_stat_best()}
+									</th>
+									<th class="hidden py-2 font-medium sm:table-cell">{m.players_column_deck()}</th>
+								</tr>
+							</thead>
+							<tbody class="divide-y divide-border">
+								{#each bySet as row (row.set)}
+									<tr>
+										<td class="py-2 pr-2 sm:pr-4"><code class="text-xs">{row.set}</code></td>
+										<td class="py-2 pr-2 tabular-nums sm:pr-4">{row.tournaments}</td>
+										<!-- Coloured only where there are enough games to read a rate off,
+											 the same bar the players table applies to its own win rates. -->
+										<td class="py-2 pr-2 tabular-nums sm:pr-4">
+											<span
+												class={row.winPercentage === null || row.games < MIN_GAMES
+													? 'text-muted-foreground'
+													: row.winPercentage >= 55
+														? 'text-success'
+														: row.winPercentage <= 45
+															? 'text-destructive'
+															: ''}
+											>
+												{row.winPercentage === null ? '—' : `${row.winPercentage.toFixed(1)}%`}
+											</span>
+										</td>
+										<td class="py-2 pr-2 tabular-nums sm:pr-4">
+											{row.best === null ? '—' : `#${row.best}`}
+										</td>
+										<td class="hidden py-2 sm:table-cell">
+											<span class="block max-w-56 truncate" title={row.topDeck ?? undefined}>
+												{row.topDeck ?? '—'}
+											</span>
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</Card>
+		{/if}
+
 		<Card>
 			{#if player.tournaments.length > 0}
 				<div class="overflow-x-auto">
 					<table class="w-full text-left text-sm">
 						<thead class="border-b border-border text-muted-foreground">
 							<tr>
-								<th class="py-2 pr-4 font-medium whitespace-nowrap">
+								<th class="py-2 pr-2 font-medium whitespace-nowrap sm:pr-4">
 									{m.tournaments_column_date()}
 								</th>
-								<th class="py-2 pr-4 font-medium whitespace-nowrap">
+								<!-- What the event was, as three columns on a screen with room for
+									 them and as one line under the date on a phone, where those three
+									 pushed the deck and the record off the side of the table. -->
+								<th class="hidden py-2 pr-2 font-medium whitespace-nowrap sm:table-cell sm:pr-4">
 									{m.tournaments_column_type()}
 								</th>
-								<th class="py-2 pr-4 font-medium whitespace-nowrap">
+								<th class="hidden py-2 pr-2 font-medium whitespace-nowrap sm:table-cell sm:pr-4">
 									{m.tournaments_column_format()}
 								</th>
-								<th class="py-2 pr-4 font-medium">{m.players_column_deck()}</th>
-								<th class="py-2 pr-4 font-medium whitespace-nowrap">{m.players_placement()}</th>
-								<th class="py-2 pr-4 font-medium whitespace-nowrap">{m.players_record()}</th>
+								<th class="hidden py-2 pr-2 font-medium whitespace-nowrap sm:table-cell sm:pr-4">
+									{m.tournaments_column_set()}
+								</th>
+								<th class="py-2 pr-2 font-medium sm:pr-4">{m.players_column_deck()}</th>
+								<th class="py-2 pr-2 font-medium whitespace-nowrap sm:pr-4"
+									>{m.players_placement()}</th
+								>
+								<th class="hidden py-2 pr-2 font-medium whitespace-nowrap sm:table-cell sm:pr-4">
+									{m.players_record()}
+								</th>
 								<th class="py-2 font-medium"></th>
 							</tr>
 						</thead>
 						<tbody class="divide-y divide-border">
 							{#each player.tournaments as t (t.id)}
 								<tr>
-									<td class="truncate py-2 pr-4"
-										>{formatDate(typeof t.date === 'string' ? t.date : null)}</td
+									<td class="py-2 pr-2 align-top sm:pr-4">
+										<div class="flex flex-col gap-1 leading-tight">
+											<span class="whitespace-nowrap">
+												{formatDate(typeof t.date === 'string' ? t.date : null)}
+											</span>
+											<span class="flex flex-wrap items-center gap-1.5 sm:hidden">
+												<FormatBadge format={t.format} />
+												<code class="text-xs text-muted-foreground">{t.set}</code>
+											</span>
+											<span class="max-w-28 truncate text-xs text-muted-foreground sm:hidden">
+												{t.type}
+											</span>
+										</div>
+									</td>
+									<td class="hidden truncate py-2 pr-2 sm:table-cell sm:pr-4">{t.type}</td>
+									<td class="hidden py-2 pr-2 sm:table-cell sm:pr-4"
+										><FormatBadge format={t.format} /></td
 									>
-									<td class="truncate py-2 pr-4">{t.type}</td>
-									<td class="py-2 pr-4"><FormatBadge format={t.format} /></td>
+									<td class="hidden py-2 pr-2 sm:table-cell sm:pr-4">
+										<code class="text-xs">{t.set}</code>
+									</td>
 									<!-- The deck brought to that event, which is the thing you came to
 										 this page to find out. min-w-0 down the flex chain: without it the
 										 leader name pushed past the column and over the placement cell
 										 next to it instead of truncating. -->
-									<td class="min-w-0 py-2 pr-4">
+									<td class="min-w-0 py-2 pr-2 align-top sm:pr-4">
 										{#if t.leader}
 											<div class="flex min-w-0 items-center gap-2">
 												<CardImage
 													name={t.leader}
 													type="Leader"
-													class="h-12 w-16 shrink-0 bg-muted"
+													class="h-9 w-12 shrink-0 bg-muted sm:h-12 sm:w-16"
 												/>
 												<div class="flex min-w-0 flex-col leading-tight">
 													{#if t.entryId}
 														<a
-															class="block max-w-40 truncate text-primary hover:underline"
+															class="block max-w-24 truncate text-primary hover:underline sm:max-w-40"
 															href={resolve('/(app)/entries/[id]', { id: String(t.entryId) })}
 															title={t.leader}
 														>
 															{t.leader}
 														</a>
 													{:else}
-														<span class="block max-w-40 truncate" title={t.leader}>{t.leader}</span>
+														<span class="block max-w-24 truncate sm:max-w-40" title={t.leader}>
+															{t.leader}
+														</span>
 													{/if}
 													<span
 														class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
 													>
 														<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(t.aspect)}"
 														></span>
-														<span class="max-w-32 truncate" title={t.base ?? undefined}>
+														<span class="max-w-24 truncate sm:max-w-32" title={t.base ?? undefined}>
 															{t.base ?? '—'}
 														</span>
 													</span>
@@ -158,22 +298,33 @@
 											<span class="text-muted-foreground">—</span>
 										{/if}
 									</td>
-									<td class="py-2 pr-4">{t.placement ?? '—'}</td>
 									<!-- Three numbers that mean three different things; colouring them
 										 saves reading the header to remember which is which. -->
-									<td class="py-2 pr-4 tabular-nums">
-										<span class="text-success">{t.wins}</span><span class="text-muted-foreground"
-											>-</span
-										><span class="text-destructive">{t.losses}</span><span
-											class="text-muted-foreground">-{t.draws}</span
-										>
+									{#snippet record()}
+										<span class="whitespace-nowrap tabular-nums">
+											<span class="text-success">{t.wins}</span><span class="text-muted-foreground"
+												>-</span
+											><span class="text-destructive">{t.losses}</span><span
+												class="text-muted-foreground">-{t.draws}</span
+											>
+										</span>
+									{/snippet}
+									<td class="py-2 pr-2 align-top sm:pr-4">
+										<div class="flex flex-col gap-1 leading-tight">
+											<span>{t.placement ?? '—'}</span>
+											<span class="text-xs sm:hidden">{@render record()}</span>
+										</div>
 									</td>
-									<td class="py-2 text-right">
+									<td class="hidden py-2 pr-2 align-top sm:table-cell sm:pr-4"
+										>{@render record()}</td
+									>
+									<td class="py-2 text-right align-top">
 										<a
 											class="inline-flex items-center gap-1 text-primary hover:underline"
 											href={resolve('/(app)/tournaments/[id]', { id: String(t.id) })}
+											aria-label={m.common_view()}
 										>
-											{m.common_view()}
+											<span class="hidden sm:inline">{m.common_view()}</span>
 											<ChevronRight class="size-3.5 shrink-0" aria-hidden="true" />
 										</a>
 									</td>
