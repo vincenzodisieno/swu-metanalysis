@@ -1,5 +1,5 @@
 import { type Page } from 'playwright'
-import type { DateTime } from 'luxon'
+import { DateTime } from 'luxon'
 import type { CardData, DecklistData } from '#constants/matches'
 import type { Format, LeaderboardEntry } from '#constants/tournaments'
 
@@ -107,6 +107,8 @@ function deriveFormat(rawType: string, location: string): Format {
 
 export default class ScraperManager {
   private page: Page
+  /** One listing per organizer: a day often holds several flights of the same one. */
+  private organizationTournaments = new Map<string, MeleeOrgTournamentRow[]>()
 
   constructor(page: Page) {
     this.page = page
@@ -268,16 +270,21 @@ export default class ScraperManager {
         const rawType = type?.trim() || ''
         const format = deriveFormat(rawType, location)
         const cleanType = rawType.replace(/\s+(Limited|Eternal)$/i, '').trim()
+        const players = playersText ? Number.parseInt(playersText.trim(), 10) : undefined
 
         tournaments.push({
           type: cleanType,
-          players: playersText ? Number.parseInt(playersText.trim(), 10) : undefined,
+          players: players,
           set: set?.trim(),
           date: date?.trim(),
           location: location,
           country: location?.split(',').pop()?.trim(),
           structure: structure,
-          meleeLink: meleeLink?.trim(),
+          // Resolved here rather than at scrape time because meleeLink is the
+          // key import() upserts on, and what retryLinks/targetMeleeLinks match.
+          meleeLink: meleeLink
+            ? await this.resolveOrganizationLink(meleeLink.trim(), date?.trim(), players)
+            : undefined,
           format: format,
         })
       } catch (error) {
@@ -289,6 +296,83 @@ export default class ScraperManager {
     }
 
     return { tournaments, failed }
+  }
+
+  /**
+   * Turns an organizer link into the event link it should have been.
+   *
+   * competitivehub sometimes publishes `/Hub/Organization/<id>` under its
+   * "Melee.gg Link" instead of the event's own `/Tournament/View/<id>` - the
+   * 2026-05-16 Red Seal PQ does. That page carries no rounds, so the import
+   * dropped an otherwise complete 70-player event. The organizer's listing is
+   * the same kind of DataTables endpoint everything else here talks to, so the
+   * event can be found again by date and size.
+   *
+   * Anything unresolvable is returned untouched: the missing-link branch in
+   * saveMeleePageContent then reports it, rather than the tournament vanishing.
+   */
+  private async resolveOrganizationLink(
+    link: string,
+    date?: string,
+    players?: number
+  ): Promise<string> {
+    const organizerId = ORGANIZATION_LINK.exec(link)?.[1]
+    if (!organizerId) return link
+
+    const day = date ? DateTime.fromFormat(date, 'yyyy-MM-dd', { zone: 'utc' }) : null
+    if (!day?.isValid) {
+      console.error(`Cannot resolve ${link} without a usable date (got ${date ?? 'none'})`)
+      return link
+    }
+
+    let rows = this.organizationTournaments.get(organizerId)
+    if (!rows) {
+      try {
+        rows = await this.postDataTables<MeleeOrgTournamentRow>(
+          `${MELEE_ORIGIN}/Hub/SearchOrganizationTournaments/${organizerId}`,
+          ORG_TOURNAMENT_COLUMNS
+        )
+      } catch (error) {
+        console.error(`Failed to list organization ${organizerId}: ${errorMessage(error)}`)
+        return link
+      }
+      this.organizationTournaments.set(organizerId, rows)
+    }
+
+    const dayDistance = (row: MeleeOrgTournamentRow) => {
+      const start = DateTime.fromISO(row.StartDate ?? '', { zone: 'utc' })
+      if (!start.isValid) return Number.POSITIVE_INFINITY
+      return Math.abs(start.startOf('day').diff(day, 'days').days)
+    }
+
+    // These organizers run Lorcana and Magic on the same weekends, so the game
+    // is what separates the candidates before anything else is compared.
+    const candidates = rows.filter(
+      (row) => row.Game === SWU_GAME && dayDistance(row) <= DATE_TOLERANCE_DAYS
+    )
+    if (candidates.length === 0) {
+      console.error(`No Star Wars: Unlimited event of organization ${organizerId} on ${date}`)
+      return link
+    }
+
+    // Size first, date second: the same organizer's weekly 13-player event sits
+    // one day either side of a 70-player qualifier, and the player count told us
+    // apart from it far more reliably than a UTC day boundary does.
+    const rank = (row: MeleeOrgTournamentRow): number[] => [
+      players ? Math.abs((row.ParticipatingCount ?? 0) - players) : 0,
+      dayDistance(row),
+      -(row.ParticipatingCount ?? 0),
+    ]
+    const best = candidates.sort((a, b) => {
+      const [left, right] = [rank(a), rank(b)]
+      return left.reduce((order, value, i) => order || value - right[i], 0)
+    })[0]
+
+    if (!best.ID) return link
+
+    const resolved = `${MELEE_ORIGIN}/Tournament/View/${best.ID}`
+    console.log(`Resolved ${link} to ${resolved} (${best.Name ?? 'unnamed'})`)
+    return resolved
   }
 
   /**
@@ -636,6 +720,14 @@ const ROUNDS_WEIGHT = 0.5
 const DECKLISTS_WEIGHT = 0.3
 
 const MELEE_ORIGIN = 'https://melee.gg'
+const ORGANIZATION_LINK = /\/Hub\/Organization\/(\d+)/i
+const SWU_GAME = 'StarWarsUnlimited'
+/**
+ * competitivehub's date is the local event day while melee's StartDate is UTC,
+ * so a US evening event lands on the next UTC day and a 00:00Z one on the
+ * previous. One day either side covers that; the player count breaks the tie.
+ */
+const DATE_TOLERANCE_DAYS = 1
 const MELEE_TIMEOUT_MS = 30_000
 const MELEE_PAGE_SIZE = 500
 const DECKLIST_CONCURRENCY = 6
@@ -668,6 +760,19 @@ const MATCH_COLUMNS: DataTablesColumn[] = [
   column('ResultString'),
 ]
 
+const ORG_TOURNAMENT_COLUMNS: DataTablesColumn[] = [
+  column('StartDate', true, true),
+  column('ID', true, true),
+  column('Name', true, true),
+  column('Game', true, true),
+  column('OrganizationName', true, true),
+  column('Status', true, true),
+  column('ParticipatingCount', true, true),
+  column('RegistrationType', true, true),
+  column('EntryType', true, true),
+  column('EntryFee', true, true),
+]
+
 const STANDING_COLUMNS: DataTablesColumn[] = [
   column('Rank', true, true),
   column('Player'),
@@ -696,6 +801,14 @@ type MeleeCompetitor = {
 type MeleeMatchRow = {
   Competitors?: MeleeCompetitor[] | null
   ResultString?: string | null
+}
+type MeleeOrgTournamentRow = {
+  ID?: number | null
+  Name?: string | null
+  /** The stable enum ("StarWarsUnlimited"), not the display GameDescription. */
+  Game?: string | null
+  StartDate?: string | null
+  ParticipatingCount?: number | null
 }
 type MeleeStandingRow = {
   Rank?: number | null
