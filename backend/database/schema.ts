@@ -32,6 +32,29 @@ export class AuthAccessTokenSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class CardPricePointSchema extends BaseModel {
+  static $columns = ['cardId', 'createdAt', 'day', 'id', 'low', 'market', 'source', 'updatedAt', 'variant'] as const
+  $columns = CardPricePointSchema.$columns
+  @column()
+  declare cardId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.date()
+  declare day: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare low: number | null
+  @column()
+  declare market: number | null
+  @column()
+  declare source: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare variant: string
+}
+
 export class CardPriceSchema extends BaseModel {
   static $columns = ['cardId', 'createdAt', 'currency', 'externalId', 'fetchedAt', 'high', 'id', 'low', 'market', 'mid', 'source', 'updatedAt', 'variant'] as const
   $columns = CardPriceSchema.$columns

@@ -72,16 +72,20 @@ darebbe risposte diverse dalla scheda che apri cliccandoci sopra.
 qualcuno gli fa vedere esattamente la stessa vista, filtri compresi. Chi lo
 riceve non si vede sovrascritto il proprio ambito.
 
-## Le tabelle ricordano dove eri
+## Tornare indietro ti riporta dov'eri
 
-Aprire una riga e tornare indietro col pulsante del browser rimette la tabella
-esattamente dov'era: stessa riga sotto il cursore, stesso punto della lista. Su
-liste lunghe le righe si ricaricano per un istante prima che la posizione venga
-ripresa — non stanno cambiando, stanno tornando.
+Aprire un dettaglio e tornare indietro col pulsante del browser rimette la
+pagina esattamente com'era: stessa riga sotto il cursore, stesso punto della
+lista, stessa scheda di round aperta su un torneo. Vale ovunque ci sia un
+dettaglio da aprire.
 
-Cambiare un filtro invece riparte dall'inizio, come deve: la posizione di prima
-apparteneva a un'altra lista. E arrivare a una lista dal menu la apre in cima,
-non dove qualcuno era rimasto ieri.
+Su liste lunghe le righe si ricaricano per un istante prima che la posizione
+venga ripresa — non stanno cambiando, stanno tornando.
+
+**Cambiare un filtro riparte dall'inizio**, ed è voluto: la posizione di prima
+era una riga di un'altra lista, e riproporla significherebbe fermarsi su un
+mazzo diverso da quello che stavi guardando. Anche arrivare a una lista dal menu
+la apre in cima, non dove qualcuno era rimasto ieri.
 
 ## Quando un numero è grigio
 
@@ -233,9 +237,16 @@ prima smussato come tutto il resto del sito: senza il peso il confronto
 misurerebbe quali archetipi giocano la carta invece della carta, e senza lo
 smussamento due partite sfortunate di un mazzo isolato sposterebbero il totale.
 
-Sotto, il **grafico della diffusione nel tempo**: la quota di mazzi che la
-giocano, settimana per settimana. È la risposta alla domanda che la tabella non
-può dare, cioè se una carta sta entrando o uscendo dal formato.
+Sotto, due grafici affiancati. Il primo è la **diffusione nel tempo**: la quota
+di mazzi che la giocano, settimana per settimana — la risposta alla domanda che
+la tabella non può dare, cioè se una carta sta entrando o uscendo dal formato.
+Il secondo è il **prezzo giorno per giorno**. Su entrambi le date stanno sotto
+l'asse e passando il mouse si legge il valore di un singolo punto.
+
+Lo storico del prezzo **parte dal primo import**, non dall'uscita della carta:
+prima non veniva registrato nulla, e disegnare quella parte della linea
+significherebbe inventare prezzi. Finché c'è un solo giorno il grafico non
+compare, perché un punto non è un andamento.
 
 Poi la tabella, un archetipo per riga: quanto è diffusa (`Giocata in`), in quante
 copie medie, la percentuale di vittoria dei mazzi che ce l'hanno (`Con`), quella
@@ -261,6 +272,30 @@ raggiunto, non una carta che non vale nulla.
 Solo mazzo principale: tre copie in sideboard sono un piano contro un matchup,
 non una scelta di costruzione, e mediare le due cose darebbe un numero di copie
 che nessuna lista contiene.
+
+## Decklist
+
+La ricerca delle liste. Le altre pagine dicono *quanto* vince un mazzo; questa
+serve quando la domanda è **com'è fatto**: si sceglie leader e base e si leggono
+le liste che qualcuno ha davvero portato a un torneo, con chi le ha giocate,
+dove e come è finita.
+
+Leader e base si scelgono scrivendo, come nel resto del sito, e valgono solo
+qui: non entrano nell'ambito che ti segue fra le pagine, perché "fammi vedere
+questo leader" è una domanda che si fa una volta. Il resto dei filtri — set,
+formato, paese, tipo, data, piazzamento — è quello di sempre, quindi mettendo
+*Top 8* si ottengono solo le liste che hanno fatto il taglio.
+
+Per ogni riga: il mazzo, il giocatore, il torneo con paese e data, il formato, il
+piazzamento sul totale dei partecipanti e quante carte ha la lista. Cliccando sul
+mazzo si apre la lista intera, con la curva dei costi e il costo in denaro.
+
+**Compaiono solo le iscrizioni con una lista pubblicata.** Chi non l'ha resa
+pubblica è comunque contato nel meta e nei tornei — lì è il numero *Mazzi
+mancanti* — ma qui sarebbe una riga che non si può aprire.
+
+Da telefono la tabella scorre in orizzontale: la colonna del mazzo resta ferma
+sotto gli occhi e le altre si raggiungono trascinando.
 
 ## Scontri
 

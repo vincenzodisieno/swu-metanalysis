@@ -44,6 +44,7 @@ export type ScannedRoutes = {
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
+    'entries.entries.index': { paramsTuple?: []; params?: {} }
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
@@ -79,6 +80,7 @@ export type ScannedRoutes = {
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
+    'entries.entries.index': { paramsTuple?: []; params?: {} }
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
@@ -110,6 +112,7 @@ export type ScannedRoutes = {
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
+    'entries.entries.index': { paramsTuple?: []; params?: {} }
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }

@@ -18,12 +18,14 @@ import type { Component } from 'svelte';
  * A heading that carries the same glyph as the nav entry that led to it is what
  * makes a page recognisable at a glance; keeping the two in one map is what
  * keeps them from drifting apart. `/entries` and `/login` have no nav entry of
- * their own - a decklist is reached from a tournament, and the login page is
- * shown before there is a nav at all - so they only ever resolve through here.
+ * their own - a single decklist is reached from a list or a tournament, and the
+ * login page is shown before there is a nav at all - so they only ever resolve
+ * through here.
  */
 export const SECTION_ICONS: Record<string, Component> = {
 	'/meta': ChartColumn,
 	'/matchups': Swords,
+	'/decklists': ScrollText,
 	'/tournaments': Trophy,
 	'/players': UsersRound,
 	'/cards': Layers,

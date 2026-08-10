@@ -27,6 +27,12 @@
 				show: true
 			},
 			{
+				href: resolve('/decklists'),
+				label: m.nav_decklists(),
+				icon: SECTION_ICONS['/decklists'],
+				show: true
+			},
+			{
 				href: resolve('/tournaments'),
 				label: m.nav_tournaments(),
 				icon: SECTION_ICONS['/tournaments'],

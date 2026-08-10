@@ -487,6 +487,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'entries.entries.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/entries'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/entry').listEntriesValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/entries_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/entries_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'entries.entries.show': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/entries/:id'

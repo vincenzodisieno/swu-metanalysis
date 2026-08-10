@@ -1,6 +1,5 @@
 import { browser } from '$app/environment';
 import { afterNavigate, beforeNavigate } from '$app/navigation';
-import { page } from '$app/state';
 
 /**
  * Puts a table back exactly where it was when you left it for a row's detail.
@@ -12,19 +11,30 @@ import { page } from '$app/state';
  *   history restoration only ever knew about the window.
  * - The rows arrive after the page does. SvelteKit restores the window scroll
  *   as soon as the route mounts, which on a list is before there is anything to
- *   scroll, so the restored offset is applied to an empty page and lost. The
- *   window offset is therefore saved and re-applied here too, once the rows are
- *   actually on screen.
+ *   scroll, so the restored offset is applied to an empty page and lost.
+ *
+ * The window half is `createPageScrollMemory`, mounted once in the root layout
+ * so every page gets it; this half is the box inside a table.
  *
  * Only ever applied on a back or forward navigation. Arriving at a list from
  * the menu should show the top of it, not wherever somebody was last week.
  */
 
+/**
+ * Read from `location` rather than from `page.url`.
+ *
+ * The filter bar writes itself into the address with `replaceState`, which
+ * deliberately produces no navigation - so `page.url` still holds the search
+ * string from before the filter changed, and a key built on it would file a
+ * position under the wrong filters.
+ */
+function currentPath(): string {
+	return browser ? `${location.pathname}${location.search}` : '';
+}
+
 export type Saved = {
 	top: number;
 	left: number;
-	/** Window offset, for the page around the box; see above. */
-	windowY: number;
 	/**
 	 * Rows loaded when the page was left.
 	 *
@@ -84,7 +94,7 @@ export function createScrollMemory(discriminator: () => string) {
 	// The query string is part of the key: coming back from a detail keeps it,
 	// while changing a filter does not - and a position from a different filter
 	// would land on a different row.
-	const key = () => `${page.url.pathname}${page.url.search}|${discriminator()}`;
+	const key = () => `${currentPath()}|${discriminator()}`;
 
 	let element: HTMLElement | null = null;
 	let anchorOf: () => ScrollAnchor = () => ({ count: 0, index: null, offset: 0 });
@@ -102,7 +112,6 @@ export function createScrollMemory(discriminator: () => string) {
 		write(key(), {
 			top: element.scrollTop,
 			left: element.scrollLeft,
-			windowY: window.scrollY,
 			...anchorOf()
 		});
 	});
@@ -158,7 +167,6 @@ export function createScrollMemory(discriminator: () => string) {
 			const tick = () => {
 				if (!pending) return;
 				if (restore(pending)) {
-					window.scrollTo({ top: pending.windowY });
 					pending = null;
 					return;
 				}
@@ -170,4 +178,54 @@ export function createScrollMemory(discriminator: () => string) {
 			return () => cancelAnimationFrame(frame);
 		}
 	};
+}
+
+/**
+ * The window's own scroll, for every page, mounted once in the root layout.
+ *
+ * SvelteKit restores this by itself and gets it right whenever the page is
+ * whole by the time it mounts. Ours are not: they fetch in an effect and grow
+ * for a second afterwards, so the restore lands on a document that is still
+ * one screen tall and is clamped to the top. Re-applying it over the following
+ * frames, once the page has the height to hold it, is the whole fix.
+ */
+export function createPageScrollMemory() {
+	const KEY = 'page-scroll:';
+	let pending: number | null = null;
+	let stop: (() => void) | null = null;
+
+	beforeNavigate(() => {
+		if (!browser || window.scrollY === 0) return;
+		try {
+			sessionStorage.setItem(KEY + currentPath(), String(window.scrollY));
+		} catch {
+			// See write(): a lost scroll position is not worth an exception.
+		}
+	});
+
+	afterNavigate((navigation) => {
+		stop?.();
+		stop = null;
+		if (!browser || navigation.type !== 'popstate') return;
+
+		const saved = Number(sessionStorage.getItem(KEY + currentPath()));
+		if (!Number.isFinite(saved) || saved <= 0) return;
+		pending = saved;
+
+		let frame = 0;
+		let attempts = 90;
+		const tick = () => {
+			const reachable = document.documentElement.scrollHeight - window.innerHeight;
+			if (pending !== null && reachable >= pending) {
+				window.scrollTo({ top: pending });
+				pending = null;
+				return;
+			}
+			if (--attempts <= 0) return;
+			frame = requestAnimationFrame(tick);
+		};
+
+		frame = requestAnimationFrame(tick);
+		stop = () => cancelAnimationFrame(frame);
+	});
 }

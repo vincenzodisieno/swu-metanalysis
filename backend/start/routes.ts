@@ -146,6 +146,7 @@ router
 
     router
       .group(() => {
+        router.get('/', [controllers.Entries, 'index'])
         router.get(':id', [controllers.Entries, 'show'])
       })
       .prefix('entries')

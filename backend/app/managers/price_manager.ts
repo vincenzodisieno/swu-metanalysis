@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon'
 import CardPrice from '#models/card_price'
+import CardPricePoint from '#models/card_price_point'
 import transactionService from '#services/transaction_service'
 import { PRICE_SOURCE_CURRENCY, PRICE_VARIANTS, type PriceVariant } from '#constants/prices'
 
@@ -165,6 +166,27 @@ export default class PriceManager {
     if (rows.length > 0) {
       const trx = transactionService.getTransaction()
       await CardPrice.updateOrCreateMany(['cardId', 'source', 'variant'], rows, { client: trx })
+
+      /*
+       * The same readings, kept by day, so a price can be plotted.
+       *
+       * Only the two figures a chart is drawn from: the whole row would be a
+       * copy of the table above for no reader's benefit, and this one grows by
+       * every priced printing every day.
+       */
+      const day = fetchedAt.startOf('day')
+      await CardPricePoint.updateOrCreateMany(
+        ['cardId', 'source', 'variant', 'day'],
+        rows.map((row) => ({
+          cardId: row.cardId,
+          source: row.source,
+          variant: row.variant,
+          day,
+          low: row.low,
+          market: row.market,
+        })),
+        { client: trx }
+      )
     }
 
     return { set: target.set, imported: rows.length, unmatched }
