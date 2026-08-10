@@ -56,6 +56,19 @@ export function applyListQuery<Model extends LucidModel>(
     if (column) query.orderBy(column, direction)
   }
 
+  /*
+   * The primary key, always last, as a tiebreak nothing else can supply.
+   *
+   * Every one of these sorts has ties - two players on the same match count,
+   * two tournaments on the same date - and Postgres is free to return tied
+   * rows in a different order on every query. Paged over, that means a row can
+   * arrive twice while another never arrives at all, which is exactly what an
+   * infinite list does. It also made the same list come back in a different
+   * order at a different page size, so returning to a position by row index
+   * landed somewhere else entirely.
+   */
+  query.orderBy(query.model.primaryKey, 'asc')
+
   return query
 }
 

@@ -4,6 +4,7 @@ import type Card from '#models/card'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
 import { equals } from '#managers/filters'
 import { baseArchetype } from '#constants/star_wars'
+import { headlinePrice, type PriceSource } from '#constants/prices'
 
 export type EntryCardEntry = {
   name: string
@@ -27,6 +28,23 @@ export type EntryCardEntry = {
   } | null
 }
 
+/**
+ * What the list costs to own, at the cheapest finish.
+ *
+ * `missing` is the count of slots no price could be put on, and it is the
+ * figure that decides whether the total is worth reading: a sixty-card deck
+ * with twelve unpriced slots has a total that is wrong by an unknown amount,
+ * and quoting it without saying so would be worse than quoting nothing.
+ */
+export type EntryCost = {
+  currency: string
+  source: PriceSource
+  main: number
+  sideboard: number
+  total: number
+  missing: number
+}
+
 export type EntryDetail = {
   id: number
   tournamentId: number
@@ -42,6 +60,8 @@ export type EntryDetail = {
   sideboard: EntryCardEntry[]
   mainCount: number
   sideboardCount: number
+  /** Null until a price import has run for the sets the list is built from. */
+  cost: EntryCost | null
 }
 
 export default class EntryManager extends ReadManager<typeof Entry> {
@@ -55,8 +75,18 @@ export default class EntryManager extends ReadManager<typeof Entry> {
 
   protected preload(query: ModelQueryBuilderContract<typeof Entry, Entry>, context: QueryContext) {
     super.preload(query, context)
-    query.preload('player').preload('leaderCard').preload('baseCard')
-    if (context === 'get') query.preload('cards', (cards) => cards.preload('card'))
+    query.preload('player')
+
+    // Prices only on the detail: the list draws no cost, and preloading them
+    // there would be a join per row for a column nobody reads.
+    if (context === 'get') {
+      query
+        .preload('leaderCard', withPrices)
+        .preload('baseCard', withPrices)
+        .preload('cards', (cards) => cards.preload('card', withPrices))
+    } else {
+      query.preload('leaderCard').preload('baseCard')
+    }
     return query
   }
 
@@ -96,7 +126,57 @@ export default class EntryManager extends ReadManager<typeof Entry> {
       sideboard,
       mainCount: count(mainDeck),
       sideboardCount: count(sideboard),
+      cost: deckCost(entry),
     }
+  }
+}
+
+const withPrices = (query: ModelQueryBuilderContract<typeof Card, Card>) =>
+  query.preload('prices', (prices) => prices.where('variant', 'Normal'))
+
+/**
+ * The list's price at the cheapest finish, leader and base included.
+ *
+ * Neither of those lives in `deck_cards` - an entry carries them in its own
+ * columns - so a total built from the slots alone would leave out the two most
+ * expensive cards in most decks.
+ */
+function deckCost(entry: Entry): EntryCost | null {
+  let main = 0
+  let sideboard = 0
+  let missing = 0
+  let currency: string | null = null
+  let source: PriceSource | null = null
+
+  const add = (card: Card | null, quantity: number, zone: 'main' | 'side') => {
+    const price = card?.prices?.[0]
+    const unit = price ? headlinePrice(price) : null
+    if (unit === null) {
+      missing += quantity
+      return
+    }
+    currency ??= price!.currency
+    source ??= price!.source
+    if (zone === 'main') main += unit * quantity
+    else sideboard += unit * quantity
+  }
+
+  add(entry.leaderCard ?? null, 1, 'main')
+  add(entry.baseCard ?? null, 1, 'main')
+  for (const slot of entry.cards) {
+    add(slot.card ?? null, slot.quantity, slot.zone === 'side' ? 'side' : 'main')
+  }
+
+  if (currency === null || source === null) return null
+
+  const round = (value: number) => Number(value.toFixed(2))
+  return {
+    currency,
+    source,
+    main: round(main),
+    sideboard: round(sideboard),
+    total: round(main + sideboard),
+    missing,
   }
 }
 

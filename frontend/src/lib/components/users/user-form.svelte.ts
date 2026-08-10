@@ -37,7 +37,13 @@ export function createUserForm(
 		if (!EMAIL_PATTERN.test(email)) {
 			data.email = { error: true, message: m.users_email_invalid() };
 		}
-		if ((!isEditing || password.length > 0) && password.length < 8) {
+		/*
+		 * Empty is now valid on create as well as on edit: leaving it blank is the
+		 * normal path, and the account goes out as an invitation the recipient
+		 * sets their own password from. A short one is still rejected - that is a
+		 * typo, not a choice.
+		 */
+		if (password.length > 0 && password.length < 8) {
 			data.password = { error: true, message: m.users_password_required() };
 		}
 		return data;
@@ -77,7 +83,7 @@ export function createUserForm(
 						body: {
 							fullName: fullName.trim().length > 0 ? fullName : null,
 							email,
-							password,
+							...(password.length > 0 ? { password } : {}),
 							roleId
 						}
 					})

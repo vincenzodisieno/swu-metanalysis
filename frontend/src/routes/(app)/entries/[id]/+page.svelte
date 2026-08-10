@@ -8,6 +8,7 @@
 	import { GROUP_ORDER, compareCards, groupOf, type GroupKey } from '$lib/deck-groups';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
+	import { PRICE_SOURCE_LABELS } from '$shared/prices';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 
@@ -35,6 +36,17 @@
 				entry = result.data;
 			});
 	});
+
+	const cost = $derived(entry?.cost ?? null);
+	const costLabel = $derived(
+		cost === null
+			? null
+			: new Intl.NumberFormat(undefined, {
+					style: 'currency',
+					currency: cost.currency,
+					maximumFractionDigits: 0
+				}).format(cost.total)
+	);
 
 	const GROUP_LABEL: Record<GroupKey, () => string> = {
 		ground: m.deck_group_ground,
@@ -182,6 +194,22 @@
 					<span class="text-sm text-muted-foreground tabular-nums">
 						{m.deck_sideboard()}: {entry.sideboardCount}
 					</span>
+					{#if cost && costLabel}
+						<span class="text-sm tabular-nums">
+							{m.deck_cost()}: <span class="font-semibold">{costLabel}</span>
+						</span>
+						<!-- The unpriced slots are quoted with the total, never hidden: a
+							 list missing a third of its prices has a total that reads as
+							 authoritative and is not. -->
+						<span class="text-xs text-muted-foreground">
+							{cost.missing > 0
+								? m.deck_cost_partial({
+										source: PRICE_SOURCE_LABELS[cost.source],
+										missing: cost.missing
+									})
+								: m.deck_cost_source({ source: PRICE_SOURCE_LABELS[cost.source] })}
+						</span>
+					{/if}
 					{#if entry.decklistUrl}
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- external melee.gg decklist -->
 						<a

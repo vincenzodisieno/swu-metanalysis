@@ -14,7 +14,12 @@ import {
   updateUserValidator,
   signupValidator,
   loginValidator,
+  forgotPasswordValidator,
+  resetPasswordValidator,
 } from '#validators/user'
+import PasswordResetManager from '#managers/password_reset_manager'
+import logger from '@adonisjs/core/services/logger'
+import { errors } from '@adonisjs/auth'
 
 export default class UserManager extends BaseManager<
   typeof User,
@@ -36,12 +41,70 @@ export default class UserManager extends BaseManager<
 
   protected defaultSort: ListSort[] = [{ field: 'email', direction: 'asc' }]
 
-  async create(payload: unknown) {
+  /**
+   * A user created without a password is invited rather than rejected: the
+   * account exists with no way in until the link is opened.
+   *
+   * The mail goes out after the request's transaction commits, never inside
+   * it. Sent inside, a later failure would roll the user back and leave a live
+   * invitation to an account that does not exist.
+   */
+  async create(payload: unknown, invitedBy: string | null = null) {
     const withRole =
       payload && typeof payload === 'object' && !('roleId' in payload)
         ? { ...payload, roleId: null }
         : payload
-    return super.create(withRole)
+
+    const user = await super.create(withRole)
+    // Not `=== null`: the column is nullable, but a payload that simply omitted
+    // the key leaves the attribute undefined on the fresh instance.
+    if (!user.password) await this.invite(user, invitedBy)
+
+    return user
+  }
+
+  /** Also the recovery path when the first invitation never arrived. */
+  async invite(user: User, invitedBy: string | null = null) {
+    const resets = new PasswordResetManager()
+    const issued = await resets.issue(user, 'invite')
+
+    transactionService.getTransaction().after('commit', () => {
+      resets.sendInvite(user, issued, invitedBy).catch((error) => {
+        logger.error({ err: error, userId: user.id }, 'failed to send the invitation mail')
+      })
+    })
+  }
+
+  /**
+   * Always reports success, whether or not the address is on file.
+   *
+   * A form that says "no such user" is a membership oracle: anyone can feed it
+   * a list of addresses and learn which ones hold accounts here.
+   */
+  async forgotPassword(payload: unknown) {
+    const { email: address } = await forgotPasswordValidator.validate(payload)
+    const trx = transactionService.getTransaction()
+    const user = await User.query({ client: trx }).where('email', address).first()
+    if (!user) return
+
+    const resets = new PasswordResetManager()
+    if (await resets.issuedRecently(user)) return
+
+    const type = user.password ? 'reset' : 'invite'
+    const issued = await resets.issue(user, type)
+
+    trx.after('commit', () => {
+      const send =
+        type === 'invite' ? resets.sendInvite(user, issued, null) : resets.sendReset(user, issued)
+      send.catch((error) => {
+        logger.error({ err: error, userId: user.id }, 'failed to send the password reset mail')
+      })
+    })
+  }
+
+  async resetPassword(payload: unknown) {
+    const { token, password } = await resetPasswordValidator.validate(payload)
+    return new PasswordResetManager().consume(token, password)
   }
 
   async signup(payload: unknown) {
@@ -56,6 +119,19 @@ export default class UserManager extends BaseManager<
 
   async login(payload: unknown) {
     const { email, password } = await loginValidator.validate(payload)
+
+    /*
+     * An invited account has no password yet, and handing null to the hasher
+     * raises an internal error rather than a rejection. It is answered exactly
+     * like a wrong password, so the form cannot be used to tell an account
+     * that exists but is unclaimed from one that does not exist at all.
+     */
+    const invited = await User.query({ client: transactionService.getTransaction() })
+      .where('email', email)
+      .whereNull('password')
+      .first()
+    if (invited) throw new errors.E_INVALID_CREDENTIALS('Invalid user credentials')
+
     const user = await User.verifyCredentials(email, password)
     const token = await User.accessTokens.create(user)
 

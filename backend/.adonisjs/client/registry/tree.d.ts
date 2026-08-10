@@ -2,10 +2,16 @@
 import type { routes } from './index.ts'
 
 export interface ApiDefinition {
+  eventStream: typeof routes['event_stream']
+  subscribe: typeof routes['subscribe']
+  unsubscribe: typeof routes['unsubscribe']
   auth: {
     auth: {
       signup: typeof routes['auth.auth.signup']
       login: typeof routes['auth.auth.login']
+      forgotPassword: typeof routes['auth.auth.forgot_password']
+      checkResetToken: typeof routes['auth.auth.check_reset_token']
+      resetPassword: typeof routes['auth.auth.reset_password']
     }
   }
   profile: {
@@ -38,6 +44,7 @@ export interface ApiDefinition {
       index: typeof routes['users.users.index']
       show: typeof routes['users.users.show']
       store: typeof routes['users.users.store']
+      invite: typeof routes['users.users.invite']
       update: typeof routes['users.users.update']
       destroy: typeof routes['users.users.destroy']
     }
@@ -93,7 +100,4 @@ export interface ApiDefinition {
       destroySchedule: typeof routes['jobs.jobs.destroy_schedule']
     }
   }
-  eventStream: typeof routes['event_stream']
-  subscribe: typeof routes['subscribe']
-  unsubscribe: typeof routes['unsubscribe']
 }

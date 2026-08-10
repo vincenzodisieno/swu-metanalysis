@@ -1,0 +1,125 @@
+import { createHash, randomBytes } from 'node:crypto'
+import { DateTime } from 'luxon'
+import mail from '@adonisjs/mail/services/main'
+import env from '#start/env'
+import User from '#models/user'
+import PasswordResetToken from '#models/password_reset_token'
+import transactionService from '#services/transaction_service'
+import { PASSWORD_TOKEN_TTL_HOURS, type PasswordTokenType } from '#constants/auth'
+import InviteUser from '#mails/invite_user'
+import ResetPassword from '#mails/reset_password'
+
+/**
+ * A token is 32 random bytes, and only its SHA-256 is stored.
+ *
+ * The hash is not salted and does not need to be: the input is 256 bits of
+ * entropy, so there is no dictionary to run against it, and a per-row salt
+ * would cost a table scan on every verification for nothing.
+ */
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex')
+
+export type IssuedToken = { token: string; expiresAt: DateTime }
+
+export default class PasswordResetManager {
+  /**
+   * Issues a link and invalidates every earlier one for the same user.
+   *
+   * Without that a revoked invitation stays usable: an address typed wrong,
+   * corrected, and re-sent would leave the first link live in whichever
+   * stranger's inbox it landed in.
+   */
+  async issue(user: User, type: PasswordTokenType): Promise<IssuedToken> {
+    const trx = transactionService.getTransaction()
+    const token = randomBytes(32).toString('base64url')
+    const expiresAt = DateTime.now().plus({ hours: PASSWORD_TOKEN_TTL_HOURS[type] })
+
+    await PasswordResetToken.query({ client: trx })
+      .where('userId', user.id)
+      .whereNull('usedAt')
+      .update({ usedAt: DateTime.now() })
+
+    await PasswordResetToken.create(
+      { userId: user.id, tokenHash: hashToken(token), type, expiresAt, usedAt: null },
+      { client: trx }
+    )
+
+    return { token, expiresAt }
+  }
+
+  /**
+   * Whether this account was sent a link a moment ago.
+   *
+   * The self-service form is otherwise a mail bomb aimed at any address the
+   * sender likes: it needs no account and no proof, and every submission puts
+   * another message in someone else's inbox.
+   */
+  async issuedRecently(user: User, withinSeconds = 60): Promise<boolean> {
+    const trx = transactionService.getTransaction()
+    const since = DateTime.now().minus({ seconds: withinSeconds })
+    const recent = await PasswordResetToken.query({ client: trx })
+      .where('userId', user.id)
+      .where('createdAt', '>', since.toSQL()!)
+      .first()
+
+    return recent !== null
+  }
+
+  /** The user a live link belongs to, or null for one that is spent, expired or invented. */
+  async verify(token: string): Promise<{ record: PasswordResetToken; user: User } | null> {
+    const trx = transactionService.getTransaction()
+    const record = await PasswordResetToken.query({ client: trx })
+      .where('tokenHash', hashToken(token))
+      .whereNull('usedAt')
+      .where('expiresAt', '>', DateTime.now().toSQL()!)
+      .preload('user')
+      .first()
+
+    return record?.user ? { record, user: record.user } : null
+  }
+
+  /**
+   * Spends the link and sets the password.
+   *
+   * Every access token the account holds is dropped with it: a password is
+   * reset because the old one may be in someone else's hands, and a session
+   * opened with it would outlive the password it was opened under.
+   */
+  async consume(token: string, password: string): Promise<User | null> {
+    const found = await this.verify(token)
+    if (!found) return null
+
+    const trx = transactionService.getTransaction()
+    const { record, user } = found
+
+    record.usedAt = DateTime.now()
+    await record.useTransaction(trx).save()
+
+    user.password = password
+    await user.useTransaction(trx).save()
+
+    await User.accessTokens
+      .all(user)
+      .then((tokens) =>
+        Promise.all(tokens.map((existing) => User.accessTokens.delete(user, existing.identifier)))
+      )
+
+    return user
+  }
+
+  async sendInvite(user: User, issued: IssuedToken, invitedBy: string | null) {
+    await mail.send(new InviteUser(user, this.link('invite', issued.token), issued, invitedBy))
+  }
+
+  async sendReset(user: User, issued: IssuedToken) {
+    await mail.send(new ResetPassword(user, this.link('reset-password', issued.token), issued))
+  }
+
+  /**
+   * The link lands on the site, not on the API: what the recipient needs is a
+   * form, and the endpoint that accepts the new password has nothing to render.
+   */
+  private link(path: string, token: string): string {
+    const base = env.get('FRONTEND_URL') ?? env.get('APP_URL')
+    return `${base.replace(/\/+$/, '')}/${path}/${encodeURIComponent(token)}`
+  }
+}

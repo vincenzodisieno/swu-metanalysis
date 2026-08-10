@@ -4,6 +4,7 @@
 	import LoginForm from '$lib/components/auth/LoginForm.svelte';
 	import { createLoginForm } from '$lib/components/auth/login-form.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { resolve } from '$app/paths';
 
 	const form = createLoginForm();
 </script>
@@ -19,5 +20,11 @@
 
 	<Card>
 		<LoginForm {form} />
+
+		<div class="pt-4 text-center">
+			<a class="text-sm text-primary hover:underline" href={resolve('/forgot-password')}>
+				{m.auth_forgot_link()}
+			</a>
+		</div>
 	</Card>
 </div>

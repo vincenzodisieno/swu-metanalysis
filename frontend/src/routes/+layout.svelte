@@ -1,6 +1,4 @@
 <script lang="ts">
-	import type { Pathname } from '$app/types';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { locales, localizeHref } from '$lib/paraglide/runtime';
 	import '$lib/styles/theme.css';
@@ -27,6 +25,7 @@
 
 <div style="display:none">
 	{#each locales as locale (locale)}
-		<a href={resolve(localizeHref(page.url.pathname, { locale }) as Pathname)}>{locale}</a>
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- localizeHref returns the page's own path with the locale prefix swapped, so there is no route to resolve; passing it through resolve() only forced a cast, and stopped typechecking once the route union grew past TypeScript's overload limit -->
+		<a href={localizeHref(page.url.pathname, { locale })}>{locale}</a>
 	{/each}
 </div>

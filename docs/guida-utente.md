@@ -72,6 +72,17 @@ darebbe risposte diverse dalla scheda che apri cliccandoci sopra.
 qualcuno gli fa vedere esattamente la stessa vista, filtri compresi. Chi lo
 riceve non si vede sovrascritto il proprio ambito.
 
+## Le tabelle ricordano dove eri
+
+Aprire una riga e tornare indietro col pulsante del browser rimette la tabella
+esattamente dov'era: stessa riga sotto il cursore, stesso punto della lista. Su
+liste lunghe le righe si ricaricano per un istante prima che la posizione venga
+ripresa — non stanno cambiando, stanno tornando.
+
+Cambiare un filtro invece riparte dall'inizio, come deve: la posizione di prima
+apparteneva a un'altra lista. E arrivare a una lista dal menu la apre in cima,
+non dove qualcuno era rimasto ieri.
+
 ## Quando un numero è grigio
 
 Un numero grigio significa *poggia su troppo poco per essere letto*, non "zero".
@@ -195,13 +206,57 @@ Il rovescio della pagina precedente: si sceglie una carta e si vede **chi la
 gioca**. È la domanda che pone un set nuovo, quando nessuno sa ancora in quali
 gusci finirà.
 
-Per ogni archetipo: quanto è diffusa (`Giocata in`), in quante copie medie,
-la percentuale di vittoria dei mazzi che ce l'hanno (`Con`), quella dei mazzi
-dello stesso archetipo che non ce l'hanno (`Senza`) e la differenza (`Scarto`).
+In cima, il riepilogo della carta su tutto l'ambito filtrato:
 
-Lo scarto è colorato solo quando **entrambi** i gruppi hanno abbastanza mazzi: un
-+40 contro l'unico mazzo dell'archetipo che l'ha lasciata fuori è un fatto su
-quel mazzo, non sulla carta.
+- **Diffusione** — la quota di mazzi che la giocano, sull'intero campo.
+- **Archetipi** — in quanti archetipi compare, sul totale di quelli presenti.
+  Distingue la carta che sta ovunque da quella che sta in un guscio solo.
+- **Copie medie** e **Playset** — quante copie ne gioca chi la gioca, e quanti la
+  portano al massimo consentito. Un playset alto dice che è una carta cardine;
+  una media bassa con playset basso dice che è una scelta a una copia.
+- **Vittorie con** e **Vittorie senza** — la percentuale di partite vinte dai
+  mazzi che la giocano e da quelli che, nello stesso archetipo, l'hanno lasciata
+  fuori.
+- **Scarto** — la differenza fra le due.
+- **Top 8 %** — la quota di iscrizioni con quella carta che finiscono nel taglio,
+  letta accanto alla stessa quota su tutto il campo. Vedi *Come leggere il Top 8
+  %*: la soglia sotto cui un evento non ha un vero taglio vale anche qui.
+
+**Lo scarto è quasi sempre positivo, e non è un segnale.** Dentro un archetipo,
+chi gioca una carta diffusa è anche chi ha la lista più rifinita, quindi il
+confronto non parte da zero. Va letto per quanto è grande rispetto alle altre
+carte dello stesso archetipo, non per il fatto che ci sia. Per questo il numero
+in cima non è colorato.
+
+Le due percentuali del riepilogo sono pesate per archetipo, e ogni archetipo è
+prima smussato come tutto il resto del sito: senza il peso il confronto
+misurerebbe quali archetipi giocano la carta invece della carta, e senza lo
+smussamento due partite sfortunate di un mazzo isolato sposterebbero il totale.
+
+Sotto, il **grafico della diffusione nel tempo**: la quota di mazzi che la
+giocano, settimana per settimana. È la risposta alla domanda che la tabella non
+può dare, cioè se una carta sta entrando o uscendo dal formato.
+
+Poi la tabella, un archetipo per riga: quanto è diffusa (`Giocata in`), in quante
+copie medie, la percentuale di vittoria dei mazzi che ce l'hanno (`Con`), quella
+dei mazzi dello stesso archetipo che non ce l'hanno (`Senza`) e la differenza
+(`Scarto`).
+
+Lo scarto di riga è colorato solo quando **entrambi** i gruppi hanno abbastanza
+mazzi: un +40 contro l'unico mazzo dell'archetipo che l'ha lasciata fuori è un
+fatto su quel mazzo, non sulla carta.
+
+### Il prezzo
+
+Accanto al nome della carta compare il prezzo di una copia, con il mercato da
+cui viene e la data dell'ultimo aggiornamento. Entrambe le informazioni sono
+parte del numero: un prezzo senza mercato e senza data non è un prezzo.
+
+I prezzi arrivano da **TCGplayer**, quindi sono in dollari e riflettono il
+mercato statunitense. In Europa i rapporti fra le carte sono simili ma i valori
+assoluti no: servono a capire se una lista è cara o economica, non a fare la
+spesa. Una carta senza prezzo è una carta che l'importazione non ha ancora
+raggiunto, non una carta che non vale nulla.
 
 Solo mazzo principale: tre copie in sideboard sono un piano contro un matchup,
 non una scelta di costruzione, e mediare le due cose darebbe un numero di copie
@@ -237,6 +292,12 @@ e una scheda per ogni round con tutti gli accoppiamenti. Da lì si arriva alla
 lista di ogni giocatore, dove le carte sono raggruppate per tipo con la curva dei
 costi.
 
+Sulla lista compare anche il **Costo**: quanto costa possederla, leader e base
+compresi, contando le carte non foil. Quando qualche copia non ha un prezzo il
+totale lo dichiara — un totale a cui manca un terzo delle carte sembra
+autorevole e non lo è. Valgono le avvertenze sul mercato dette in *Utilizzo
+carta*.
+
 ## Giocatori
 
 Lo storico personale. La lista si filtra **solo per nome**, di proposito: ogni
@@ -268,11 +329,34 @@ errore. Da qui si lancia a mano o si pianifica:
   i link da rilanciare.
 - *Import catalogo carte* — riscarica il catalogo da swu-db. Va rilanciato quando
   esce un set nuovo, o quando delle carte risultano senza immagine.
+- *Import prezzi carte* — aggiorna i prezzi da TCGplayer. I prezzi si muovono
+  ogni giorno, quindi ha senso pianificarlo invece di lanciarlo a mano. Prende
+  solo i set già presenti nel catalogo: un set nuovo va prima importato con il
+  job sopra.
+
+**Pianificare.** La ricorrenza si sceglie con i pulsanti — ogni giorno, in giorni
+scelti della settimana, una volta al mese, oppure a intervalli di ore — e sotto
+compare la frase che descrive quando partirà. Non serve saper scrivere un'espressione
+cron: quella resta visibile sotto la frase, per chi vuole controllarla, e la
+scheda *Espressione* permette comunque di scriverne una a mano. Una espressione
+scritta a mano non viene reinterpretata dai pulsanti.
+
+Il **fuso orario** vuoto significa quello del server. Le pianificazioni già
+create sono elencate sotto, ognuna con la sua frase e la prossima esecuzione.
 
 I job in corso appaiono come notifiche che si aggiornano da sole.
 
 **Utenti, Ruoli, Permessi.** Un utente ha un ruolo, un ruolo porta con sé una
 lista di permessi. Per dare un accesso in più si modifica il ruolo, non l'utente.
+
+Creando un utente **la password si lascia vuota**: la persona riceve una mail con
+un link e la sceglie da sé, così nessuno amministra una password che non è la
+propria. Il link vive tre giorni; scaduto, dalla pagina di modifica dell'utente
+si manda un nuovo invito — e il link precedente smette di funzionare.
+
+Finché non ha scelto la password, l'account esiste ma non entra. Chi ha perso la
+propria la rifà da sé con *Password dimenticata?* nella pagina di accesso: quel
+link vale un'ora e, una volta usato, chiude tutte le sessioni aperte.
 
 ---
 
@@ -291,3 +375,11 @@ proprio a impedirgli di sembrare più di quello che è.
 
 **Le percentuali non tornano con quelle di un altro sito.** Controlla tre cose,
 nell'ordine: il set, il formato, e se stai leggendo match o partite.
+
+**Il prezzo di una carta non è quello che paghi tu.** È il mercato americano in
+dollari, e la data accanto dice quando è stato letto. Serve a confrontare due
+liste fra loro, non a preventivare un acquisto.
+
+**Il link dell'invito non funziona più.** Vale tre giorni e si consuma al primo
+uso; se ne è stato mandato un altro nel frattempo, il primo è già stato
+annullato. Se ne chiede uno nuovo, non si recupera il vecchio.
