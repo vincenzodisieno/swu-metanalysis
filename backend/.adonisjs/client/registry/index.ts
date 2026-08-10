@@ -6,6 +6,24 @@ import type { ApiDefinition } from './tree.d.ts'
 const placeholder: any = {}
 
 const routes = {
+  'event_stream': {
+    methods: ["GET","HEAD"],
+    pattern: '/__transmit/events',
+    tokens: [{"old":"/__transmit/events","type":0,"val":"__transmit","end":""},{"old":"/__transmit/events","type":0,"val":"events","end":""}],
+    types: placeholder as Registry['event_stream']['types'],
+  },
+  'subscribe': {
+    methods: ["POST"],
+    pattern: '/__transmit/subscribe',
+    tokens: [{"old":"/__transmit/subscribe","type":0,"val":"__transmit","end":""},{"old":"/__transmit/subscribe","type":0,"val":"subscribe","end":""}],
+    types: placeholder as Registry['subscribe']['types'],
+  },
+  'unsubscribe': {
+    methods: ["POST"],
+    pattern: '/__transmit/unsubscribe',
+    tokens: [{"old":"/__transmit/unsubscribe","type":0,"val":"__transmit","end":""},{"old":"/__transmit/unsubscribe","type":0,"val":"unsubscribe","end":""}],
+    types: placeholder as Registry['unsubscribe']['types'],
+  },
   'auth.auth.signup': {
     methods: ["POST"],
     pattern: '/api/v1/auth/signup',
@@ -17,6 +35,24 @@ const routes = {
     pattern: '/api/v1/auth/login',
     tokens: [{"old":"/api/v1/auth/login","type":0,"val":"api","end":""},{"old":"/api/v1/auth/login","type":0,"val":"v1","end":""},{"old":"/api/v1/auth/login","type":0,"val":"auth","end":""},{"old":"/api/v1/auth/login","type":0,"val":"login","end":""}],
     types: placeholder as Registry['auth.auth.login']['types'],
+  },
+  'auth.auth.forgot_password': {
+    methods: ["POST"],
+    pattern: '/api/v1/auth/forgot-password',
+    tokens: [{"old":"/api/v1/auth/forgot-password","type":0,"val":"api","end":""},{"old":"/api/v1/auth/forgot-password","type":0,"val":"v1","end":""},{"old":"/api/v1/auth/forgot-password","type":0,"val":"auth","end":""},{"old":"/api/v1/auth/forgot-password","type":0,"val":"forgot-password","end":""}],
+    types: placeholder as Registry['auth.auth.forgot_password']['types'],
+  },
+  'auth.auth.check_reset_token': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/auth/reset-password/:token',
+    tokens: [{"old":"/api/v1/auth/reset-password/:token","type":0,"val":"api","end":""},{"old":"/api/v1/auth/reset-password/:token","type":0,"val":"v1","end":""},{"old":"/api/v1/auth/reset-password/:token","type":0,"val":"auth","end":""},{"old":"/api/v1/auth/reset-password/:token","type":0,"val":"reset-password","end":""},{"old":"/api/v1/auth/reset-password/:token","type":1,"val":"token","end":""}],
+    types: placeholder as Registry['auth.auth.check_reset_token']['types'],
+  },
+  'auth.auth.reset_password': {
+    methods: ["POST"],
+    pattern: '/api/v1/auth/reset-password',
+    tokens: [{"old":"/api/v1/auth/reset-password","type":0,"val":"api","end":""},{"old":"/api/v1/auth/reset-password","type":0,"val":"v1","end":""},{"old":"/api/v1/auth/reset-password","type":0,"val":"auth","end":""},{"old":"/api/v1/auth/reset-password","type":0,"val":"reset-password","end":""}],
+    types: placeholder as Registry['auth.auth.reset_password']['types'],
   },
   'profile.auth.profile': {
     methods: ["GET","HEAD"],
@@ -101,6 +137,12 @@ const routes = {
     pattern: '/api/v1/users',
     tokens: [{"old":"/api/v1/users","type":0,"val":"api","end":""},{"old":"/api/v1/users","type":0,"val":"v1","end":""},{"old":"/api/v1/users","type":0,"val":"users","end":""}],
     types: placeholder as Registry['users.users.store']['types'],
+  },
+  'users.users.invite': {
+    methods: ["POST"],
+    pattern: '/api/v1/users/:id/invite',
+    tokens: [{"old":"/api/v1/users/:id/invite","type":0,"val":"api","end":""},{"old":"/api/v1/users/:id/invite","type":0,"val":"v1","end":""},{"old":"/api/v1/users/:id/invite","type":0,"val":"users","end":""},{"old":"/api/v1/users/:id/invite","type":1,"val":"id","end":""},{"old":"/api/v1/users/:id/invite","type":0,"val":"invite","end":""}],
+    types: placeholder as Registry['users.users.invite']['types'],
   },
   'users.users.update': {
     methods: ["PUT"],
@@ -251,24 +293,6 @@ const routes = {
     pattern: '/api/v1/jobs/schedules/:id',
     tokens: [{"old":"/api/v1/jobs/schedules/:id","type":0,"val":"api","end":""},{"old":"/api/v1/jobs/schedules/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/jobs/schedules/:id","type":0,"val":"jobs","end":""},{"old":"/api/v1/jobs/schedules/:id","type":0,"val":"schedules","end":""},{"old":"/api/v1/jobs/schedules/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['jobs.jobs.destroy_schedule']['types'],
-  },
-  'event_stream': {
-    methods: ["GET","HEAD"],
-    pattern: '/__transmit/events',
-    tokens: [{"old":"/__transmit/events","type":0,"val":"__transmit","end":""},{"old":"/__transmit/events","type":0,"val":"events","end":""}],
-    types: placeholder as Registry['event_stream']['types'],
-  },
-  'subscribe': {
-    methods: ["POST"],
-    pattern: '/__transmit/subscribe',
-    tokens: [{"old":"/__transmit/subscribe","type":0,"val":"__transmit","end":""},{"old":"/__transmit/subscribe","type":0,"val":"subscribe","end":""}],
-    types: placeholder as Registry['subscribe']['types'],
-  },
-  'unsubscribe': {
-    methods: ["POST"],
-    pattern: '/__transmit/unsubscribe',
-    tokens: [{"old":"/__transmit/unsubscribe","type":0,"val":"__transmit","end":""},{"old":"/__transmit/unsubscribe","type":0,"val":"unsubscribe","end":""}],
-    types: placeholder as Registry['unsubscribe']['types'],
   },
 } as const satisfies Record<string, AdonisEndpoint>
 

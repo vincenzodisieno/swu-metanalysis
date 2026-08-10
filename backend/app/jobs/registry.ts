@@ -1,6 +1,7 @@
 import type { ScheduleBuilder } from '@adonisjs/queue'
 import ImportMeleeTournaments from '#jobs/import_melee_tournaments'
 import ImportSwuCards from '#jobs/import_swu_cards'
+import ImportCardPrices from '#jobs/import_card_prices'
 
 export type JobFieldType = 'text' | 'date' | 'daterange'
 
@@ -53,6 +54,19 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         label: 'Sets',
         type: 'text',
         hint: 'Optional. Comma-separated set codes (SOR, SHD, ...). Defaults to all.',
+      },
+    ],
+  },
+  {
+    key: 'import-card-prices',
+    label: 'Card price import',
+    job: ImportCardPrices,
+    fields: [
+      {
+        name: 'sets',
+        label: 'Sets',
+        type: 'text',
+        hint: 'Optional. Comma-separated set codes. Defaults to every set in the catalog.',
       },
     ],
   },

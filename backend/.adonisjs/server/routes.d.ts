@@ -4,8 +4,14 @@ type ParamValue = string | number | bigint | boolean
 
 export type ScannedRoutes = {
   ALL: {
+    'event_stream': { paramsTuple?: []; params?: {} }
+    'subscribe': { paramsTuple?: []; params?: {} }
+    'unsubscribe': { paramsTuple?: []; params?: {} }
     'auth.auth.signup': { paramsTuple?: []; params?: {} }
     'auth.auth.login': { paramsTuple?: []; params?: {} }
+    'auth.auth.forgot_password': { paramsTuple?: []; params?: {} }
+    'auth.auth.check_reset_token': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'auth.auth.reset_password': { paramsTuple?: []; params?: {} }
     'profile.auth.profile': { paramsTuple?: []; params?: {} }
     'profile.auth.logout': { paramsTuple?: []; params?: {} }
     'profile.scope.show': { paramsTuple?: []; params?: {} }
@@ -20,6 +26,7 @@ export type ScannedRoutes = {
     'users.users.index': { paramsTuple?: []; params?: {} }
     'users.users.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.store': { paramsTuple?: []; params?: {} }
+    'users.users.invite': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobRuns.job_runs.index': { paramsTuple?: []; params?: {} }
@@ -45,11 +52,10 @@ export type ScannedRoutes = {
     'jobs.jobs.index_schedules': { paramsTuple?: []; params?: {} }
     'jobs.jobs.store_schedule': { paramsTuple?: []; params?: {} }
     'jobs.jobs.destroy_schedule': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'event_stream': { paramsTuple?: []; params?: {} }
-    'subscribe': { paramsTuple?: []; params?: {} }
-    'unsubscribe': { paramsTuple?: []; params?: {} }
   }
   GET: {
+    'event_stream': { paramsTuple?: []; params?: {} }
+    'auth.auth.check_reset_token': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'profile.auth.profile': { paramsTuple?: []; params?: {} }
     'profile.scope.show': { paramsTuple?: []; params?: {} }
     'roles.roles.index': { paramsTuple?: []; params?: {} }
@@ -77,9 +83,10 @@ export type ScannedRoutes = {
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.index_schedules': { paramsTuple?: []; params?: {} }
-    'event_stream': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
+    'event_stream': { paramsTuple?: []; params?: {} }
+    'auth.auth.check_reset_token': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'profile.auth.profile': { paramsTuple?: []; params?: {} }
     'profile.scope.show': { paramsTuple?: []; params?: {} }
     'roles.roles.index': { paramsTuple?: []; params?: {} }
@@ -107,19 +114,21 @@ export type ScannedRoutes = {
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.index_schedules': { paramsTuple?: []; params?: {} }
-    'event_stream': { paramsTuple?: []; params?: {} }
   }
   POST: {
+    'subscribe': { paramsTuple?: []; params?: {} }
+    'unsubscribe': { paramsTuple?: []; params?: {} }
     'auth.auth.signup': { paramsTuple?: []; params?: {} }
     'auth.auth.login': { paramsTuple?: []; params?: {} }
+    'auth.auth.forgot_password': { paramsTuple?: []; params?: {} }
+    'auth.auth.reset_password': { paramsTuple?: []; params?: {} }
     'profile.auth.logout': { paramsTuple?: []; params?: {} }
     'roles.roles.store': { paramsTuple?: []; params?: {} }
     'users.users.store': { paramsTuple?: []; params?: {} }
+    'users.users.invite': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.dispatch': { paramsTuple?: []; params?: {} }
     'jobs.jobs.dismiss': { paramsTuple: [ParamValue]; params: {'jobId': ParamValue} }
     'jobs.jobs.store_schedule': { paramsTuple?: []; params?: {} }
-    'subscribe': { paramsTuple?: []; params?: {} }
-    'unsubscribe': { paramsTuple?: []; params?: {} }
   }
   PUT: {
     'profile.scope.update': { paramsTuple?: []; params?: {} }

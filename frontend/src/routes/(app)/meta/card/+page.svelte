@@ -10,12 +10,15 @@
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import LineChart from '$lib/components/common/LineChart.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Stat from '$lib/components/common/Stat.svelte';
 	import Table, { type Column } from '$lib/components/common/Table.svelte';
+	import { niceDomain, topPercent } from '$lib/chart';
 	import { confidenceFloor } from '$lib/confidence';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
 	import { encodeListQuery } from '$shared/list_query';
+	import { PRICE_SOURCE_LABELS } from '$shared/prices';
 	import type { Registry } from '$api-registry/schema';
 
 	type Report = Registry['meta.meta.card_meta']['types']['response']['data'];
@@ -146,6 +149,37 @@
 	}
 
 	const pct = (value: number) => `${value.toFixed(1)}%`;
+	const optionalPct = (value: number | null) => (value === null ? '—' : pct(value));
+	const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(1)}`;
+
+	const summary = $derived(report?.summary ?? null);
+
+	const price = $derived(report?.price ?? null);
+	const priceLabel = $derived(
+		price === null
+			? null
+			: new Intl.NumberFormat(undefined, { style: 'currency', currency: price.currency }).format(
+					price.price
+				)
+	);
+
+	const trendPoints = $derived(report?.trend.inclusion ?? []);
+	const trendDomain = $derived(
+		niceDomain(trendPoints.filter((value): value is number => value !== null))
+	);
+	const trendTicks = $derived([
+		trendDomain[0],
+		(trendDomain[0] + trendDomain[1]) / 2,
+		trendDomain[1]
+	]);
+
+	let hoveredWeek = $state<number | null>(null);
+
+	function weekLabel(iso: string): string {
+		const date = new Date(iso);
+		if (Number.isNaN(date.getTime())) return iso;
+		return date.toLocaleDateString(undefined, { day: '2-digit', month: 'short' });
+	}
 
 	/** Held out of the markup so the anchor fits one line, which is the only
 	 *  place a per-line eslint exemption can be attached to its href. */
@@ -243,20 +277,115 @@
 		<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
 	{:else if report}
 		<Card>
-			<div class="flex flex-wrap items-center justify-between gap-4">
+			<div class="flex flex-col gap-4">
 				<div class="flex min-w-0 items-center gap-3">
 					<CardImage name={report.name} class="h-28 w-20 shrink-0 bg-muted" />
-					<span class="truncate font-semibold" title={report.name}>{report.name}</span>
+					<div class="flex min-w-0 flex-col gap-0.5">
+						<span class="truncate font-semibold" title={report.name}>{report.name}</span>
+						{#if price && priceLabel}
+							<span class="text-lg font-semibold tabular-nums">{priceLabel}</span>
+							<!-- The marketplace and the date are part of the figure: a price
+								 with neither is not a price, it is a number. -->
+							<span class="text-xs text-muted-foreground">
+								{m.card_meta_price_source({
+									source: PRICE_SOURCE_LABELS[price.source],
+									date: price.fetchedAt ?? '—'
+								})}
+							</span>
+						{:else}
+							<span class="text-xs text-muted-foreground">{m.card_meta_price_none()}</span>
+						{/if}
+					</div>
 				</div>
-				<span class="text-sm text-muted-foreground tabular-nums">
-					{m.card_meta_reach({
-						decks: report.decks,
-						totalDecks: report.totalDecks,
-						inclusion: report.inclusion.toFixed(1)
-					})}
-				</span>
+
+				{#if summary}
+					<!-- Two columns on a phone rather than four: eight tiles at 390px
+						 wrap into unreadable slivers, and these are figures the reader
+						 compares against each other. -->
+					<div
+						class="grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm sm:grid-cols-4 lg:grid-cols-8"
+					>
+						<Stat label={m.card_meta_summary_reach()} value={pct(report.inclusion)} />
+						<Stat
+							label={m.card_meta_summary_archetypes()}
+							value={m.card_meta_summary_archetypes_value({
+								archetypes: summary.archetypes,
+								total: summary.totalArchetypes
+							})}
+						/>
+						<Stat label={m.card_meta_summary_copies()} value={summary.averageCopies.toFixed(1)} />
+						<Stat label={m.card_meta_summary_playset()} value={pct(summary.playsetPercentage)} />
+						<Stat label={m.card_meta_summary_with()} value={pct(summary.winPercentage)} />
+						<Stat
+							label={m.card_meta_summary_without()}
+							value={optionalPct(summary.withoutWinPercentage)}
+						/>
+						<!-- Left uncoloured on purpose. The edge is positive for almost
+							 every card, because within an archetype the decks that run a
+							 popular card are the tuned lists - so zero is not the neutral
+							 point and green would mark every card as good. -->
+						<Stat
+							label={m.card_meta_summary_delta()}
+							value={summary.delta === null ? '—' : signed(summary.delta)}
+						/>
+						<Stat label={m.meta_conversion()} value={optionalPct(summary.conversionPercentage)} />
+					</div>
+
+					<div class="flex flex-col gap-1 text-xs text-muted-foreground">
+						<span class="tabular-nums">
+							{m.card_meta_reach({
+								decks: report.decks,
+								totalDecks: report.totalDecks,
+								inclusion: report.inclusion.toFixed(1)
+							})}
+							·
+							{#if summary.conversionEntries > 0}
+								{m.card_meta_summary_conversion_detail({
+									made: summary.conversionMade,
+									entries: summary.conversionEntries,
+									field: (summary.fieldConversionPercentage ?? 0).toFixed(1)
+								})}
+							{:else}
+								{m.card_meta_summary_conversion_none()}
+							{/if}
+						</span>
+						<span>{m.card_meta_summary_hint()}</span>
+					</div>
+				{/if}
 			</div>
 		</Card>
+
+		{#if trendPoints.length > 1}
+			<Card>
+				{#snippet header()}
+					<h2 class="text-lg font-semibold">{m.card_meta_trend_title()}</h2>
+				{/snippet}
+				<div class="flex flex-col gap-2">
+					<span class="text-xs text-muted-foreground">{m.card_meta_trend_axis()}</span>
+					<!-- The axis is HTML beside the SVG, not text inside it; see the
+						 trend page for why a scaled viewBox cannot carry labels. -->
+					<div class="relative pl-9">
+						{#each trendTicks as tick (tick)}
+							<span
+								class="absolute left-0 -translate-y-1/2 text-[10px] text-muted-foreground tabular-nums"
+								style="top: {topPercent(tick, trendDomain)}%"
+							>
+								{pct(tick)}
+							</span>
+						{/each}
+						<LineChart
+							values={trendPoints}
+							domain={trendDomain}
+							labels={report.trend.buckets.map(weekLabel)}
+							format={pct}
+							colorClass="text-primary"
+							activeIndex={hoveredWeek}
+							onhover={(index) => (hoveredWeek = index)}
+						/>
+					</div>
+				</div>
+			</Card>
+		{/if}
 
 		{#if report.archetypes.length === 0}
 			<p class="text-sm text-muted-foreground">{m.card_meta_none()}</p>

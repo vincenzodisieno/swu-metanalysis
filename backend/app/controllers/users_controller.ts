@@ -19,12 +19,24 @@ export default class UsersController {
     return serialize(UserTransformer.transform(user))
   }
 
-  async store({ request, serialize }: HttpContext) {
+  async store({ auth, request, serialize }: HttpContext) {
     const payload = await request.validateUsing(createUserValidator)
     const manager = new UserManager()
-    const user = await manager.create(payload)
+    // Named in the invitation, so the recipient knows who to ask about it.
+    const inviter = auth.user
+    const user = await manager.create(payload, inviter?.fullName ?? inviter?.email ?? null)
 
     return serialize(UserTransformer.transform(user))
+  }
+
+  /** For the invitation that never arrived; the previous link stops working. */
+  async invite({ params, auth }: HttpContext) {
+    const manager = new UserManager()
+    const user = await manager.get(params.id)
+    const inviter = auth.user
+    await manager.invite(user, inviter?.fullName ?? inviter?.email ?? null)
+
+    return { message: 'Invitation sent' }
   }
 
   async update({ params, request, serialize }: HttpContext) {

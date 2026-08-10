@@ -8,6 +8,9 @@
 	import Badge from '$lib/components/common/Badge.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import Card from '$lib/components/common/Card.svelte';
+	import CronBuilder from '$lib/components/common/CronBuilder.svelte';
+	import { describeCron } from '$lib/cron';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import Input from '$lib/components/common/Input.svelte';
 	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
 	import DatePicker from '$lib/components/common/DatePicker.svelte';
@@ -191,9 +194,14 @@
 			<h2 class="text-lg font-semibold">{m.jobs_import_schedule()}</h2>
 		{/snippet}
 		<div class="flex flex-col gap-4">
-			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-				<Input label={m.jobs_import_cron()} hint={m.jobs_import_cron_hint()} bind:value={cron} />
-				<Input label={m.jobs_import_timezone()} placeholder="Europe/Rome" bind:value={timezone} />
+			<CronBuilder label={m.jobs_import_cron()} bind:value={cron} />
+			<div class="w-full sm:max-w-xs">
+				<Input
+					label={m.jobs_import_timezone()}
+					hint={m.jobs_schedule_timezone_hint()}
+					placeholder="Europe/Rome"
+					bind:value={timezone}
+				/>
 			</div>
 			<div>
 				<Button
@@ -209,8 +217,12 @@
 				<ul class="divide-y divide-border rounded-md border border-border">
 					{#each schedules as schedule (schedule.id)}
 						<li class="flex items-center justify-between gap-4 px-3 py-2 text-sm">
-							<div class="flex flex-col">
-								<code class="text-xs">{schedule.cronExpression ?? `${schedule.everyMs}ms`}</code>
+							<div class="flex min-w-0 flex-col">
+								<span class="text-sm">
+									{schedule.cronExpression
+										? describeCron(schedule.cronExpression, getLocale())
+										: `${schedule.everyMs}ms`}
+								</span>
 								<span class="text-xs text-muted-foreground">
 									{schedule.timezone} · {m.jobs_schedule_next()}: {schedule.nextRunAt ?? '—'}
 								</span>

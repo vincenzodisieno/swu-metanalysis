@@ -27,11 +27,26 @@ export const loginValidator = vine.create({
   password: vine.string(),
 })
 
+/**
+ * The password is optional, and leaving it out is the normal path: the account
+ * is created without one and the user chooses it from an invitation link, so
+ * no administrator ever handles a password that is not their own.
+ */
 export const createUserValidator = vine.create({
   fullName: vine.string().nullable(),
   email: email().unique({ table: 'users', column: 'email' }),
-  password: password(),
+  password: password().optional(),
   roleId: roleId(),
+})
+
+export const forgotPasswordValidator = vine.create({
+  email: email(),
+})
+
+export const resetPasswordValidator = vine.create({
+  token: vine.string().trim().minLength(16),
+  password: password(),
+  passwordConfirmation: password().sameAs('password'),
 })
 
 export const updateUserValidator = vine.create({

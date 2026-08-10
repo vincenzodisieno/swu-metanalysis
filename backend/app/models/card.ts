@@ -1,5 +1,7 @@
 import { CardSchema } from '#database/schema'
-import { column } from '@adonisjs/lucid/orm'
+import { column, hasMany } from '@adonisjs/lucid/orm'
+import type { HasMany } from '@adonisjs/lucid/types/relations'
+import CardPrice from '#models/card_price'
 
 const jsonColumn = {
   prepare: (value: unknown) => JSON.stringify(value),
@@ -15,6 +17,9 @@ export default class Card extends CardSchema {
 
   @column(jsonColumn)
   declare traits: string[]
+
+  @hasMany(() => CardPrice)
+  declare prices: HasMany<typeof CardPrice>
 }
 
 export const CARD_READ_FIELDS = [

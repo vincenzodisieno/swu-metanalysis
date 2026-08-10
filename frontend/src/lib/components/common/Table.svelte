@@ -18,6 +18,7 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { m } from '$lib/paraglide/messages';
+	import { createScrollMemory } from '$lib/scroll-memory.svelte';
 	import type { ListSort } from '$shared/list_query';
 	import Button from './Button.svelte';
 	import TableHeaderCell from './TableHeaderCell.svelte';
@@ -45,6 +46,11 @@
 		 * a phone has no way to get back to them but to scroll all the way up.
 		 */
 		maxHeight?: string;
+		/**
+		 * Distinguishes two tables that live at one URL, so their remembered
+		 * scroll positions do not overwrite each other. See createScrollMemory.
+		 */
+		scrollKey?: string;
 	}
 
 	let {
@@ -58,14 +64,34 @@
 		onPageChange,
 		sort = [],
 		onSort,
-		maxHeight
+		maxHeight,
+		scrollKey = ''
 	}: Props = $props();
+
+	let scrollEl = $state<HTMLDivElement>();
+	const memory = createScrollMemory(() => scrollKey);
+
+	$effect(() => {
+		if (!scrollEl) return;
+		// Every row is really in the DOM here, so the pixel offset is stable and
+		// there is no index to anchor to.
+		return memory.attach(scrollEl, () => ({ count: rows.length, index: null, offset: 0 }));
+	});
+
+	// Reading rows.length is what makes this wait for them: the offset cannot be
+	// applied to a table that has not been filled in yet.
+	$effect(() => {
+		const loaded = rows.length;
+		if (!scrollEl || loaded === 0) return;
+		return memory.applyWhenReady(scrollEl);
+	});
 </script>
 
 <div class="overflow-hidden rounded-lg border border-border">
 	<!-- Column rules as well as row rules: these tables are read across as much
 		 as down, and the eye needs the vertical guide to stay on a row. -->
 	<div
+		bind:this={scrollEl}
 		class="scrollbar-visible overflow-x-auto"
 		class:overflow-y-auto={maxHeight !== undefined}
 		style={maxHeight ? `max-height: ${maxHeight}` : undefined}

@@ -1,6 +1,7 @@
 import transactionService from '#services/transaction_service'
 import { aspectSql, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
-import { entryScope, mergeScopes, tournamentScope } from '#managers/sql_scope'
+import { headlinePrice, PRICE_SOURCE_CURRENCY, type PriceSource } from '#constants/prices'
+import { entryScope, mergeScopes, tournamentScope, type SqlScope } from '#managers/sql_scope'
 import type { ListFilter } from '#constants/list_query'
 
 export type CardCopyStats = {
@@ -83,13 +84,53 @@ export type CardArchetypeUsage = {
   delta: number | null
 }
 
+export type CardMetaSummary = {
+  /** Archetypes running the card at all, over the archetypes in the scope. */
+  archetypes: number
+  totalArchetypes: number
+  averageCopies: number
+  /** Share of the decks running it that run the full playset. */
+  playsetPercentage: number
+  games: number
+  winPercentage: number
+  /** The same measure over the decks that left the card out; see cardSummary. */
+  withoutWinPercentage: number | null
+  delta: number | null
+  /** Entries at events big enough to have a cut, and the ones that made it. */
+  conversionEntries: number
+  conversionMade: number
+  rawConversionPercentage: number | null
+  conversionPercentage: number | null
+  /** The field's rate over those same events, the baseline the above is read against. */
+  fieldConversionPercentage: number | null
+}
+
+/** Inclusion over time, so a card that is on the way out reads as one. */
+export type CardTrend = {
+  buckets: string[]
+  /** Null where the scope had no decks that period, which is a gap and not a zero. */
+  inclusion: (number | null)[]
+}
+
+/** What a copy costs, where a marketplace has been imported for it. */
+export type CardPriceSummary = {
+  source: PriceSource
+  currency: string
+  price: number
+  low: number | null
+  fetchedAt: string | null
+}
+
 export type CardMetaReport = {
   cardId: number
   name: string
+  price: CardPriceSummary | null
   /** Decks running the card anywhere in the scope, and the field it is measured against. */
   decks: number
   totalDecks: number
   inclusion: number
+  summary: CardMetaSummary
+  trend: CardTrend
   archetypes: CardArchetypeUsage[]
 }
 
@@ -186,6 +227,9 @@ const WIN_WEIGHT = 60
  */
 const CONVERSION_CUT = 8
 const CONVERSION_MIN_PLAYERS = 16
+
+/** Deckbuilding limit, so "runs the playset" is a rule and not a chosen number. */
+const MAX_COPIES = 3
 const META_SHARE_CAP = 15
 const WIN_BASELINE = 50
 const WIN_SOFTNESS = 10
@@ -903,9 +947,17 @@ export default class MetaManager {
     const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
     const bindings = { cardId, ...scope.bindings }
 
-    const card = await trx.rawQuery(`select id, name, subtitle from cards where id = :cardId`, {
-      cardId,
-    })
+    // The unfoiled printing, which is the one a decklist is costed at.
+    const card = await trx.rawQuery(
+      `select c.id, c.name, c.subtitle,
+              p.source, p.currency, p.low, p.mid, p.market,
+              to_char(p.fetched_at, 'YYYY-MM-DD') as "fetchedAt"
+       from cards c
+       left join card_prices p on p.card_id = c.id and p.variant = 'Normal'
+       where c.id = :cardId
+       limit 1`,
+      { cardId }
+    )
     const cardRow = (card.rows as Record<string, unknown>[])[0]
     if (!cardRow) throw new Error(`No card with id ${cardId}`)
 
@@ -920,7 +972,9 @@ export default class MetaManager {
                 ${LEADER} as leader,
                 ${BASE} as base,
                 ${ASPECT} as aspect,
-                count(*)::int as matches,
+                max(e.rank) as rank,
+                max(t.players) as players,
+                count(*) filter (where m.opponent_entry_id is not null)::int as matches,
                 coalesce(sum(m.wins), 0)::int as wins,
                 coalesce(sum(m.wins + m.losses + m.draws), 0)::int as games
          ${FROM_PLAYER}
@@ -939,11 +993,26 @@ export default class MetaManager {
               count(*)::int as "archetypeDecks",
               count(r.entry_id)::int as decks,
               coalesce(avg(r.copies), 0)::float8 as "averageCopies",
+              count(*) filter (where r.copies >= ${MAX_COPIES})::int as "playsetDecks",
               coalesce(sum(s.matches) filter (where r.entry_id is not null), 0)::int as matches,
               coalesce(sum(s.games) filter (where r.entry_id is not null), 0)::int as games,
               coalesce(sum(s.wins) filter (where r.entry_id is not null), 0)::int as wins,
               coalesce(sum(s.games) filter (where r.entry_id is null), 0)::int as "gamesWithout",
-              coalesce(sum(s.wins) filter (where r.entry_id is null), 0)::int as "winsWithout"
+              coalesce(sum(s.wins) filter (where r.entry_id is null), 0)::int as "winsWithout",
+              count(*) filter (
+                where s.players >= ${CONVERSION_MIN_PLAYERS}
+              )::int as "cutEntries",
+              count(*) filter (
+                where s.players >= ${CONVERSION_MIN_PLAYERS}
+                  and s.rank is not null and s.rank <= ${CONVERSION_CUT}
+              )::int as "cutMade",
+              count(*) filter (
+                where r.entry_id is not null and s.players >= ${CONVERSION_MIN_PLAYERS}
+              )::int as "cutEntriesWith",
+              count(*) filter (
+                where r.entry_id is not null and s.players >= ${CONVERSION_MIN_PLAYERS}
+                  and s.rank is not null and s.rank <= ${CONVERSION_CUT}
+              )::int as "cutMadeWith"
        from entry_stats s
        left join running r on r.entry_id = s.entry_id
        group by 1, 2, 3`,
@@ -992,10 +1061,158 @@ export default class MetaManager {
     return {
       cardId,
       name: `${String(cardRow.name)}${subtitle}`,
+      price: priceSummary(cardRow),
       decks,
       totalDecks,
       inclusion: totalDecks > 0 ? round2((decks / totalDecks) * 100) : 0,
+      summary: cardSummary(rows, archetypes, decks),
+      trend: await this.getCardTrend(cardId, scope),
       archetypes,
     }
+  }
+
+  /**
+   * Inclusion per week: of the decks the scope holds that week, how many ran
+   * the card.
+   *
+   * Kept to the whole field rather than split by archetype because the reading
+   * it exists for - is this card on the way in or on the way out - is a
+   * property of the format, and a per-archetype split has too few decks a week
+   * to show one.
+   */
+  private async getCardTrend(cardId: number, scope: SqlScope): Promise<CardTrend> {
+    const trx = transactionService.getTransaction()
+
+    const result = await trx.rawQuery(
+      `with entry_stats as (
+         select distinct e.id as entry_id,
+                to_char(date_trunc('week', t."date"), 'YYYY-MM-DD') as bucket
+         ${FROM_PLAYER}
+         where ${KNOWN} and t."date" is not null${scope.sql}
+       )
+       select s.bucket,
+              count(*)::int as decks,
+              count(r.entry_id)::int as "withCard"
+       from entry_stats s
+       left join (
+         select distinct dc.entry_id
+         from deck_cards dc
+         where dc.card_id = :cardId and dc.zone = 'main'
+       ) r on r.entry_id = s.entry_id
+       group by 1
+       order by 1`,
+      { cardId, ...scope.bindings }
+    )
+
+    const rows = result.rows as Record<string, unknown>[]
+
+    return {
+      buckets: rows.map((row) => String(row.bucket)),
+      inclusion: rows.map((row) => {
+        const total = Number(row.decks ?? 0)
+        return total > 0 ? round2((Number(row.withCard ?? 0) / total) * 100) : null
+      }),
+    }
+  }
+}
+
+/** Null rather than zero where no marketplace has been imported for the card. */
+function priceSummary(row: Record<string, unknown>): CardPriceSummary | null {
+  const source = row.source as PriceSource | null
+  if (!source) return null
+
+  const asNumber = (value: unknown) =>
+    value === null || value === undefined ? null : Number(value)
+  const price = headlinePrice({
+    market: asNumber(row.market),
+    low: asNumber(row.low),
+    mid: asNumber(row.mid),
+  })
+  if (price === null) return null
+
+  return {
+    source,
+    currency: String(row.currency ?? PRICE_SOURCE_CURRENCY[source]),
+    price,
+    low: asNumber(row.low),
+    fetchedAt: row.fetchedAt === null ? null : String(row.fetchedAt),
+  }
+}
+
+/**
+ * The card's own line, over every archetype at once.
+ *
+ * Kept out of the manager because it is arithmetic over rows already fetched
+ * and reads better next to the weighting rule it exists to apply.
+ */
+function cardSummary(
+  rows: Record<string, unknown>[],
+  archetypes: CardArchetypeUsage[],
+  decks: number
+): CardMetaSummary {
+  const num = (row: Record<string, unknown>, key: string) => Number(row[key] ?? 0)
+  const total = (key: string) => rows.reduce((sum, row) => sum + num(row, key), 0)
+
+  const games = total('games')
+  const wins = total('wins')
+  const copyWeight = rows.reduce(
+    (sum, row) => sum + num(row, 'averageCopies') * num(row, 'decks'),
+    0
+  )
+  const winPercentage = games > 0 ? (wins / games) * 100 : 0
+
+  /*
+   * The baseline is standardised on the card's own archetype mix, and every
+   * archetype's rate is shrunk toward the pooled one first.
+   *
+   * Both steps are load-bearing and were found the hard way. A plain average
+   * of the per-archetype rates read a staple as +24 points, because most
+   * archetypes have one or two decks that left the card out and a deck that
+   * went 0-2 contributes a 0% as loudly as one with forty games contributes a
+   * 51%. Shrinking first stops a two-game row from voting like a forty-game
+   * one; weighting by the card's own games afterwards stops the answer from
+   * being about which archetypes happen to exist.
+   */
+  const comparable = rows.filter((row) => num(row, 'gamesWithout') > 0 && num(row, 'games') > 0)
+  const withoutPrior = shrinkage(
+    rows.map((row) => ({ successes: num(row, 'winsWithout'), trials: num(row, 'gamesWithout') }))
+  )
+  const weight = comparable.reduce((sum, row) => sum + num(row, 'games'), 0)
+  const withoutWinPercentage =
+    weight > 0
+      ? (comparable.reduce(
+          (sum, row) =>
+            sum +
+            num(row, 'games') *
+              shrink(num(row, 'winsWithout'), num(row, 'gamesWithout'), withoutPrior),
+          0
+        ) /
+          weight) *
+        100
+      : null
+
+  const cutEntries = total('cutEntriesWith')
+  const cutMade = total('cutMadeWith')
+  const fieldEntries = total('cutEntries')
+  const fieldMade = total('cutMade')
+  const conversionPrior = shrinkage(
+    rows.map((row) => ({ successes: num(row, 'cutMade'), trials: num(row, 'cutEntries') }))
+  )
+
+  return {
+    archetypes: archetypes.length,
+    totalArchetypes: rows.length,
+    averageCopies: decks > 0 ? round2(copyWeight / decks) : 0,
+    playsetPercentage: decks > 0 ? round2((total('playsetDecks') / decks) * 100) : 0,
+    games,
+    winPercentage: round2(winPercentage),
+    withoutWinPercentage: withoutWinPercentage === null ? null : round2(withoutWinPercentage),
+    delta: withoutWinPercentage === null ? null : round2(winPercentage - withoutWinPercentage),
+    conversionEntries: cutEntries,
+    conversionMade: cutMade,
+    rawConversionPercentage: cutEntries > 0 ? round2((cutMade / cutEntries) * 100) : null,
+    conversionPercentage:
+      cutEntries > 0 ? round2(shrink(cutMade, cutEntries, conversionPrior) * 100) : null,
+    fieldConversionPercentage: fieldEntries > 0 ? round2((fieldMade / fieldEntries) * 100) : null,
   }
 }

@@ -1,6 +1,8 @@
 <script lang="ts" generics="T">
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
 	import { get } from 'svelte/store';
+	import { createScrollMemory } from '$lib/scroll-memory.svelte';
+	import { MAX_PER_PAGE } from '$shared/pagination';
 	import type { ListSort } from '$shared/list_query';
 	import type { Column } from './Table.svelte';
 	import TableHeaderCell from './TableHeaderCell.svelte';
@@ -18,6 +20,8 @@
 		sort?: ListSort[];
 		/** Called with the column's `sortField`; the caller cycles the direction. */
 		onSort?: (field: string) => void;
+		/** Distinguishes two tables at one URL; see createScrollMemory. */
+		scrollKey?: string;
 	}
 
 	let {
@@ -29,8 +33,11 @@
 		rowHeight = 44,
 		maxHeight = '32rem',
 		sort = [],
-		onSort
+		onSort,
+		scrollKey = ''
 	}: Props = $props();
+
+	const memory = createScrollMemory(() => scrollKey);
 
 	let items = $state<T[]>([]);
 	let exhausted = $state(false);
@@ -116,6 +123,49 @@
 		fetching = false;
 	}
 
+	/**
+	 * Ceiling on what a restore may ask for, so a reader who scrolled to row nine
+	 * thousand cannot make the next visit fetch nine thousand rows. Past it they
+	 * land as far down as this and scroll on from there.
+	 */
+	const RESTORE_LIMIT = 600;
+
+	/**
+	 * Refetches the first `target` rows, in the largest pages the API allows.
+	 *
+	 * Not one request for all of them: `perPage` is capped server-side, and a
+	 * request over the cap fails validation and comes back empty - which read as
+	 * "the list ended here" and left the table blank. Not the ordinary
+	 * thirty-row batches either, which would be twenty round trips deep down a
+	 * list.
+	 *
+	 * `loadMore` derives its page number from `startIndex / count`, so every
+	 * call has to keep `startIndex` a multiple of `count`; stepping by the chunk
+	 * size does, and the ordinary batches resume correctly afterwards.
+	 */
+	async function refill(target: number) {
+		if (fetching || exhausted) return;
+		fetching = true;
+		const gen = generation;
+
+		let collected: T[] = [];
+		while (collected.length < target) {
+			const batch = await loadMore(collected.length, MAX_PER_PAGE);
+			if (gen !== generation) return;
+
+			collected = [...collected, ...batch];
+			// Shown as they arrive rather than at the end: the reader watches the
+			// table fill instead of watching an empty box.
+			items = collected;
+			if (batch.length < MAX_PER_PAGE) {
+				exhausted = true;
+				break;
+			}
+		}
+
+		fetching = false;
+	}
+
 	let lastResetKey: unknown;
 	$effect(() => {
 		if (resetKey === lastResetKey) return;
@@ -145,6 +195,101 @@
 		if (lastItem && lastItem.index >= items.length - 1) {
 			fetchNextBatch();
 		}
+	});
+
+	/**
+	 * The first row actually on screen, which is what a restore aims at.
+	 *
+	 * Not `getVirtualItems()[0]`: that list starts ten rows earlier, because
+	 * overscan renders a margin above the viewport, and anchoring to it put the
+	 * reader a screen away from where they had been.
+	 */
+	/** How much of a row is hidden above the top edge of the box. */
+	function hiddenAbove(box: HTMLElement, index: number): number {
+		const row = box.querySelector(`[data-index="${index}"]`);
+		return row ? box.getBoundingClientRect().top - row.getBoundingClientRect().top : 0;
+	}
+
+	function topRow(): { index: number | null; offset: number } {
+		if (!scrollEl) return { index: null, offset: 0 };
+		const top = scrollEl.scrollTop;
+		const rows = get(virtualizerStore).getVirtualItems();
+		// The row the top edge cuts through, and how much of it is hidden. The
+		// pair is what makes a restore exact: anchoring to the first *whole* row
+		// instead would throw away that remainder and land a third of a row off,
+		// every time.
+		const visible = rows.find((row) => row.start + row.size > top) ?? rows.at(-1);
+		if (!visible) return { index: null, offset: 0 };
+
+		// Measured off the rendered row rather than the virtualiser's own
+		// coordinates: those count from the top of the scrolling content, which
+		// here starts with the table head, so the difference between the two is a
+		// header's height of drift on every restore.
+		return { index: visible.index, offset: hiddenAbove(scrollEl, visible.index) };
+	}
+
+	$effect(() => {
+		if (!scrollEl) return;
+		return memory.attach(scrollEl, () => ({ count: items.length, ...topRow() }));
+	});
+
+	/**
+	 * Both signals the restore has to follow.
+	 *
+	 * `resetKey` is in here because on mount the two effects race: a refill
+	 * started first has its batch thrown away by the reset's generation bump, so
+	 * the restore has to be asked again once the reset has had its turn.
+	 */
+	const restoreSignal = $derived({ loaded: items.length, reset: resetKey });
+
+	/*
+	 * Coming back to a virtualised list means putting the rows back before the
+	 * offset means anything: row 300 cannot be scrolled to while thirty rows are
+	 * loaded.
+	 *
+	 * Asked for in one request rather than replayed batch by batch. Ten round
+	 * trips at thirty rows each is a visible second of the table filling itself
+	 * in under the reader, and every one of those pages is a query the server
+	 * has already answered once.
+	 */
+	$effect(() => {
+		const loaded = restoreSignal.loaded;
+		if (!scrollEl) return;
+		const element = scrollEl;
+		const target = Math.min(memory.wantedCount, RESTORE_LIMIT);
+
+		// A box with no height is one nobody is looking at - a table behind a
+		// breakpoint or a closed panel. Refilling it would fetch the whole list
+		// to restore a position that is not on screen.
+		if (loaded < target && !exhausted && element.clientHeight > 0) {
+			refill(target);
+			return;
+		}
+
+		// Two frames, not one: scrollToIndex moves the scroll offset, but the rows
+		// it brings into view are only laid out afterwards, so the fine
+		// adjustment has to measure what the next frame actually rendered.
+		let anchored = false;
+
+		return memory.applyWhenReady(element, (saved) => {
+			if (saved.index === null) return true;
+			// Clamped: the list can have shrunk since - a tournament reimported, a
+			// user deleted - and scrolling to a row that is no longer there does
+			// nothing at all rather than landing near it.
+			const row = Math.min(saved.index, items.length - 1);
+			if (row < 0) return false;
+
+			if (!anchored) {
+				get(virtualizerStore).scrollToIndex(row, { align: 'start' });
+				anchored = true;
+				return false;
+			}
+
+			// Puts back exactly as much of the anchor row as the reader had
+			// already scrolled past.
+			element.scrollTop += saved.offset - hiddenAbove(element, row);
+			return true;
+		});
 	});
 </script>
 

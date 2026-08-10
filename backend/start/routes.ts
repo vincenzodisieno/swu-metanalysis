@@ -2,6 +2,7 @@ import { middleware } from '#start/kernel'
 import router from '@adonisjs/core/services/router'
 import { controllers } from '#generated/controllers'
 import { PERMISSION_SLUGS } from '#constants/permissions'
+import { throttleAuth, throttleRecovery } from '#start/limiter'
 
 router.get('/', () => {
   return { hello: 'world' }
@@ -11,8 +12,21 @@ router
   .group(() => {
     router
       .group(() => {
-        router.post('signup', [controllers.Auth, 'signup'])
-        router.post('login', [controllers.Auth, 'login'])
+        router
+          .group(() => {
+            router.post('signup', [controllers.Auth, 'signup'])
+            router.post('login', [controllers.Auth, 'login'])
+          })
+          .use(throttleAuth)
+
+        // Unauthenticated by necessity: whoever needs these has no way in.
+        router
+          .group(() => {
+            router.post('forgot-password', [controllers.Auth, 'forgotPassword'])
+            router.get('reset-password/:token', [controllers.Auth, 'checkResetToken'])
+            router.post('reset-password', [controllers.Auth, 'resetPassword'])
+          })
+          .use(throttleRecovery)
       })
       .prefix('auth')
       .as('auth')
@@ -67,6 +81,7 @@ router
         router
           .group(() => {
             router.post('/', [controllers.Users, 'store'])
+            router.post(':id/invite', [controllers.Users, 'invite'])
             router.put(':id', [controllers.Users, 'update'])
             router.delete(':id', [controllers.Users, 'destroy'])
           })

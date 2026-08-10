@@ -15,6 +15,8 @@ export function jobLabel(name: string | null | undefined): string {
 			return m.jobs_name_import_melee_tournaments();
 		case 'ImportSwuCards':
 			return m.jobs_name_import_swu_cards();
+		case 'ImportCardPrices':
+			return m.jobs_name_import_card_prices();
 		// job_runs keeps rows for jobs since dropped from JOB_NAMES; showing the
 		// stored class name beats showing a blank cell.
 		default:

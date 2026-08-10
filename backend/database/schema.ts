@@ -32,6 +32,37 @@ export class AuthAccessTokenSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class CardPriceSchema extends BaseModel {
+  static $columns = ['cardId', 'createdAt', 'currency', 'externalId', 'fetchedAt', 'high', 'id', 'low', 'market', 'mid', 'source', 'updatedAt', 'variant'] as const
+  $columns = CardPriceSchema.$columns
+  @column()
+  declare cardId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare currency: string
+  @column()
+  declare externalId: string | null
+  @column.dateTime()
+  declare fetchedAt: DateTime
+  @column()
+  declare high: number | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare low: number | null
+  @column()
+  declare market: number | null
+  @column()
+  declare mid: number | null
+  @column()
+  declare source: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare variant: string
+}
+
 export class CardSchema extends BaseModel {
   static $columns = ['arenas', 'aspects', 'backArt', 'cost', 'createdAt', 'frontArt', 'hp', 'id', 'key', 'name', 'nameKey', 'number', 'power', 'rarity', 'set', 'subtitle', 'traits', 'type', 'updatedAt'] as const
   $columns = CardSchema.$columns
@@ -187,6 +218,27 @@ export class MatchSchema extends BaseModel {
   declare wins: number
 }
 
+export class PasswordResetTokenSchema extends BaseModel {
+  static $columns = ['createdAt', 'expiresAt', 'id', 'tokenHash', 'type', 'updatedAt', 'usedAt', 'userId'] as const
+  $columns = PasswordResetTokenSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare tokenHash: string
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column.dateTime()
+  declare usedAt: DateTime | null
+  @column()
+  declare userId: number
+}
+
 export class PermissionSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'name', 'slug', 'updatedAt'] as const
   $columns = PermissionSchema.$columns
@@ -281,6 +333,17 @@ export class QueueScheduleSchema extends BaseModel {
   declare toDate: DateTime | null
 }
 
+export class RateLimitSchema extends BaseModel {
+  static $columns = ['expire', 'key', 'points'] as const
+  $columns = RateLimitSchema.$columns
+  @column()
+  declare expire: bigint | number | null
+  @column({ isPrimary: true })
+  declare key: string
+  @column()
+  declare points: number
+}
+
 export class RolePermissionSchema extends BaseModel {
   static $columns = ['permissionId', 'roleId'] as const
   $columns = RolePermissionSchema.$columns
@@ -361,7 +424,7 @@ export class UserSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
   @column({ serializeAs: null })
-  declare password: string
+  declare password: string | null
   @column()
   declare roleId: number | null
   @column()
