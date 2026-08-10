@@ -1,3 +1,12 @@
+/**
+ * How many copies of one card a deck may hold.
+ *
+ * A deckbuilding rule rather than a chosen threshold, which is why "runs the
+ * playset" means what it means - and why the client can label it without being
+ * told the number.
+ */
+export const MAX_COPIES = 3
+
 export const ASPECTS = ['Vigilance', 'Command', 'Aggression', 'Cunning'] as const
 
 export type Aspect = (typeof ASPECTS)[number]

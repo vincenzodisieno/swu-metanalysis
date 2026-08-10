@@ -5,8 +5,10 @@ import Layers from '@lucide/svelte/icons/layers';
 import ListChecks from '@lucide/svelte/icons/list-checks';
 import LogIn from '@lucide/svelte/icons/log-in';
 import ScrollText from '@lucide/svelte/icons/scroll-text';
+import Search from '@lucide/svelte/icons/search';
 import Shield from '@lucide/svelte/icons/shield';
 import Swords from '@lucide/svelte/icons/swords';
+import TrendingUp from '@lucide/svelte/icons/trending-up';
 import Trophy from '@lucide/svelte/icons/trophy';
 import Users from '@lucide/svelte/icons/users';
 import UsersRound from '@lucide/svelte/icons/users-round';
@@ -24,6 +26,8 @@ import type { Component } from 'svelte';
  */
 export const SECTION_ICONS: Record<string, Component> = {
 	'/meta': ChartColumn,
+	'/meta/trend': TrendingUp,
+	'/meta/card': Search,
 	'/matchups': Swords,
 	'/decklists': ScrollText,
 	'/tournaments': Trophy,
