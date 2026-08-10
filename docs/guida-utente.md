@@ -210,29 +210,38 @@ Il rovescio della pagina precedente: si sceglie una carta e si vede **chi la
 gioca**. È la domanda che pone un set nuovo, quando nessuno sa ancora in quali
 gusci finirà.
 
-In cima, il riepilogo della carta su tutto l'ambito filtrato:
+In cima, il riepilogo della carta su tutto l'ambito filtrato. Ogni numero porta
+sotto di sé il conto da cui esce, così non serve tenere a mente i denominatori.
 
-- **Diffusione** — la quota di mazzi che la giocano, sull'intero campo.
-- **Archetipi** — in quanti archetipi compare, sul totale di quelli presenti.
-  Distingue la carta che sta ovunque da quella che sta in un guscio solo.
-- **Copie medie** e **Playset** — quante copie ne gioca chi la gioca, e quanti la
-  portano al massimo consentito. Un playset alto dice che è una carta cardine;
-  una media bassa con playset basso dice che è una scelta a una copia.
-- **Vittorie con** e **Vittorie senza** — la percentuale di partite vinte dai
-  mazzi che la giocano e da quelli che, nello stesso archetipo, l'hanno lasciata
-  fuori.
-- **Scarto** — la differenza fra le due.
-- **Top 8 %** — la quota di iscrizioni con quella carta che finiscono nel taglio,
-  letta accanto alla stessa quota su tutto il campo. Vedi *Come leggere il Top 8
-  %*: la soglia sotto cui un evento non ha un vero taglio vale anche qui.
+*Quanto si gioca:*
 
-**Lo scarto è quasi sempre positivo, e non è un segnale.** Dentro un archetipo,
+- **Mazzi che la giocano** — la quota sull'intero campo, con sotto i mazzi
+  contati e il totale.
+- **Archetipi che la giocano** — su quanti ce ne sono nell'ambito. Distingue la
+  carta che sta ovunque da quella che sta in un guscio solo.
+- **Copie per mazzo** — la media fra chi la gioca, sulle 3 consentite.
+- **La gioca al massimo** — la quota di chi ne mette 3. Alta significa carta
+  cardine; bassa, con una media bassa, significa scelta a una copia.
+
+*Come va a chi la gioca:*
+
+- **Partite vinte con la carta** — dai mazzi che la giocano.
+- **Partite vinte senza** — dai mazzi degli **stessi archetipi** che l'hanno
+  lasciata fuori. È il confronto giusto: contro la media di tutto il campo si
+  misurerebbero gli archetipi, non la carta.
+- **Differenza** — quanti punti percentuali rende in più averla.
+- **Arriva in Top 8** — la quota di iscrizioni con quella carta che finiscono nel
+  taglio, con accanto la stessa quota su tutto il campo e le iscrizioni su cui
+  poggia. Vedi *Come leggere il Top 8 %*: la soglia sotto cui un evento non ha un
+  vero taglio vale anche qui.
+
+**La differenza è quasi sempre positiva, e non è un segnale.** Dentro un archetipo,
 chi gioca una carta diffusa è anche chi ha la lista più rifinita, quindi il
 confronto non parte da zero. Va letto per quanto è grande rispetto alle altre
 carte dello stesso archetipo, non per il fatto che ci sia. Per questo il numero
 in cima non è colorato.
 
-Le due percentuali del riepilogo sono pesate per archetipo, e ogni archetipo è
+Le due percentuali di vittoria sono pesate per archetipo, e ogni archetipo è
 prima smussato come tutto il resto del sito: senza il peso il confronto
 misurerebbe quali archetipi giocano la carta invece della carta, e senza lo
 smussamento due partite sfortunate di un mazzo isolato sposterebbero il totale.
@@ -250,10 +259,9 @@ compare, perché un punto non è un andamento.
 
 Poi la tabella, un archetipo per riga: quanto è diffusa (`Giocata in`), in quante
 copie medie, la percentuale di vittoria dei mazzi che ce l'hanno (`Con`), quella
-dei mazzi dello stesso archetipo che non ce l'hanno (`Senza`) e la differenza
-(`Scarto`).
+dei mazzi dello stesso archetipo che non ce l'hanno (`Senza`) e la `Differenza`.
 
-Lo scarto di riga è colorato solo quando **entrambi** i gruppi hanno abbastanza
+La differenza di riga è colorata solo quando **entrambi** i gruppi hanno abbastanza
 mazzi: un +40 contro l'unico mazzo dell'archetipo che l'ha lasciata fuori è un
 fatto su quel mazzo, non sulla carta.
 

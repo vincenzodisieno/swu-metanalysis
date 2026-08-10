@@ -34,8 +34,26 @@ export type PriceTarget = { set: string; groupId: number }
 
 export type PriceImportResult = {
   set: string
+  /** Price rows written: one per card per finish, so a set with foils has two. */
   imported: number
-  /** Printings the feed priced that the catalog has no row for. */
+  /** Distinct cards that got at least one price. Compare against the set size. */
+  cards: number
+  /**
+   * Feed rows that are not a single card of this set at all - sealed product,
+   * and the alternate printings (hyperspace, showcase, promo) that carry their
+   * own collector numbers.
+   *
+   * Routinely about half a set's listing and never worth acting on, which is
+   * why it is kept apart from `unmatched`: lumped together, the one number that
+   * does mean something was invisible inside the one that never does.
+   */
+  otherPrintings: number
+  /**
+   * A card of this set, numbered normally, that the catalog has no row for.
+   *
+   * The only figure here that asks for action: it means the card import has
+   * not run since the set changed.
+   */
   unmatched: number
 }
 
@@ -140,14 +158,22 @@ export default class PriceManager {
     const currency = PRICE_SOURCE_CURRENCY.tcgplayer
 
     const rows = []
+    const priced = new Set<number>()
+    let otherPrintings = 0
     let unmatched = 0
     for (const price of prices) {
       const number = numberOf.get(price.productId)
-      const cardId = number ? cardIds.get(number) : undefined
-      if (!cardId || !isVariant(price.subTypeName)) {
+      if (number === undefined || !isVariant(price.subTypeName)) {
+        otherPrintings += 1
+        continue
+      }
+
+      const cardId = cardIds.get(number)
+      if (!cardId) {
         unmatched += 1
         continue
       }
+      priced.add(cardId)
 
       rows.push({
         cardId,
@@ -189,7 +215,13 @@ export default class PriceManager {
       )
     }
 
-    return { set: target.set, imported: rows.length, unmatched }
+    return {
+      set: target.set,
+      imported: rows.length,
+      cards: priced.size,
+      otherPrintings,
+      unmatched,
+    }
   }
 
   private async knownSets(): Promise<Set<string>> {

@@ -1,5 +1,5 @@
 import transactionService from '#services/transaction_service'
-import { aspectSql, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
+import { aspectSql, baseArchetypeSql, leaderLabelSql, MAX_COPIES } from '#constants/star_wars'
 import { headlinePrice, PRICE_SOURCE_CURRENCY, type PriceSource } from '#constants/prices'
 import { entryScope, mergeScopes, tournamentScope, type SqlScope } from '#managers/sql_scope'
 import type { ListFilter } from '#constants/list_query'
@@ -241,8 +241,6 @@ const WIN_WEIGHT = 60
 const CONVERSION_CUT = 8
 const CONVERSION_MIN_PLAYERS = 16
 
-/** Deckbuilding limit, so "runs the playset" is a rule and not a chosen number. */
-const MAX_COPIES = 3
 const META_SHARE_CAP = 15
 const WIN_BASELINE = 50
 const WIN_SOFTNESS = 10

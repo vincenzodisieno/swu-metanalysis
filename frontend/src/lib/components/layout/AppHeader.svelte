@@ -17,75 +17,104 @@
 	import MenuItem from '$lib/components/common/MenuItem.svelte';
 	import { m } from '$lib/paraglide/messages';
 
-	const primaryLinks = $derived(
+	/**
+	 * The nav in sections rather than one flat row.
+	 *
+	 * Flat, it needed 861px of a row that is 1024px wide before the logo and the
+	 * toggles take their share, so it collapsed into the burger at every width -
+	 * every link hidden behind a click, on a 27-inch screen.
+	 *
+	 * Grouped by the question each page answers, which is also how the guide is
+	 * organised. Two of these - the trend and card-usage pages - had no nav entry
+	 * at all before and were reachable only from buttons on the meta page.
+	 *
+	 * A group of one renders as a plain link: wrapping a single destination in a
+	 * menu would cost a click and teach nothing.
+	 */
+	const navGroups = $derived(
 		[
-			{ href: resolve('/meta'), label: m.nav_meta(), icon: SECTION_ICONS['/meta'], show: true },
 			{
-				href: resolve('/matchups'),
-				label: m.nav_matchups(),
-				icon: SECTION_ICONS['/matchups'],
-				show: true
+				key: 'meta',
+				label: m.nav_meta(),
+				icon: SECTION_ICONS['/meta'],
+				links: [
+					{ href: resolve('/meta'), label: m.nav_meta_standings(), icon: SECTION_ICONS['/meta'] },
+					{
+						href: resolve('/meta/trend'),
+						label: m.trend_title(),
+						icon: SECTION_ICONS['/meta/trend']
+					},
+					{
+						href: resolve('/meta/card'),
+						label: m.card_meta_title(),
+						icon: SECTION_ICONS['/meta/card']
+					},
+					{ href: resolve('/matchups'), label: m.nav_matchups(), icon: SECTION_ICONS['/matchups'] }
+				]
 			},
 			{
-				href: resolve('/decklists'),
-				label: m.nav_decklists(),
-				icon: SECTION_ICONS['/decklists'],
-				show: true
-			},
-			{
-				href: resolve('/tournaments'),
-				label: m.nav_tournaments(),
+				key: 'results',
+				label: m.nav_results(),
 				icon: SECTION_ICONS['/tournaments'],
-				show: true
+				links: [
+					{
+						href: resolve('/decklists'),
+						label: m.nav_decklists(),
+						icon: SECTION_ICONS['/decklists']
+					},
+					{
+						href: resolve('/tournaments'),
+						label: m.nav_tournaments(),
+						icon: SECTION_ICONS['/tournaments']
+					},
+					{ href: resolve('/players'), label: m.nav_players(), icon: SECTION_ICONS['/players'] }
+				]
 			},
 			{
-				href: resolve('/players'),
-				label: m.nav_players(),
-				icon: SECTION_ICONS['/players'],
-				show: true
-			},
-			{ href: resolve('/cards'), label: m.nav_catalog(), icon: SECTION_ICONS['/cards'], show: true }
-		].filter((link) => link.show)
-	);
-
-	// Users/Roles/Permissions/Jobs are grouped under one "System" menu so the
-	// desktop nav doesn't grow one item per admin resource.
-	const systemLinks = $derived(
-		[
-			{
-				href: resolve('/users'),
-				label: m.nav_users(),
-				icon: SECTION_ICONS['/users'],
-				show: permissionsState.has(PERMISSION_SLUGS.USERS_VIEW)
+				key: 'cards',
+				label: m.nav_catalog(),
+				icon: SECTION_ICONS['/cards'],
+				links: [{ href: resolve('/cards'), label: m.nav_catalog(), icon: SECTION_ICONS['/cards'] }]
 			},
 			{
-				href: resolve('/roles'),
-				label: m.nav_roles(),
-				icon: SECTION_ICONS['/roles'],
-				show: permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)
-			},
-			{
-				href: resolve('/permissions'),
-				label: m.nav_permissions(),
-				icon: SECTION_ICONS['/permissions'],
-				show: permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)
-			},
-			{
-				href: resolve('/jobs'),
-				label: m.nav_jobs(),
-				icon: SECTION_ICONS['/jobs'],
-				show: permissionsState.has(PERMISSION_SLUGS.JOBS_VIEW)
-			},
-			{
-				href: resolve('/plans'),
-				label: m.plans_title(),
-				icon: SECTION_ICONS['/plans'],
-				show: permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)
+				key: 'system',
+				label: m.nav_system(),
+				icon: Settings,
+				links: [
+					{
+						href: resolve('/users'),
+						label: m.nav_users(),
+						icon: SECTION_ICONS['/users'],
+						show: permissionsState.has(PERMISSION_SLUGS.USERS_VIEW)
+					},
+					{
+						href: resolve('/roles'),
+						label: m.nav_roles(),
+						icon: SECTION_ICONS['/roles'],
+						show: permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)
+					},
+					{
+						href: resolve('/permissions'),
+						label: m.nav_permissions(),
+						icon: SECTION_ICONS['/permissions'],
+						show: permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)
+					},
+					{
+						href: resolve('/jobs'),
+						label: m.nav_jobs(),
+						icon: SECTION_ICONS['/jobs'],
+						show: permissionsState.has(PERMISSION_SLUGS.JOBS_VIEW)
+					},
+					{
+						href: resolve('/plans'),
+						label: m.plans_title(),
+						icon: SECTION_ICONS['/plans'],
+						show: permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)
+					}
+				].filter((link) => link.show !== false)
 			}
-		].filter((link) => link.show)
+		].filter((group) => group.links.length > 0)
 	);
-
-	const navLinks = $derived([...primaryLinks, ...systemLinks]);
 
 	/*
 	 * De-localized so /it/tournaments matches the unlocalized href, the same
@@ -99,7 +128,8 @@
 		return currentPath === href || currentPath.startsWith(`${href}/`);
 	}
 
-	const systemActive = $derived(systemLinks.some((link) => isActive(link.href)));
+	const groupActive = (group: { links: { href: string }[] }) =>
+		group.links.some((link) => isActive(link.href));
 
 	/*
 	 * The inline nav must never spill out of the header row. A hidden clone
@@ -173,22 +203,14 @@
 						<!-- w-max: the wrapper is 0-wide, so without it this flex row would
 						     collapse and report a needed width of ~0, and the nav would never compact -->
 						<nav bind:this={navMeasureEl} class="flex w-max items-center gap-2 whitespace-nowrap">
-							{#each primaryLinks as link (link.href)}
+							{#each navGroups as group (group.key)}
 								<Button variant="ghost" size="sm">
 									{#snippet leadingIcon()}
-										<link.icon class="size-4" aria-hidden="true" />
+										<group.icon class="size-4" aria-hidden="true" />
 									{/snippet}
-									{link.label}
+									{group.label}
 								</Button>
 							{/each}
-							{#if systemLinks.length > 0}
-								<Button variant="ghost" size="sm">
-									{#snippet leadingIcon()}
-										<Settings class="size-4" aria-hidden="true" />
-									{/snippet}
-									{m.nav_system()}
-								</Button>
-							{/if}
 							<Button variant="outline" size="sm">
 								{#snippet leadingIcon()}
 									<LogOut class="size-4" aria-hidden="true" />
@@ -200,48 +222,50 @@
 
 					<!-- Desktop: inline links -->
 					<nav class={compactNav ? 'hidden' : 'hidden items-center gap-2 sm:flex'}>
-						{#each primaryLinks as link (link.href)}
-							{@const active = isActive(link.href)}
-							<Button
-								variant="ghost"
-								size="sm"
-								href={link.href}
-								aria-current={active ? 'page' : undefined}
-								class={active ? 'text-primary hover:text-primary' : undefined}
-							>
-								{#snippet leadingIcon()}
-									<link.icon class="size-4" aria-hidden="true" />
-								{/snippet}
-								{link.label}
-							</Button>
+						{#each navGroups as group (group.key)}
+							{@const active = groupActive(group)}
+							{#if group.links.length === 1}
+								<Button
+									variant="ghost"
+									size="sm"
+									href={group.links[0].href}
+									aria-current={active ? 'page' : undefined}
+									class={active ? 'text-primary hover:text-primary' : undefined}
+								>
+									{#snippet leadingIcon()}
+										<group.icon class="size-4" aria-hidden="true" />
+									{/snippet}
+									{group.label}
+								</Button>
+							{:else}
+								<Menu>
+									{#snippet trigger({ toggle })}
+										<Button
+											variant="ghost"
+											size="sm"
+											onclick={toggle}
+											aria-current={active ? 'page' : undefined}
+											class={active ? 'text-primary hover:text-primary' : undefined}
+										>
+											{#snippet leadingIcon()}
+												<group.icon class="size-4" aria-hidden="true" />
+											{/snippet}
+											{group.label}
+										</Button>
+									{/snippet}
+									{#snippet children({ close })}
+										{#each group.links as link (link.href)}
+											<MenuItem href={link.href} onclick={close}>
+												<link.icon class="size-4 shrink-0" aria-hidden="true" />
+												<span class={isActive(link.href) ? 'text-primary' : undefined}>
+													{link.label}
+												</span>
+											</MenuItem>
+										{/each}
+									{/snippet}
+								</Menu>
+							{/if}
 						{/each}
-						{#if systemLinks.length > 0}
-							<Menu>
-								{#snippet trigger({ toggle })}
-									<Button
-										variant="ghost"
-										size="sm"
-										onclick={toggle}
-										aria-current={systemActive ? 'page' : undefined}
-										class={systemActive ? 'text-primary hover:text-primary' : undefined}
-									>
-										{#snippet leadingIcon()}
-											<Settings class="size-4" aria-hidden="true" />
-										{/snippet}
-										{m.nav_system()}
-									</Button>
-								{/snippet}
-								{#snippet children({ close })}
-									{#each systemLinks as link (link.href)}
-										{@const active = isActive(link.href)}
-										<MenuItem href={link.href} onclick={close}>
-											<link.icon class="size-4 shrink-0" aria-hidden="true" />
-											<span class={active ? 'text-primary' : undefined}>{link.label}</span>
-										</MenuItem>
-									{/each}
-								{/snippet}
-							</Menu>
-						{/if}
 						<Button variant="outline" size="sm" onclick={() => authState.logout()}>
 							{#snippet leadingIcon()}
 								<LogOut class="size-4" aria-hidden="true" />
@@ -259,12 +283,29 @@
 								</Button>
 							{/snippet}
 							{#snippet children({ close })}
-								{#each navLinks as link (link.href)}
-									{@const active = isActive(link.href)}
-									<MenuItem href={link.href} onclick={close}>
-										<link.icon class="size-4 shrink-0" aria-hidden="true" />
-										<span class={active ? 'text-primary' : undefined}>{link.label}</span>
-									</MenuItem>
+								{#each navGroups as group, index (group.key)}
+									<!-- The group's name as a heading rather than a nested menu:
+										 a phone has the room to list everything, and a submenu
+										 would hide the same links behind a second tap. -->
+									{#if group.links.length > 1}
+										<div
+											class="px-3 pt-2 pb-1 text-[0.7rem] font-medium tracking-wide text-muted-foreground uppercase"
+										>
+											{group.label}
+										</div>
+									{:else if index > 0}
+										<!-- A group of one has no heading to separate it, so without
+											 a rule it reads as the last item of the group above. -->
+										<div class="my-1 border-t border-border"></div>
+									{/if}
+									{#each group.links as link (link.href)}
+										<MenuItem href={link.href} onclick={close}>
+											<link.icon class="size-4 shrink-0" aria-hidden="true" />
+											<span class={isActive(link.href) ? 'text-primary' : undefined}>
+												{link.label}
+											</span>
+										</MenuItem>
+									{/each}
 								{/each}
 								<MenuItem
 									destructive

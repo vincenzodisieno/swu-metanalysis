@@ -19,6 +19,7 @@
 	import { encodeListQuery } from '$shared/list_query';
 	import { formatDate } from '$lib/utils';
 	import { PRICE_SOURCE_LABELS } from '$shared/prices';
+	import { MAX_COPIES } from '$shared/star_wars';
 	import type { Registry } from '$api-registry/schema';
 
 	type Report = Registry['meta.meta.card_meta']['types']['response']['data'];
@@ -183,6 +184,14 @@
 	}
 </script>
 
+{#snippet figure(label: string, value: string, detail: string)}
+	<div class="flex min-w-0 flex-col gap-0.5">
+		<span class="text-xs text-muted-foreground">{label}</span>
+		<span class="text-lg leading-tight font-semibold tabular-nums">{value}</span>
+		<span class="text-xs text-muted-foreground">{detail}</span>
+	</div>
+{/snippet}
+
 {#snippet deckName(usage: Usage, imageClass: string)}
 	<span class="flex min-w-0 items-center gap-2">
 		<CardImage name={usage.leader} type="Leader" class="{imageClass} shrink-0 bg-muted" />
@@ -290,57 +299,83 @@
 				</div>
 
 				{#if summary}
-					<!-- Two columns on a phone rather than four: eight tiles at 390px
-						 wrap into unreadable slivers, and these are figures the reader
-						 compares against each other. -->
-					<div
-						class="grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm sm:grid-cols-4 lg:grid-cols-8"
-					>
-						<Stat label={m.card_meta_summary_reach()} value={pct(report.inclusion)} />
-						<Stat
-							label={m.card_meta_summary_archetypes()}
-							value={m.card_meta_summary_archetypes_value({
-								archetypes: summary.archetypes,
-								total: summary.totalArchetypes
-							})}
-						/>
-						<Stat label={m.card_meta_summary_copies()} value={summary.averageCopies.toFixed(1)} />
-						<Stat label={m.card_meta_summary_playset()} value={pct(summary.playsetPercentage)} />
-						<Stat label={m.card_meta_summary_with()} value={pct(summary.winPercentage)} />
-						<Stat
-							label={m.card_meta_summary_without()}
-							value={optionalPct(summary.withoutWinPercentage)}
-						/>
-						<!-- Left uncoloured on purpose. The edge is positive for almost
-							 every card, because within an archetype the decks that run a
-							 popular card are the tuned lists - so zero is not the neutral
-							 point and green would mark every card as good. -->
-						<Stat
-							label={m.card_meta_summary_delta()}
-							value={summary.delta === null ? '—' : signed(summary.delta)}
-						/>
-						<Stat label={m.meta_conversion()} value={optionalPct(summary.conversionPercentage)} />
-					</div>
+					<!-- Every figure carries its own denominator on the line under it.
+						 Eight bare percentages with one-word labels read as a dashboard
+						 and answered nothing: "31.2%" of what, "+4.9" of what unit, a
+						 Top 8 rate with no field rate to sit next to. -->
+					<div class="flex flex-col gap-4 border-t border-border pt-4">
+						<div class="flex flex-col gap-2">
+							<h3 class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+								{m.card_meta_group_played()}
+							</h3>
+							<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+								{@render figure(
+									m.card_meta_stat_decks(),
+									pct(report.inclusion),
+									m.card_meta_stat_decks_detail({
+										decks: report.decks,
+										total: report.totalDecks
+									})
+								)}
+								{@render figure(
+									m.card_meta_stat_archetypes(),
+									String(summary.archetypes),
+									m.card_meta_stat_archetypes_detail({ total: summary.totalArchetypes })
+								)}
+								{@render figure(
+									m.card_meta_stat_copies(),
+									summary.averageCopies.toFixed(1),
+									m.card_meta_stat_copies_detail({ max: MAX_COPIES })
+								)}
+								{@render figure(
+									m.card_meta_stat_playset(),
+									pct(summary.playsetPercentage),
+									m.card_meta_stat_playset_detail({ max: MAX_COPIES })
+								)}
+							</div>
+						</div>
 
-					<div class="flex flex-col gap-1 text-xs text-muted-foreground">
-						<span class="tabular-nums">
-							{m.card_meta_reach({
-								decks: report.decks,
-								totalDecks: report.totalDecks,
-								inclusion: report.inclusion.toFixed(1)
-							})}
-							·
-							{#if summary.conversionEntries > 0}
-								{m.card_meta_summary_conversion_detail({
-									made: summary.conversionMade,
-									entries: summary.conversionEntries,
-									field: (summary.fieldConversionPercentage ?? 0).toFixed(1)
-								})}
-							{:else}
-								{m.card_meta_summary_conversion_none()}
-							{/if}
-						</span>
-						<span>{m.card_meta_summary_hint()}</span>
+						<div class="flex flex-col gap-2">
+							<h3 class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+								{m.card_meta_group_results()}
+							</h3>
+							<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+								{@render figure(
+									m.card_meta_stat_with(),
+									pct(summary.winPercentage),
+									m.card_meta_stat_with_detail()
+								)}
+								{@render figure(
+									m.card_meta_stat_without(),
+									optionalPct(summary.withoutWinPercentage),
+									m.card_meta_stat_without_detail()
+								)}
+								<!-- Left uncoloured on purpose. The edge is positive for almost
+									 every card, because within an archetype the decks that run a
+									 popular card are the tuned lists - so zero is not the neutral
+									 point and green would mark every card as good. -->
+								{@render figure(
+									m.card_meta_stat_delta(),
+									summary.delta === null
+										? '—'
+										: m.card_meta_stat_delta_value({ points: signed(summary.delta) }),
+									m.card_meta_stat_delta_detail()
+								)}
+								{@render figure(
+									m.card_meta_stat_conversion(),
+									optionalPct(summary.conversionPercentage),
+									summary.conversionEntries > 0
+										? m.card_meta_stat_conversion_detail({
+												field: (summary.fieldConversionPercentage ?? 0).toFixed(1),
+												made: summary.conversionMade,
+												entries: summary.conversionEntries
+											})
+										: m.card_meta_summary_conversion_none()
+								)}
+							</div>
+						</div>
+
+						<p class="text-xs text-muted-foreground">{m.card_meta_summary_hint()}</p>
 					</div>
 				{/if}
 			</div>
