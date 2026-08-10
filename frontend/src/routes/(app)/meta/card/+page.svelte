@@ -10,14 +10,14 @@
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
-	import LineChart from '$lib/components/common/LineChart.svelte';
+	import TrendChart from '$lib/components/common/TrendChart.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Stat from '$lib/components/common/Stat.svelte';
 	import Table, { type Column } from '$lib/components/common/Table.svelte';
-	import { niceDomain, topPercent } from '$lib/chart';
 	import { confidenceFloor } from '$lib/confidence';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
 	import { encodeListQuery } from '$shared/list_query';
+	import { formatDate } from '$lib/utils';
 	import { PRICE_SOURCE_LABELS } from '$shared/prices';
 	import type { Registry } from '$api-registry/schema';
 
@@ -164,22 +164,13 @@
 	);
 
 	const trendPoints = $derived(report?.trend.inclusion ?? []);
-	const trendDomain = $derived(
-		niceDomain(trendPoints.filter((value): value is number => value !== null))
-	);
-	const trendTicks = $derived([
-		trendDomain[0],
-		(trendDomain[0] + trendDomain[1]) / 2,
-		trendDomain[1]
-	]);
+	const priceTrend = $derived(report?.priceTrend ?? { days: [], prices: [] });
 
-	let hoveredWeek = $state<number | null>(null);
-
-	function weekLabel(iso: string): string {
-		const date = new Date(iso);
-		if (Number.isNaN(date.getTime())) return iso;
-		return date.toLocaleDateString(undefined, { day: '2-digit', month: 'short' });
-	}
+	const money = $derived.by(() => {
+		const currency = price?.currency ?? 'USD';
+		const format = new Intl.NumberFormat(undefined, { style: 'currency', currency });
+		return (value: number) => format.format(value);
+	});
 
 	/** Held out of the markup so the anchor fits one line, which is the only
 	 *  place a per-line eslint exemption can be attached to its href. */
@@ -289,7 +280,7 @@
 							<span class="text-xs text-muted-foreground">
 								{m.card_meta_price_source({
 									source: PRICE_SOURCE_LABELS[price.source],
-									date: price.fetchedAt ?? '—'
+									date: formatDate(price.fetchedAt)
 								})}
 							</span>
 						{:else}
@@ -355,34 +346,34 @@
 			</div>
 		</Card>
 
-		{#if trendPoints.length > 1}
+		{#if trendPoints.length > 1 || priceTrend.days.length > 1}
 			<Card>
 				{#snippet header()}
 					<h2 class="text-lg font-semibold">{m.card_meta_trend_title()}</h2>
 				{/snippet}
-				<div class="flex flex-col gap-2">
-					<span class="text-xs text-muted-foreground">{m.card_meta_trend_axis()}</span>
-					<!-- The axis is HTML beside the SVG, not text inside it; see the
-						 trend page for why a scaled viewBox cannot carry labels. -->
-					<div class="relative pl-9">
-						{#each trendTicks as tick (tick)}
-							<span
-								class="absolute left-0 -translate-y-1/2 text-[10px] text-muted-foreground tabular-nums"
-								style="top: {topPercent(tick, trendDomain)}%"
-							>
-								{pct(tick)}
-							</span>
-						{/each}
-						<LineChart
+				<div class="flex flex-col gap-6 lg:flex-row lg:gap-8">
+					{#if trendPoints.length > 1}
+						<TrendChart
 							values={trendPoints}
-							domain={trendDomain}
-							labels={report.trend.buckets.map(weekLabel)}
+							labels={report.trend.buckets}
 							format={pct}
-							colorClass="text-primary"
-							activeIndex={hoveredWeek}
-							onhover={(index) => (hoveredWeek = index)}
+							caption={m.card_meta_trend_axis()}
 						/>
-					</div>
+					{/if}
+					{#if priceTrend.days.length > 1}
+						<TrendChart
+							values={priceTrend.prices}
+							labels={priceTrend.days}
+							format={money}
+							caption={m.card_meta_price_axis()}
+						/>
+					{:else if price}
+						<!-- One reading is not a line. Said rather than drawn, so nobody
+							 waits for a chart that cannot appear until tomorrow. -->
+						<p class="self-center text-sm text-muted-foreground">
+							{m.card_meta_price_history_empty()}
+						</p>
+					{/if}
 				</div>
 			</Card>
 		{/if}

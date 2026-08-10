@@ -112,6 +112,18 @@ export type CardTrend = {
   inclusion: (number | null)[]
 }
 
+/**
+ * What a copy has cost, day by day.
+ *
+ * Starts the first time the price import ran, not the card's release: nothing
+ * was recorded before there was a table to record it in, and inventing the
+ * earlier part of the line would be inventing prices.
+ */
+export type CardPriceTrend = {
+  days: string[]
+  prices: (number | null)[]
+}
+
 /** What a copy costs, where a marketplace has been imported for it. */
 export type CardPriceSummary = {
   source: PriceSource
@@ -125,6 +137,7 @@ export type CardMetaReport = {
   cardId: number
   name: string
   price: CardPriceSummary | null
+  priceTrend: CardPriceTrend
   /** Decks running the card anywhere in the scope, and the field it is measured against. */
   decks: number
   totalDecks: number
@@ -1062,12 +1075,37 @@ export default class MetaManager {
       cardId,
       name: `${String(cardRow.name)}${subtitle}`,
       price: priceSummary(cardRow),
+      priceTrend: await this.getPriceTrend(cardId),
       decks,
       totalDecks,
       inclusion: totalDecks > 0 ? round2((decks / totalDecks) * 100) : 0,
       summary: cardSummary(rows, archetypes, decks),
       trend: await this.getCardTrend(cardId, scope),
       archetypes,
+    }
+  }
+
+  /**
+   * Every reading kept for the card, oldest first.
+   *
+   * Deliberately outside the tournament filters: a price is a fact about the
+   * market on a day, and narrowing it to the set or format a reader happens to
+   * be looking at would not change it, only shorten it.
+   */
+  private async getPriceTrend(cardId: number): Promise<CardPriceTrend> {
+    const trx = transactionService.getTransaction()
+    const result = await trx.rawQuery(
+      `select to_char(day, 'YYYY-MM-DD') as day, coalesce(market, low) as price
+       from card_price_points
+       where card_id = :cardId and variant = 'Normal'
+       order by day`,
+      { cardId }
+    )
+
+    const rows = result.rows as Record<string, unknown>[]
+    return {
+      days: rows.map((row) => String(row.day)),
+      prices: rows.map((row) => (row.price === null ? null : Number(row.price))),
     }
   }
 

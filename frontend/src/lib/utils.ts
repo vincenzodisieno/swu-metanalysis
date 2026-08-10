@@ -31,3 +31,23 @@ export function formatDate(iso: string | null | undefined): string {
 	if (Number.isNaN(date.getTime())) return iso;
 	return date.toLocaleDateString('en-GB');
 }
+
+/**
+ * A timestamp, in the reader's own locale.
+ *
+ * Separate from formatDate because this one really is an instant: a job ran at
+ * a moment in time, and stripping the clock off it would hide whether two runs
+ * were a minute or a day apart.
+ */
+export function formatDateTime(value: string | Date | null | undefined, locale?: string): string {
+	if (!value) return '\u2014';
+	const date = value instanceof Date ? value : new Date(value);
+	if (Number.isNaN(date.getTime())) return String(value);
+	return date.toLocaleString(locale, {
+		day: '2-digit',
+		month: '2-digit',
+		year: 'numeric',
+		hour: '2-digit',
+		minute: '2-digit'
+	});
+}

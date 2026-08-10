@@ -3,6 +3,8 @@ import Entry from '#models/entry'
 import type Card from '#models/card'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
 import { equals } from '#managers/filters'
+import type { ModifierMap } from '#managers/modifiers'
+import { PLACEMENT_FIELD, type ListSort } from '#constants/list_query'
 import { baseArchetype } from '#constants/star_wars'
 import { headlinePrice, type PriceSource } from '#constants/prices'
 
@@ -45,6 +47,28 @@ export type EntryCost = {
   missing: number
 }
 
+/** One published decklist, as a search result rather than as a deck. */
+export type EntrySummary = {
+  id: number
+  playerName: string
+  rank: number | null
+  leader: string
+  base: string
+  aspect: string
+  cardCount: number
+  decklistUrl: string | null
+  tournament: {
+    id: number
+    name: string
+    /** A calendar day, sent as YYYY-MM-DD so no zone can shift it in transit. */
+    date: string | null
+    format: string
+    set: string
+    country: string
+    players: number
+  }
+}
+
 export type EntryDetail = {
   id: number
   tournamentId: number
@@ -73,9 +97,56 @@ export default class EntryManager extends ReadManager<typeof Entry> {
     equals<typeof Entry>('baseCardId'),
   ]
 
+  /**
+   * The tournament's own columns are filterable from here.
+   *
+   * A decklist is only ever looked for inside a scope - this set, this format,
+   * the top 8 - and those live on `tournaments`, not on the entry. The join
+   * below is what makes them reachable; without it the page would need a
+   * second request just to know which entries to ask for.
+   */
+  protected modifiers: ModifierMap = {
+    set: { column: 'tournaments.set', operators: ['eq', 'in'], sortable: true },
+    format: { column: 'tournaments.format', operators: ['eq', 'in'] },
+    country: { column: 'tournaments.country', operators: ['eq', 'in'] },
+    type: { column: 'tournaments.type', operators: ['eq', 'in'] },
+    date: { column: 'tournaments.date', operators: ['gte', 'lte', 'between'], sortable: true },
+    // The cut is cumulative - 16 contains 8 - so it is only ever a ceiling.
+    [PLACEMENT_FIELD]: { column: 'entries.rank', operators: ['lte'] },
+    rank: { column: 'entries.rank', operators: ['eq', 'lte'], sortable: true },
+    leaderCardId: { column: 'entries.leader_card_id', operators: ['eq', 'in'] },
+    baseCardId: { column: 'entries.base_card_id', operators: ['eq', 'in'] },
+    playerId: { column: 'entries.player_id', operators: ['eq', 'in'] },
+    playerName: { column: 'players.name', operators: ['contains'], sortable: true },
+  }
+
+  /** Newest event first, best finish first inside it: how results are read. */
+  protected defaultSort: ListSort[] = [
+    { field: 'date', direction: 'desc' },
+    { field: 'rank', direction: 'asc' },
+  ]
+
   protected preload(query: ModelQueryBuilderContract<typeof Entry, Entry>, context: QueryContext) {
     super.preload(query, context)
     query.preload('player')
+
+    if (context === 'list') {
+      // Joined rather than preloaded: these tables are filtered and ordered on,
+      // which a preload cannot do - it runs as a second query afterwards.
+      query
+        .select('entries.*')
+        .join('tournaments', 'tournaments.id', 'entries.tournament_id')
+        .join('players', 'players.id', 'entries.player_id')
+        // An entry whose player never published a list is a standing, not a
+        // decklist. It belongs in the tournament's table and its absence is
+        // already counted there as a missing deck; here it would be a row that
+        // cannot be opened.
+        .has('cards')
+        .preload('tournament')
+        .preload('leaderCard')
+        .preload('baseCard')
+        .withCount('cards')
+    }
 
     // Prices only on the detail: the list draws no cost, and preloading them
     // there would be a join per row for a column nobody reads.
@@ -88,6 +159,36 @@ export default class EntryManager extends ReadManager<typeof Entry> {
       query.preload('leaderCard').preload('baseCard')
     }
     return query
+  }
+
+  /**
+   * The list rows, flattened.
+   *
+   * A search result is read as one line - who, where, how they placed - so the
+   * nested tournament and player the models carry are collapsed here rather
+   * than in the client, which would otherwise reimplement the same reshaping on
+   * every page that lists entries.
+   */
+  summarize(entry: Entry): EntrySummary {
+    return {
+      id: entry.id,
+      playerName: entry.player?.name ?? '',
+      rank: entry.rank,
+      leader: leaderLabel(entry),
+      base: baseLabel(entry),
+      aspect: entry.baseCard ? (entry.baseCard.aspects[0] ?? '') : entry.baseName.split(' ')[0],
+      cardCount: Number(entry.$extras.cards_count ?? 0),
+      decklistUrl: entry.decklistUrl,
+      tournament: {
+        id: entry.tournamentId,
+        name: entry.tournament?.type ?? '',
+        date: entry.tournament?.date?.toISODate() ?? null,
+        format: entry.tournament?.format ?? '',
+        set: entry.tournament?.set ?? '',
+        country: entry.tournament?.country ?? '',
+        players: entry.tournament?.players ?? 0,
+      },
+    }
   }
 
   /**

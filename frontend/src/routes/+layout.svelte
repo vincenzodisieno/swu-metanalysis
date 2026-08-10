@@ -6,8 +6,13 @@
 	import AppHeader from '$lib/components/layout/AppHeader.svelte';
 	import { Toaster } from '$lib/components/common';
 	import { m } from '$lib/paraglide/messages';
+	import { createPageScrollMemory } from '$lib/scroll-memory.svelte';
 
 	let { children } = $props();
+
+	// Once, here, rather than per page: every page in the app fetches its
+	// content after it mounts, so every page loses the restored scroll.
+	createPageScrollMemory();
 </script>
 
 <svelte:head>

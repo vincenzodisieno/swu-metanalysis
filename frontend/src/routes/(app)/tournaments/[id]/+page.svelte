@@ -27,6 +27,18 @@
 	let loadError = $state(false);
 	let active = $state('standings');
 
+	/**
+	 * Which round was open, kept in the history entry.
+	 *
+	 * Opening a decklist and coming back otherwise dropped the reader on the
+	 * standings, several clicks from the round they were reading - and the round
+	 * is the only thing that says which decklist they had just looked at.
+	 */
+	export const snapshot = {
+		capture: () => active,
+		restore: (value: string) => (active = value)
+	};
+
 	// A match names two entries by id; the entry is where the player, archetype
 	// and decklist actually live, so the row looks them up here rather than the
 	// API sending the same names on every match of the event.

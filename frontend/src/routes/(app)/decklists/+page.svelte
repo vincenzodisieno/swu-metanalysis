@@ -1,0 +1,207 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { api } from '$lib/services/client';
+	import { m } from '$lib/paraglide/messages';
+	import { aspectDot } from '$lib/aspects';
+	import { cardArtState } from '$lib/cards.svelte';
+	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
+	import CardImage from '$lib/components/common/CardImage.svelte';
+	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
+	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
+	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
+	import { formatDate } from '$lib/utils';
+	import { encodeListQuery } from '$shared/list_query';
+	import type { Registry } from '$api-registry/schema';
+
+	type Entry = Registry['entries.entries.index']['types']['response']['data'][number];
+	type CardOption = { id: number; name: string; subtitle: string | null; set: string };
+
+	let loadError = $state(false);
+
+	// Not destructured: spreading an object with a getter reads it once and
+	// copies the value, so `ready` would have been frozen at false.
+	const scoped = createScopedListQuery();
+	const query = scoped.query;
+	const ready = $derived(scoped.ready);
+
+	const filters = $derived(deckFilters());
+
+	let leader = $state<CardOption[]>([]);
+	let base = $state<CardOption[]>([]);
+
+	/**
+	 * The two halves of an archetype, picked against the catalog rather than
+	 * typed.
+	 *
+	 * They are not in the shared filter bar because they are not part of the
+	 * reader's scope: a set or a format follows them from page to page, while
+	 * "show me this leader" is a question asked once, here.
+	 */
+	function cardSearch(type: string) {
+		return async (search: string): Promise<CardOption[]> => {
+			const [result, error] = await api
+				.request('cards.cards.index', {
+					query: {
+						perPage: 20,
+						q: encodeListQuery({
+							filters: [
+								{ field: 'type', operator: 'eq', value: type },
+								...(search.trim() === ''
+									? []
+									: [{ field: 'name', operator: 'contains' as const, value: search.trim() }])
+							],
+							sort: []
+						})
+					}
+				})
+				.safe();
+			return error ? [] : (result.data as CardOption[]);
+		};
+	}
+
+	const cardLabel = (card: CardOption) =>
+		`${card.name}${card.subtitle ? ` | ${card.subtitle}` : ''}`;
+
+	function pickLeader(selected: CardOption[]) {
+		leader = selected;
+		query.set('leaderCardId', 'eq', selected[0]?.id ?? null);
+	}
+
+	function pickBase(selected: CardOption[]) {
+		base = selected;
+		query.set('baseCardId', 'eq', selected[0]?.id ?? null);
+	}
+
+	const resetKey = $derived(ready ? query.param : null);
+
+	async function loadMore(startIndex: number, count: number): Promise<Entry[]> {
+		const page = Math.floor(startIndex / count) + 1;
+		const [result, error] = await api
+			.request('entries.entries.index', { query: { page, perPage: count, q: query.param } })
+			.safe();
+		if (error) {
+			loadError = true;
+			return [];
+		}
+		loadError = false;
+		return result.data;
+	}
+
+	$effect(() => {
+		cardArtState.load();
+	});
+</script>
+
+{#snippet deckCell(entry: Entry)}
+	<!-- The deck is the link, rather than an "open" button in a last column:
+		 that column sat past the right edge of the box on a laptop, which is a
+		 primary action nobody can see. -->
+	<a
+		href={resolve('/(app)/entries/[id]', { id: String(entry.id) })}
+		class="flex min-w-0 items-center gap-2 hover:underline"
+	>
+		<CardImage name={entry.leader} type="Leader" class="h-11 w-16 shrink-0 bg-muted" />
+		<span class="flex min-w-0 flex-col">
+			<span class="truncate text-sm font-medium" title={entry.leader}>{entry.leader}</span>
+			<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+				<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.aspect)}"></span>
+				<span class="truncate">{entry.base}</span>
+			</span>
+		</span>
+	</a>
+{/snippet}
+
+{#snippet playerCell(entry: Entry)}
+	<span class="truncate" title={entry.playerName}>{entry.playerName}</span>
+{/snippet}
+
+{#snippet eventCell(entry: Entry)}
+	<span class="flex min-w-0 flex-col">
+		<span class="truncate text-sm">{entry.tournament.name}</span>
+		<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
+			<CountryFlag country={entry.tournament.country} />
+			<span class="tabular-nums">{formatDate(entry.tournament.date)}</span>
+		</span>
+	</span>
+{/snippet}
+
+{#snippet formatCell(entry: Entry)}
+	<FormatBadge format={entry.tournament.format} />
+{/snippet}
+
+{#snippet rankCell(entry: Entry)}
+	<span class="flex flex-col">
+		<span class="tabular-nums">{entry.rank ?? '—'}</span>
+		<span class="text-xs text-muted-foreground tabular-nums">
+			{m.decklists_of_players({ players: entry.tournament.players })}
+		</span>
+	</span>
+{/snippet}
+
+{#snippet cardsCell(entry: Entry)}
+	<span class="tabular-nums">{entry.cardCount}</span>
+{/snippet}
+
+<div class="flex flex-col gap-6">
+	<PageTitle title={m.decklists_title()} subtitle={m.decklists_subtitle()} />
+
+	<!-- Type-to-search against the catalog rather than a select of every
+		 printing: there are hundreds of leaders and the list grows every set. -->
+	<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:max-w-2xl">
+		<Autocomplete
+			label={m.decklists_leader()}
+			single
+			selected={leader}
+			fetcher={cardSearch('Leader')}
+			getId={(card: CardOption) => card.id}
+			getLabel={cardLabel}
+			placeholder={m.filters_search()}
+			onchange={pickLeader}
+		/>
+		<Autocomplete
+			label={m.decklists_base()}
+			single
+			selected={base}
+			fetcher={cardSearch('Base')}
+			getId={(card: CardOption) => card.id}
+			getLabel={cardLabel}
+			placeholder={m.filters_search()}
+			onchange={pickBase}
+		/>
+	</div>
+
+	<FilterBar {filters} {query} />
+
+	{#if ready}
+		<InfiniteTable
+			columns={[
+				{ key: 'deck', header: m.decklists_column_deck(), cell: deckCell },
+				{ key: 'player', header: m.decklists_column_player(), cell: playerCell },
+				{ key: 'event', header: m.decklists_column_event(), cell: eventCell },
+				{
+					key: 'format',
+					header: m.tournaments_column_format(),
+					cell: formatCell,
+					class: 'hidden md:table-cell'
+				},
+				{ key: 'rank', header: m.decklists_column_rank(), cell: rankCell, sortField: 'rank' },
+				{
+					key: 'cards',
+					header: m.decklists_column_cards(),
+					cell: cardsCell,
+					class: 'hidden sm:table-cell'
+				}
+			]}
+			{loadMore}
+			{resetKey}
+			error={loadError}
+			rowHeight={64}
+			maxHeight="calc(100dvh - 24rem)"
+			sort={query.sort}
+			onSort={(field) => query.toggleSort(field)}
+		/>
+	{/if}
+</div>

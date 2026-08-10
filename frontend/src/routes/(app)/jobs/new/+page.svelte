@@ -10,6 +10,8 @@
 	import Card from '$lib/components/common/Card.svelte';
 	import CronBuilder from '$lib/components/common/CronBuilder.svelte';
 	import { describeCron } from '$lib/cron';
+	import { jobLabel } from '$lib/job-name';
+	import { formatDateTime } from '$lib/utils';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import Input from '$lib/components/common/Input.svelte';
 	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
@@ -217,14 +219,21 @@
 				<ul class="divide-y divide-border rounded-md border border-border">
 					{#each schedules as schedule (schedule.id)}
 						<li class="flex items-center justify-between gap-4 px-3 py-2 text-sm">
-							<div class="flex min-w-0 flex-col">
-								<span class="text-sm">
+							<div class="flex min-w-0 flex-col gap-0.5">
+								<!-- The job first: a list of recurrences with no names on them
+									 says when something happens and never what. -->
+								<span class="font-medium">{jobLabel(schedule.name)}</span>
+								<span class="text-sm text-muted-foreground">
 									{schedule.cronExpression
 										? describeCron(schedule.cronExpression, getLocale())
 										: `${schedule.everyMs}ms`}
+									· {schedule.timezone}
 								</span>
-								<span class="text-xs text-muted-foreground">
-									{schedule.timezone} · {m.jobs_schedule_next()}: {schedule.nextRunAt ?? '—'}
+								<span class="text-xs text-muted-foreground tabular-nums">
+									{m.jobs_schedule_next()}: {formatDateTime(schedule.nextRunAt, getLocale())}
+									{#if schedule.lastRunAt}
+										· {m.jobs_schedule_last()}: {formatDateTime(schedule.lastRunAt, getLocale())}
+									{/if}
 								</span>
 							</div>
 							<div class="flex items-center gap-2">

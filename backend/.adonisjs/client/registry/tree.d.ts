@@ -86,6 +86,7 @@ export interface ApiDefinition {
   }
   entries: {
     entries: {
+      index: typeof routes['entries.entries.index']
       show: typeof routes['entries.entries.show']
     }
   }
