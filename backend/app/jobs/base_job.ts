@@ -1,12 +1,24 @@
 import { Job } from '@adonisjs/queue'
 import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
 import JobRun from '#models/job_run'
 import jobEvents from '#services/job_events_service'
+
+/**
+ * How often a running job touches its row.
+ *
+ * Progress is reported many times a second while a scrape walks a tournament,
+ * and every one of those would be a write. The row only has to prove the job is
+ * alive, so a stamp every half minute is enough for the reaper to tell a job
+ * that is working from one whose process is gone. See JOB_RUN_STALE_MINUTES.
+ */
+const HEARTBEAT_MS = 30_000
 
 export default abstract class BaseJob<
   Payload extends Record<string, unknown> = Record<string, unknown>,
 > extends Job<Payload> {
   #userId: number | null = null
+  #beatAt = 0
 
   protected report(event: { status?: string; progress?: number; message?: string }) {
     void jobEvents.publish({
@@ -15,6 +27,31 @@ export default abstract class BaseJob<
       userId: this.#userId,
       ...event,
     })
+    void this.beat()
+  }
+
+  /**
+   * Proof of life, written outside any transaction the job may hold.
+   *
+   * A job that dies takes its transaction with it, so a heartbeat inside one
+   * would be rolled back with everything else - and the row would look as
+   * abandoned as the run it was meant to vouch for.
+   */
+  async beat() {
+    const now = Date.now()
+    if (now - this.#beatAt < HEARTBEAT_MS) return
+    this.#beatAt = now
+
+    try {
+      await db
+        .from('job_runs')
+        .where('job_id', this.context.jobId)
+        .update({ updated_at: DateTime.now().toSQL() })
+    } catch (error) {
+      // Losing a heartbeat is not worth failing a job over: the worst it costs
+      // is the reaper calling a live job dead, and the next beat undoes that.
+      console.error(`job heartbeat failed: ${error instanceof Error ? error.message : error}`)
+    }
   }
 
   async execute(): Promise<void> {

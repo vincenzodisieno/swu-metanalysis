@@ -16,7 +16,6 @@
 	import Table, { type Column } from '$lib/components/common/Table.svelte';
 	import { confidenceFloor } from '$lib/confidence';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
-	import { encodeListQuery } from '$shared/list_query';
 	import { formatDate } from '$lib/utils';
 	import { PRICE_SOURCE_LABELS } from '$shared/prices';
 	import { MAX_COPIES } from '$shared/star_wars';
@@ -64,23 +63,11 @@
 
 	async function searchCards(search: string): Promise<CardOption[]> {
 		const [result, error] = await api
-			.request('cards.cards.index', {
-				query: {
-					perPage: 20,
-					q: encodeListQuery({
-						filters: [
-							{ field: 'type', operator: 'in', value: DECK_CARD_TYPES },
-							...(search.trim() === ''
-								? []
-								: [{ field: 'name', operator: 'contains' as const, value: search.trim() }])
-						],
-						sort: []
-					})
-				}
+			.request('cards.cards.search', {
+				query: { q: search.trim(), types: DECK_CARD_TYPES.join(',') }
 			})
 			.safe();
-		if (error) return [];
-		return result.data as CardOption[];
+		return error ? [] : result.data;
 	}
 
 	function pick(selected: CardOption[]) {

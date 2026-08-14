@@ -5,3 +5,7 @@ export const listEntriesValidator = vine.create({
   ...paginationFields,
   ...listQueryFields,
 })
+
+export const searchBaseArchetypesValidator = vine.create({
+  q: vine.string().trim().optional(),
+})

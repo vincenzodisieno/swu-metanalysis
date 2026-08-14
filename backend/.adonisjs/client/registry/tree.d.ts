@@ -82,13 +82,16 @@ export interface ApiDefinition {
     cards: {
       art: typeof routes['cards.cards.art']
       sets: typeof routes['cards.cards.sets']
+      search: typeof routes['cards.cards.search']
       unresolved: typeof routes['cards.cards.unresolved']
+      alias: typeof routes['cards.cards.alias']
       prices: typeof routes['cards.cards.prices']
       index: typeof routes['cards.cards.index']
     }
   }
   entries: {
     entries: {
+      baseArchetypes: typeof routes['entries.entries.base_archetypes']
       index: typeof routes['entries.entries.index']
       show: typeof routes['entries.entries.show']
     }

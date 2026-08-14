@@ -5,7 +5,7 @@ import ReadManager, { type QueryContext } from '#managers/read_manager'
 import { equals } from '#managers/filters'
 import type { ModifierMap } from '#managers/modifiers'
 import { PLACEMENT_FIELD, type ListSort } from '#constants/list_query'
-import { baseArchetype } from '#constants/star_wars'
+import { baseArchetype, baseArchetypeSql } from '#constants/star_wars'
 import {
   DEFAULT_VARIANT,
   DISPLAY_CURRENCY,
@@ -13,6 +13,7 @@ import {
   type PriceSource,
 } from '#constants/prices'
 import CurrencyManager from '#managers/currency_manager'
+import transactionService from '#services/transaction_service'
 
 export type EntryCardEntry = {
   name: string
@@ -94,6 +95,9 @@ export type EntryDetail = {
   cost: EntryCost | null
 }
 
+/** The archetype rule over the base joined in preload(); see baseArchetypeSql. */
+const BASE_ARCHETYPE_EXPRESSION = baseArchetypeSql('base_cards', 'entries.base_name')
+
 export default class EntryManager extends ReadManager<typeof Entry> {
   protected model = Entry
   protected filters = [
@@ -122,6 +126,19 @@ export default class EntryManager extends ReadManager<typeof Entry> {
     rank: { column: 'entries.rank', operators: ['eq', 'lte'], sortable: true },
     leaderCardId: { column: 'entries.leader_card_id', operators: ['eq', 'in'] },
     baseCardId: { column: 'entries.base_card_id', operators: ['eq', 'in'] },
+    /*
+     * What a reader means by "the base" is the archetype, not the printing.
+     *
+     * Every set prints two common bases per aspect that do nothing but hold hit
+     * points, so asking for Capital City answers with the decks that happened to
+     * register that card rather than the Vigilance decks - which is the question
+     * being asked, and the one the meta table is built on. See baseArchetype.
+     */
+    baseArchetype: {
+      column: 'entries.base_name',
+      expression: BASE_ARCHETYPE_EXPRESSION,
+      operators: ['eq', 'in'],
+    },
     playerId: { column: 'entries.player_id', operators: ['eq', 'in'] },
     playerName: { column: 'players.name', operators: ['contains'], sortable: true },
   }
@@ -143,6 +160,10 @@ export default class EntryManager extends ReadManager<typeof Entry> {
         .select('entries.*')
         .join('tournaments', 'tournaments.id', 'entries.tournament_id')
         .join('players', 'players.id', 'entries.player_id')
+        // Left, and only for the archetype filter to read: an entry whose base
+        // matched no printing still belongs in the list, and the expression
+        // falls back to its raw name.
+        .leftJoin('cards as base_cards', 'base_cards.id', 'entries.base_card_id')
         // An entry whose player never published a list is a standing, not a
         // decklist. It belongs in the tournament's table and its absence is
         // already counted there as a missing deck; here it would be a row that
@@ -165,6 +186,40 @@ export default class EntryManager extends ReadManager<typeof Entry> {
       query.preload('leaderCard').preload('baseCard')
     }
     return query
+  }
+
+  /**
+   * The archetypes a reader can actually ask for, as the picker types.
+   *
+   * Read off the entries rather than listed from the aspects: which archetypes
+   * exist depends on which rare bases have been played, and a fixed list would
+   * offer archetypes no deck has ever registered while missing every base
+   * printed after it was written.
+   */
+  async baseArchetypes(term: string, limit = 20): Promise<string[]> {
+    const trx = transactionService.getTransaction()
+    const bindings: (string | number)[] = []
+
+    let where = `entries.base_name <> 'Unknown'`
+    if (term !== '') {
+      where += ` and (${BASE_ARCHETYPE_EXPRESSION}) ilike ?`
+      bindings.push(`%${term.replace(/[%_\\]/g, (char) => `\\${char}`)}%`)
+    }
+    bindings.push(limit)
+
+    const result = await trx.rawQuery(
+      `select distinct (${BASE_ARCHETYPE_EXPRESSION}) as archetype
+       from entries
+       left join cards base_cards on base_cards.id = entries.base_card_id
+       where ${where}
+       order by archetype asc
+       limit ?`,
+      bindings
+    )
+
+    return (result.rows as { archetype: string | null }[])
+      .map((row) => row.archetype)
+      .filter((archetype): archetype is string => Boolean(archetype))
   }
 
   /**
