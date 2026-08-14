@@ -306,8 +306,25 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     for (const [index, entry] of entries.entries()) {
       const draft = drafts[index]
       entryIdByPlayer.set(draft.playerName, entry.id)
+
+      /*
+       * Merged by slot, not appended.
+       *
+       * A decklist occasionally names the same card twice in the same zhttps://melee.gg/Tournament/View/376824,https://melee.gg/Tournament/View/377154one -
+       * two lines of "2 Vader" instead of one of four - and `deck_cards` is
+       * unique on (entry, zone, name), so the second row broke the insert and
+       * took the whole tournament down with it. The copies are added together,
+       * which is what the two lines meant.
+       */
+      const bySlot = new Map<string, (typeof slots)[number]>()
       for (const slot of draft.slots) {
-        slots.push({
+        const key = `${slot.zone}|${slot.name}`
+        const held = bySlot.get(key)
+        if (held) {
+          held.quantity += slot.quantity
+          continue
+        }
+        bySlot.set(key, {
           entryId: entry.id,
           name: slot.name,
           quantity: slot.quantity,
@@ -315,6 +332,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
           cardId: cardId(slot.name),
         })
       }
+      slots.push(...bySlot.values())
     }
 
     if (slots.length > 0) await DeckCard.createMany(slots, { client: trx })
