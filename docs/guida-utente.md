@@ -351,6 +351,10 @@ L'elenco degli eventi importati: data, tipo, formato, paese, giocatori, set e
 termometro della qualità del dato di quell'evento: un torneo con molti mazzi
 mancanti conta comunque nella presenza, ma dice poco sulle carte.
 
+Nei tornei **Limited** la colonna è vuota, non a zero: lì il mazzo si costruisce
+al tavolo dal pool, non esiste una lista da pubblicare, e il conteggio segnerebbe
+mancanti tutte le iscrizioni di ogni evento.
+
 Aprendo un torneo: i dati dell'evento con il link a melee.gg, la **Classifica**
 e una scheda per ogni round con tutti gli accoppiamenti. Da lì si arriva alla
 lista di ogni giocatore, dove le carte sono raggruppate per tipo con la curva dei
@@ -518,6 +522,14 @@ errore. Da qui si lancia a mano o si pianifica:
   intervallo (max 120 giorni) o una lista di link melee.gg per rifare solo alcuni
   eventi. Quando un import fallisce su qualche evento, il risultato contiene già
   i link da rilanciare.
+
+  *Giorni indietro* è la finestra che serve alle pianificazioni: 3 significa "gli
+  ultimi tre giorni fino a ieri", e la finestra si sposta a ogni esecuzione,
+  mentre un intervallo di date scritto in una pianificazione rifarebbe per sempre
+  gli stessi giorni. Serve perché melee si riempie in ritardo — una lista
+  caricata dopo, un organizzatore che carica il giorno seguente — e rifare un
+  giorno non costa nulla: un torneo già presente viene aggiornato, non
+  duplicato. Se si compila anche l'intervallo di date, vince l'intervallo.
 - *Import catalogo carte* — riscarica il catalogo dal database ufficiale del
   gioco, **tutti i set**:
   le espansioni e anche i piccoli set promo, judge, prerelease e convention, che

@@ -66,11 +66,19 @@
 	{t.players}
 {/snippet}
 {#snippet missingCell(t: Tournament)}
-	<!-- Missing decklists are the one number here that asks for action, so it is
-		 the one that gets a colour when it is not zero. -->
-	<span class="tabular-nums {t.missingDecks === 0 ? 'text-muted-foreground' : 'text-warning'}">
-		{t.missingDecks}/{t.players}
-	</span>
+	<!-- Limited has no decklists to be missing: the deck is built from the pool at
+		 the table, so melee has nothing to publish and the count reads
+		 players/players at every event - a whole column of warnings about
+		 something nobody can go and fix. -->
+	{#if t.format === 'Limited'}
+		<span class="text-muted-foreground">—</span>
+	{:else}
+		<!-- Missing decklists are the one number here that asks for action, so it is
+			 the one that gets a colour when it is not zero. -->
+		<span class="tabular-nums {t.missingDecks === 0 ? 'text-muted-foreground' : 'text-warning'}">
+			{t.missingDecks}/{t.players}
+		</span>
+	{/if}
 {/snippet}
 {#snippet setCell(t: Tournament)}
 	<code class="text-xs">{t.set}</code>

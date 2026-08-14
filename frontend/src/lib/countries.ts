@@ -73,7 +73,13 @@ const ALIASES: Record<string, string> = {
 	'papua new guinea': 'PG',
 	singapore: 'SG',
 	philippines: 'PH',
-	'the philippines': 'PH'
+	'the philippines': 'PH',
+	// The venue line is typed by the organiser, so its spelling is theirs:
+	// "Phillippines" is what actually arrives, and the neighbouring slips of the
+	// same word cost nothing to accept alongside it.
+	phillippines: 'PH',
+	phillipines: 'PH',
+	philipines: 'PH'
 };
 
 /** Case, accents and punctuation all vary between sources; none of them mean anything here. */
