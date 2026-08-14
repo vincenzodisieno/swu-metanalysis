@@ -41,6 +41,18 @@
 	 */
 	let timezone = $state('');
 
+	/**
+	 * What tells two schedules of one job apart.
+	 *
+	 * The queue ids a schedule by the job's name unless told otherwise, so a daily
+	 * import and a weekly catch-up used to be the same schedule - the second one
+	 * saved replaced the first without a word.
+	 */
+	let scheduleLabel = $state('');
+
+	/** The id is `<job key>:<slug>`; only the slug is worth showing. */
+	const scheduleSuffix = (id: string) => (id.includes(':') ? id.slice(id.indexOf(':') + 1) : '');
+
 	$effect(() => {
 		if (!browser || timezone !== '') return;
 		untrack(() => {
@@ -131,6 +143,7 @@
 					key: selectedKey,
 					cron,
 					timezone: timezone || undefined,
+					label: scheduleLabel.trim() || undefined,
 					payload: buildPayload()
 				}
 			})
@@ -216,6 +229,14 @@
 			<CronBuilder label={m.jobs_import_cron()} bind:value={cron} />
 			<div class="w-full sm:max-w-xs">
 				<Input
+					label={m.jobs_schedule_label()}
+					hint={m.jobs_schedule_label_hint()}
+					placeholder={m.jobs_schedule_label_placeholder()}
+					bind:value={scheduleLabel}
+				/>
+			</div>
+			<div class="w-full sm:max-w-xs">
+				<Input
 					label={m.jobs_import_timezone()}
 					hint={m.jobs_schedule_timezone_hint()}
 					placeholder="Europe/Rome"
@@ -239,7 +260,14 @@
 							<div class="flex min-w-0 flex-col gap-0.5">
 								<!-- The job first: a list of recurrences with no names on them
 									 says when something happens and never what. -->
-								<span class="font-medium">{jobLabel(schedule.name)}</span>
+								<span class="font-medium">
+									{jobLabel(schedule.name)}
+									<!-- The name given when it was created, where there is one: two
+										 schedules of the same import are otherwise the same line twice. -->
+									{#if scheduleSuffix(schedule.id)}
+										<span class="text-muted-foreground">· {scheduleSuffix(schedule.id)}</span>
+									{/if}
+								</span>
 								<span class="text-sm text-muted-foreground">
 									{schedule.cronExpression
 										? describeCron(schedule.cronExpression, getLocale())

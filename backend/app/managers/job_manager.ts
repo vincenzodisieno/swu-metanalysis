@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { Schedule } from '@adonisjs/queue'
 import { DateTime } from 'luxon'
 import { Exception } from '@adonisjs/core/exceptions'
@@ -39,14 +40,40 @@ export default class JobManager {
     return { jobId }
   }
 
+  /**
+   * The schedule id, which is what decides whether this is a new schedule or a
+   * replacement.
+   *
+   * The queue defaults it to the job's own name, so a second schedule of the
+   * same job silently overwrote the first - a daily import and a weekly catch-up
+   * cannot both exist under one name, and the one saved last was the only one
+   * that survived. A label makes the pair legible; without one the schedule's
+   * own terms are enough to keep them apart.
+   */
+  private scheduleId(key: string, label: string | undefined, cron: string, timezone: string) {
+    const slug = label
+      ?.normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+
+    if (slug) return `${key}:${slug}`
+    return `${key}:${createHash('sha1').update(`${cron}|${timezone}`).digest('hex').slice(0, 8)}`
+  }
+
   async schedule(
     key: string,
     cron: string,
     timezone: string | undefined,
-    payload: Record<string, unknown>
+    payload: Record<string, unknown>,
+    label?: string
   ) {
     const definition = this.require(key)
-    let builder = definition.job.schedule(payload).cron(cron)
+    let builder = definition.job
+      .schedule(payload)
+      .id(this.scheduleId(key, label, cron, timezone ?? 'UTC'))
+      .cron(cron)
     if (timezone) builder = builder.timezone(timezone)
     return builder
   }

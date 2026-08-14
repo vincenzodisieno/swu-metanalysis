@@ -31,6 +31,30 @@ export default abstract class BaseJob<
   }
 
   /**
+   * What the job has to show for itself so far, written as it goes.
+   *
+   * `execute()` only records a result when `perform()` returns, so a job that
+   * is killed - and a long import is the one most likely to be - leaves nothing
+   * behind but the row saying it was running, even though the work it had
+   * already committed is in the database. This keeps the tally where the run
+   * page reads it, so a failure says what it managed to import before dying.
+   *
+   * Outside any transaction the job holds, for the same reason as the
+   * heartbeat: a rollback would take the record of the loss with it.
+   */
+  protected async checkpoint(result: Record<string, unknown>) {
+    try {
+      await db
+        .from('job_runs')
+        .where('job_id', this.context.jobId)
+        .update({ result: JSON.stringify(result), updated_at: DateTime.now().toSQL() })
+      this.#beatAt = Date.now()
+    } catch (error) {
+      console.error(`job checkpoint failed: ${error instanceof Error ? error.message : error}`)
+    }
+  }
+
+  /**
    * Proof of life, written outside any transaction the job may hold.
    *
    * A job that dies takes its transaction with it, so a heartbeat inside one

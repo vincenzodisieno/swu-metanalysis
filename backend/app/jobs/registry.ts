@@ -75,6 +75,12 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         type: 'daterange',
         hint: 'Optional. Defaults to the last 30 days. Max 400. Days already stored are skipped.',
       },
+      {
+        name: 'daysBack',
+        label: 'Days back',
+        type: 'text',
+        hint: 'Optional. Rolling window ending yesterday — 10 covers the last ten days. For schedules, where a fixed range would repeat itself. Ignored if a date range is given.',
+      },
     ],
   },
   {

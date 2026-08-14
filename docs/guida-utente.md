@@ -554,6 +554,12 @@ errore. Da qui si lancia a mano o si pianifica:
   ogni giorno, quindi ha senso pianificarlo invece di lanciarlo a mano. Prende
   solo i set già presenti nel catalogo: un set nuovo va prima importato con il
   job sopra.
+- *Storico prezzi carte* — recupera i giorni passati dall'archivio pubblico, per
+  avere un grafico senza aspettare un mese di importazioni quotidiane. Si può
+  dare un intervallo di date, oppure *Giorni indietro* — 10 significa "gli ultimi
+  dieci giorni", e la finestra si sposta a ogni esecuzione, che è ciò che serve a
+  una pianificazione. I giorni già registrati vengono saltati, quindi un
+  passaggio settimanale scarica solo i buchi veri e non ricontrolla il resto.
 
 **Pianificare.** La ricorrenza si sceglie con i pulsanti — ogni giorno, in giorni
 scelti della settimana, una volta al mese, oppure a intervalli di ore — e sotto
@@ -561,6 +567,13 @@ compare la frase che descrive quando partirà. Non serve saper scrivere un'espre
 cron: quella resta visibile sotto la frase, per chi vuole controllarla, e la
 scheda *Espressione* permette comunque di scriverne una a mano. Una espressione
 scritta a mano non viene reinterpretata dai pulsanti.
+
+Il **nome della pianificazione** serve quando lo stesso import ne ha più di una —
+il Melee giornaliero e il recupero settimanale, i prezzi della sera e il
+passaggio del mattino. Senza nome la seconda pianificazione dello stesso job
+prende il posto della prima invece di affiancarla, quindi va compilato ogni volta
+che ne stai creando una accanto a un'altra dello stesso tipo. Il nome compare
+poi nell'elenco, di fianco a quello del job.
 
 Il **fuso orario** è precompilato con il tuo. Lasciarlo vuoto non significa
 "quello del server": la coda registra **UTC**, e d'estate in Italia sono due ore
@@ -583,6 +596,13 @@ morto — un riavvio, un esaurimento di memoria — e prima restava *In esecuzio
 per sempre, in elenco e nelle notifiche, senza che nessuno lo avesse più in
 carico. Rilanciarlo è sicuro: un torneo già importato viene aggiornato, non
 duplicato.
+
+**Un import interrotto non si perde.** Ogni torneo viene salvato appena è stato
+letto, non alla fine di tutto il periodo: se il job muore a metà, i tornei già
+importati restano, e il risultato del job — aperto con *Vedi* — elenca comunque
+quali sono e quanti erano quelli da fare. Rilanciando lo stesso periodo si
+riparte dall'inizio della finestra, ma i tornei già presenti vengono aggiornati
+al volo, quindi il lavoro perso è solo tempo di lettura, mai dati.
 
 **Carte non risolte.** L'elenco dei nomi che i tornei portano e che il catalogo
 non riconosce. Un nome viene agganciato alla sua carta una volta sola, quando il

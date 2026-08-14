@@ -9,6 +9,12 @@ type BackfillCardPricesPayload = {
   /** Inclusive ISO dates; defaults to the last month. */
   dateFrom?: string
   dateTo?: string
+  /**
+   * A window ending yesterday, for a schedule: stored dates would have it
+   * re-reading the same fixed month for ever, while what a weekly run is for is
+   * the days that have gone by since the last one.
+   */
+  daysBack?: string | number
 }
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error))
@@ -35,6 +41,9 @@ export default class BackfillCardPrices extends BaseJob<BackfillCardPricesPayloa
    * lot of someone else's bandwidth. A year still fits, in one deliberate run.
    */
   static readonly MAX_DAYS = 400
+
+  /** What "no window given" means: a month back, the span a chart is read over. */
+  private static readonly DEFAULT_DAYS = 30
 
   async perform() {
     const manager = new PriceManager()
@@ -95,7 +104,10 @@ export default class BackfillCardPrices extends BaseJob<BackfillCardPricesPayloa
    */
   private resolveDays(): string[] {
     const yesterday = DateTime.now().minus({ days: 1 }).startOf('day')
-    const from = this.parse(this.payload.dateFrom) ?? yesterday.minus({ days: 29 })
+    const daysBack = this.resolveDaysBack()
+    const from =
+      this.parse(this.payload.dateFrom) ??
+      yesterday.minus({ days: (daysBack ?? BackfillCardPrices.DEFAULT_DAYS) - 1 })
     const to = DateTime.min(this.parse(this.payload.dateTo) ?? yesterday, yesterday)
 
     const days: string[] = []
@@ -110,6 +122,17 @@ export default class BackfillCardPrices extends BaseJob<BackfillCardPricesPayloa
     // Newest first: an interrupted run then leaves the recent end filled in,
     // which is the end anyone is looking at.
     return days.reverse()
+  }
+
+  private resolveDaysBack(): number | null {
+    const raw = this.payload.daysBack
+    if (raw === undefined || raw === null || `${raw}`.trim() === '') return null
+
+    const days = Number(raw)
+    if (!Number.isInteger(days) || days < 1) {
+      throw new Error(`daysBack must be a whole number of days, got "${raw}"`)
+    }
+    return Math.min(days, BackfillCardPrices.MAX_DAYS)
   }
 
   private parse(value: string | undefined): DateTime | null {

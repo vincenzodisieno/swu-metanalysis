@@ -4,7 +4,10 @@ import { chromium, type Browser } from 'playwright'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import env from '#start/env'
-import ScraperManager, { type ScrapeResult, type ScrapeFailure } from '#managers/scraper_manager'
+import ScraperManager, {
+  type ScrapedTournamentData,
+  type ScrapeFailure,
+} from '#managers/scraper_manager'
 import TournamentManager from '#managers/tournament_manager'
 import transactionService from '#services/transaction_service'
 
@@ -14,6 +17,17 @@ type ImportMeleeTournamentsPayload = {
   dateTo?: string
   daysBack?: string | number
   targetMeleeLinks?: string
+}
+
+/** One imported tournament, as the run's result lists it. */
+type TournamentSummary = {
+  link?: string
+  type?: string
+  date?: string
+  players?: number
+  rounds: number
+  matches: number
+  decklists: number
 }
 
 const MAX_RANGE_DAYS = 120
@@ -26,9 +40,9 @@ const DATES_TO = 3
 const PAGES_FROM = 3
 const PAGES_TO = 10
 const SCRAPE_FROM = 10
-const SCRAPE_TO = 90
-const PERSIST_FROM = 90
-const PERSIST_TO = 100
+// Saving now happens inside the scrape, one tournament at a time, so there is
+// no separate persist phase left to leave room for.
+const SCRAPE_TO = 100
 
 export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamentsPayload> {
   /*
@@ -44,6 +58,16 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
     queue: 'scraper',
     maxRetries: 1,
   }
+
+  /*
+   * The tally, kept on the job rather than threaded through the scrape: what it
+   * holds has to survive being read at any moment, because a checkpoint is
+   * written after every tournament and may be the last word on the run.
+   */
+  private saved = 0
+  private total = 0
+  private readonly failures: ScrapeFailure[] = []
+  private readonly imported: TournamentSummary[] = []
 
   async perform() {
     const { targetMeleeLinks } = this.payload
@@ -85,14 +109,29 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
         tournaments = tournaments.filter((t) => t.meleeLink && filter.includes(t.meleeLink))
       }
 
-      const scraped = await scraper.saveMeleePageContent(tournaments, ({ done, total, message }) =>
-        this.progress(
-          lerp(SCRAPE_FROM, SCRAPE_TO, fraction(done, total)),
-          `${message} — tournament ${Math.min(Math.ceil(done), total)}/${total}`
-        )
+      this.failures.push(...pages.failed)
+      this.total = tournaments.length
+
+      /*
+       * Written as each one arrives, rather than after the whole window.
+       *
+       * Holding a window's worth of scraped tournaments - every round, match and
+       * decklist of each - is what exhausted V8's heap and aborted the process
+       * mid-import, throwing away an hour of scraping that had never been
+       * written. Saving each tournament as it lands means the heap stays flat
+       * and a run that dies keeps everything it had already imported.
+       */
+      await scraper.saveMeleePageContent(
+        tournaments,
+        ({ done, total, message }) =>
+          this.progress(
+            lerp(SCRAPE_FROM, SCRAPE_TO, fraction(done, total)),
+            `${message} — tournament ${Math.min(Math.ceil(done), total)}/${total}`
+          ),
+        (data) => this.persistOne(data)
       )
 
-      return await this.persist(scraped, pages.failed)
+      return this.summary()
     } finally {
       await browser.close()
     }
@@ -186,42 +225,22 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
       .filter((url) => url.length > 0)
   }
 
-  private async persist(scraped: ScrapeResult, priorFailed: ScrapeFailure[]) {
-    const manager = new TournamentManager()
-    const failed: ScrapeFailure[] = [...priorFailed, ...scraped.failed]
-    const total = scraped.allTournamentData.length
-    let saved = 0
+  /**
+   * One tournament, in its own transaction, the moment it has been scraped.
+   *
+   * A transaction each rather than one for the window: a single bad event must
+   * not discard the ones already imported, which matters more now that the run
+   * may be killed at any point and everything committed so far is what survives.
+   */
+  private async persistOne(data: ScrapedTournamentData) {
+    const link = data.tournament.meleeLink ?? 'unknown'
+    const trx = await db.transaction()
 
-    for (const [index, data] of scraped.allTournamentData.entries()) {
-      const link = data.tournament.meleeLink ?? 'unknown'
-      const trx = await db.transaction()
-      try {
-        await transactionService.runWithTrx(trx, () => manager.import(data))
-        await trx.commit()
-        saved++
-      } catch (error) {
-        await trx.rollback()
-        failed.push({ link, phase: 'persist', reason: errorMessage(error) })
-        console.error(`Failed to import ${link}: ${errorMessage(error)}`)
-      }
-      this.progress(
-        lerp(PERSIST_FROM, PERSIST_TO, fraction(index + 1, total)),
-        `saving ${index + 1}/${total} tournaments`
-      )
-    }
-
-    return {
-      saved,
-      failedCount: failed.length,
-      failed,
-      retryLinks: failed
-        .filter((f) => f.phase !== 'metadata' && f.link.startsWith('http'))
-        .map((f) => f.link)
-        .join(','),
-      // A summary, not the scrape itself: allTournamentData carries every round,
-      // match and full decklist, which is megabytes per run in job_runs.result
-      // and in the JsonTree that renders it.
-      tournaments: scraped.allTournamentData.map((data) => ({
+    try {
+      await transactionService.runWithTrx(trx, () => new TournamentManager().import(data))
+      await trx.commit()
+      this.saved += 1
+      this.imported.push({
         link: data.tournament.meleeLink,
         type: data.tournament.type,
         date: data.tournament.date,
@@ -234,7 +253,34 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
             .map((player) => player.decklistUrl)
             .filter(Boolean)
         ).size,
-      })),
+      })
+    } catch (error) {
+      await trx.rollback()
+      this.failures.push({ link, phase: 'persist', reason: errorMessage(error) })
+      console.error(`Failed to import ${link}: ${errorMessage(error)}`)
+    }
+
+    // Recorded now rather than at the end: this tally is the only account of
+    // what was imported if the process does not reach the end.
+    await this.checkpoint(this.summary())
+  }
+
+  /** What the run has to show for itself, complete or interrupted. */
+  private summary() {
+    return {
+      saved: this.saved,
+      /** How many the window held, so a partial run says how far it got. */
+      tournamentsFound: this.total,
+      failedCount: this.failures.length,
+      failed: this.failures,
+      retryLinks: this.failures
+        .filter((f) => f.phase !== 'metadata' && f.link.startsWith('http'))
+        .map((f) => f.link)
+        .join(','),
+      // A summary, not the scrape itself: a tournament carries every round,
+      // match and full decklist, which is megabytes per run in job_runs.result
+      // and in the JsonTree that renders it.
+      tournaments: this.imported,
     }
   }
 

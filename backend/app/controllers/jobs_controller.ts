@@ -65,9 +65,10 @@ export default class JobsController {
   }
 
   async storeSchedule({ request }: HttpContext) {
-    const { key, cron, timezone, payload } = await request.validateUsing(scheduleJobValidator)
+    const { key, cron, timezone, label, payload } =
+      await request.validateUsing(scheduleJobValidator)
     const manager = new JobManager()
-    await manager.schedule(key, cron, timezone, payload ?? {})
+    await manager.schedule(key, cron, timezone, payload ?? {}, label)
     const schedules = await manager.listSchedules()
 
     return { data: schedules.map(serializeSchedule) }
