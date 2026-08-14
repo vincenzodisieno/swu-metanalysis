@@ -38,6 +38,12 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         hint: 'Optional. Defaults to yesterday. Max 120 days.',
       },
       {
+        name: 'daysBack',
+        label: 'Days back',
+        type: 'text',
+        hint: 'Optional. Rolling window ending yesterday — 3 imports the last three days. For schedules, where a fixed range would repeat itself. Ignored if a date range is given.',
+      },
+      {
         name: 'targetMeleeLinks',
         label: 'Melee links',
         type: 'text',

@@ -18,6 +18,36 @@ type JobEvent = {
 let transmit: Transmit | null = null;
 const toastByJob = new SvelteMap<string, number>();
 const dismissedJobs = new SvelteSet<string>();
+// The polled state of a run carries no detail line - job_runs stores none - so
+// an event without one means "unchanged", not "cleared". Without this the poll
+// wiped the progress text of a still-running job every few seconds, leaving it
+// on the bare status until the next stream event.
+const detailByJob = new SvelteMap<string, string>();
+// Which runs the poll still has a question about. Kept apart from toastByJob,
+// which outlives them: a failed run is retried, and forgetting its toast at the
+// terminal event left the retry with nowhere to go but a second toast beside
+// the red one - the same job on screen twice, one of them permanently wrong.
+const pendingJobs = new SvelteSet<string>();
+// The terminal status each run has already been shown with.
+//
+// A run ends once, but the same ending reaches here more than once - the stream
+// redelivers on reconnect, and the poll re-reads the same row - and a toast for
+// a run that is over has nothing left to say. Without this a repeated
+// 'completed' opened a fresh toast every time, which is the wall of identical
+// green boxes. A retry still gets through: what is ignored is the same ending
+// twice, not a different one.
+const settledJobs = new SvelteMap<string, string>();
+
+/**
+ * Playwright reports a timeout with its whole call log attached - a dozen lines
+ * that fill the screen and push every other toast off it. The first line is the
+ * failure; the run's page keeps the rest.
+ */
+const DETAIL_CHARS = 160;
+function summarize(detail: string): string {
+	const line = detail.split('\n')[0].trim();
+	return line.length > DETAIL_CHARS ? `${line.slice(0, DETAIL_CHARS - 1)}…` : line;
+}
 
 function statusLabel(status: string): string {
 	switch (status) {
@@ -37,6 +67,7 @@ function statusLabel(status: string): string {
 function persistDismiss(jobId: string) {
 	dismissedJobs.add(jobId);
 	untrack(jobId);
+	toastByJob.delete(jobId);
 	void api.request('jobs.jobs.dismiss', { params: { jobId } }).safe();
 }
 
@@ -46,15 +77,30 @@ function handle(event: JobEvent) {
 
 	const status = event.status ?? 'unknown';
 	const terminal = status === 'completed' || status === 'failed';
+	if (terminal && settledJobs.get(jobId) === status) return;
+	if (terminal) settledJobs.set(jobId, status);
+	else settledJobs.delete(jobId);
+
 	const variant = status === 'failed' ? 'error' : status === 'completed' ? 'success' : 'info';
+
+	if (!terminal && event.message) detailByJob.set(jobId, event.message);
+	// A terminal event says what went wrong itself; anything held from while it
+	// ran describes a step it has since left behind.
+	const raw = terminal ? event.message : (event.message ?? detailByJob.get(jobId));
+	const detail = raw ? summarize(raw) : undefined;
 
 	const header = `${jobLabel(event.jobName) || m.jobs_title()} — ${statusLabel(status)}`;
 	let message = header;
-	if (!terminal && event.message) message = `${header}\n${event.message}`;
-	if (status === 'failed' && event.message) message = `${header}: ${event.message}`;
+	if (!terminal && detail) message = `${header}\n${detail}`;
+	if (status === 'failed' && detail) message = `${header}: ${detail}`;
 
-	const duration = 0;
-	const existing = toastByJob.get(jobId);
+	// A finished run stays until it is read; a failed one all the more so. Only a
+	// success is allowed to leave on its own.
+	const duration = status === 'completed' ? 8000 : 0;
+	const held = toastByJob.get(jobId);
+	// The toast a success left on its own is gone from the list while the id is
+	// still held here, and updating a dismissed id writes to nothing.
+	const existing = toastState.toasts.some((toast) => toast.id === held) ? held : undefined;
 	if (existing !== undefined) {
 		// Progress is only touched by an event that carries one. The polled state
 		// of a run has no progress in it - job_runs stores none - so patching it
@@ -66,9 +112,11 @@ function handle(event: JobEvent) {
 
 		toastState.update(existing, patch);
 		if (terminal) untrack(jobId);
+		else track(jobId, existing);
 	} else {
 		const progress = !terminal && typeof event.progress === 'number' ? event.progress : null;
 		const id = toastState.add(message, variant, duration, progress, () => persistDismiss(jobId));
+		toastByJob.set(jobId, id);
 		if (!terminal) track(jobId, id);
 	}
 }
@@ -97,6 +145,7 @@ let syncing = false;
 
 function track(jobId: string, toastId: number) {
 	toastByJob.set(jobId, toastId);
+	pendingJobs.add(jobId);
 	if (pollTimer === null && typeof window !== 'undefined')
 		pollTimer = setInterval(() => void syncTracked(), POLL_MS);
 }
@@ -105,14 +154,15 @@ function track(jobId: string, toastId: number) {
 // nothing is being waited for, so every tick would be a request answering a
 // question nobody asked.
 function untrack(jobId: string) {
-	toastByJob.delete(jobId);
-	if (toastByJob.size > 0 || pollTimer === null) return;
+	pendingJobs.delete(jobId);
+	detailByJob.delete(jobId);
+	if (pendingJobs.size > 0 || pollTimer === null) return;
 	clearInterval(pollTimer);
 	pollTimer = null;
 }
 
 async function syncTracked() {
-	const tracked = [...toastByJob.keys()];
+	const tracked = [...pendingJobs];
 	if (tracked.length === 0 || syncing) return;
 
 	syncing = true;
@@ -141,7 +191,11 @@ async function syncTracked() {
 			jobId: run.jobId,
 			jobName: run.jobName,
 			status: run.status,
-			message: run.error ?? undefined
+			// Only when the run is actually failing on it. The column outlives the
+			// attempt that wrote it - maxRetries means a run goes back to 'running'
+			// with its last error still stored - and reading it unconditionally put
+			// a stack trace under "running", every poll, for the rest of the run.
+			message: run.status === 'failed' ? (run.error ?? undefined) : undefined
 		});
 	}
 }

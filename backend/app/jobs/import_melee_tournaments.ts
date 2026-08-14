@@ -12,6 +12,7 @@ type ImportMeleeTournamentsPayload = {
   date?: string
   dateFrom?: string
   dateTo?: string
+  daysBack?: string | number
   targetMeleeLinks?: string
 }
 
@@ -95,22 +96,52 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
       const start = DateTime.fromISO(dateFrom ?? dateTo!).startOf('day')
       const end = DateTime.fromISO(dateTo ?? dateFrom!).startOf('day')
       const [from, to] = start <= end ? [start, end] : [end, start]
+      return this.range(from, to)
+    }
 
-      // Rejected rather than truncated: silently importing the first 120 days of
-      // a 150-day request and reporting success hides the missing month.
-      const span = to.diff(from, 'days').days + 1
-      if (span > MAX_RANGE_DAYS) {
-        throw new Error(`Date range spans ${span} days; the maximum is ${MAX_RANGE_DAYS}`)
-      }
-
-      const days: DateTime[] = []
-      for (let d = from; d <= to; d = d.plus({ day: 1 })) {
-        days.push(d)
-      }
-      return days
+    const daysBack = this.resolveDaysBack()
+    if (daysBack !== null) {
+      const yesterday = DateTime.now().minus({ day: 1 }).startOf('day')
+      return this.range(yesterday.minus({ days: daysBack - 1 }), yesterday)
     }
 
     return [date ? DateTime.fromISO(date) : DateTime.now().minus({ day: 1 })]
+  }
+
+  /**
+   * The window a schedule needs, because its payload is stored once and replayed:
+   * a fixed dateFrom/dateTo would re-import the same days for ever. It has to be
+   * a window rather than a single day because melee is filled in late - a late
+   * decklist, an organizer uploading the day after - and re-importing a day is
+   * free of consequence, `updateOrCreate` on meleeLink rebuilding what it finds.
+   */
+  private resolveDaysBack(): number | null {
+    const raw = this.payload.daysBack
+    if (raw === undefined || raw === null || `${raw}`.trim() === '') return null
+
+    const days = Number(raw)
+    if (!Number.isInteger(days) || days < 1) {
+      throw new Error(`daysBack must be a whole number of days, got "${raw}"`)
+    }
+    if (days > MAX_RANGE_DAYS) {
+      throw new Error(`daysBack is ${days} days; the maximum is ${MAX_RANGE_DAYS}`)
+    }
+    return days
+  }
+
+  private range(from: DateTime, to: DateTime): DateTime[] {
+    // Rejected rather than truncated: silently importing the first 120 days of
+    // a 150-day request and reporting success hides the missing month.
+    const span = to.diff(from, 'days').days + 1
+    if (span > MAX_RANGE_DAYS) {
+      throw new Error(`Date range spans ${span} days; the maximum is ${MAX_RANGE_DAYS}`)
+    }
+
+    const days: DateTime[] = []
+    for (let d = from; d <= to; d = d.plus({ day: 1 })) {
+      days.push(d)
+    }
+    return days
   }
 
   private async launchBrowser(): Promise<Browser> {
