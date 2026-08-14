@@ -6,7 +6,13 @@ import { equals } from '#managers/filters'
 import type { ModifierMap } from '#managers/modifiers'
 import { PLACEMENT_FIELD, type ListSort } from '#constants/list_query'
 import { baseArchetype } from '#constants/star_wars'
-import { headlinePrice, type PriceSource } from '#constants/prices'
+import {
+  DEFAULT_VARIANT,
+  DISPLAY_CURRENCY,
+  headlinePrice,
+  type PriceSource,
+} from '#constants/prices'
+import CurrencyManager from '#managers/currency_manager'
 
 export type EntryCardEntry = {
   name: string
@@ -227,13 +233,15 @@ export default class EntryManager extends ReadManager<typeof Entry> {
       sideboard,
       mainCount: count(mainDeck),
       sideboardCount: count(sideboard),
-      cost: deckCost(entry),
+      // Converted at today's rate: a deck cost is what it would take to own the
+      // list now, so the rate that matters is now's.
+      cost: deckCost(entry, await new CurrencyManager().rate()),
     }
   }
 }
 
 const withPrices = (query: ModelQueryBuilderContract<typeof Card, Card>) =>
-  query.preload('prices', (prices) => prices.where('variant', 'Normal'))
+  query.preload('prices', (prices) => prices.where('variant', DEFAULT_VARIANT))
 
 /**
  * The list's price at the cheapest finish, leader and base included.
@@ -242,7 +250,7 @@ const withPrices = (query: ModelQueryBuilderContract<typeof Card, Card>) =>
  * columns - so a total built from the slots alone would leave out the two most
  * expensive cards in most decks.
  */
-function deckCost(entry: Entry): EntryCost | null {
+function deckCost(entry: Entry, rate: number | null): EntryCost | null {
   let main = 0
   let sideboard = 0
   let missing = 0
@@ -270,9 +278,9 @@ function deckCost(entry: Entry): EntryCost | null {
 
   if (currency === null || source === null) return null
 
-  const round = (value: number) => Number(value.toFixed(2))
+  const round = (value: number) => Number((value * (rate ?? 1)).toFixed(2))
   return {
-    currency,
+    currency: rate === null ? currency : DISPLAY_CURRENCY,
     source,
     main: round(main),
     sideboard: round(sideboard),

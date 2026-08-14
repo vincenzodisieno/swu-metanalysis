@@ -1,5 +1,7 @@
 <script lang="ts">
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import { untrack } from 'svelte';
+	import { browser } from '$app/environment';
 	import { resolve } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { api } from '$lib/services/client';
@@ -29,7 +31,22 @@
 	let running = $state(false);
 
 	let cron = $state('0 6 * * *');
+	/**
+	 * The reader's own timezone, filled in for them.
+	 *
+	 * Left blank the queue stores UTC, not the server's zone - which is how a
+	 * schedule written as 06:00 fired at 08:00 in Rome, two hours off with
+	 * nothing on screen saying so. Prefilling makes the common case right and
+	 * turns the field into a deliberate choice rather than a trap.
+	 */
 	let timezone = $state('');
+
+	$effect(() => {
+		if (!browser || timezone !== '') return;
+		untrack(() => {
+			timezone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+		});
+	});
 	let scheduling = $state(false);
 
 	let schedules = $state<Schedule[]>([]);

@@ -7,3 +7,13 @@ export const listCardsValidator = vine.create({
   set: vine.string().trim().optional(),
   type: vine.string().trim().optional(),
 })
+
+/**
+ * `printing` is the version the reader opened - the plain card, its prestige
+ * run, one prize tier - and what decides which finishes are quoted back. Absent
+ * where the caller has no version in hand, which answers with every printing
+ * the card has.
+ */
+export const cardPricesValidator = vine.create({
+  printing: vine.string().trim().optional(),
+})

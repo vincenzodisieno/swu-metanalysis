@@ -30,6 +30,9 @@ export default class ImportCardPrices extends BaseJob<ImportCardPricesPayload> {
       .filter(Boolean)
 
     const targets = await this.inTransaction(() => manager.targets(sets))
+    // Asked once: every set in this run belongs to the same daily build, and a
+    // run that straddled a publish would otherwise stamp two different days.
+    const publishedAt = await manager.publishedAt()
 
     let imported = 0
     let cards = 0
@@ -47,7 +50,7 @@ export default class ImportCardPrices extends BaseJob<ImportCardPricesPayload> {
 
       try {
         // A set per transaction, so one bad response does not discard the rest.
-        const result = await this.inTransaction(() => manager.importSet(target))
+        const result = await this.inTransaction(() => manager.importSet(target, publishedAt))
         imported += result.imported
         cards += result.cards
         otherPrintings += result.otherPrintings
@@ -59,7 +62,17 @@ export default class ImportCardPrices extends BaseJob<ImportCardPricesPayload> {
       }
     }
 
-    return { imported, cards, otherPrintings, unmatched, failedCount: failed.length, failed, bySet }
+    return {
+      /** The day the market was measured, which is what the readings are stamped with. */
+      publishedAt: publishedAt.toISODate(),
+      imported,
+      cards,
+      otherPrintings,
+      unmatched,
+      failedCount: failed.length,
+      failed,
+      bySet,
+    }
   }
 
   /** A job runs outside a request, so nothing has opened one; see transaction_service. */

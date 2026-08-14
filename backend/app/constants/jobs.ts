@@ -5,6 +5,11 @@
  * list, rather than derived from the registry, so this file stays free of the
  * registry's job-class imports and can be reached from the frontend.
  */
-export const JOB_NAMES = ['ImportMeleeTournaments', 'ImportSwuCards', 'ImportCardPrices'] as const
+export const JOB_NAMES = [
+  'ImportMeleeTournaments',
+  'ImportSwuCards',
+  'ImportCardPrices',
+  'BackfillCardPrices',
+] as const
 
 export type JobName = (typeof JOB_NAMES)[number]

@@ -2,6 +2,8 @@
 	export interface Tab {
 		id: string;
 		label: string;
+		/** Shown on hover, for a label too short to say what it is on its own. */
+		title?: string;
 	}
 </script>
 
@@ -74,6 +76,7 @@
 				role="tab"
 				aria-selected={active === tab.id}
 				data-tab={tab.id}
+				title={tab.title}
 				class={cn(
 					'shrink-0 border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors',
 					'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',

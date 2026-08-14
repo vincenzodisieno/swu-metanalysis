@@ -138,6 +138,13 @@ router
     router
       .group(() => {
         router.get('art', [controllers.Cards, 'art'])
+        router.get('sets', [controllers.Cards, 'sets'])
+        // Gated on its own: the catalog is for everyone, what failed to import
+        // is for whoever can do something about it.
+        router
+          .get('unresolved', [controllers.Cards, 'unresolved'])
+          .use(middleware.permission({ permissions: [PERMISSION_SLUGS.CARDS_AUDIT] }))
+        router.get(':id/prices', [controllers.Cards, 'prices'])
         router.get('/', [controllers.Cards, 'index'])
       })
       .prefix('cards')

@@ -13,7 +13,7 @@ Come si legge ogni pagina e cosa significano i numeri.
 ## Cos'è
 
 metanalysis raccoglie i risultati dei tornei di Star Wars: Unlimited da
-swu-competitivehub e melee.gg, li incrocia con il catalogo carte di swu-db e
+swu-competitivehub e melee.gg, li incrocia con il catalogo carte ufficiale e
 dice quali mazzi contano nel meta, quanto vincono e contro chi.
 
 I dati arrivano da soli: un job pianificato scarica ogni giorno i tornei del
@@ -231,9 +231,10 @@ sotto di sé il conto da cui esce, così non serve tenere a mente i denominatori
   misurerebbero gli archetipi, non la carta.
 - **Differenza** — quanti punti percentuali rende in più averla.
 - **Arriva in Top 8** — la quota di iscrizioni con quella carta che finiscono nel
-  taglio, con accanto la stessa quota su tutto il campo e le iscrizioni su cui
-  poggia. Vedi *Come leggere il Top 8 %*: la soglia sotto cui un evento non ha un
-  vero taglio vale anche qui.
+  taglio. Accanto, `tutti i mazzi` è la stessa quota calcolata su ogni iscrizione
+  dell'ambito: è il metro con cui si legge, perché in assoluto un 7% sembra poco
+  e rispetto a un 4.9% è quasi il doppio. Vedi *Come leggere il Top 8 %*: la
+  soglia sotto cui un evento non ha un vero taglio vale anche qui.
 
 **La differenza è quasi sempre positiva, e non è un segnale.** Dentro un archetipo,
 chi gioca una carta diffusa è anche chi ha la lista più rifinita, quindi il
@@ -268,14 +269,34 @@ fatto su quel mazzo, non sulla carta.
 ### Il prezzo
 
 Accanto al nome della carta compare il prezzo di una copia, con il mercato da
-cui viene e la data dell'ultimo aggiornamento. Entrambe le informazioni sono
-parte del numero: un prezzo senza mercato e senza data non è un prezzo.
+cui viene e **il giorno a cui il prezzo si riferisce**. Entrambe le informazioni
+sono parte del numero: un prezzo senza mercato e senza data non è un prezzo.
 
-I prezzi arrivano da **TCGplayer**, quindi sono in dollari e riflettono il
-mercato statunitense. In Europa i rapporti fra le carte sono simili ma i valori
-assoluti no: servono a capire se una lista è cara o economica, non a fare la
-spesa. Una carta senza prezzo è una carta che l'importazione non ha ancora
-raggiunto, non una carta che non vale nulla.
+La data è quella in cui il mercato è stato misurato, non quella in cui l'abbiamo
+scaricato: la fonte pubblica una volta al giorno, quindi un import del mattino
+porta i valori del giorno prima. Per questo il grafico può fermarsi a ieri anche
+subito dopo un import.
+
+I prezzi arrivano da **TCGplayer** e sono quindi rilevati sul mercato
+statunitense, ma vengono mostrati **in euro**, convertiti al cambio ufficiale
+BCE del giorno in cui li leggi.
+
+Il cambio usato è sempre quello di oggi, anche per i punti vecchi del grafico:
+così la linea racconta il prezzo della carta e non i movimenti dell'euro. Nel
+mese scorso il cambio si è mosso dell'1,65%, mentre una carta nello stesso
+periodo è passata da 1,40 a 0,22 dollari — la seconda è la storia che interessa.
+Resta comunque un mercato estero: serve a confrontare due carte fra loro, non a
+preventivare un acquisto in Italia. In Europa i rapporti fra le carte sono simili
+ma i valori assoluti no: servono a capire se una lista è cara o economica, non a
+fare la spesa.
+
+Hanno il prezzo anche le carte dei set promo: promo settimanali, convention,
+judge, prerelease, premi dei tornei. Quando manca, il motivo è quasi sempre lo
+stesso e non dipende da noi: quella stampa esiste nel listino ma non ha mai avuto
+una quotazione, perché nessuno l'ha messa in vendita di recente. Succede
+soprattutto per i premi più rari — il *champion* o il *finalist* di una carta che
+il *top 8* invece ce l'ha. Le uniche altre assenze sono i gettoni (esperienza e
+scudo), che non si vendono separatamente.
 
 Solo mazzo principale: tre copie in sideboard sono un piano contro un matchup,
 non una scelta di costruzione, e mediare le due cose darebbe un numero di copie
@@ -354,7 +375,134 @@ degli eventi con mazzo, piazzamento e record.
 
 ## Catalogo carte
 
-Tutte le stampe, set per set, con ricerca per nome e filtro per tipo. Cliccando
+Tutte le stampe, set per set, con ricerca per nome e filtro per tipo. La striscia
+scorre in orizzontale con le frecce e ha **una scheda per espansione**, più
+poche schede per tutto il resto: le sigle sono corte per stare nella riga,
+passandoci sopra compare il nome completo.
+
+L'ordine è fisso: prima **le espansioni dalla più recente**, poi i **promo per
+anno** (*P26*, *P25*), poi *CONV*, *JUDGE* e infine *OTHER*, che raccoglie quel
+che resta — la gift box e le promo Gamegenic.
+
+I set piccoli non hanno una scheda propria. I promo settimanali, i prerelease,
+gli eventi e i gettoni stanno **in fondo all'espansione a cui appartengono**:
+scegliendo *SOR* si vedono le carte di Spark of Rebellion e poi, di seguito, le
+sue promo. Le convention di tutti gli anni stanno insieme sotto *CONV* e i judge
+sotto *JUDGE*.
+
+Dentro ogni scheda le carte non si susseguono senza stacco: **ogni gruppo ha una
+sua intestazione**. L'ordine dentro una scheda è sempre lo stesso:
+
+1. **le carte dell'espansione**, in ordine di numero di collezione, con **i
+   gettoni in fondo**: portano i numeri dei primi leader — l'Armorer e un
+   Mandalorian sono entrambi *ASH 1* — e lasciati in ordine di numero
+   finivano in mezzo ai leader, che non è dove si cerca uno scudo;
+2. **le altre vesti delle stesse carte** — *Showcase*, *Prestige*, i promo
+   settimanali — un'intestazione per veste;
+3. **i premi dei tornei**, che seguono **la scala dell'organizzato**, dallo
+   store showdown al galactic championship.
+
+Gli altri gruppi seguono **la prima carta stampata di ciascuno**, non l'ordine
+alfabetico.
+
+I due set di promo dell'anno — *P25* e *P26* — sono divisi **per programma**, e
+i programmi seguono la scala dell'organizzato: *Store Showdown*, *Planetary
+Qualifier*, *Sector Qualifier*, *Regional Qualifier*, *Galactic Championship*.
+Le carte che valgono di più stanno in fondo. Dentro ognuno c'è un **secondo livello, più
+piccolo**, che dice per cosa la carta è stata data: *Prize Wall*, *Event Pack*,
+*Silver Pack*, *Black Pack*, *VIP Promo*. I piazzamenti — champion, finalist, i
+vari top, la partecipazione e il judge — stanno insieme sotto *Placements*:
+tenerli separati avrebbe voluto dire otto intestazioni da due carte l'una.
+
+**Queste carte si vedono due volte, ed è voluto.** Un premio è una carta di
+un'espansione in una veste diversa, quindi compare **in fondo all'espansione da
+cui viene** — dopo le promo settimanali — e resta anche nel set dell'anno. Sono
+i due modi in cui la si cerca: per stagione di premi, o sfogliando il set a cui
+la carta appartiene. Vale per tutti i programmi, non solo per i qualifier.
+
+Sono le uniche carte che il catalogo mostra due volte: se sommi i conteggi delle
+schede ottieni più del totale, il motivo è questo e non un errore.
+
+L'aggancio all'espansione è fatto **sul nome**, perché una promo porta il numero
+del set promo e non quello della carta originale. Le pochissime che non trovano
+riscontro restano solo nel set dell'anno.
+
+Sotto ogni carta, oltre a set e numero, compare **il prezzo** quando è stato
+importato e **la versione**, quando non è la normale (*Showcase*, *Judge
+Program*, *GC Prize Wall*). È il modo per vedere quanto vale una promo di un
+torneo senza uscire dal sito.
+
+### Da dove vengono le carte
+
+Il catalogo arriva dal **database ufficiale del gioco**, lo stesso che alimenta
+la ricerca carte del sito dell'editore. Prima veniva da swu-db, che è più comodo
+da leggere ma incompleto: mancavano interi premi (lo store showdown di *Twilight
+of the Republic*), due set (le convention 2026 e la promo del film) e alcune
+carte avevano il nome scritto male, il che impediva di trovarne il prezzo.
+
+Il cambio porta anche due cose che prima erano ricostruite a mano: **il tipo di
+ogni stampa** con le parole dell'editore (*Standard*, *Hyperspace Foil*,
+*GC Prize Wall*) e **l'ordine ufficiale dei set**.
+
+Nel database le due cose stanno separate: la **carta**, che è quella che i mazzi
+usano, e le sue **stampe**, che sono le vesti in cui è uscita. È il motivo per
+cui una promo non può mai essere scambiata per la carta quando si legge una
+decklist.
+
+### Una carta, tutte le sue versioni
+
+La stessa carta esiste in più versioni, e ognuna ha un mercato suo: *Standard*,
+*Standard Foil*, *Hyperspace*, *Hyperspace Foil*, *Showcase*, *Standard
+Prestige*, *Foil Prestige*, *Serialized Prestige*, più le vesti dei premi
+(*SS Champion*, *GC Prize Wall*, e così via). I nomi sono quelli dell'editore.
+**Ogni versione ha la propria immagine e il proprio numero di collezione**, non
+quelli della normale. Non sono maggiorazioni l'una dell'altra — capita che una
+serialized valga cento volte la normale, e capita che una hyperspace valga meno
+della normale.
+
+Per questo **ogni versione è una voce a sé nel catalogo**, sotto la sua
+intestazione: la prestige di una carta e la sua copia da campione di store
+showdown sono due carte diverse da comprare, non due modi di scrivere la stessa
+riga, e nascoste dietro la stampa normale non le trovava nessuno.
+
+L'eccezione è **la stessa veste venduta in più gradi**: la foil è la stessa
+figura su cartoncino lucido, la hyperspace esce dalle stesse buste, e la
+serialized è la cornice prestige numerata. Quelle stanno **sulla stessa voce** —
+sotto *Prestige* trovi normale, foil e serialized insieme. Aprendola compaiono
+affiancate, ciascuna col proprio prezzo; la prima è selezionata, e toccandone
+un'altra **cambiano figura, prezzo grande e grafico** — l'immagine viene
+sostituita, non aggiunta sotto. Nel riquadro compare solo quello che esiste
+davvero, quindi non tutte le carte hanno gli stessi gradi:
+
+- le **espansioni fino a Twilight of the Republic** avevano la foil della stampa
+  normale, e non avevano prestige né serialized;
+- **da Jump to Lightspeed in poi** la foil della normale non viene più quotata,
+  ma compaiono **prestige, prestige foil e serialized**;
+- la **showcase** c'è in tutte le espansioni, ed è sempre foil — come la
+  serialized, che infatti non ha una riga foil separata;
+- le **promo** hanno normale e foil, e nessuna hyperspace;
+- **leader e basi** spesso hanno solo la normale e la hyperspace.
+
+Le tirature dentro una tiratura non ci sono: la serialized *gold* e *rose gold*
+di Secrets of Power è una serie dentro la serie, e di quarantadue stampe solo
+sei hanno mai avuto una quotazione.
+
+Alcune versioni compaiono **senza prezzo**. Il prezzo si aggancia carta per
+carta, e per certe vesti il negozio non vende un prodotto separato: i premi
+degli store showdown delle prime tre espansioni, per esempio, esistono come
+stampa ma non come articolo a listino. La voce c'è lo stesso, con la sua figura
+e il suo numero — che quella veste esista è già una risposta.
+
+Il **grafico giorno per giorno** sotto il prezzo segue la stampa scelta: quanto
+costava una copia in ciascuno dei giorni raccolti, con la data sotto ogni punto.
+È la stessa fonte e lo stesso storico della pagina *Utilizzo carta*, quindi
+valgono le stesse avvertenze — mercato americano in dollari, e lo storico parte
+dal primo import. Le stampe aggiunte ora partono da oggi: il loro grafico si
+riempie con i giorni che verranno.
+
+Se una carta ha lo storico ma non un prezzo di oggi, in testa compare **l'ultima
+lettura registrata**, con la sua data: i due dati si raccolgono con job diversi e
+possono non coprire gli stessi set. Cliccando
 una carta si apre a schermo intero; i leader e le basi hanno un retro, che si
 mostra col pulsante apposito. Serve a controllare una stampa, non ci sono
 statistiche.
@@ -370,8 +518,18 @@ errore. Da qui si lancia a mano o si pianifica:
   intervallo (max 120 giorni) o una lista di link melee.gg per rifare solo alcuni
   eventi. Quando un import fallisce su qualche evento, il risultato contiene già
   i link da rilanciare.
-- *Import catalogo carte* — riscarica il catalogo da swu-db. Va rilanciato quando
-  esce un set nuovo, o quando delle carte risultano senza immagine.
+- *Import catalogo carte* — riscarica il catalogo dal database ufficiale del
+  gioco, **tutti i set**:
+  le espansioni e anche i piccoli set promo, judge, prerelease e convention, che
+  ristampano le stesse carte con illustrazioni diverse. L'elenco dei set lo
+  chiede alla fonte, quindi un set nuovo entra da solo. Va rilanciato quando
+  esce un set, o quando delle carte risultano senza immagine.
+
+  **Solo le espansioni valgono per il meta.** Le carte dei set promo si vedono e
+  si prezzano nel Catalogo, ma non vengono mai usate per riconoscere il mazzo di
+  una lista: la stessa carta esiste in più stampe, e l'archetipo si deriva dalla
+  rarità della base — lasciar vincere una ristampa promo potrebbe riscrivere
+  l'archetipo di tutti i mazzi che la giocano.
 - *Import prezzi carte* — aggiorna i prezzi da TCGplayer. I prezzi si muovono
   ogni giorno, quindi ha senso pianificarlo invece di lanciarlo a mano. Prende
   solo i set già presenti nel catalogo: un set nuovo va prima importato con il
@@ -384,10 +542,35 @@ cron: quella resta visibile sotto la frase, per chi vuole controllarla, e la
 scheda *Espressione* permette comunque di scriverne una a mano. Una espressione
 scritta a mano non viene reinterpretata dai pulsanti.
 
-Il **fuso orario** vuoto significa quello del server. Le pianificazioni già
-create sono elencate sotto, ognuna con la sua frase e la prossima esecuzione.
+Il **fuso orario** è precompilato con il tuo. Lasciarlo vuoto non significa
+"quello del server": la coda registra **UTC**, e d'estate in Italia sono due ore
+di differenza — un orario scritto 06:00 scatterebbe alle 08:00. Le pianificazioni
+già create sono elencate sotto, ognuna con la sua frase, il fuso con cui è stata
+salvata e la prossima esecuzione.
 
 I job in corso appaiono come notifiche che si aggiornano da sole.
+
+**Carte non risolte.** L'elenco dei nomi che i tornei portano e che il catalogo
+non riconosce. Un nome viene agganciato alla sua carta una volta sola, quando il
+torneo viene importato: se melee lo riporta scritto in un altro modo — un
+sottotitolo mancante, un accento, un simbolo di set incollato nel campo — resta
+una stringa e nessuno se ne accorge, perché la lista si vede lo stesso, la carta
+resta solo senza figura e il mazzo senza archetipo.
+
+L'elenco è **raggruppato per nome, non per mazzo**: una parola sbagliata è un
+problema solo, per quanti mazzi la giochino, ed è la parola che va riconosciuta.
+Sotto ogni nome ci sono i primi mazzi che lo portano, con giocatore e torneo, per
+arrivare al caso concreto. L'etichetta accanto dice quanto costa: un *Leader* o
+una *Base* non riconosciuti tolgono il mazzo dalla tabella degli archetipi, una
+*Carta del mazzo* costa solo a quella carta.
+
+I nomi scritti *Unknown* non compaiono: è quello che l'importazione scrive quando
+la classifica non dava nessun mazzo, quindi non è un nome sbagliato ma un nome
+che non c'era.
+
+Quando l'anomalia è nel catalogo — un set non ancora importato — basta rilanciare
+*Import catalogo carte*: alla fine riaggancia da solo tutti i nomi rimasti
+scoperti, senza reimportare i tornei.
 
 **Utenti, Ruoli, Permessi.** Un utente ha un ruolo, un ruolo porta con sé una
 lista di permessi. Per dare un accesso in più si modifica il ruolo, non l'utente.
@@ -409,7 +592,7 @@ link vale un'ora e, una volta usato, chiude tutte le sessioni aperte.
 sono l'archetipo, e lo stesso leader su due basi è due mazzi.
 
 **Un leader o una carta senza immagine.** Il nome non ha trovato riscontro nel
-catalogo — di solito perché swu-db lo scrive diversamente. Rilanciare *Import
+catalogo — di solito perché la fonte lo scrive diversamente. Rilanciare *Import
 catalogo carte* risolve i casi noti; se resta, va segnalato.
 
 **Un archetipo che non conosci in fondo alla classifica.** Con una sola iscrizione

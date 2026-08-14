@@ -6,7 +6,9 @@ ENV PATH="$PNPM_HOME/bin:$PNPM_HOME:$PATH"
 
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 
-RUN apk update && apk add --no-cache chromium curl postgresql-client
+# p7zip decodes tcgcsv's daily price archives, which use PPMd - no JavaScript
+# 7z implementation handles that codec.
+RUN apk update && apk add --no-cache chromium curl postgresql-client p7zip
 RUN npm install -g pnpm@11.5.1 && pnpm install -g pm2
 RUN mkdir -p /home/node/app /pnpm && chown -R node:node /home/node/app /pnpm
 WORKDIR /home/node/app

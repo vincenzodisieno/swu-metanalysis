@@ -1,6 +1,13 @@
 import transactionService from '#services/transaction_service'
 import { aspectSql, baseArchetypeSql, leaderLabelSql, MAX_COPIES } from '#constants/star_wars'
-import { headlinePrice, PRICE_SOURCE_CURRENCY, type PriceSource } from '#constants/prices'
+import {
+  DEFAULT_VARIANT,
+  DISPLAY_CURRENCY,
+  headlinePrice,
+  PRICE_SOURCE_CURRENCY,
+  type PriceSource,
+} from '#constants/prices'
+import CurrencyManager from '#managers/currency_manager'
 import { entryScope, mergeScopes, tournamentScope, type SqlScope } from '#managers/sql_scope'
 import type { ListFilter } from '#constants/list_query'
 
@@ -964,10 +971,13 @@ export default class MetaManager {
               p.source, p.currency, p.low, p.mid, p.market,
               to_char(p.fetched_at, 'YYYY-MM-DD') as "fetchedAt"
        from cards c
-       left join card_prices p on p.card_id = c.id and p.variant = 'Normal'
+       left join card_prices p on p.card_id = c.id and p.variant = :variant
        where c.id = :cardId
        limit 1`,
-      { cardId }
+      // The constant rather than the word: this said 'Normal' long after the
+      // printings were renamed, so the join matched nothing and the page
+      // reported no price for every card in the catalog.
+      { cardId, variant: DEFAULT_VARIANT }
     )
     const cardRow = (card.rows as Record<string, unknown>[])[0]
     if (!cardRow) throw new Error(`No card with id ${cardId}`)
@@ -1069,11 +1079,13 @@ export default class MetaManager {
 
     const subtitle = cardRow.subtitle ? ` | ${String(cardRow.subtitle)}` : ''
 
+    const eurRate = await new CurrencyManager().rate()
+
     return {
       cardId,
       name: `${String(cardRow.name)}${subtitle}`,
-      price: priceSummary(cardRow),
-      priceTrend: await this.getPriceTrend(cardId),
+      price: priceSummary(cardRow, eurRate),
+      priceTrend: await this.getPriceTrend(cardId, eurRate),
       decks,
       totalDecks,
       inclusion: totalDecks > 0 ? round2((decks / totalDecks) * 100) : 0,
@@ -1090,20 +1102,24 @@ export default class MetaManager {
    * market on a day, and narrowing it to the set or format a reader happens to
    * be looking at would not change it, only shorten it.
    */
-  private async getPriceTrend(cardId: number): Promise<CardPriceTrend> {
+  private async getPriceTrend(cardId: number, eurRate: number | null): Promise<CardPriceTrend> {
     const trx = transactionService.getTransaction()
     const result = await trx.rawQuery(
       `select to_char(day, 'YYYY-MM-DD') as day, coalesce(market, low) as price
        from card_price_points
-       where card_id = :cardId and variant = 'Normal'
+       where card_id = :cardId and variant = :variant
        order by day`,
-      { cardId }
+      { cardId, variant: DEFAULT_VARIANT }
     )
 
     const rows = result.rows as Record<string, unknown>[]
+    // One rate for the whole line; see CurrencyManager.
     return {
       days: rows.map((row) => String(row.day)),
-      prices: rows.map((row) => (row.price === null ? null : Number(row.price))),
+      prices: rows.map((row) => {
+        const price = row.price === null ? null : Number(row.price)
+        return price === null || eurRate === null ? price : round2(price * eurRate)
+      }),
     }
   }
 
@@ -1153,7 +1169,10 @@ export default class MetaManager {
 }
 
 /** Null rather than zero where no marketplace has been imported for the card. */
-function priceSummary(row: Record<string, unknown>): CardPriceSummary | null {
+function priceSummary(
+  row: Record<string, unknown>,
+  eurRate: number | null
+): CardPriceSummary | null {
   const source = row.source as PriceSource | null
   if (!source) return null
 
@@ -1166,11 +1185,14 @@ function priceSummary(row: Record<string, unknown>): CardPriceSummary | null {
   })
   if (price === null) return null
 
+  const low = asNumber(row.low)
+
   return {
     source,
-    currency: String(row.currency ?? PRICE_SOURCE_CURRENCY[source]),
-    price,
-    low: asNumber(row.low),
+    currency:
+      eurRate === null ? String(row.currency ?? PRICE_SOURCE_CURRENCY[source]) : DISPLAY_CURRENCY,
+    price: eurRate === null ? price : round2(price * eurRate),
+    low: low === null || eurRate === null ? low : round2(low * eurRate),
     fetchedAt: row.fetchedAt === null ? null : String(row.fetchedAt),
   }
 }
