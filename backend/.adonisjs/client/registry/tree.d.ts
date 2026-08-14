@@ -81,6 +81,9 @@ export interface ApiDefinition {
   cards: {
     cards: {
       art: typeof routes['cards.cards.art']
+      sets: typeof routes['cards.cards.sets']
+      unresolved: typeof routes['cards.cards.unresolved']
+      prices: typeof routes['cards.cards.prices']
       index: typeof routes['cards.cards.index']
     }
   }

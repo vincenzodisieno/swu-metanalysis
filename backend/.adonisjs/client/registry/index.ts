@@ -240,6 +240,24 @@ const routes = {
     tokens: [{"old":"/api/v1/cards/art","type":0,"val":"api","end":""},{"old":"/api/v1/cards/art","type":0,"val":"v1","end":""},{"old":"/api/v1/cards/art","type":0,"val":"cards","end":""},{"old":"/api/v1/cards/art","type":0,"val":"art","end":""}],
     types: placeholder as Registry['cards.cards.art']['types'],
   },
+  'cards.cards.sets': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/cards/sets',
+    tokens: [{"old":"/api/v1/cards/sets","type":0,"val":"api","end":""},{"old":"/api/v1/cards/sets","type":0,"val":"v1","end":""},{"old":"/api/v1/cards/sets","type":0,"val":"cards","end":""},{"old":"/api/v1/cards/sets","type":0,"val":"sets","end":""}],
+    types: placeholder as Registry['cards.cards.sets']['types'],
+  },
+  'cards.cards.unresolved': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/cards/unresolved',
+    tokens: [{"old":"/api/v1/cards/unresolved","type":0,"val":"api","end":""},{"old":"/api/v1/cards/unresolved","type":0,"val":"v1","end":""},{"old":"/api/v1/cards/unresolved","type":0,"val":"cards","end":""},{"old":"/api/v1/cards/unresolved","type":0,"val":"unresolved","end":""}],
+    types: placeholder as Registry['cards.cards.unresolved']['types'],
+  },
+  'cards.cards.prices': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/cards/:id/prices',
+    tokens: [{"old":"/api/v1/cards/:id/prices","type":0,"val":"api","end":""},{"old":"/api/v1/cards/:id/prices","type":0,"val":"v1","end":""},{"old":"/api/v1/cards/:id/prices","type":0,"val":"cards","end":""},{"old":"/api/v1/cards/:id/prices","type":1,"val":"id","end":""},{"old":"/api/v1/cards/:id/prices","type":0,"val":"prices","end":""}],
+    types: placeholder as Registry['cards.cards.prices']['types'],
+  },
   'cards.cards.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/cards',

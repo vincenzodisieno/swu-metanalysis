@@ -291,6 +291,9 @@
 									source: PRICE_SOURCE_LABELS[price.source],
 									date: formatDate(price.fetchedAt)
 								})}
+								{#if price.currency === 'EUR'}
+									· {m.price_converted()}
+								{/if}
 							</span>
 						{:else}
 							<span class="text-xs text-muted-foreground">{m.card_meta_price_none()}</span>
@@ -402,14 +405,18 @@
 							format={money}
 							caption={m.card_meta_price_axis()}
 						/>
-					{:else if price}
-						<!-- One reading is not a line. Said rather than drawn, so nobody
-							 waits for a chart that cannot appear until tomorrow. -->
-						<p class="self-center text-sm text-muted-foreground">
-							{m.card_meta_price_history_empty()}
-						</p>
 					{/if}
 				</div>
+
+				{#if priceTrend.days.length <= 1 && price}
+					<!-- Under the row, not inside it: sitting beside the other chart it
+						 read as that chart's own caption. One reading is not a line, and
+						 saying so beats leaving a reader waiting for a plot that cannot
+						 appear until tomorrow. -->
+					<p class="border-t border-border pt-3 text-xs text-muted-foreground">
+						{m.card_meta_price_history_empty()}
+					</p>
+				{/if}
 			</Card>
 		{/if}
 

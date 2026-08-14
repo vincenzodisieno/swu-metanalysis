@@ -5,14 +5,16 @@
 	import X from '@lucide/svelte/icons/x';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
-	import { SET_IN_ORDER } from '$shared/star_wars';
 	import { encodeListQuery } from '$shared/list_query';
+	import { PRICE_SOURCE_LABELS } from '$shared/prices';
+	import { formatDate } from '$lib/utils';
 	import { cardPreviewState } from '$lib/card-preview.svelte';
 	import { pointerState } from '$lib/pointer.svelte';
 	import type { CardType } from '$lib/cards.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import Tabs from '$lib/components/common/Tabs.svelte';
+	import TrendChart from '$lib/components/common/TrendChart.svelte';
 	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
@@ -20,7 +22,6 @@
 	type CatalogCard = Registry['cards.cards.index']['types']['response']['data'][number];
 	type TypeOption = { id: CardType; label: string };
 
-	const CDN = 'https://cdn.swu-db.com/images/cards';
 	const PER_PAGE = 60;
 
 	let set = $state('');
@@ -63,10 +64,145 @@
 	let done = $state(false);
 	let selected = $state<CatalogCard | null>(null);
 
+	/**
+	 * Every set the catalog holds, asked for rather than listed here.
+	 *
+	 * It used to be SET_IN_ORDER, which is the ten expansions - so the promo,
+	 * judge and convention sets were in the database and reachable by nothing.
+	 * The API returns the expansions first and the rest after, and the strip
+	 * scrolls, so the sets anyone opens daily stay one click away.
+	 */
+	let catalogSets = $state<{ code: string; name: string | null; mainSet: boolean }[]>([]);
+
+	$effect(() => {
+		untrack(async () => {
+			const [result, error] = await api.request('cards.cards.sets', {}).safe();
+			if (!error) catalogSets = result.data;
+		});
+	});
+
+	// The code is the label because it is what fits, and the full name is the
+	// tooltip: nobody reads `PSHD` and thinks "Shadows of the Galaxy prereleases".
+	/*
+	 * One tab per group, not per set. A weekly-play promo, a prerelease and a
+	 * token sheet are printings of the expansion they came with, and the small
+	 * judge and convention sets are read together - so `SOROP` is the tail of
+	 * `SOR`, and `J24` and `J25` share one tab. Inside a tab each set gets a
+	 * heading of its own; see `section` on the card.
+	 */
 	const setTabs = $derived([
 		{ id: '', label: m.catalog_all_sets() },
-		...SET_IN_ORDER.map((code) => ({ id: code, label: code }))
+		...catalogSets.map((entry) => ({
+			id: entry.code,
+			label: entry.code,
+			title: entry.name ?? entry.code
+		}))
 	]);
+
+	function money(price: { amount: number; currency: string }): string {
+		return new Intl.NumberFormat(undefined, {
+			style: 'currency',
+			currency: price.currency
+		}).format(price.amount);
+	}
+
+	/**
+	 * The open card's price and its history, fetched when it opens.
+	 *
+	 * Not carried by the grid: the list already ships sixty cards a page and the
+	 * history is a row per day per card, which nobody reads until they open one.
+	 */
+	type CardPrices = Registry['cards.cards.prices']['types']['response']['data'];
+
+	let prices = $state<CardPrices | null>(null);
+	// Keyed by the version rather than by the card: opening the prestige row of
+	// a card already on screen is a different request for the same id.
+	let pricesFor = $state<string | null>(null);
+
+	$effect(() => {
+		const card = selected;
+		if (!card) return;
+
+		untrack(async () => {
+			prices = null;
+			printing = null;
+			pricesFor = card.printingUid;
+			const [result, error] = await api
+				.request('cards.cards.prices', {
+					params: { id: String(card.id) },
+					// The version that was opened, so what comes back is its
+					// finishes rather than every printing the card ever had.
+					query: { printing: card.variantType }
+				})
+				.safe();
+			// Discarded if the reader has already moved to another card.
+			if (!error && pricesFor === card.printingUid) prices = result.data;
+		});
+	});
+
+	/**
+	 * Which finish of this version the reader is looking at.
+	 *
+	 * A version is one entry and several products - the plain printing, its
+	 * foil, the hyperspace art and that art's foil - and they are not versions
+	 * of one price: a hyperspace foil routinely runs many times its plain twin.
+	 * So each is quoted on its own line and the chart follows whichever is
+	 * chosen, rather than averaging them into a figure that describes no copy
+	 * anyone can buy.
+	 */
+	let printing = $state<string | null>(null);
+
+	const printings = $derived(prices?.variants ?? []);
+	const shown = $derived(
+		printings.find((entry) => entry.variant === printing) ?? printings[0] ?? null
+	);
+
+	/*
+	 * The publisher's own names for its printings, so nothing has to be
+	 * translated into a vocabulary of ours. Only the plain one reads badly as
+	 * "Standard" beside a price, and gets a word instead.
+	 */
+	const printingLabel = (variant: string) =>
+		variant === 'Standard' ? m.catalog_printing_normal() : variant;
+
+	/**
+	 * The figure to lead with: today's price, or the last one recorded.
+	 *
+	 * The two can exist apart. A price import covers the sets it was asked for,
+	 * while the history reaches back over whatever the archive held - so a card
+	 * can have a month of readings and no current row, and gating the whole
+	 * block on the current one hid the history along with it.
+	 */
+	/**
+	 * The picture the detail draws: the finish on show, falling back to the
+	 * version's own.
+	 *
+	 * One picture, not two. A hyperspace is a different piece of art, so
+	 * choosing it replaces what is on screen - drawing it underneath instead
+	 * left the plain printing above it and read as a card with two fronts.
+	 */
+	const shownArt = $derived(shown?.frontArt ?? selected?.frontArt ?? null);
+	const shownBackArt = $derived(shown?.backArt ?? selected?.backArt ?? null);
+
+	const headlinePrice = $derived.by(() => {
+		if (!shown) return null;
+		if (shown.amount !== null) return { amount: shown.amount, day: shown.day };
+
+		for (let index = shown.prices.length - 1; index >= 0; index -= 1) {
+			const amount = shown.prices[index];
+			if (amount !== null) return { amount, day: shown.days[index] };
+		}
+		return null;
+	});
+
+	const priceCurrency = $derived(shown?.currency ?? 'USD');
+	const priceFormat = $derived.by(() => {
+		const format = new Intl.NumberFormat(undefined, {
+			style: 'currency',
+			currency: priceCurrency
+		});
+		return (value: number) => format.format(value);
+	});
 
 	// A filter change is a different list, not more of the same one, so the
 	// accumulated pages are dropped rather than appended to. load() is untracked
@@ -115,9 +251,10 @@
 		return { destroy: () => observer.disconnect() };
 	}
 
-	const art = (card: CatalogCard) => `${CDN}/${card.set}/${card.number}.png`;
-	const backArt = (card: CatalogCard) =>
-		card.backArt ? `${CDN}/${card.set}/${card.number}-b.png` : null;
+	// The address the catalog stores, not one built from set and number: the
+	// publisher hashes its file names, so there is nothing to build.
+	const art = (card: CatalogCard) => card.frontArt;
+	const backArt = (card: CatalogCard) => card.backArt;
 	const fullName = (card: CatalogCard) =>
 		card.subtitle ? `${card.name} — ${card.subtitle}` : card.name;
 
@@ -185,7 +322,23 @@
 		 landscape while units and events are portrait, so a fixed box would
 		 letterbox half the catalog. -->
 	<div class="grid grid-cols-2 items-start gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-		{#each cards as card (card.id)}
+		{#each cards as card, index (card.printingUid)}
+			<!-- Two levels of heading, both spanning the grid so they break the row
+				 rather than sitting in a cell as if they were cards. The first marks
+				 the set or the award programme; the second, quieter, marks what the
+				 card was handed out for - a programme runs to fifty cards, and the
+				 programme alone still leaves a wall. -->
+			{#if card.section && card.section !== cards[index - 1]?.section}
+				<h2
+					class="col-span-full mt-4 flex items-center gap-3 text-xs font-semibold tracking-wide text-muted-foreground first:mt-0"
+				>
+					<span class="shrink-0">{card.section}</span>
+					<span class="h-px flex-1 bg-border"></span>
+				</h2>
+			{/if}
+			{#if card.tier && (card.tier !== cards[index - 1]?.tier || card.section !== cards[index - 1]?.section)}
+				<h3 class="col-span-full mt-1 text-[0.7rem] text-muted-foreground/80">{card.tier}</h3>
+			{/if}
 			<button
 				type="button"
 				class="group flex flex-col gap-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -203,7 +356,20 @@
 					onmouseleave={() => !pointerState.coarse && cardPreviewState.hide()}
 				/>
 				<span class="truncate text-xs font-medium" title={fullName(card)}>{card.name}</span>
-				<span class="truncate text-xs text-muted-foreground">{card.set} {card.number}</span>
+				<span class="flex items-baseline justify-between gap-1.5 text-xs text-muted-foreground">
+					<span class="truncate" title={card.setName ?? card.set}>{card.set} {card.number}</span>
+					{#if card.price}
+						<span class="shrink-0 tabular-nums">{money(card.price)}</span>
+					{/if}
+				</span>
+				{#if card.variantType && card.variantType !== 'Standard'}
+					<!-- Which version this entry is, which is the only thing telling it
+						 from the plain printing of the same card beside it. The plain one
+						 says nothing: it is what a card is unless stated otherwise. -->
+					<span class="truncate text-[0.7rem] text-muted-foreground" title={card.variantType}>
+						{card.variantType}
+					</span>
+				{/if}
 			</button>
 		{/each}
 	</div>
@@ -246,11 +412,11 @@
 					{#if selected.frontArt}
 						<div class="flex flex-col gap-2 self-start">
 							<img
-								src={showBack ? (backArt(selected) ?? art(selected)) : art(selected)}
+								src={showBack ? (shownBackArt ?? shownArt) : shownArt}
 								alt={fullName(selected)}
 								class="w-full rounded"
 							/>
-							{#if selected.backArt}
+							{#if shownBackArt}
 								<Button variant="outline" size="sm" onclick={() => (showBack = !showBack)}>
 									<FlipHorizontal class="size-4" aria-hidden="true" />
 									{showBack ? m.catalog_show_front() : m.catalog_show_back()}
@@ -264,7 +430,8 @@
 					{/if}
 
 					<dl class="text-sm">
-						{@render stat(m.catalog_set(), `${selected.set} ${selected.number}`)}
+						{@render stat(m.catalog_set(), selected.setName ?? selected.set)}
+						{@render stat(m.catalog_number(), `${selected.set} ${selected.number}`)}
 						{@render stat(m.catalog_type(), typeLabels[selected.type] ?? selected.type)}
 						{@render stat(m.catalog_rarity(), selected.rarity)}
 						{@render stat(m.catalog_cost(), selected.cost)}
@@ -274,6 +441,70 @@
 						{@render stat(m.catalog_arenas(), selected.arenas.join(', '))}
 						{@render stat(m.catalog_traits(), selected.traits.join(', '))}
 					</dl>
+
+					{#if printings.length > 0}
+						<div class="flex flex-col gap-3 border-t border-border pt-3 sm:col-span-2">
+							<!-- One row per finish, each its own price: see `printing`. The
+								 strip scrolls rather than wrapping so a version with four of
+								 them does not push the dialog wider than a phone. Picking one
+								 redraws the picture above rather than adding a second. -->
+							{#if printings.length > 1}
+								<div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+									{#each printings as entry (entry.variant)}
+										<button
+											type="button"
+											class="flex shrink-0 flex-col items-start gap-0.5 rounded-md border px-2.5 py-1.5 text-left transition-colors {entry.variant ===
+											shown?.variant
+												? 'border-primary bg-primary/10'
+												: 'border-border hover:bg-muted'}"
+											onclick={() => (printing = entry.variant)}
+										>
+											<span class="text-[0.7rem] text-muted-foreground">
+												{printingLabel(entry.variant)}
+											</span>
+											<span class="text-sm font-semibold tabular-nums">
+												{entry.amount === null
+													? m.catalog_printing_unpriced()
+													: money({ amount: entry.amount, currency: entry.currency })}
+											</span>
+										</button>
+									{/each}
+								</div>
+							{/if}
+
+							{#if headlinePrice}
+								<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+									<span class="text-xl font-semibold tabular-nums">
+										{money({ amount: headlinePrice.amount, currency: priceCurrency })}
+									</span>
+									<span class="text-xs text-muted-foreground">
+										{printingLabel(shown?.variant ?? 'Standard')} ·
+										{m.card_meta_price_source({
+											source:
+												PRICE_SOURCE_LABELS[
+													(shown?.source ?? 'tcgplayer') as keyof typeof PRICE_SOURCE_LABELS
+												] ?? 'TCGplayer',
+											date: formatDate(headlinePrice.day)
+										})}
+										{#if priceCurrency === 'EUR'}
+											· {m.price_converted()}
+										{/if}
+									</span>
+								</div>
+							{/if}
+
+							{#if shown && shown.days.length > 1}
+								<TrendChart
+									values={shown.prices}
+									labels={shown.days}
+									format={priceFormat}
+									caption={m.card_meta_price_axis()}
+								/>
+							{:else}
+								<p class="text-xs text-muted-foreground">{m.card_meta_price_history_empty()}</p>
+							{/if}
+						</div>
+					{/if}
 				</div>
 			</Card>
 		</div>

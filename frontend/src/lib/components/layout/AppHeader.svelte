@@ -106,6 +106,12 @@
 						show: permissionsState.has(PERMISSION_SLUGS.JOBS_VIEW)
 					},
 					{
+						href: resolve('/unresolved-cards'),
+						label: m.nav_unresolved(),
+						icon: SECTION_ICONS['/unresolved-cards'],
+						show: permissionsState.has(PERMISSION_SLUGS.CARDS_AUDIT)
+					},
+					{
 						href: resolve('/plans'),
 						label: m.plans_title(),
 						icon: SECTION_ICONS['/plans'],

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { niceDomain, topPercent } from '$lib/chart';
+	import { leftPercent, niceDomain, topPercent } from '$lib/chart';
 	import LineChart from './LineChart.svelte';
 
 	/**
@@ -46,31 +46,37 @@
 	}
 
 	/**
-	 * First, middle and last, not one per period.
+	 * A label per period while they fit, thinned out evenly once they do not.
 	 *
-	 * A label under every point overlaps itself by the third month of data, and
-	 * the reader's question is the range - the exact date of a single point is
-	 * what hovering is for.
+	 * Every label is placed at its own point's x, never spread evenly across the
+	 * row: with four periods, an evenly spread middle label sat under the second
+	 * point and read as the midpoint of the range, which is a date the chart
+	 * never plotted there.
 	 */
-	const axis = $derived(
-		labels.length === 0
-			? []
-			: [
-					{ index: 0, label: dayLabel(labels[0]), align: 'text-left' },
-					...(labels.length > 2
-						? [
-								{
-									index: Math.floor((labels.length - 1) / 2),
-									label: dayLabel(labels[Math.floor((labels.length - 1) / 2)]),
-									align: 'text-center'
-								}
-							]
-						: []),
-					...(labels.length > 1
-						? [{ index: labels.length - 1, label: dayLabel(labels.at(-1)!), align: 'text-right' }]
-						: [])
-				]
-	);
+	const MAX_LABELS = 6;
+
+	const axis = $derived.by(() => {
+		const count = labels.length;
+		if (count === 0) return [];
+
+		const stride = Math.max(1, Math.ceil(count / MAX_LABELS));
+		const marks: { index: number; label: string; left: number }[] = [];
+		for (let index = 0; index < count; index += stride) {
+			marks.push({ index, label: dayLabel(labels[index]), left: leftPercent(index, count) });
+		}
+
+		// The last period is the one the reader is actually looking at, so it is
+		// always named - and the stride can land anywhere but on it.
+		const last = count - 1;
+		if (marks.at(-1)?.index !== last) {
+			// Dropped rather than overlapped when the stride left its neighbour too
+			// close to fit a date between them.
+			if (last - (marks.at(-1)?.index ?? 0) < stride / 2) marks.pop();
+			marks.push({ index: last, label: dayLabel(labels[last]), left: leftPercent(last, count) });
+		}
+
+		return marks;
+	});
 
 	const readout = $derived.by(() => {
 		const index = hovered ?? values.findLastIndex((value) => value !== null);
@@ -118,9 +124,13 @@
 			activeIndex={hovered}
 			onhover={(index) => (hovered = index)}
 		/>
-		<div class="mt-1 flex justify-between text-[10px] text-muted-foreground tabular-nums">
+		<!-- Absolutely placed, each under its own point; see `axis`. The row keeps
+			 a height of its own so the block below does not ride up into it. -->
+		<div class="relative mt-1 h-4 text-[10px] text-muted-foreground tabular-nums">
 			{#each axis as mark (mark.index)}
-				<span class={mark.align}>{mark.label}</span>
+				<span class="absolute -translate-x-1/2 whitespace-nowrap" style="left: {mark.left}%">
+					{mark.label}
+				</span>
 			{/each}
 		</div>
 	</div>

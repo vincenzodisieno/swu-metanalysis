@@ -86,8 +86,39 @@ export class CardPriceSchema extends BaseModel {
   declare variant: string
 }
 
+export class CardVariantSchema extends BaseModel {
+  static $columns = ['backArt', 'cardId', 'cardUid', 'createdAt', 'frontArt', 'id', 'number', 'rarity', 'set', 'setName', 'setSort', 'updatedAt', 'variantType'] as const
+  $columns = CardVariantSchema.$columns
+  @column()
+  declare backArt: string | null
+  @column()
+  declare cardId: number
+  @column()
+  declare cardUid: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare frontArt: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare number: string
+  @column()
+  declare rarity: string | null
+  @column()
+  declare set: string
+  @column()
+  declare setName: string | null
+  @column()
+  declare setSort: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare variantType: string
+}
+
 export class CardSchema extends BaseModel {
-  static $columns = ['arenas', 'aspects', 'backArt', 'cost', 'createdAt', 'frontArt', 'hp', 'id', 'key', 'name', 'nameKey', 'number', 'power', 'rarity', 'set', 'subtitle', 'traits', 'type', 'updatedAt'] as const
+  static $columns = ['arenas', 'aspects', 'backArt', 'cardUid', 'cost', 'createdAt', 'frontArt', 'hp', 'id', 'key', 'mainSet', 'name', 'nameKey', 'number', 'parentSet', 'power', 'rarity', 'set', 'setName', 'setSort', 'subtitle', 'traits', 'type', 'updatedAt', 'variantOfUid', 'variantType'] as const
   $columns = CardSchema.$columns
   @column()
   declare arenas: any
@@ -95,6 +126,8 @@ export class CardSchema extends BaseModel {
   declare aspects: any
   @column()
   declare backArt: string | null
+  @column()
+  declare cardUid: string | null
   @column()
   declare cost: number | null
   @column.dateTime({ autoCreate: true })
@@ -108,17 +141,25 @@ export class CardSchema extends BaseModel {
   @column()
   declare key: string
   @column()
+  declare mainSet: boolean
+  @column()
   declare name: string
   @column()
   declare nameKey: string
   @column()
   declare number: string
   @column()
+  declare parentSet: string | null
+  @column()
   declare power: number | null
   @column()
   declare rarity: string | null
   @column()
   declare set: string
+  @column()
+  declare setName: string | null
+  @column()
+  declare setSort: number | null
   @column()
   declare subtitle: string | null
   @column()
@@ -127,6 +168,10 @@ export class CardSchema extends BaseModel {
   declare type: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare variantOfUid: string | null
+  @column()
+  declare variantType: string | null
 }
 
 export class DeckCardSchema extends BaseModel {

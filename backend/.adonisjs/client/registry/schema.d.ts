@@ -475,6 +475,42 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['art']>>>
     }
   }
+  'cards.cards.sets': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/cards/sets'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['sets']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['sets']>>>
+    }
+  }
+  'cards.cards.unresolved': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/cards/unresolved'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['unresolved']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['unresolved']>>>
+    }
+  }
+  'cards.cards.prices': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/cards/:id/prices'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/card').cardPricesValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['prices']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['prices']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'cards.cards.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/cards'

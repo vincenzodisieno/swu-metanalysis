@@ -202,7 +202,7 @@
 							 list missing a third of its prices has a total that reads as
 							 authoritative and is not. -->
 						<span class="text-xs text-muted-foreground">
-							{cost.missing > 0
+							{cost.currency === 'EUR' ? m.price_converted() + ' · ' : ''}{cost.missing > 0
 								? m.deck_cost_partial({
 										source: PRICE_SOURCE_LABELS[cost.source],
 										missing: cost.missing

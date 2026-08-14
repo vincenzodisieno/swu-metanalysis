@@ -1,53 +1,385 @@
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import Card from '#models/card'
+import CardVariant from '#models/card_variant'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
 import type { ModifierMap } from '#managers/modifiers'
-import { equals } from '#managers/filters'
+import { equals, type Filter } from '#managers/filters'
+import db from '@adonisjs/lucid/services/db'
 import transactionService from '#services/transaction_service'
 import { cardKey, cardNameKey } from '#constants/cards'
-import { baseArchetype, SET_IN_ORDER, type SwuSet } from '#constants/star_wars'
+import { DISPLAY_CURRENCY, headlinePrice } from '#constants/prices'
+import CurrencyManager from '#managers/currency_manager'
+import {
+  baseArchetype,
+  DUPLICATE_SETS,
+  isMainSet,
+  borrowedByExpansionSql,
+  catalogGroupSql,
+  cardSectionSql,
+  cardTierSql,
+  catalogBlockSql,
+  CATALOG_TAB_ORDER,
+  isTokenSql,
+  priceVariantSql,
+  printingFamily,
+  printingFamilySql,
+  printingRank,
+  printingRankSql,
+  programmeRankSql,
+  isYearPromoSet,
+  CATALOG_GROUP_NAMES,
+  SET_IN_ORDER,
+  type SwuSet,
+} from '#constants/star_wars'
 
-const SWU_DB_API = 'https://api.swu-db.com'
+/**
+ * The publisher's own card database, which is what the official card search
+ * runs on.
+ *
+ * swu-db came first and is easier to read, but it files each printing under a
+ * set code of its own, states no relation between them, and carries typos that
+ * cost cards their price - and it is missing whole runs, the Twilight store
+ * showdown among them. This one is the record the game is published from.
+ */
+const OFFICIAL_API = 'https://admin.starwarsunlimited.com/api'
 
-type SwuDbCard = {
-  Set?: string
-  Number?: string
-  Name?: string
-  Subtitle?: string
-  Type?: string
-  Aspects?: string[]
-  Arenas?: string[]
-  Traits?: string[]
-  Cost?: number | string
-  Power?: number | string
-  HP?: number | string
-  Rarity?: string
-  FrontArt?: string
-  BackArt?: string
-  VariantType?: string
+/** How many rows a page asks for; the feed answers with everything populated. */
+const OFFICIAL_PAGE = 100
+
+type OfficialEntry<T> = { id: number; attributes: T }
+
+type OfficialNamed = { data?: { attributes?: { name?: string } } | null }
+type OfficialNamedList = { data?: { attributes?: { name?: string } }[] | null }
+
+type OfficialExpansion = {
+  code?: string | null
+  name?: string | null
+  sortValue?: number | null
 }
 
+type OfficialCard = {
+  cardUid?: string | null
+  title?: string | null
+  subtitle?: string | null
+  cardNumber?: number | string | null
+  cost?: number | string | null
+  power?: number | string | null
+  hp?: number | string | null
+  type?: OfficialNamed
+  rarity?: OfficialNamed
+  aspects?: OfficialNamedList
+  arenas?: OfficialNamedList
+  traits?: OfficialNamedList
+  variantTypes?: OfficialNamedList
+  variantOf?: { data?: { attributes?: { cardUid?: string | null } } | null }
+  artFront?: OfficialArt
+  artBack?: OfficialArt
+}
+
+type OfficialArt = {
+  data?: {
+    attributes?: {
+      url?: string
+      formats?: Record<string, { url?: string }>
+    }
+  } | null
+}
+
+const named = (field?: OfficialNamed): string | null => field?.data?.attributes?.name ?? null
+
+/**
+ * What kind of printing this is, in the publisher's own words.
+ *
+ * A printing is occasionally two things at once - a foil weekly play - and
+ * both names are kept, joined, rather than one being picked: the pair is what
+ * distinguishes it from the plain weekly play beside it.
+ */
+const variantLabel = (card: OfficialCard): string =>
+  namedList(card.variantTypes).join(' ') || 'Standard'
+
+/**
+ * First row wins, by key.
+ *
+ * An upsert cannot take the same key twice in one batch - it inserts both and
+ * the unique index rejects the pair - so a feed that repeats a row across
+ * pages would fail the whole expansion.
+ */
+function unique<T>(rows: T[], keyOf: (row: T) => string): T[] {
+  const seen = new Set<string>()
+  return rows.filter((row) => {
+    const key = keyOf(row)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+/** A printing waiting to be attached to the card it belongs to. */
+export type VariantRow = {
+  cardUid: string
+  baseUid: string
+  set: string
+  setName: string | null
+  setSort: number | null
+  number: string
+  variantType: string
+  frontArt: string
+  backArt: string | null
+  rarity: string | null
+}
+
+const namedList = (field?: OfficialNamedList): string[] =>
+  (field?.data ?? []).flatMap((entry) => (entry.attributes?.name ? [entry.attributes.name] : []))
+
+/**
+ * The card image, at the size the catalog draws it.
+ *
+ * `card` is the publisher's own 300px rendition, which is what their card
+ * search shows; the full-size original is several times the weight for a
+ * thumbnail nobody zooms.
+ */
+const artUrl = (art?: OfficialArt): string | null => {
+  const attributes = art?.data?.attributes
+  if (!attributes) return null
+  return attributes.formats?.card?.url ?? attributes.url ?? null
+}
+
+/**
+ * Every page of one collection, followed to the end.
+ *
+ * The feed ignores a field selection and answers with every relation
+ * populated, so a page is heavy - about fifty kilobytes a card - and the only
+ * way to keep the memory flat is to take it a page at a time.
+ */
+async function fetchOfficial<T>(
+  collection: string,
+  filters: Record<string, string> = {}
+): Promise<OfficialEntry<T>[]> {
+  const rows: OfficialEntry<T>[] = []
+
+  for (let page = 1; ; page += 1) {
+    const query = new URLSearchParams({
+      'locale': 'en',
+      // A stable order, or paging drifts: without one the feed is free to
+      // answer two pages from different orderings, which returns some rows
+      // twice and skips others.
+      'sort': 'id:asc',
+      'pagination[page]': String(page),
+      'pagination[pageSize]': String(OFFICIAL_PAGE),
+      ...filters,
+    })
+
+    const response = await fetch(`${OFFICIAL_API}/${collection}?${query}`, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(120_000),
+    })
+    if (!response.ok) {
+      throw new Error(`the official card database returned HTTP ${response.status}`)
+    }
+
+    const payload = (await response.json()) as {
+      data?: OfficialEntry<T>[]
+      meta?: { pagination?: { pageCount?: number } }
+    }
+
+    rows.push(...(payload.data ?? []))
+    if (page >= (payload.meta?.pagination?.pageCount ?? 0)) return rows
+  }
+}
+
+/**
+ * The catalog's set filter, which takes an expansion and means it and its own.
+ *
+ * A weekly-play promo is not a set anyone browses on purpose - it is twenty
+ * cards of the expansion it was printed alongside - so asking for Spark of
+ * Rebellion answers with Spark of Rebellion and then its promos, rather than
+ * making the reader find them under a tab of their own. `parent_set` is
+ * swu-db's own answer to which expansion a promo belongs to.
+ */
+const inSetFamily: Filter<typeof Card> = (query, filters) => {
+  const value = filters.set
+  if (typeof value !== 'string' || value === '') return query
+
+  return query.whereRaw(`(${catalogGroupSql('cards')} = ? or ${borrowedByExpansionSql('cards')})`, [
+    value,
+    value,
+  ])
+}
+
+/**
+ * What the catalog lists: one row per version of a card, not one per card.
+ *
+ * The grid used to read `cards`, which holds one row per card the game
+ * publishes - so a prestige run, a showcase and four store showdown tiers all
+ * hid behind the plain printing and were reachable only by opening it. This
+ * joins the printings back in and keeps one of each version, which is the
+ * entry a reader browses; the finishes of that version stay behind it, quoted
+ * on the detail. See PRINTING_FAMILIES.
+ *
+ * Aliased `cards` so every expression that reads the catalog - the headings,
+ * the tab filter, the ordering - goes on saying `cards.number` and means the
+ * printing's number rather than the card's.
+ */
+function catalogSource(): string {
+  return `(
+    select * from (
+      select c.id, c.set, c.name, c.subtitle, c.type, c.aspects, c.arenas, c.traits,
+             c.cost, c.power, c.hp, c.main_set, c.set_name, c.parent_set, c.set_sort,
+             c.key, c.name_key, c.card_uid,
+             v.card_uid as printing_uid,
+             v.number, v.variant_type, v.front_art, v.back_art, v.rarity,
+             -- Whether this is the version the card row itself is, which is
+             -- what its prices are filed against; see familyPriceVariants.
+             (v.variant_type = c.variant_type) as anchor,
+             row_number() over (
+               partition by v.card_id, ${printingFamilySql('v')}
+               order by ${printingRankSql('v')}, lpad(v.number, 4, '0')
+             ) as rn
+      from cards c
+      join card_variants v on v.card_id = c.id
+    ) printings
+    where rn = 1
+  ) as cards`
+}
+
+/** Money, to the cent. */
+const round2 = (value: number) => Number(value.toFixed(2))
+
 /** swu-db sends these as strings on some cards and numbers on others. */
-function asNumber(value: number | string | undefined): number | null {
+function asNumber(value: number | string | null | undefined): number | null {
   if (value === undefined || value === null || value === '') return null
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : null
 }
 
+/** A set as swu-db publishes it, plus whether we treat it as an expansion. */
+export type SwuSetInfo = {
+  code: string
+  name: string
+  /** The expansion a weekly-play set belongs to, where it is filed apart. */
+  parentSet: string | null
+  mainSet: boolean
+  /** The publisher's own ordering, which is release order. */
+  sortValue: number | null
+}
+
+/**
+ * What one printing costs now and what it has cost.
+ *
+ * The history is the same table the card-usage page plots, kept apart from the
+ * current price for the reason the two tables are apart: one answers "what does
+ * this cost", the other "which way is it going".
+ */
+export type CardPriceSeries = {
+  variant: string
+  /** This printing's own art, so the reader sees what they are pricing. */
+  frontArt: string | null
+  backArt: string | null
+  /** The set and number this printing carries, which differ from the card's. */
+  set: string | null
+  number: string | null
+  amount: number | null
+  low: number | null
+  currency: string
+  source: string
+  day: string | null
+  days: string[]
+  prices: (number | null)[]
+}
+
+/**
+ * The finishes one version of a card was printed in, priced or not.
+ *
+ * Which of them exist is itself an answer - a promo has no hyperspace art, and
+ * an expansion since Jump to Lightspeed no longer carries a foil quote on its
+ * plain printing - so a finish with no quote is sent with a null rather than
+ * dropped. Ordered as PRINTING_FAMILIES lists them.
+ */
+export type CardPrices = { variants: CardPriceSeries[] }
+
+/** One deck a name went unresolved in, as evidence rather than as a list. */
+export type UnresolvedDeck = {
+  entryId: number
+  player: string | null
+  tournamentId: number
+  tournament: string
+  date: string | null
+}
+
+export type UnresolvedName = {
+  name: string
+  /** Where the name sits: a decklist slot, or the standing's leader or base. */
+  slot: 'deck' | 'leader' | 'base'
+  entries: number
+  tournaments: number
+  lastSeen: string | null
+  decks: UnresolvedDeck[]
+}
+
+/** How many decks are carried as evidence per name; see unresolvedNames. */
+const UNRESOLVED_DECK_SAMPLE = 8
+
+/**
+ * Every unresolved name in one shape, whichever field it was scraped into.
+ *
+ * `Unknown` is left out on purpose: it is what the importer writes when the
+ * standings gave no deck at all, so it is not a name that failed to resolve -
+ * it is the absence of one, and it would head this list forever.
+ */
+const UNRESOLVED_ROWS = `
+  select 'deck' as slot, deck_cards.name, entries.id as entry_id, players.name as player,
+         tournaments.id as tournament_id, tournaments.location, tournaments.date
+  from deck_cards
+  join entries on entries.id = deck_cards.entry_id
+  join players on players.id = entries.player_id
+  join tournaments on tournaments.id = entries.tournament_id
+  where deck_cards.card_id is null and deck_cards.name <> 'Unknown'
+  union all
+  select 'leader', entries.leader_name, entries.id, players.name,
+         tournaments.id, tournaments.location, tournaments.date
+  from entries
+  join players on players.id = entries.player_id
+  join tournaments on tournaments.id = entries.tournament_id
+  where entries.leader_card_id is null and entries.leader_name <> 'Unknown'
+  union all
+  select 'base', entries.base_name, entries.id, players.name,
+         tournaments.id, tournaments.location, tournaments.date
+  from entries
+  join players on players.id = entries.player_id
+  join tournaments on tournaments.id = entries.tournament_id
+  where entries.base_card_id is null and entries.base_name <> 'Unknown'
+`
+
+/** One set as the catalog's filter needs it. */
+export type CatalogSet = {
+  code: string
+  name: string | null
+  mainSet: boolean
+  /** The publisher's own ordering; see catalogSets. */
+  sortValue: number | null
+  cards: number
+}
+
 export type CardArtEntry = {
   /** Normalised lookup key, see #constants/cards. */
   k: string
-  set: string
-  number: string
-  /** Leaders are double-sided; the deployed side lives at <number>-b. */
-  back: boolean
+  /**
+   * The picture itself, rather than the set and number to build it from.
+   *
+   * The publisher serves its art from a content store with hashed file names,
+   * so there is no address to derive - and deriving one was what broke every
+   * image in the catalog the day the source changed.
+   */
+  f: string
+  /** Deployed side of a leader, where it has one. */
+  b: string | null
   /** Leader, Base, Unit, Event, Upgrade. */
   t: string
 }
 
 export default class CardManager extends ReadManager<typeof Card> {
   protected model = Card
-  protected filters = [equals<typeof Card>('set'), equals<typeof Card>('type')]
+  protected filters = [inSetFamily, equals<typeof Card>('type')]
 
   protected modifiers: ModifierMap = {
     name: { column: 'name', operators: ['contains'], sortable: true },
@@ -57,71 +389,574 @@ export default class CardManager extends ReadManager<typeof Card> {
     cost: { column: 'cost', operators: ['eq', 'gte', 'lte', 'between'], sortable: true },
   }
 
+  /** The tab being read, so preload can tell a set's own cards from borrowed ones. */
+  private tab: string | null = null
+
+  async list(params: Parameters<ReadManager<typeof Card>['list']>[0] = {}) {
+    this.tab = typeof params.set === 'string' && params.set !== '' ? params.set : null
+    return super.list(params)
+  }
+
   protected preload(query: ModelQueryBuilderContract<typeof Card, Card>, context: QueryContext) {
     super.preload(query, context)
 
-    // Collector order. `number` is a string because a handful of printings are
-    // not plain integers, so it is padded rather than cast: unpadded, card 10
-    // sorts before card 2.
     if (context === 'list') {
+      query
+        // One row per version rather than per card; see catalogSource.
+        .from(db.raw(catalogSource()) as never)
+        // The heading each card sits under, resolved in SQL so the same
+        // expression can order by it; see cardSectionSql.
+        .select('cards.*')
+        .select(db.raw(`${cardSectionSql('cards')} as section`))
+        .select(db.raw(`${cardTierSql('cards')} as tier`))
+        // Every printing, not just the plain one: the detail quotes all four
+        // and the grid takes the plain one off the top. See Card.price.
+        .preload('prices')
+        /*
+         * An expansion first, then its promos a heading at a time, each in
+         * collector order. Ordering by the heading rather than by the set is
+         * what keeps a section whole: the award programmes of a year promo set
+         * interleave by collector number, so ordering by number alone would
+         * scatter every heading through the others.
+         *
+         * `number` is a string because a handful of printings are not plain
+         * integers, so it is padded rather than cast: unpadded, card 10 sorts
+         * before card 2.
+         */
+        .orderByRaw(`${catalogBlockSql('cards')} asc`)
+
+      /*
+       * A heading sorts by the lowest collector number under it, not by its
+       * name.
+       *
+       * The promo sets are printed in programme order - store showdown at 01,
+       * then the planetary qualifiers, and the galactic championship last - so
+       * alphabetical put the first cards printed at the bottom of the tab.
+       * Sorting on the numbers themselves would be worse still: a programme is
+       * not one run of numbers, store showdown holds 1-6 and again 25-30, and
+       * one prize wall spans ninety numbers straight through another
+       * programme, so every heading would come back three or four times.
+       * Taking the lowest of each keeps the block whole and puts it where its
+       * first card says it belongs.
+       *
+       * The set travels with the number because a heading under an expansion
+       * gathers two promo years at once, and the number alone let a 2026 card
+       * decide where its 2025 block sat - which put the sector qualifiers
+       * ahead of a championship printed sixty numbers earlier.
+       */
+      const order = `min(cards.set || lpad(cards.number, 4, '0')) over (partition by`
+      query
+        // The organised-play ladder first, so the championship prizes close a
+        // set rather than open it; see PROGRAMME_ORDER.
+        .orderByRaw(`${programmeRankSql('cards')} asc`)
+        .orderByRaw(`${order} ${cardSectionSql('cards')}) asc nulls first`)
+        .orderByRaw(`${cardSectionSql('cards')} asc nulls first`)
+        .orderByRaw(`${order} ${cardSectionSql('cards')}, ${cardTierSql('cards')}) asc nulls first`)
+        .orderByRaw(`${cardTierSql('cards')} asc nulls first`)
+        // The tokens of a set close it; see TOKEN_TYPES.
+        .orderByRaw(`${isTokenSql('cards')} asc`)
+
+      /*
+       * A borrowed prize closes the heading it was borrowed into rather than
+       * opening it, and is sorted inside that heading rather than before it:
+       * ranked any earlier it split the heading in two, once for the set's own
+       * printings and once for the promo set's copies of the same award. See
+       * borrowedByExpansionSql.
+       */
+      if (this.tab !== null) {
+        query.orderByRaw(`case when ${catalogGroupSql('cards')} = ? then 0 else 1 end asc`, [
+          this.tab,
+        ])
+      }
+
       query.orderBy('set', 'asc').orderByRaw("lpad(number, 4, '0') asc")
     }
     return query
   }
 
   /**
-   * One row per printing, keyed by set + number, keeping only the Normal
-   * variant: swu-db also returns Hyperspace and Showcase printings of the same
-   * card, which share a name and would make a name lookup ambiguous.
+   * Every expansion the publisher lists, in the order it lists them.
+   *
+   * Read from the feed rather than kept here so a set turns up in the catalog
+   * on its own the day it is published; which of them count as expansions is
+   * still the curated call in SET_IN_ORDER, for the reason given there.
    */
-  async importSet(set: string): Promise<{ imported: number; skipped: number; cards: string[] }> {
-    const response = await fetch(`${SWU_DB_API}/cards/${set.toLowerCase()}`, {
-      headers: { accept: 'application/json' },
-      signal: AbortSignal.timeout(60_000),
+  async catalogSets(): Promise<SwuSetInfo[]> {
+    const expansions = await fetchOfficial<OfficialExpansion>('card-expansions')
+
+    return expansions
+      .filter((entry) => entry.attributes.code)
+      .map((entry) => {
+        const code = entry.attributes.code!.toUpperCase()
+        const parent = code.endsWith('P') ? code.slice(0, -1) : null
+
+        return {
+          code,
+          name: entry.attributes.name ?? code,
+          /*
+           * Weekly play is filed as an expansion of its own from Jump to
+           * Lightspeed on - `JTLP` beside `JTL` - and inside the expansion
+           * before that. Only the codes that name a real expansion are paired;
+           * a promo set whose code happens to end in P is left alone.
+           */
+          parentSet: parent && isMainSet(parent) ? parent : null,
+          mainSet: isMainSet(code),
+          sortValue: entry.attributes.sortValue ?? null,
+        }
+      })
+      .sort((a, b) => (a.sortValue ?? 0) - (b.sortValue ?? 0))
+  }
+
+  /**
+   * One expansion, split into the cards it introduces and the printings of
+   * them.
+   *
+   * A printing whose card belongs to another expansion - every promo does -
+   * cannot be written yet, because the card may not have been imported. Those
+   * are handed back for the job to flush once every expansion is in; see
+   * importVariants.
+   */
+  async importSet(
+    set: string,
+    info?: SwuSetInfo
+  ): Promise<{ imported: number; skipped: number; cards: string[]; deferred: VariantRow[] }> {
+    const entries = await fetchOfficial<OfficialCard>('cards', {
+      'filters[expansion][code][$eq]': set.toUpperCase(),
     })
-    if (!response.ok) throw new Error(`swu-db returned HTTP ${response.status} for set ${set}`)
 
-    const payload = (await response.json()) as { data?: SwuDbCard[] }
-    const cards = payload.data ?? []
+    const mainSet = info?.mainSet ?? isMainSet(set)
+    const printings = entries
+      .map((entry) => entry.attributes)
+      .filter((card) => card.cardUid && card.title && card.cardNumber !== null)
+      .filter((card) => artUrl(card.artFront) !== null)
 
-    const rows = cards
-      .filter((card) => (card.VariantType ?? 'Normal') === 'Normal')
-      .filter((card) => card.Set && card.Number && card.Name && card.FrontArt)
+    const cards = printings
+      .filter((card) => !card.variantOf?.data)
       .map((card) => ({
-        set: card.Set!,
-        number: card.Number!,
-        name: card.Name!,
-        subtitle: card.Subtitle ?? null,
-        key: cardKey(card.Name!, card.Subtitle),
-        nameKey: cardKey(card.Name!),
-        type: card.Type ?? 'Unknown',
-        aspects: card.Aspects ?? [],
-        arenas: card.Arenas ?? [],
-        traits: card.Traits ?? [],
-        cost: asNumber(card.Cost),
-        power: asNumber(card.Power),
-        hp: asNumber(card.HP),
-        rarity: card.Rarity ?? null,
-        frontArt: card.FrontArt!,
-        backArt: card.BackArt ?? null,
+        cardUid: card.cardUid!,
+        variantOfUid: null,
+        set: set.toUpperCase(),
+        number: String(card.cardNumber),
+        name: card.title!,
+        subtitle: card.subtitle || null,
+        key: cardKey(card.title!, card.subtitle || undefined),
+        nameKey: cardKey(card.title!),
+        type: named(card.type) ?? 'Unknown',
+        aspects: namedList(card.aspects),
+        arenas: namedList(card.arenas),
+        traits: namedList(card.traits),
+        cost: asNumber(card.cost),
+        power: asNumber(card.power),
+        hp: asNumber(card.hp),
+        rarity: named(card.rarity),
+        frontArt: artUrl(card.artFront)!,
+        backArt: artUrl(card.artBack),
+        mainSet,
+        setName: info?.name ?? null,
+        parentSet: info?.parentSet ?? null,
+        setSort: info?.sortValue ?? null,
+        variantType: variantLabel(card),
       }))
 
-    if (rows.length > 0) {
-      const trx = transactionService.getTransaction()
-      await Card.updateOrCreateMany(['set', 'number'], rows, { client: trx })
-    }
+    const trx = transactionService.getTransaction()
+    const fresh = unique(cards, (row) => row.cardUid)
+    if (fresh.length > 0) await Card.updateOrCreateMany(['cardUid'], fresh, { client: trx })
+
+    const variants: VariantRow[] = printings.map((card) => ({
+      cardUid: card.cardUid!,
+      // The plain printing is a printing of itself, so every price and every
+      // image can be asked for the same way.
+      baseUid: card.variantOf?.data?.attributes?.cardUid ?? card.cardUid!,
+      set: set.toUpperCase(),
+      setName: info?.name ?? null,
+      setSort: info?.sortValue ?? null,
+      number: String(card.cardNumber),
+      variantType: variantLabel(card),
+      frontArt: artUrl(card.artFront)!,
+      backArt: artUrl(card.artBack),
+      rarity: named(card.rarity),
+    }))
+
+    const written = await this.importVariants(variants)
 
     return {
-      imported: rows.length,
-      skipped: cards.length - rows.length,
-      cards: rows.map(
+      imported: fresh.length,
+      skipped: entries.length - printings.length,
+      cards: fresh.map(
         (row) => `${row.number} ${row.name}${row.subtitle ? ` | ${row.subtitle}` : ''}`
       ),
+      deferred: variants.filter((row) => !written.has(row.cardUid)),
     }
+  }
+
+  /**
+   * Attaches printings to the cards they belong to, dropping the ones whose
+   * card is not in the catalog yet. Returns the uids that were written, so a
+   * caller can retry the rest once more expansions are in.
+   */
+  async importVariants(rows: VariantRow[]): Promise<Set<string>> {
+    if (rows.length === 0) return new Set()
+
+    const trx = transactionService.getTransaction()
+    const owners = await trx.rawQuery(
+      `select id, card_uid from cards where card_uid = any(:uids)`,
+      { uids: [...new Set(rows.map((row) => row.baseUid))] }
+    )
+
+    const cardIds = new Map(
+      (owners.rows as { id: number; card_uid: string }[]).map((row) => [row.card_uid, row.id])
+    )
+
+    const ready = rows.flatMap((row) => {
+      const cardId = cardIds.get(row.baseUid)
+      if (cardId === undefined) return []
+
+      const printing = { ...row, baseUid: undefined }
+      delete printing.baseUid
+      return [{ ...printing, cardId }]
+    })
+
+    const fresh = unique(ready, (row) => row.cardUid)
+    if (fresh.length > 0) {
+      await CardVariant.updateOrCreateMany(['cardUid'], fresh, { client: trx })
+    }
+    return new Set(fresh.map((row) => row.cardUid))
+  }
+
+  /**
+   * Re-attaches decklists and standings to the catalog by name.
+   *
+   * Resolution happens once, when a tournament is imported, so a card the
+   * catalog did not hold that day stays unresolved forever - and a change of
+   * source drops every link at once. This walks the rows that carry a name and
+   * no card and tries them again against the catalog as it stands now.
+   *
+   * Only the rows with nothing attached are touched: a link made at import
+   * time was made against the same rule and there is nothing to gain by
+   * redoing it.
+   */
+  async relinkByName(): Promise<{ deckCards: number; leaders: number; bases: number }> {
+    const trx = transactionService.getTransaction()
+
+    const pending = await trx.rawQuery(
+      `select distinct name from deck_cards where card_id is null
+       union
+       select distinct leader_name from entries where leader_card_id is null
+       union
+       select distinct base_name from entries where base_card_id is null`
+    )
+
+    const names = (pending.rows as { name: string | null }[])
+      .map((row) => row.name)
+      .filter((name): name is string => Boolean(name))
+    if (names.length === 0) return { deckCards: 0, leaders: 0, bases: 0 }
+
+    const resolved = await this.resolveByName(names)
+    if (resolved.size === 0) return { deckCards: 0, leaders: 0, bases: 0 }
+
+    /*
+     * One statement per card rather than one per row: a busy database holds
+     * a quarter of a million deck card rows, and updating them name by name
+     * would be a round trip each.
+     */
+    let deckCards = 0
+    let leaders = 0
+    let bases = 0
+    for (const [name, card] of resolved) {
+      const slots = await trx.rawQuery(
+        `update deck_cards set card_id = :id where card_id is null and name = :name`,
+        { id: card.id, name }
+      )
+      const leader = await trx.rawQuery(
+        `update entries set leader_card_id = :id where leader_card_id is null and leader_name = :name`,
+        { id: card.id, name }
+      )
+      const base = await trx.rawQuery(
+        `update entries set base_card_id = :id where base_card_id is null and base_name = :name`,
+        { id: card.id, name }
+      )
+      deckCards += slots.rowCount ?? 0
+      leaders += leader.rowCount ?? 0
+      bases += base.rowCount ?? 0
+    }
+
+    return { deckCards, leaders, bases }
+  }
+
+  /**
+   * Removes cards left behind by a set that has since been recognised as a
+   * duplicate, so a database that imported one before heals on the next run
+   * rather than keeping a phantom tab forever.
+   */
+  async pruneDuplicateSets(): Promise<{ set: string; removed: number }[]> {
+    const codes = Object.keys(DUPLICATE_SETS)
+    if (codes.length === 0) return []
+
+    const trx = transactionService.getTransaction()
+    const result = await trx.rawQuery(`delete from cards where set = any(:codes) returning set`, {
+      codes,
+    })
+
+    const removed = new Map<string, number>()
+    for (const row of result.rows as { set: string }[]) {
+      removed.set(row.set, (removed.get(row.set) ?? 0) + 1)
+    }
+
+    return [...removed].map(([set, count]) => ({ set, removed: count }))
+  }
+
+  /**
+   * Current price and daily history for one version of a card, in euro.
+   *
+   * `printing` is the entry the reader opened, and what comes back is that
+   * version's finishes - the plain one and its foil, the hyperspace and its
+   * own. Every other version is an entry of its own in the grid and is quoted
+   * when it is opened, rather than being stacked behind this one.
+   */
+  async pricesFor(cardId: number | string, printing?: string | null): Promise<CardPrices> {
+    const trx = transactionService.getTransaction()
+    const id = Number(cardId)
+    const family = printing ? printingFamily(printing) : null
+
+    /*
+     * Every printing of the version, priced or not.
+     *
+     * A printing with no quote is still worth showing: it has its own art and
+     * its own collector number, and leaving it out would make the card look
+     * like it was printed fewer ways than it was. The join is the other way
+     * round from the obvious one for that reason - printings lead, prices
+     * follow - and it goes through the card, because the price is filed under
+     * the shop's name for the finish rather than the publisher's name for the
+     * printing; see priceVariantSql.
+     */
+    const priceVariant = priceVariantSql('c', 'v')
+    const printings = await trx.rawQuery(
+      `select v.variant_type as variant, ${priceVariant} as price_variant,
+              v.front_art, v.back_art, v.set, v.number,
+              p.market, p.low, p.mid, p.currency, p.source,
+              to_char(p.fetched_at, 'YYYY-MM-DD') as day
+       from card_variants v
+       join cards c on c.id = v.card_id
+       left join card_prices p on p.card_id = v.card_id and p.variant = ${priceVariant}
+       where v.card_id = :id
+         and (:family = '' or ${printingFamilySql('v')} = :family)`,
+      // An empty version rather than a null one: a bound null would have to be
+      // cast on both sides of the comparison to be read as text at all.
+      { id, family: family ?? '' }
+    )
+    const history = await trx.rawQuery(
+      `select variant, to_char(day, 'YYYY-MM-DD') as day, coalesce(market, low) as price
+       from card_price_points where card_id = :id order by day`,
+      { id }
+    )
+
+    const toNumber = (value: unknown) =>
+      value === null || value === undefined ? null : Number(value)
+
+    // One rate for the whole card, today's; see CurrencyManager for why the
+    // history is not converted day by day.
+    const rate = await new CurrencyManager().rate()
+    const convert = (value: number | null) =>
+      value === null || rate === null ? null : round2(value * rate)
+
+    const points = new Map<string, { day: string; price: number | null }[]>()
+    for (const row of history.rows as Record<string, unknown>[]) {
+      const variant = String(row.variant)
+      const series = points.get(variant) ?? []
+      series.push({ day: String(row.day), price: convert(toNumber(row.price)) })
+      points.set(variant, series)
+    }
+
+    const rows = printings.rows as Record<string, unknown>[]
+
+    return {
+      // Ordered as the version lists its finishes rather than as the rows came
+      // back, so the plain printing always leads; see PRINTING_FAMILIES.
+      variants: rows
+        .sort((a, b) => printingRank(String(a.variant)) - printingRank(String(b.variant)))
+        .map((row) => {
+          const variant = String(row.variant)
+          const amount = headlinePrice({
+            market: toNumber(row.market),
+            low: toNumber(row.low),
+            mid: toNumber(row.mid),
+          })
+          const series = points.get(String(row.price_variant)) ?? []
+
+          return {
+            variant,
+            frontArt: row.front_art === null ? null : String(row.front_art),
+            backArt: row.back_art === null ? null : String(row.back_art),
+            set: row.set === null ? null : String(row.set),
+            number: row.number === null ? null : String(row.number),
+            amount: amount === null ? null : (convert(amount) ?? amount),
+            low: convert(toNumber(row.low)),
+            currency: rate === null ? String(row.currency ?? 'USD') : DISPLAY_CURRENCY,
+            source: String(row.source ?? 'tcgplayer'),
+            day: row.day === null || row.day === undefined ? null : String(row.day),
+            days: series.map((point) => point.day),
+            prices: series.map((point) => point.price),
+          }
+        }),
+    }
+  }
+
+  /**
+   * Every name a decklist or a standing carries that reaches no card, with
+   * what it cost.
+   *
+   * A name is resolved once, when its tournament is imported, and a name melee
+   * spells its own way - a missing subtitle, an accent, a set symbol pasted
+   * into the field - silently stays a string. Nothing else shows it: the deck
+   * still renders, the card just has no picture and counts towards no
+   * archetype, so a systematic misspelling can run for months unnoticed.
+   *
+   * Grouped by the name rather than listed deck by deck, because one bad
+   * spelling is one problem however many decks played it - and it is the
+   * spelling, not the deck, that has to be recognised. The decks follow under
+   * it, capped, as the evidence.
+   */
+  async unresolvedNames(): Promise<UnresolvedName[]> {
+    const trx = transactionService.getTransaction()
+
+    const counts = await trx.rawQuery(
+      `with unresolved as (
+         ${UNRESOLVED_ROWS}
+       )
+       select slot, name,
+              count(distinct entry_id)::int as entries,
+              count(distinct tournament_id)::int as tournaments,
+              to_char(max(date), 'YYYY-MM-DD') as last_seen
+       from unresolved
+       group by slot, name
+       order by entries desc, name asc`
+    )
+
+    /*
+     * A handful of decks per name, not all of them: a name played at every
+     * event runs to hundreds of rows, and the tenth deck proves nothing the
+     * second did not. Newest first, because a name that stopped appearing is
+     * already fixed.
+     */
+    const decks = await trx.rawQuery(
+      `with unresolved as (
+         ${UNRESOLVED_ROWS}
+       ),
+       ranked as (
+         select distinct on (slot, name, entry_id)
+                slot, name, entry_id, player, tournament_id, location, date
+         from unresolved
+       )
+       select * from (
+         select slot, name, entry_id, player, tournament_id, location,
+                to_char(date, 'YYYY-MM-DD') as date,
+                row_number() over (partition by slot, name order by date desc, entry_id desc) as rank
+         from ranked
+       ) sample
+       where rank <= :limit`,
+      { limit: UNRESOLVED_DECK_SAMPLE }
+    )
+
+    const samples = new Map<string, UnresolvedDeck[]>()
+    for (const row of decks.rows as Record<string, unknown>[]) {
+      const key = `${row.slot}|${row.name}`
+      const list = samples.get(key) ?? []
+      list.push({
+        entryId: Number(row.entry_id),
+        player: row.player === null ? null : String(row.player),
+        tournamentId: Number(row.tournament_id),
+        tournament: String(row.location),
+        date: row.date === null ? null : String(row.date),
+      })
+      samples.set(key, list)
+    }
+
+    return (counts.rows as Record<string, unknown>[]).map((row) => ({
+      name: String(row.name),
+      slot: String(row.slot) as UnresolvedName['slot'],
+      entries: Number(row.entries),
+      tournaments: Number(row.tournaments),
+      lastSeen: row.last_seen === null ? null : String(row.last_seen),
+      decks: samples.get(`${row.slot}|${row.name}`) ?? [],
+    }))
   }
 
   static get sets(): readonly string[] {
     return SET_IN_ORDER
+  }
+
+  /**
+   * The sets the catalog holds, in the order someone looks for them.
+   *
+   * Read from the cards rather than from SET_IN_ORDER: the catalog holds far
+   * more sets than the meta uses, and a filter offering only the expansions
+   * would hide the very cards this list exists to reach.
+   *
+   * Three bands, because the alphabet is not an order anyone wants here - it
+   * opened on "A Lawless Time" and buried the newest set in the middle:
+   *
+   *  1. the expansions, newest first, which is what most lookups are for;
+   *  2. the promo sets that belong to an expansion, following their parent in
+   *     that same order, so a set and its promos stay together;
+   *  3. the promos that belong to no expansion - conventions, judge, store
+   *     showdown - by name, where the year leads and sorts them anyway.
+   */
+  async setsInCatalog(): Promise<CatalogSet[]> {
+    const trx = transactionService.getTransaction()
+    const result = await trx.rawQuery(
+      `select ${catalogGroupSql('cards')} as code,
+              max(set_name) filter (where main_set or parent_set is null) as name,
+              bool_or(main_set) as main,
+              max(set_sort) as sort,
+              count(*)::int as cards
+       from cards group by 1`
+    )
+
+    const sets: CatalogSet[] = (result.rows as Record<string, unknown>[]).map((row) => {
+      const code = String(row.code)
+      return {
+        code,
+        // A group is named by the table that made it; a set keeps its own name.
+        name: CATALOG_GROUP_NAMES[code] ?? (row.name === null ? null : String(row.name)),
+        mainSet: Boolean(row.main),
+        sortValue: row.sort === null ? null : Number(row.sort),
+        cards: Number(row.cards ?? 0),
+      }
+    })
+
+    // Newest first, so the publisher's own ordering is negated rather than
+    // used as-is: it runs oldest to newest. Read off the data rather than kept
+    // in a list here, which is one fewer thing to update when a set ships.
+    const releaseRank = (set: CatalogSet) => -(set.sortValue ?? 0)
+
+    /*
+     * Expansions, then the promo sets by year, then the fixed running order.
+     *
+     * The strip scrolls, so the order is what decides whether the ten sets
+     * anyone opens daily are reachable without dragging it.
+     */
+    const band = (set: CatalogSet) => {
+      if (set.mainSet) return 0
+      if (isYearPromoSet(set.code)) return 1
+      const fixed = (CATALOG_TAB_ORDER as readonly string[]).indexOf(set.code)
+      return fixed === -1 ? CATALOG_TAB_ORDER.length + 2 : fixed + 2
+    }
+
+    return sets.sort((a, b) => {
+      const bands = band(a) - band(b)
+      if (bands !== 0) return bands
+
+      // Inside a band, an expansion sorts by its own release and a promo by its
+      // parent's, which is what keeps a promo next to the set it reprints.
+      // Newest first inside a band: expansions by release, promo sets by year.
+      if (isYearPromoSet(a.code)) return b.code.localeCompare(a.code)
+
+      const rank = releaseRank(a)
+      const other = releaseRank(b)
+      if (rank !== other) return rank - other
+
+      return (a.name ?? a.code).localeCompare(b.name ?? b.code)
+    })
   }
 
   /**
@@ -143,10 +978,17 @@ export default class CardManager extends ReadManager<typeof Card> {
     const nameKeys = [...new Set(labels.map((name) => cardNameKey(name)).filter(Boolean))]
     if (keys.length === 0) return new Map()
 
+    /*
+     * Expansions only. The catalog also holds promo and convention printings of
+     * these same cards, and a decklist names a card without saying which
+     * printing - so letting one of those answer would be picking a printing at
+     * random, and for a base it would pick its rarity too, which is what the
+     * archetype is derived from.
+     */
     const trx = transactionService.getTransaction()
     const cards = await Card.query({ client: trx })
-      .whereIn('key', keys)
-      .orWhereIn('nameKey', [...keys, ...nameKeys])
+      .where('mainSet', true)
+      .where((query) => query.whereIn('key', keys).orWhereIn('nameKey', [...keys, ...nameKeys]))
 
     const byKey = new Map<string, Card>()
     for (const card of cards) {
@@ -188,15 +1030,12 @@ export default class CardManager extends ReadManager<typeof Card> {
    * the unit where the leader belongs.
    */
   async artIndex(): Promise<CardArtEntry[]> {
+    // Expansions only, for the same reason resolveByName is: the art index is
+    // keyed by name, and a promo would answer for a card it merely reprints.
     const trx = transactionService.getTransaction()
-    const cards = await Card.query({ client: trx }).select(
-      'set',
-      'number',
-      'key',
-      'nameKey',
-      'type',
-      'backArt'
-    )
+    const cards = await Card.query({ client: trx })
+      .where('mainSet', true)
+      .select('set', 'number', 'key', 'nameKey', 'type', 'frontArt', 'backArt')
 
     /*
      * A name without its subtitle is only usable where it reaches one card.
@@ -222,13 +1061,7 @@ export default class CardManager extends ReadManager<typeof Card> {
         if (!key || seen.has(dedupe)) continue
         if (key === card.nameKey && (cardsPerName.get(dedupe)?.size ?? 0) > 1) continue
         seen.add(dedupe)
-        entries.push({
-          k: key,
-          set: card.set,
-          number: card.number,
-          back: card.backArt !== null,
-          t: card.type,
-        })
+        entries.push({ k: key, f: card.frontArt, b: card.backArt, t: card.type })
       }
     }
 
@@ -255,9 +1088,10 @@ export default class CardManager extends ReadManager<typeof Card> {
   private async genericBaseArt(seen: Set<string>): Promise<CardArtEntry[]> {
     const trx = transactionService.getTransaction()
     const commons = await Card.query({ client: trx })
+      .where('mainSet', true)
       .where('type', 'Base')
       .where('rarity', 'Common')
-      .select('set', 'number', 'name', 'rarity', 'aspects', 'backArt')
+      .select('set', 'number', 'name', 'rarity', 'aspects', 'frontArt', 'backArt')
 
     const order = (card: Card) =>
       `${String(SET_IN_ORDER.indexOf(card.set as SwuSet)).padStart(3, '0')}${card.number.padStart(4, '0')}`
@@ -276,13 +1110,7 @@ export default class CardManager extends ReadManager<typeof Card> {
       // A bucket whose name is also a printed base keeps the printing.
       if (!key || seen.has(dedupe)) continue
       seen.add(dedupe)
-      entries.push({
-        k: key,
-        set: card.set,
-        number: card.number,
-        back: card.backArt !== null,
-        t: 'Base',
-      })
+      entries.push({ k: key, f: card.frontArt, b: card.backArt, t: 'Base' })
     }
 
     return entries

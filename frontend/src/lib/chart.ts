@@ -27,6 +27,21 @@ export function topPercent(value: number, [min, max]: [number, number], box = CH
 	return ((box.padY + fraction * (box.height - box.padY * 2)) / box.height) * 100;
 }
 
+/**
+ * Where a period sits across the drawn box, as a CSS percentage from the left.
+ *
+ * The mirror of topPercent, and it exists for the same reason: the axis labels
+ * are HTML beside the SVG, so they can only line up with their points if they
+ * are placed by the same arithmetic the line is drawn with. Spacing them evenly
+ * instead - which is what a flex row does - puts the middle label under the
+ * middle of the *box*, which is only the middle point when there are three.
+ */
+export function leftPercent(index: number, count: number, box = CHART_BOX): number {
+	if (count <= 1) return 50;
+	const step = (box.width - box.padX * 2) / (count - 1);
+	return ((box.padX + index * step) / box.width) * 100;
+}
+
 export type ChartScale = {
 	x: (index: number) => number;
 	y: (value: number) => number;

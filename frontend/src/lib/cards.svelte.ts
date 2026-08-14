@@ -6,8 +6,9 @@ import { cardKey, cardNameKey } from '$shared/cards';
  *
  * The backend serves one compact index of every printing; this loads it once
  * per session and answers from memory afterwards. A decklist view renders
- * sixty cards, so a request per card is not an option, and the image URLs are
- * derivable from set and number rather than stored.
+ * sixty cards, so a request per card is not an option. The index carries the
+ * picture's address rather than a set and number to build one from: the
+ * publisher hashes its file names, so there is nothing to derive.
  *
  * Type matters as much as the name. Dozens of characters are printed as both a
  * Leader and a Unit, so a name alone would put the unit's art where the
@@ -19,11 +20,9 @@ import { cardKey, cardNameKey } from '$shared/cards';
  * sides have to agree on it: decklists write "Name | Subtitle" while standings
  * write "Name, Subtitle".
  */
-const CDN = 'https://cdn.swu-db.com/images/cards';
-
 export type CardType = 'Leader' | 'Base' | 'Unit' | 'Event' | 'Upgrade';
 
-type ArtEntry = { set: string; number: string; back: boolean; type: string };
+type ArtEntry = { front: string; back: string | null; type: string };
 
 function createCardArtState() {
 	let index = $state<Record<string, ArtEntry[]> | null>(null);
@@ -41,7 +40,7 @@ function createCardArtState() {
 				if (!error) {
 					for (const entry of result.data) {
 						const list = map[entry.k] ?? [];
-						list.push({ set: entry.set, number: entry.number, back: entry.back, type: entry.t });
+						list.push({ front: entry.f, back: entry.b, type: entry.t });
 						map[entry.k] = list;
 					}
 				}
@@ -74,13 +73,11 @@ function createCardArtState() {
 		},
 		/** Front face, or null when nothing of that name and type is printed. */
 		front(label: string | null | undefined, type?: CardType): string | null {
-			const entry = lookup(label, type);
-			return entry ? `${CDN}/${entry.set}/${entry.number}.png` : null;
+			return lookup(label, type)?.front ?? null;
 		},
 		/** Deployed side of a leader, when it has one. */
 		back(label: string | null | undefined, type?: CardType): string | null {
-			const entry = lookup(label, type);
-			return entry?.back ? `${CDN}/${entry.set}/${entry.number}-b.png` : null;
+			return lookup(label, type)?.back ?? null;
 		}
 	};
 }
