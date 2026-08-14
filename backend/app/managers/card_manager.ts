@@ -1,5 +1,7 @@
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
+import { Exception } from '@adonisjs/core/exceptions'
 import Card from '#models/card'
+import CardNameAlias from '#models/card_name_alias'
 import CardVariant from '#models/card_variant'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
 import type { ModifierMap } from '#managers/modifiers'
@@ -960,6 +962,29 @@ export default class CardManager extends ReadManager<typeof Card> {
   }
 
   /**
+   * The catalog as something to pick a card out of, rather than to browse.
+   *
+   * Not `list()`: that answers one row per *version*, so a leader with a
+   * showcase and a prestige run comes back three times under one id - which a
+   * picker renders as three identical rows and Svelte rejects outright as a
+   * duplicate key. And expansions only, for the same reason resolveByName reads
+   * them: a decklist is only ever attached to a main-set card, so offering a
+   * promo printing hands back an id that matches no deck ever imported.
+   */
+  async searchCatalog(term: string, types: string[], limit = 20): Promise<Card[]> {
+    const trx = transactionService.getTransaction()
+    const query = Card.query({ client: trx }).where('mainSet', true)
+
+    if (types.length > 0) query.whereIn('type', types)
+    if (term !== '') {
+      const like = `%${term.replace(/[%_\\]/g, (char) => `\\${char}`)}%`
+      query.where((builder) => builder.whereILike('name', like).orWhereILike('subtitle', like))
+    }
+
+    return query.orderBy('name', 'asc').orderBy('subtitle', 'asc').limit(limit)
+  }
+
+  /**
    * Resolves raw decklist and standings names against the catalog, keyed by the
    * normalised form so the caller can look up with `cardKey(name)`.
    *
@@ -1014,7 +1039,89 @@ export default class CardManager extends ReadManager<typeof Card> {
       if (card) byKey.set(key, card)
     }
 
+    /*
+     * Last, so a hand-made answer beats every rule above it. It is the only
+     * evidence here that somebody looked at the name and said what it is; the
+     * rest is inference, and the alias exists precisely for the names inference
+     * gets wrong or cannot reach at all.
+     */
+    const aliases = await CardNameAlias.query({ client: trx }).whereIn('key', keys).preload('card')
+    for (const alias of aliases) {
+      if (alias.card) byKey.set(alias.key, alias.card)
+    }
+
     return byKey
+  }
+
+  /**
+   * Answers a name by hand, and applies it to what is already stored.
+   *
+   * Two effects, deliberately: the alias is what makes every future import
+   * resolve the name, and the relink is what fixes the rows already in the
+   * database - a reimport would eventually do it, but only for the tournaments
+   * that happen to be reimported, and only when they are.
+   */
+  async alias(name: string, cardId: number, userId: number | null) {
+    const trx = transactionService.getTransaction()
+    const key = cardKey(name)
+    if (!key) {
+      throw new Exception('That name cannot be resolved', { status: 422, code: 'E_UNUSABLE_NAME' })
+    }
+
+    const card = await Card.find(cardId, { client: trx })
+    if (!card) throw new Exception('No such card', { status: 422, code: 'E_UNKNOWN_CARD' })
+
+    await CardNameAlias.updateOrCreate(
+      { key },
+      { key, name: name.trim(), cardId: card.id, userId },
+      { client: trx }
+    )
+
+    /*
+     * Every spelling that normalises to this key, not just the one submitted:
+     * the same card reaches us as "Vader " and "vader", they are one answer,
+     * and leaving the others behind would put the name straight back on the
+     * unresolved page.
+     */
+    const pending = await trx.rawQuery(
+      `select distinct name from deck_cards where card_id is null
+       union
+       select distinct leader_name from entries where leader_card_id is null
+       union
+       select distinct base_name from entries where base_card_id is null`
+    )
+
+    const names = (pending.rows as { name: string | null }[])
+      .map((row) => row.name)
+      .filter((row): row is string => Boolean(row) && cardKey(row!) === key)
+
+    let deckCards = 0
+    let leaders = 0
+    let bases = 0
+    for (const pendingName of names) {
+      const slots = await trx.rawQuery(
+        `update deck_cards set card_id = :id where card_id is null and name = :name`,
+        { id: card.id, name: pendingName }
+      )
+      const leader = await trx.rawQuery(
+        `update entries set leader_card_id = :id where leader_card_id is null and leader_name = :name`,
+        { id: card.id, name: pendingName }
+      )
+      const base = await trx.rawQuery(
+        `update entries set base_card_id = :id where base_card_id is null and base_name = :name`,
+        { id: card.id, name: pendingName }
+      )
+      deckCards += slots.rowCount ?? 0
+      leaders += leader.rowCount ?? 0
+      bases += base.rowCount ?? 0
+    }
+
+    return {
+      card: { id: card.id, name: card.name, subtitle: card.subtitle },
+      deckCards,
+      leaders,
+      bases,
+    }
   }
 
   /**

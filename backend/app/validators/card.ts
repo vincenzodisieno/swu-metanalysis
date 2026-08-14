@@ -17,3 +17,15 @@ export const listCardsValidator = vine.create({
 export const cardPricesValidator = vine.create({
   printing: vine.string().trim().optional(),
 })
+
+/** The scraped name exactly as the unresolved page shows it, and its answer. */
+export const aliasCardValidator = vine.create({
+  name: vine.string().trim().minLength(1),
+  cardId: vine.number().positive(),
+})
+
+/** `types` is comma-separated, the shape a query string carries a list in. */
+export const searchCardsValidator = vine.create({
+  q: vine.string().trim().optional(),
+  types: vine.string().trim().optional(),
+})

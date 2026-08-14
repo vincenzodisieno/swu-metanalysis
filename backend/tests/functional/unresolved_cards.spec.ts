@@ -98,6 +98,62 @@ test.group('Unresolved cards', () => {
     }
   })
 
+  test('attaching a card answers every deck carrying that name', async ({ client, assert }) => {
+    const user = await createUserWithPermission(PERMISSION_SLUGS.CARDS_AUDIT)
+    const first = await seedUnresolvedDeck('audit-alias')
+    // A second event writing the same leader with a different case and a
+    // trailing space: one answer has to cover both, or the name comes straight
+    // back to this page.
+    const second = await seedUnresolvedDeck('audit-alias-two')
+    await Entry.query().where('id', second.entry.id).update({ leaderName: 'AUDIT-ALIAS LEADER ' })
+
+    const card = await Card.create({
+      cardUid: 'audit-alias-uid',
+      set: 'ASH',
+      number: '9002',
+      name: 'Something Else Entirely',
+      key: 'something-else-entirely',
+      nameKey: 'something-else-entirely',
+      type: 'Leader',
+      frontArt: 'https://example.invalid/alias.png',
+      mainSet: true,
+      variantType: 'Standard',
+    })
+
+    const response = await client
+      .post('/api/v1/cards/aliases')
+      .json({ name: 'audit-alias leader', cardId: card.id })
+      .loginAs(user)
+
+    response.assertStatus(200)
+    const body = response.body() as unknown as { data: { leaders: number } }
+    assert.equal(body.data.leaders, 2)
+
+    for (const entry of [first.entry, second.entry]) {
+      const reloaded = await Entry.findOrFail(entry.id)
+      assert.equal(reloaded.leaderCardId, card.id)
+    }
+
+    const listing = await client.get('/api/v1/cards/unresolved').loginAs(user)
+    const names = (listing.body() as unknown as UnresolvedBody).data.map((row) => row.name)
+    assert.notInclude(names, 'audit-alias leader')
+  })
+
+  test('attaching requires the cards.audit permission', async ({ client }) => {
+    const user = await User.create({
+      fullName: 'Rex Base',
+      email: 'no-alias@example.com',
+      password: 'password123',
+    })
+
+    const response = await client
+      .post('/api/v1/cards/aliases')
+      .json({ name: 'anything', cardId: 1 })
+      .loginAs(user)
+
+    response.assertStatus(403)
+  })
+
   test('leaves out the names that did resolve', async ({ client, assert }) => {
     const user = await createUserWithPermission(PERMISSION_SLUGS.CARDS_AUDIT)
     const { entry } = await seedUnresolvedDeck('audit-two')

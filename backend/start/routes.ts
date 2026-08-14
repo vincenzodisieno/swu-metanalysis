@@ -139,10 +139,15 @@ router
       .group(() => {
         router.get('art', [controllers.Cards, 'art'])
         router.get('sets', [controllers.Cards, 'sets'])
+        router.get('search', [controllers.Cards, 'search'])
         // Gated on its own: the catalog is for everyone, what failed to import
         // is for whoever can do something about it.
         router
           .get('unresolved', [controllers.Cards, 'unresolved'])
+          .use(middleware.permission({ permissions: [PERMISSION_SLUGS.CARDS_AUDIT] }))
+        // Whoever can see what failed to resolve is who can say what it was.
+        router
+          .post('aliases', [controllers.Cards, 'alias'])
           .use(middleware.permission({ permissions: [PERMISSION_SLUGS.CARDS_AUDIT] }))
         router.get(':id/prices', [controllers.Cards, 'prices'])
         router.get('/', [controllers.Cards, 'index'])
@@ -153,6 +158,7 @@ router
 
     router
       .group(() => {
+        router.get('base-archetypes', [controllers.Entries, 'baseArchetypes'])
         router.get('/', [controllers.Entries, 'index'])
         router.get(':id', [controllers.Entries, 'show'])
       })

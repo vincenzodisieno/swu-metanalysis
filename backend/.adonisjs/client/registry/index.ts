@@ -246,11 +246,23 @@ const routes = {
     tokens: [{"old":"/api/v1/cards/sets","type":0,"val":"api","end":""},{"old":"/api/v1/cards/sets","type":0,"val":"v1","end":""},{"old":"/api/v1/cards/sets","type":0,"val":"cards","end":""},{"old":"/api/v1/cards/sets","type":0,"val":"sets","end":""}],
     types: placeholder as Registry['cards.cards.sets']['types'],
   },
+  'cards.cards.search': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/cards/search',
+    tokens: [{"old":"/api/v1/cards/search","type":0,"val":"api","end":""},{"old":"/api/v1/cards/search","type":0,"val":"v1","end":""},{"old":"/api/v1/cards/search","type":0,"val":"cards","end":""},{"old":"/api/v1/cards/search","type":0,"val":"search","end":""}],
+    types: placeholder as Registry['cards.cards.search']['types'],
+  },
   'cards.cards.unresolved': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/cards/unresolved',
     tokens: [{"old":"/api/v1/cards/unresolved","type":0,"val":"api","end":""},{"old":"/api/v1/cards/unresolved","type":0,"val":"v1","end":""},{"old":"/api/v1/cards/unresolved","type":0,"val":"cards","end":""},{"old":"/api/v1/cards/unresolved","type":0,"val":"unresolved","end":""}],
     types: placeholder as Registry['cards.cards.unresolved']['types'],
+  },
+  'cards.cards.alias': {
+    methods: ["POST"],
+    pattern: '/api/v1/cards/aliases',
+    tokens: [{"old":"/api/v1/cards/aliases","type":0,"val":"api","end":""},{"old":"/api/v1/cards/aliases","type":0,"val":"v1","end":""},{"old":"/api/v1/cards/aliases","type":0,"val":"cards","end":""},{"old":"/api/v1/cards/aliases","type":0,"val":"aliases","end":""}],
+    types: placeholder as Registry['cards.cards.alias']['types'],
   },
   'cards.cards.prices': {
     methods: ["GET","HEAD"],
@@ -263,6 +275,12 @@ const routes = {
     pattern: '/api/v1/cards',
     tokens: [{"old":"/api/v1/cards","type":0,"val":"api","end":""},{"old":"/api/v1/cards","type":0,"val":"v1","end":""},{"old":"/api/v1/cards","type":0,"val":"cards","end":""}],
     types: placeholder as Registry['cards.cards.index']['types'],
+  },
+  'entries.entries.base_archetypes': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/entries/base-archetypes',
+    tokens: [{"old":"/api/v1/entries/base-archetypes","type":0,"val":"api","end":""},{"old":"/api/v1/entries/base-archetypes","type":0,"val":"v1","end":""},{"old":"/api/v1/entries/base-archetypes","type":0,"val":"entries","end":""},{"old":"/api/v1/entries/base-archetypes","type":0,"val":"base-archetypes","end":""}],
+    types: placeholder as Registry['entries.entries.base_archetypes']['types'],
   },
   'entries.entries.index': {
     methods: ["GET","HEAD"],

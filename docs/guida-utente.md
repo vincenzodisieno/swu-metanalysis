@@ -309,11 +309,19 @@ serve quando la domanda è **com'è fatto**: si sceglie leader e base e si leggo
 le liste che qualcuno ha davvero portato a un torneo, con chi le ha giocate,
 dove e come è finita.
 
-Leader e base si scelgono scrivendo, come nel resto del sito, e valgono solo
+Leader e archetipo si scelgono scrivendo, come nel resto del sito, e valgono solo
 qui: non entrano nell'ambito che ti segue fra le pagine, perché "fammi vedere
 questo leader" è una domanda che si fa una volta. Il resto dei filtri — set,
 formato, paese, tipo, data, piazzamento — è quello di sempre, quindi mettendo
 *Top 8* si ottengono solo le liste che hanno fatto il taglio.
+
+Il secondo campo chiede l'**archetipo**, non la singola base: si scrive
+*Vigilance*, *Vigilance Force*, *Vigilance Splash* o il nome di una base rara
+come *Security Complex*. È la stessa lettura del resto del sito — le basi comuni
+di ogni aspetto non fanno nulla se non reggere i danni, quindi il mazzo è
+identificato dal suo aspetto, mentre una base rara dà il nome all'archetipo.
+Chiedere una base comune per nome darebbe solo chi ha registrato quella carta
+invece di tutti i mazzi di quell'aspetto.
 
 Per ogni riga: il mazzo, il giocatore, il torneo con paese e data, il formato, il
 piazzamento sul totale dei partecipanti e quante carte ha la lista. Cliccando sul
@@ -562,6 +570,20 @@ salvata e la prossima esecuzione.
 
 I job in corso appaiono come notifiche che si aggiornano da sole.
 
+**Gli import Melee non partono tutti insieme.** Sono gli unici che aprono un
+browser vero per leggere melee.gg, e ognuno occupa circa due gigabyte: ne gira
+**uno per macchina**, quindi al massimo due per volta, e gli altri restano *In
+coda* finché non tocca a loro. Lanciarne tre di seguito è legittimo — partiranno
+in ordine. Gli import di prezzi e catalogo non passano da lì e partono comunque,
+senza aspettare uno scraping.
+
+Se un job smette di dare notizie per un quarto d'ora viene chiuso come
+**Fallito** con la ragione scritta nel dettaglio. È il caso in cui il processo è
+morto — un riavvio, un esaurimento di memoria — e prima restava *In esecuzione*
+per sempre, in elenco e nelle notifiche, senza che nessuno lo avesse più in
+carico. Rilanciarlo è sicuro: un torneo già importato viene aggiornato, non
+duplicato.
+
 **Carte non risolte.** L'elenco dei nomi che i tornei portano e che il catalogo
 non riconosce. Un nome viene agganciato alla sua carta una volta sola, quando il
 torneo viene importato: se melee lo riporta scritto in un altro modo — un
@@ -583,6 +605,25 @@ che non c'era.
 Quando l'anomalia è nel catalogo — un set non ancora importato — basta rilanciare
 *Import catalogo carte*: alla fine riaggancia da solo tutti i nomi rimasti
 scoperti, senza reimportare i tornei.
+
+Quando invece il nome non arriverà mai da solo alla sua carta — è scritto in un
+modo che il catalogo non usa — si risponde a mano: **Associa una carta** apre la
+ricerca del catalogo, limitata al tipo giusto (un leader per un leader, una base
+per una base), e la scelta viene registrata come risposta a *quel nome*.
+
+Due cose che questa scelta fa, e che vale la pena sapere:
+
+- vale **per tutti i mazzi** che portano quel nome, non solo per quello che ti ha
+  fatto notare il problema, comprese le grafie che differiscono solo per
+  maiuscole o spazi;
+- **sopravvive ai reimport**. Correggere il singolo mazzo non basterebbe:
+  reimportare un torneo ne cancella le iscrizioni e le ricostruisce dalla
+  scansione, quindi una correzione fatta sulla riga durerebbe fino al primo
+  import che ripassa su quel giorno. La risposta è registrata dove i nomi
+  vengono riconosciuti, quindi la ritrova anche l'import successivo.
+
+Il messaggio di conferma dice quante righe sono state corrette subito: sono le
+iscrizioni e le carte già in archivio che portavano quel nome.
 
 **Utenti, Ruoli, Permessi.** Un utente ha un ruolo, un ruolo porta con sé una
 lista di permessi. Per dare un accesso in più si modifica il ruolo, non l'utente.

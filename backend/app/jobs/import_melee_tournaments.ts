@@ -31,8 +31,17 @@ const PERSIST_FROM = 90
 const PERSIST_TO = 100
 
 export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamentsPayload> {
+  /*
+   * Its own queue, because this is the only job that runs a browser.
+   *
+   * A run holds a Chromium around two gigabytes resident, and the worker that
+   * serves this queue takes one job at a time - three of these started together
+   * is what filled a four-gigabyte machine and had the kernel kill the worker
+   * mid-import. On `default` it also sat in front of the price and catalog
+   * imports, which need no browser and finish in minutes.
+   */
   static options: JobOptions = {
-    queue: 'default',
+    queue: 'scraper',
     maxRetries: 1,
   }
 
@@ -152,6 +161,20 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
       // thousands of them per tournament. A headed run is still perfectly
       // watchable without it.
       executablePath: env.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH'),
+      args: [
+        /*
+         * Docker gives a container 64MB of /dev/shm, and Chromium keeps its
+         * renderer's shared buffers there. Left to find it full it falls back on
+         * anonymous memory, which is charged to the container and counts toward
+         * the limit that is meant to protect the machine - the fallback path is
+         * how a browser that should hold two gigabytes reaches twenty of
+         * virtual memory. Writing to /tmp instead is the documented answer.
+         */
+        '--disable-dev-shm-usage',
+        // Nothing here draws: on a server there is no GPU to hand it to, and
+        // the process that would talk to one is pure overhead.
+        '--disable-gpu',
+      ],
     })
   }
 

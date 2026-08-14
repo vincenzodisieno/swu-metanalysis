@@ -44,9 +44,12 @@ export type ScannedRoutes = {
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
+    'cards.cards.search': { paramsTuple?: []; params?: {} }
     'cards.cards.unresolved': { paramsTuple?: []; params?: {} }
+    'cards.cards.alias': { paramsTuple?: []; params?: {} }
     'cards.cards.prices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
+    'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
     'entries.entries.index': { paramsTuple?: []; params?: {} }
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
@@ -83,9 +86,11 @@ export type ScannedRoutes = {
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
+    'cards.cards.search': { paramsTuple?: []; params?: {} }
     'cards.cards.unresolved': { paramsTuple?: []; params?: {} }
     'cards.cards.prices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
+    'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
     'entries.entries.index': { paramsTuple?: []; params?: {} }
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
@@ -118,9 +123,11 @@ export type ScannedRoutes = {
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
+    'cards.cards.search': { paramsTuple?: []; params?: {} }
     'cards.cards.unresolved': { paramsTuple?: []; params?: {} }
     'cards.cards.prices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
+    'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
     'entries.entries.index': { paramsTuple?: []; params?: {} }
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
@@ -138,6 +145,7 @@ export type ScannedRoutes = {
     'roles.roles.store': { paramsTuple?: []; params?: {} }
     'users.users.store': { paramsTuple?: []; params?: {} }
     'users.users.invite': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'cards.cards.alias': { paramsTuple?: []; params?: {} }
     'jobs.jobs.dispatch': { paramsTuple?: []; params?: {} }
     'jobs.jobs.dismiss': { paramsTuple: [ParamValue]; params: {'jobId': ParamValue} }
     'jobs.jobs.store_schedule': { paramsTuple?: []; params?: {} }

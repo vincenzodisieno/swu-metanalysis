@@ -13,11 +13,11 @@
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
 	import { formatDate } from '$lib/utils';
-	import { encodeListQuery } from '$shared/list_query';
 	import type { Registry } from '$api-registry/schema';
 
 	type Entry = Registry['entries.entries.index']['types']['response']['data'][number];
 	type CardOption = { id: number; name: string; subtitle: string | null; set: string };
+	type ArchetypeOption = { id: string; name: string };
 
 	let loadError = $state(false);
 
@@ -30,7 +30,7 @@
 	const filters = $derived(deckFilters());
 
 	let leader = $state<CardOption[]>([]);
-	let base = $state<CardOption[]>([]);
+	let base = $state<ArchetypeOption[]>([]);
 
 	/**
 	 * The two halves of an archetype, picked against the catalog rather than
@@ -43,23 +43,26 @@
 	function cardSearch(type: string) {
 		return async (search: string): Promise<CardOption[]> => {
 			const [result, error] = await api
-				.request('cards.cards.index', {
-					query: {
-						perPage: 20,
-						q: encodeListQuery({
-							filters: [
-								{ field: 'type', operator: 'eq', value: type },
-								...(search.trim() === ''
-									? []
-									: [{ field: 'name', operator: 'contains' as const, value: search.trim() }])
-							],
-							sort: []
-						})
-					}
-				})
+				.request('cards.cards.search', { query: { q: search.trim(), types: type } })
 				.safe();
-			return error ? [] : (result.data as CardOption[]);
+			return error ? [] : result.data;
 		};
+	}
+
+	/**
+	 * The base is asked for as an archetype, not as a printing.
+	 *
+	 * Every set prints two common bases per aspect that only hold hit points, so
+	 * picking Capital City answers with the decks that happened to register that
+	 * card rather than with the Vigilance decks - and the reader is looking for
+	 * the same thing the meta table ranks. Rare bases still name themselves, so
+	 * they are in this list too.
+	 */
+	async function searchArchetypes(search: string): Promise<ArchetypeOption[]> {
+		const [result, error] = await api
+			.request('entries.entries.base_archetypes', { query: { q: search.trim() } })
+			.safe();
+		return error ? [] : result.data.map((name) => ({ id: name, name }));
 	}
 
 	const cardLabel = (card: CardOption) =>
@@ -70,9 +73,9 @@
 		query.set('leaderCardId', 'eq', selected[0]?.id ?? null);
 	}
 
-	function pickBase(selected: CardOption[]) {
+	function pickBase(selected: ArchetypeOption[]) {
 		base = selected;
-		query.set('baseCardId', 'eq', selected[0]?.id ?? null);
+		query.set('baseArchetype', 'eq', selected[0]?.id ?? null);
 	}
 
 	const resetKey = $derived(ready ? query.param : null);
@@ -165,9 +168,9 @@
 			label={m.decklists_base()}
 			single
 			selected={base}
-			fetcher={cardSearch('Base')}
-			getId={(card: CardOption) => card.id}
-			getLabel={cardLabel}
+			fetcher={searchArchetypes}
+			getId={(archetype: ArchetypeOption) => archetype.id}
+			getLabel={(archetype: ArchetypeOption) => archetype.name}
 			placeholder={m.filters_search()}
 			onchange={pickBase}
 		/>

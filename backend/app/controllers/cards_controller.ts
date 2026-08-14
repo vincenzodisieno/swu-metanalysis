@@ -1,7 +1,13 @@
 import CardManager from '#managers/card_manager'
 import CurrencyManager from '#managers/currency_manager'
 import CardTransformer from '#transformers/card_transformer'
-import { cardPricesValidator, listCardsValidator } from '#validators/card'
+import userService from '#services/user_service'
+import {
+  aliasCardValidator,
+  cardPricesValidator,
+  listCardsValidator,
+  searchCardsValidator,
+} from '#validators/card'
 import type { HttpContext } from '@adonisjs/core/http'
 
 export default class CardsController {
@@ -15,6 +21,28 @@ export default class CardsController {
     for (const card of cards.all()) card.displayRate = rate
 
     return serialize(CardTransformer.paginate(cards.all(), cards.getMeta()))
+  }
+
+  /** Backs every card picker; see CardManager.searchCatalog. */
+  async search({ request }: HttpContext) {
+    const { q, types } = await request.validateUsing(searchCardsValidator)
+    const cards = await new CardManager().searchCatalog(
+      q ?? '',
+      (types ?? '')
+        .split(',')
+        .map((type) => type.trim())
+        .filter(Boolean)
+    )
+
+    return {
+      data: cards.map((card) => ({
+        id: card.id,
+        name: card.name,
+        subtitle: card.subtitle,
+        set: card.set,
+        type: card.type,
+      })),
+    }
   }
 
   /** Drives the catalog's set filter; see CardManager.setsInCatalog. */
@@ -34,6 +62,12 @@ export default class CardsController {
    */
   async unresolved({}: HttpContext) {
     return { data: await new CardManager().unresolvedNames() }
+  }
+
+  /** Answers one of those names by hand; see CardManager.alias. */
+  async alias({ request }: HttpContext) {
+    const { name, cardId } = await request.validateUsing(aliasCardValidator)
+    return { data: await new CardManager().alias(name, cardId, userService.getUserId()) }
   }
 
   /**

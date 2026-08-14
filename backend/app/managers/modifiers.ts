@@ -21,6 +21,16 @@ type Query<Model extends LucidModel> = ModelQueryBuilderContract<Model, Instance
 export type Modifier = {
   /** Column or select alias. Qualify it wherever the query joins. */
   column: string
+  /**
+   * SQL that stands in for the column, for a field derived rather than stored.
+   *
+   * The archetype of a deck is a rule over the base's rarity and set, not a
+   * column, and a select alias cannot answer it: an alias is not visible to the
+   * WHERE clause, so the expression has to be spliced in whole. It is written
+   * by the manager, never by the request - the field name is still the
+   * whitelist.
+   */
+  expression?: string
   /** Operators this field accepts; anything else is dropped. Default: all. */
   operators?: FilterOperator[]
   sortable?: boolean
@@ -52,8 +62,13 @@ export function applyListQuery<Model extends LucidModel>(
   if (requested.length > 0) query.clearOrder()
 
   for (const { field, direction } of requested.length > 0 ? requested : defaultSort) {
-    const column = modifiers[field]?.column
-    if (column) query.orderBy(column, direction)
+    const modifier = modifiers[field]
+    if (!modifier) continue
+    if (modifier.expression) {
+      query.orderByRaw(`(${modifier.expression}) ${direction === 'desc' ? 'desc' : 'asc'}`)
+    } else {
+      query.orderBy(modifier.column, direction)
+    }
   }
 
   /*
@@ -72,6 +87,43 @@ export function applyListQuery<Model extends LucidModel>(
   return query
 }
 
+/**
+ * The same operators against a derived value.
+ *
+ * Only the three a derived field is ever asked for; a range over an expression
+ * would need the expression twice and there is nothing that wants one.
+ */
+function applyToExpression<Model extends LucidModel>(
+  query: Query<Model>,
+  expression: string,
+  filter: ListFilter
+): void {
+  const { value } = filter
+
+  switch (filter.operator) {
+    case 'eq':
+      if (Array.isArray(value)) return
+      query.whereRaw(`(${expression}) = ?`, [value as string | number])
+      return
+
+    case 'in': {
+      const values = Array.isArray(value) ? value : [value]
+      if (values.length === 0) return
+      const placeholders = values.map(() => '?').join(', ')
+      query.whereRaw(`(${expression}) in (${placeholders})`, values as (string | number)[])
+      return
+    }
+
+    case 'contains':
+      if (typeof value !== 'string' || value === '') return
+      query.whereRaw(`(${expression}) ilike ?`, [`%${value}%`])
+      return
+
+    default:
+      return
+  }
+}
+
 function applyFilter<Model extends LucidModel>(
   query: Query<Model>,
   filter: ListFilter,
@@ -81,8 +133,10 @@ function applyFilter<Model extends LucidModel>(
   if (!modifier) return
   if (!(modifier.operators ?? ALL_OPERATORS).includes(filter.operator)) return
 
-  const { column } = modifier
+  const { column, expression } = modifier
   const { value } = filter
+
+  if (expression) return applyToExpression(query, expression, filter)
 
   switch (filter.operator) {
     case 'eq':

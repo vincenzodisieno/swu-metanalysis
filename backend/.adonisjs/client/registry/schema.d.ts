@@ -487,6 +487,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['sets']>>>
     }
   }
+  'cards.cards.search': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/cards/search'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/card').searchCardsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['search']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['search']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'cards.cards.unresolved': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/cards/unresolved'
@@ -497,6 +509,18 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['unresolved']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['unresolved']>>>
+    }
+  }
+  'cards.cards.alias': {
+    methods: ["POST"]
+    pattern: '/api/v1/cards/aliases'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/card').aliasCardValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/card').aliasCardValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['alias']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['alias']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'cards.cards.prices': {
@@ -521,6 +545,18 @@ export interface Registry {
       query: ExtractQueryForGet<InferInput<(typeof import('#validators/card').listCardsValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'entries.entries.base_archetypes': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/entries/base-archetypes'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/entry').searchBaseArchetypesValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/entries_controller').default['baseArchetypes']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/entries_controller').default['baseArchetypes']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'entries.entries.index': {
