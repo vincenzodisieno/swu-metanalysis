@@ -65,6 +65,9 @@ export type ScrapeContentProgress = (event: {
   message: string
 }) => void
 
+/** Called with each tournament the moment it is complete; see saveMeleePageContent. */
+export type ScrapeTournamentHandler = (data: ScrapedTournamentData) => Promise<void>
+
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 const TOURNAMENTS_URL = 'https://www.swu-competitivehub.com/tournaments-results'
@@ -389,7 +392,8 @@ export default class ScraperManager {
    */
   public async saveMeleePageContent(
     data: TournamentData[],
-    onProgress?: ScrapeContentProgress
+    onProgress?: ScrapeContentProgress,
+    onTournament?: ScrapeTournamentHandler
   ): Promise<ScrapeResult> {
     const allTournamentData: ScrapedTournamentData[] = []
     const failed: ScrapeFailure[] = []
@@ -506,11 +510,24 @@ export default class ScraperManager {
           }
         }
 
-        allTournamentData.push({
+        const scraped: ScrapedTournamentData = {
           tournament: tournament,
           leaderboard,
           rounds: currentTournamentRounds,
-        })
+        }
+
+        /*
+         * Handed over and let go, rather than collected.
+         *
+         * A tournament carries every round, match and full decklist - a hundred
+         * lists for a large event - and holding a window's worth of them was
+         * what filled V8's heap and aborted the process, losing the whole run.
+         * With a handler the caller writes each one as it lands, and nothing
+         * accumulates; without one this still answers with the lot, for a
+         * caller that wants them together.
+         */
+        if (onTournament) await onTournament(scraped)
+        else allTournamentData.push(scraped)
       } catch (error) {
         console.error(`Error scraping tournament ${tournament.meleeLink}:`, errorMessage(error))
         failed.push({
