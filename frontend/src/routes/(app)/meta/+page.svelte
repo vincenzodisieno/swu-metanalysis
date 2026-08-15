@@ -16,6 +16,7 @@
 	import Stat from '$lib/components/common/Stat.svelte';
 	import { deckFilters, createScopedListQuery } from '$lib/facets.svelte';
 	import { clearFiltersAction } from '$lib/list-query.svelte';
+	import { createReveal } from '$lib/viewport.svelte';
 
 	type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][number];
 
@@ -59,6 +60,19 @@
 			return (left < right ? -1 : left > right ? 1 : 0) * factor;
 		});
 	});
+
+	/**
+	 * The phone list is revealed a screenful at a time.
+	 *
+	 * The whole ranking arrives in one response - every archetype in the format,
+	 * which in a mature set is several hundred - and each card carries a piece of
+	 * leader art. Mounting all of them stalled the page for seconds on opening
+	 * and left it scrolling badly afterwards. The table above is untouched: on a
+	 * screen with room it is rows, not cards, and it scrolls inside its own box.
+	 */
+	const CARD_PAGE_SIZE = 20;
+	const reveal = createReveal(CARD_PAGE_SIZE);
+	const cards = $derived(rows.slice(0, reveal.count));
 
 	/** MetaManager caps meta share at 15% when scoring; the bar shows that
 	 *  ceiling rather than hiding it. */
@@ -121,6 +135,7 @@
 			return;
 		}
 		decks = result.data;
+		reveal.reset();
 	}
 
 	$effect(() => {
@@ -299,6 +314,12 @@
 
 	<FilterBar {filters} {query} />
 
+	<!-- What the three percentages actually count, in a line above the table.
+		 Two of them are shrunk and one is only measured at part of the field, and
+		 a column heading has no room to say either - which is how "Top 8 %" came
+		 to be read as "of the events it played, this many were won". -->
+	<p class="-mt-2 text-xs text-muted-foreground">{m.meta_columns_hint()}</p>
+
 	<!-- The cards below have no column headers to click, so the orders they
 		 would have offered are buttons instead. -->
 	<div class="flex flex-col gap-2 sm:hidden">
@@ -337,9 +358,15 @@
 				{/if}
 			</div>
 		{:else}
-			{#each rows as deck, index (`${deck.leader}\n${deck.base}`)}
+			{#each cards as deck, index (`${deck.leader}\n${deck.base}`)}
 				{@render deckCard(deck, index + 1)}
 			{/each}
+			<p class="pt-1 text-center text-xs text-muted-foreground tabular-nums">
+				{m.common_showing({ shown: cards.length, total: rows.length })}
+			</p>
+			{#if cards.length < rows.length}
+				<div use:reveal.sentinel={() => rows.length} class="h-10"></div>
+			{/if}
 		{/if}
 	</div>
 

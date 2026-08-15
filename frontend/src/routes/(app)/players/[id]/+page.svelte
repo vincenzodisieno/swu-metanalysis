@@ -39,6 +39,13 @@
 
 	const filters = $derived(tournamentFilters());
 
+	/** Wherever an archetype is named, it is a way into the page that ranks it. */
+	function archetypeHref(deck: { leader: string | null; base: string | null }): string | null {
+		if (!deck.leader || !deck.base) return null;
+		const params = new URLSearchParams({ leader: deck.leader, base: deck.base });
+		return `${resolve('/meta/deck')}?${params}`;
+	}
+
 	/**
 	 * The career cut by set, because a career total mixes games that were not
 	 * the same game.
@@ -124,7 +131,25 @@
 		<Card>
 			<div class="flex flex-col gap-4">
 				<div class="flex min-w-0 items-center gap-3">
-					<PlayerAvatar name={player.name} src={player.profileImageUrl} class="size-12" />
+					<!-- The avatar is a thumbnail of a photograph melee holds at full
+						 size; opening it is the only way to see a face rather than a
+						 48px circle. Where there is no photograph there is nothing to
+						 open, and the initials stay as they were. -->
+					{#if player.profileImageUrl}
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- melee's own image URL, stored with the player; there is no app route to resolve -->
+						<a
+							href={player.profileImageUrl}
+							target="_blank"
+							rel="noreferrer noopener"
+							class="shrink-0 rounded-full"
+							aria-label={m.players_open_photo()}
+						>
+							<PlayerAvatar name={player.name} src={player.profileImageUrl} class="size-12" />
+						</a>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					{:else}
+						<PlayerAvatar name={player.name} class="size-12" />
+					{/if}
 					<span class="truncate text-lg font-semibold">{player.name}</span>
 				</div>
 				<dl class="grid grid-cols-2 gap-4 sm:grid-cols-5">
@@ -285,15 +310,32 @@
 															{t.leader}
 														</span>
 													{/if}
-													<span
-														class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
-													>
+													<!-- The leader above opens the list that was registered; the base
+														 line opens the archetype the two of them make, which is the
+														 other question this row raises. -->
+													{#snippet baseLine()}
 														<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(t.aspect)}"
 														></span>
 														<span class="max-w-24 truncate sm:max-w-32" title={t.base ?? undefined}>
 															{t.base ?? '—'}
 														</span>
-													</span>
+													{/snippet}
+													{#if archetypeHref(t)}
+														<!-- eslint-disable svelte/no-navigation-without-resolve -- archetypeHref() resolves the route and appends the pair as a query string -->
+														<a
+															href={archetypeHref(t)}
+															class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground hover:underline"
+														>
+															{@render baseLine()}
+														</a>
+														<!-- eslint-enable svelte/no-navigation-without-resolve -->
+													{:else}
+														<span
+															class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+														>
+															{@render baseLine()}
+														</span>
+													{/if}
 												</div>
 											</div>
 										{:else}
@@ -311,9 +353,16 @@
 											>
 										</span>
 									{/snippet}
+									<!-- The field size travels with the placement: 12th is a good day
+										 in a room of 200 and a bad one in a room of 14, and the number
+										 on its own cannot say which. -->
 									<td class="py-2 pr-2 align-middle sm:pr-4">
 										<div class="flex flex-col gap-1 leading-tight">
-											<span class="tabular-nums">{t.placement ?? '—'}</span>
+											<span class="whitespace-nowrap tabular-nums">
+												{t.placement ?? '—'}<span class="text-xs text-muted-foreground"
+													>/{t.players}</span
+												>
+											</span>
 											<span class="text-xs sm:hidden">{@render record()}</span>
 										</div>
 									</td>

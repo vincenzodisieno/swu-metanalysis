@@ -50,16 +50,23 @@
 	let barEl = $state<HTMLElement>();
 
 	/**
-	 * Folding the bar back up puts the reader at the top of it.
+	 * Folding the bar back up puts the reader at the top of it - but only when
+	 * folding it would otherwise leave them below it.
 	 *
 	 * Open, the panel is most of a phone screen: on the decklist page it pushed
 	 * the results a full viewport down, so closing it again left the reader
 	 * scrolled to whatever happened to be under their thumb rather than to the
 	 * rows they had just filtered for.
+	 *
+	 * Scrolling unconditionally solved that and created another: on a screen
+	 * where the whole bar is already visible - a desktop dashboard, where
+	 * opening the panel moves nothing off screen - every open and close jumped
+	 * the page for no reason the reader could see.
 	 */
 	function collapse() {
+		const above = (barEl?.getBoundingClientRect().top ?? 0) < 0;
 		open = false;
-		barEl?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+		if (above) barEl?.scrollIntoView({ block: 'start', behavior: 'smooth' });
 	}
 
 	/** Autocomplete works in objects; the query holds the plain values. */

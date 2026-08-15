@@ -102,16 +102,20 @@
 
 <!-- The whole row on a phone, including the two columns the table drops at this
 	 width - the set and the missing decklists. They fit here because the card is
-	 read down rather than across. -->
+	 read down rather than across.
+
+	 A size up from the table's own type, not a size down: a phone is where this
+	 list is actually read, and the 12px caption a data table can carry under a
+	 heading is not a line anyone reads standing up between rounds. -->
 {#snippet tournamentCard(t: Tournament)}
 	<a
 		href={resolve('/(app)/tournaments/[id]', { id: String(t.id) })}
-		class="flex flex-col gap-2 p-3"
+		class="flex flex-col gap-2 p-3.5"
 	>
 		<div class="flex items-start justify-between gap-3">
 			<div class="flex min-w-0 flex-col gap-1">
-				<span class="truncate text-sm font-medium">{t.type}</span>
-				<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+				<span class="truncate text-base font-semibold">{t.type}</span>
+				<span class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
 					<CountryFlag country={t.country} />
 					<span class="truncate">{t.country}</span>
 					<span class="tabular-nums">{formatDate(t.date)}</span>
@@ -119,7 +123,7 @@
 			</div>
 			<FormatBadge format={t.format} />
 		</div>
-		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
 			<span class="tabular-nums">
 				{m.tournaments_column_players()}
 				<span class="text-foreground">{t.players}</span>
@@ -183,7 +187,7 @@
 		error={loadError}
 		resetKey={ready ? query.param : null}
 		card={tournamentCard}
-		cardHeight={96}
+		cardHeight={112}
 		emptyAction={clearFilters}
 		sort={query.sort}
 		onSort={(field) => query.toggleSort(field)}

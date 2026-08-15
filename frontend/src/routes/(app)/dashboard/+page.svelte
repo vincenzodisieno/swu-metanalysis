@@ -27,6 +27,9 @@
 	type Tournament = Registry['tournaments.tournaments.index']['types']['response']['data'][number];
 	type Article = Registry['articles.articles.index']['types']['response']['data'][number];
 	type JobRun = Registry['jobRuns.job_runs.index']['types']['response']['data'][number];
+	type Highlights = Registry['meta.meta.card_highlights']['types']['response']['data'];
+	type CardHighlight = Highlights['mostPlayed'][number];
+	type PriceMove = Highlights['risers'][number];
 
 	/**
 	 * The landing page: what changed since the reader last looked.
@@ -37,10 +40,19 @@
 	 * own: a dashboard that needed one would be a second definition of numbers
 	 * the rest of the app already agrees on.
 	 */
-	const TOP_DECKS = 5;
-	const RECENT_TOURNAMENTS = 5;
-	const LATEST_ARTICLES = 3;
-	const MOVERS = 3;
+	/**
+	 * How many rows each tile holds.
+	 *
+	 * Set against each other rather than picked one at a time: the tiles sit two
+	 * to a row, so a five-row tile beside a nine-row one leaves the short one
+	 * padded with empty card. The movers tile draws two headed lists, so its
+	 * count is per direction.
+	 */
+	const TOP_DECKS = 8;
+	const RECENT_TOURNAMENTS = 8;
+	const LATEST_ARTICLES = 6;
+	const MOVERS = 4;
+	const CARD_HIGHLIGHTS = 4;
 
 	/**
 	 * A deck has to be this big a slice of the field before a swing in it counts
@@ -94,6 +106,7 @@
 
 	let decks = $state<DeckScore[]>([]);
 	let trend = $state<Trend | null>(null);
+	let highlights = $state<Highlights | null>(null);
 	let tournaments = $state<Tournament[]>([]);
 	let articles = $state<Article[]>([]);
 	let runs = $state<JobRun[]>([]);
@@ -116,6 +129,18 @@
 	function deckHref(deck: { leader: string; base: string }): string {
 		const params = new URLSearchParams({ leader: deck.leader, base: deck.base });
 		return `${resolve('/meta/deck')}?${params}`;
+	}
+
+	/** The card page opens on a card the same way the deck page opens on a pair. */
+	function cardHref(card: { cardId: number }): string {
+		return `${resolve('/meta/card')}?cardId=${card.cardId}`;
+	}
+
+	function moneyOf(move: PriceMove): string {
+		return new Intl.NumberFormat(getLocale(), {
+			style: 'currency',
+			currency: move.currency
+		}).format(move.price);
 	}
 
 	/**
@@ -174,19 +199,23 @@
 	async function load(param: string) {
 		loading = true;
 
-		const [scores, trendReport, events] = await Promise.all([
+		const [scores, trendReport, events, cards] = await Promise.all([
 			api.request('meta.meta.deck_scores', { query: { q: param } }).safe(),
 			api.request('meta.meta.deck_trend', { query: { q: param, bucket: 'week' } }).safe(),
 			api
 				.request('tournaments.tournaments.index', {
 					query: { perPage: RECENT_TOURNAMENTS, q: param }
 				})
+				.safe(),
+			api
+				.request('meta.meta.card_highlights', { query: { q: param, limit: CARD_HIGHLIGHTS } })
 				.safe()
 		]);
 
 		decks = scores[1] ? [] : scores[0].data;
 		trend = trendReport[1] ? null : trendReport[0].data;
 		tournaments = events[1] ? [] : events[0].data;
+		highlights = cards[1] ? null : cards[0].data;
 		loading = false;
 	}
 
@@ -280,6 +309,46 @@
 	</div>
 {/snippet}
 
+{#snippet cardRow(card: CardHighlight, detail: string, figure: string, figureClass: string)}
+	<div class="flex items-center justify-between gap-3">
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- cardHref() resolves the route and appends the card id as a query string -->
+		<a href={cardHref(card)} class="flex min-w-0 items-center gap-2 hover:underline">
+			<CardImage name={card.name} class="h-12 w-9 shrink-0 bg-muted" />
+			<div class="flex min-w-0 flex-col leading-tight">
+				<span class="truncate text-sm">{card.name}</span>
+				<span class="truncate text-xs text-muted-foreground tabular-nums">{detail}</span>
+			</div>
+		</a>
+		<span class="shrink-0 text-sm tabular-nums {figureClass}">{figure}</span>
+	</div>
+{/snippet}
+
+{#snippet priceRow(move: PriceMove)}
+	{@const up = move.changePercentage > 0}
+	<div class="flex items-center justify-between gap-3">
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- see cardRow -->
+		<a href={cardHref(move)} class="flex min-w-0 items-center gap-2 hover:underline">
+			<CardImage name={move.name} class="h-12 w-9 shrink-0 bg-muted" />
+			<div class="flex min-w-0 flex-col leading-tight">
+				<span class="truncate text-sm">{move.name}</span>
+				<span class="truncate text-xs text-muted-foreground tabular-nums">{moneyOf(move)}</span>
+			</div>
+		</a>
+		<span
+			class="flex shrink-0 items-center gap-1 text-sm tabular-nums {up
+				? 'text-success'
+				: 'text-destructive'}"
+		>
+			{#if up}
+				<ArrowUp class="size-3.5" aria-hidden="true" />
+			{:else}
+				<ArrowDown class="size-3.5" aria-hidden="true" />
+			{/if}
+			{Math.abs(move.changePercentage).toFixed(1)}%
+		</span>
+	</div>
+{/snippet}
+
 <div class="flex flex-col gap-6">
 	<PageTitle title={m.dashboard_title()} subtitle={m.dashboard_subtitle()} />
 
@@ -354,6 +423,87 @@
 			{/if}
 		{/snippet}
 		{@render tile(m.dashboard_movers(), resolve('/meta/trend'), m.dashboard_open(), moversBody)}
+
+		<!-- The card page cannot be opened without already having a card in mind,
+			 which is the wrong way round when a set is new. These two tiles are the
+			 way in: what the field registers, and what the market has repriced. -->
+		{#snippet cardsBody()}
+			{#if loading}
+				<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
+			{:else if !highlights || highlights.mostPlayed.length === 0}
+				<p class="text-sm text-muted-foreground">{m.common_no_results()}</p>
+			{:else}
+				<div class="flex flex-col gap-4">
+					<div class="flex flex-col gap-2">
+						<span class="text-xs font-medium text-muted-foreground">
+							{m.dashboard_cards_played()}
+						</span>
+						{#each highlights.mostPlayed as card (card.cardId)}
+							{@render cardRow(
+								card,
+								m.dashboard_cards_decks({ decks: card.decks }),
+								`${card.inclusion.toFixed(1)}%`,
+								''
+							)}
+						{/each}
+					</div>
+					{#if highlights.bestPerforming.length > 0}
+						<div class="flex flex-col gap-2">
+							<span class="text-xs font-medium text-muted-foreground">
+								{m.dashboard_cards_winning()}
+							</span>
+							{#each highlights.bestPerforming as card (card.cardId)}
+								{@render cardRow(
+									card,
+									m.dashboard_cards_decks({ decks: card.decks }),
+									m.dashboard_cards_delta({
+										points: `${(card.delta ?? 0) > 0 ? '+' : ''}${(card.delta ?? 0).toFixed(1)}`
+									}),
+									(card.delta ?? 0) > 0 ? 'text-success' : 'text-destructive'
+								)}
+							{/each}
+						</div>
+					{/if}
+					<p class="text-xs text-muted-foreground">{m.dashboard_cards_hint()}</p>
+				</div>
+			{/if}
+		{/snippet}
+		{@render tile(m.dashboard_cards(), resolve('/meta/card'), m.dashboard_open(), cardsBody)}
+
+		{#snippet pricesBody()}
+			{#if loading}
+				<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
+			{:else if !highlights || (highlights.risers.length === 0 && highlights.fallers.length === 0)}
+				<p class="text-sm text-muted-foreground">{m.dashboard_prices_empty()}</p>
+			{:else}
+				<div class="flex flex-col gap-4">
+					{#if highlights.risers.length > 0}
+						<div class="flex flex-col gap-2">
+							<span class="text-xs font-medium text-muted-foreground">
+								{m.dashboard_prices_up()}
+							</span>
+							{#each highlights.risers as move (move.cardId)}
+								{@render priceRow(move)}
+							{/each}
+						</div>
+					{/if}
+					{#if highlights.fallers.length > 0}
+						<div class="flex flex-col gap-2">
+							<span class="text-xs font-medium text-muted-foreground">
+								{m.dashboard_prices_down()}
+							</span>
+							{#each highlights.fallers as move (move.cardId)}
+								{@render priceRow(move)}
+							{/each}
+						</div>
+					{/if}
+					<p class="text-xs text-muted-foreground">
+						{m.dashboard_prices_hint({ days: highlights.priceWindowDays })}
+					</p>
+				</div>
+			{/if}
+		{/snippet}
+		{@render tile(m.dashboard_prices(), resolve('/cards'), m.dashboard_open(), pricesBody)}
 
 		{#snippet tournamentsBody()}
 			{#if loading}

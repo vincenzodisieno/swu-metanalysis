@@ -1,0 +1,492 @@
+# Come sono calcolati i numeri
+
+Il compagno di `guida-utente.md`. Quella dice **cosa** c'è in ogni pagina;
+questa dice **da dove esce** ogni numero, e soprattutto perché è calcolato così
+e non nel modo ovvio.
+
+> **Anche questo file va tenuto aggiornato.** Se una formula cambia — un peso,
+> una soglia, il modo in cui si media qualcosa — la modifica si chiude solo
+> quando la sezione qui sotto dice ancora il vero.
+
+Non serve sapere matematica per leggerlo. Dove compare una formula c'è sempre
+prima la frase che la spiega, e le divisioni banali sono date per scontate: qui
+stanno solo i conti in cui **c'è una scelta**, cioè quelli in cui due persone
+oneste avrebbero potuto fare diversamente.
+
+---
+
+## Le tre regole che valgono ovunque
+
+Prima di ogni formula ci sono tre convenzioni. Valgono in ogni pagina, e se non
+le hai in testa metà dei numeri sembrano sbagliati.
+
+**Un pareggio vale mezza vittoria.** Dividere le vittorie per il totale dei
+match tratta un pareggio come una sconfitta, e in Star Wars: Unlimited i turni
+a tempo ne producono abbastanza da spostare una classifica: un mazzo lento che
+pareggia spesso sembrerebbe battuto da mazzi che non l'hanno mai battuto.
+Quindi ovunque si legga una percentuale di vittoria, sotto c'è
+
+```
+(vittorie + pareggi / 2) / match giocati
+```
+
+**I bye non contano.** Un turno senza avversario è una proprietà del tabellone,
+non del mazzo. Un mazzo che ne ha pescati due si porterebbe dietro due vittorie
+gratis in ogni percentuale.
+
+**Ogni numero vive dentro l'ambito.** Set, formato, paese, tipo, data,
+piazzamento: cambiarli non filtra una tabella già calcolata, la ricalcola da
+capo. Anche le soglie e le medie di riferimento si spostano — è il punto, e
+torna più volte qui sotto.
+
+---
+
+## Match o partite?
+
+Sono due misure diverse e la differenza è concreta.
+
+- Un **match** è lo scontro fra due giocatori: si vince o si perde (o si
+  pareggia). È l'unità con cui si costruisce una classifica di torneo.
+- Una **partita** è un singolo gioco dentro il match. Un 2-1 sono tre partite.
+
+Dove non è scritto altrimenti, **le percentuali sono sui match**: uno swiss si
+vince vincendo match, e un mazzo che vince 2-0 e perde 1-2 non è più forte del
+suo record. Le partite restano disponibili dove servono a capire *quanto sono
+stati combattuti* quei match.
+
+Fa eccezione tutto ciò che riguarda le **carte** (le pagine *Rendimento delle
+carte* e *Utilizzo carta*): lì si contano le partite. Una carta agisce dentro
+la singola partita, e i match sono un campione troppo grossolano per
+distinguere due scelte di costruzione.
+
+---
+
+## Lo smussamento: il conto più importante del sito
+
+È il meccanismo che compare più spesso e quello che più spesso sorprende. Se
+leggi una sola sezione, leggi questa.
+
+### Il problema
+
+Un mazzo portato a un torneo, che ha vinto due match su due, ha una percentuale
+di vittoria del 100%. Un altro con 400 match ne ha vinti il 54%. Ordinando per
+percentuale, il primo sta sopra il secondo. È chiaramente sbagliato, ma
+*perché* è sbagliato non è chiaro: il 100% è un conto giusto, nessuno ha fatto
+errori di aritmetica.
+
+È sbagliato perché la domanda non è "quanti match ha vinto", è "quanto è forte".
+E su due match non c'è abbastanza informazione per rispondere.
+
+### La risposta ovvia, e perché non basta
+
+La risposta istintiva è mettere una soglia: sotto un certo numero di match, il
+mazzo non si mostra. Ma quale numero? Sotto i 20 match sparirebbe metà tabella
+in un set appena uscito, e non basterebbe a nulla dopo tre mesi di tornei. E
+comunque una soglia butta via informazione: due match su due dicono *qualcosa*,
+solo non abbastanza.
+
+### Cosa facciamo invece
+
+Ogni percentuale calcolata su pochi dati viene **tirata verso la media del
+campo**, e tanto più forte quanto meno dati ci sono. Il mazzo con due match
+finisce quasi esattamente sulla media; quello con 400 match non si sposta di
+niente. Fra i due c'è una scala continua, non un gradino.
+
+In pratica è come se, prima di guardare il record vero del mazzo, gli
+attribuissimo un certo numero di match immaginari giocati esattamente alla media
+del campo:
+
+```
+percentuale smussata =
+    (successi veri + match immaginari × media del campo)
+    ────────────────────────────────────────────────────
+    (match veri     + match immaginari)
+```
+
+Con pochi match veri, i match immaginari dominano e il risultato è quasi la
+media. Con tanti match veri, i match immaginari diventano irrilevanti.
+
+### Quanti match immaginari?
+
+Questa è la parte che non abbiamo scelto a mano, ed è il motivo per cui vale la
+pena spiegarla.
+
+La domanda "quanto devo diffidare di un 30% su dieci match" non ha risposta
+dentro la riga di quel mazzo. Ce l'ha invece **nella distanza fra tutti gli
+altri mazzi**. Il ragionamento è questo:
+
+- guardiamo quanto sono diverse fra loro le percentuali di tutti gli archetipi;
+- una parte di quella diversità è vera — i mazzi sono davvero diversi;
+- un'altra parte è solo campionamento: anche mazzi identici, giocando un numero
+  finito di match, uscirebbero con percentuali diverse;
+- il secondo pezzo si sa calcolare a partire da quanti match ha giocato
+  ciascuno. Togliendolo dal totale resta il primo.
+
+Se dopo aver tolto il rumore i mazzi risultano **molto simili fra loro**, allora
+le differenze che vedi sono quasi tutte fortuna: il numero di match immaginari
+sale, e la colonna si appiattisce sulla media. Se i mazzi risultano **davvero
+diversi**, le differenze vanno prese sul serio: i match immaginari scendono
+quasi a zero, e le percentuali restano quasi grezze.
+
+Il risultato: **la forza dello smussamento si adatta ai dati che hai a
+schermo**. Mettendo il filtro Top 8 il campione si assottiglia e lo smussamento
+diventa più aggressivo da solo, senza che nessuno debba ritoccare una costante.
+
+### Due protezioni
+
+Due casi limite ci hanno costretti ad aggiungere altrettanti paletti, e
+raccontarli spiega meglio della formula:
+
+1. **Il campo si legge solo sulle righe leggibili.** Un formato ha centinaia di
+   archetipi che qualcuno ha portato una volta sola. Le loro percentuali sono
+   puro rumore; contandole, la stima concludeva che *tutta* la differenza fra i
+   mazzi fosse fortuna, e schiacciava sulla media anche il mazzo con
+   quattrocento iscrizioni. Quindi la larghezza del campo si misura sulle sole
+   righe che poggiano su abbastanza dati.
+2. **Il campo non può contare più della riga meglio documentata.** I match
+   immaginari non superano mai il numero di match del mazzo più giocato: oltre
+   quel punto lo smussamento smetterebbe di essere una correzione e diventerebbe
+   la risposta.
+
+### Perché la media del campo è il 50% (e quando non lo è)
+
+Sui match funziona una simmetria comoda: ogni match è registrato **due volte**,
+una per lato. La vittoria di un mazzo è la sconfitta di un altro, quindi la
+media di tutto il campo è il 50% per costruzione. Tirare verso il 50% non è
+un'assunzione, è un fatto.
+
+Per il **Top 8** questa simmetria non esiste: la media del campo è più o meno
+`8 / dimensione media dei tornei`, che è molto lontana dal 50%. Tirare verso il
+50% avrebbe promosso ogni mazzo che non ha mai tagliato. Quindi ha un campo
+tutto suo, calcolato sulle conversioni vere.
+
+### Dove lo vedi
+
+- **Vittorie %** nella classifica (sotto c'è sempre la grezza).
+- **Top 8 %** nella classifica.
+- **Percentuale di vittorie** in *Meta nel tempo*, settimana per settimana.
+- **Partite vinte senza** in *Utilizzo carta*, archetipo per archetipo.
+- Le due liste di carte nella dashboard.
+
+---
+
+## Quando un numero diventa grigio
+
+Lo smussamento aggiusta il numero; il grigio dice *non fidartene comunque*.
+Sono due strumenti diversi per lo stesso problema.
+
+La soglia sotto cui una cella resta grigia non è mai un numero scritto nel
+codice: è la **radice quadrata della media del campione a schermo**.
+
+Il motivo è che l'errore su una percentuale non cala in proporzione ai dati, ma
+alla loro radice quadrata: per dimezzare l'incertezza servono quattro volte i
+dati. La radice è quindi la scala naturale in cui misurare "quanto è tanto".
+
+E, di nuovo, si legge dai dati a schermo: in un set appena uscito la soglia è
+bassa perché tutto il campo è sottile, dopo tre mesi si alza da sola. Con il
+filtro Top 8 attivo il campione crolla, e una soglia fissa avrebbe fatto
+diventare grigia tutta la pagina insieme.
+
+---
+
+## Quota di meta
+
+La più semplice delle percentuali, ma il denominatore va detto.
+
+```
+quota di meta = iscrizioni dell'archetipo / iscrizioni totali nell'ambito
+```
+
+Si conta in **iscrizioni**, non in match: la domanda è "quanta parte del campo
+era questo mazzo", e la parte del campo si misura in persone che l'hanno
+portato. Contarlo in match darebbe più peso a chi è arrivato in fondo, cioè
+risponderebbe a un'altra domanda.
+
+In *Meta nel tempo* il denominatore è **quello del periodo**, non
+dell'intervallo intero: altrimenti, mentre la partecipazione ai tornei cresce,
+la quota di ogni mazzo sembrerebbe salire senza che sia cambiato niente.
+
+---
+
+## Il punteggio della classifica
+
+Il numero nella colonna **Totale**, da 0 a 100. È l'unica formula del sito con
+dei pesi decisi a mano, e vale la pena dire cosa significano.
+
+```
+Totale = punteggio presenza (max 40) + punteggio vittorie (max 60)
+```
+
+Risponde a **"quanto conta questo mazzo nel meta"**, che non è la stessa domanda
+di "qual è il mazzo più forte". Un mazzo fortissimo che quasi nessuno gioca
+resta sotto un mazzo buono che gioca metà sala: nel meta pesa meno, e chi si
+prepara a un torneo deve prepararsi al secondo.
+
+### Presenza (fino a 40 punti)
+
+Cresce con la quota di meta, ma **non in proporzione**: in scala logaritmica,
+con un tetto.
+
+- **Logaritmica** perché il salto che conta è quello all'inizio. La differenza
+  fra un mazzo che nessuno gioca e uno che gioca qualcuno è enorme; la
+  differenza fra due mazzi già molto diffusi è marginale — entrambi vanno
+  messi in conto comunque.
+- **Con un tetto** (fissato alla stessa quota a cui si riempie la barra nella
+  colonna *Meta %*): oltre quella soglia un mazzo non guadagna più niente. È già
+  il mazzo da battere, ed essere ancora più diffuso non lo rende più
+  interessante.
+
+Il tetto è anche il motivo per cui la barra della colonna *Meta %* e la scala
+dei grafici in *Meta nel tempo* si fermano allo stesso valore: un grafico lì e
+una barra qui hanno la stessa altezza.
+
+### Vittorie (fino a 60 punti)
+
+Una curva a S centrata sul 50%, applicata alla **percentuale smussata** (mai
+alla grezza — altrimenti il primo posto sarebbe sempre di un mazzo con tre
+match).
+
+- Un mazzo esattamente al 50% prende **metà** del peso, cioè 30 punti. Il 50%
+  non è "zero": è la media, e un mazzo nella media vale la media.
+- Più ci si allontana dal 50%, più si sale o si scende, ma **senza mai toccare
+  gli estremi**. Una curva lineare avrebbe reso i primi punti sopra la media
+  identici a quelli molto sopra; questa dà il massimo effetto proprio dove i
+  mazzi si separano davvero, cioè intorno alla media.
+
+Il peso maggiore va alle vittorie (60 contro 40) perché la presenza dice quanto
+un mazzo è *popolare*, e la popolarità è in parte inerzia: il mazzo dello
+scorso mese si continua a giocare per un po'.
+
+### Cosa non entra nel punteggio
+
+Il **Top 8 %** è informativo e ordinabile, ma non entra: dipende troppo da quali
+eventi un mazzo è stato portato, ed è la colonna che il filtro *Piazzamento*
+rende priva di senso.
+
+---
+
+## Il Top 8 %
+
+Delle iscrizioni di quel mazzo a eventi **abbastanza grandi da avere un vero
+taglio**, quante hanno chiuso nei primi otto.
+
+Gli eventi piccoli sono esclusi perché in una sala da poche persone il top 8 lo
+fa metà dei presenti: contarli direbbe a quali eventi un mazzo è stato portato,
+non quanto è buono. La soglia è la dimensione minima sotto cui il taglio non è
+una selezione ma la presenza.
+
+**Il metro non è né il 50% né il 100%: è la media del campo**, che vale circa
+`8 / dimensione media dei tornei`. Con tornei da qualche centinaio di persone
+è un numero a una cifra. Letto in assoluto sembra sempre misero; letto sul metro
+giusto dice molto — il doppio della media è un mazzo che converte, la metà è un
+mazzo che riempie gli swiss.
+
+Il numero grande è la stima smussata (col suo campo, non col 50%: vedi sopra);
+sotto ci sono la grezza e il numero di iscrizioni su cui poggia.
+
+> Col filtro **Piazzamento** attivo questa colonna perde significato: quel
+> filtro tiene solo le iscrizioni che hanno tagliato, quindi numeratore e
+> denominatore coincidono.
+
+---
+
+## La matrice degli scontri
+
+Ogni match è salvato **due volte**, una per lato, con una delle due righe
+marcata come originale. Serve a due cose diverse:
+
+- quando si contano **iscrizioni o eventi** si legge una riga sola, altrimenti
+  ogni torneo varrebbe il doppio;
+- quando si guarda **il punto di vista di un mazzo** si leggono tutte e due, e
+  questo è esattamente ciò che una matrice vuole: la riga è il mazzo giocato, la
+  colonna quello affrontato.
+
+Da qui la proprietà che rende la matrice controllabile a occhio: **le due metà
+si rispecchiano**. Se A batte B al 60%, la cella di B contro A dice 40%. Se non
+tornano, è la cella a essere sospetta, non il lettore.
+
+Le celle sono **match vinti**, non partite, perché un matchup si vince o si
+perde. La soglia del grigio è **unica per tutta la griglia**: una soglia per
+riga avrebbe colorato la stessa coppia da un lato e lasciata grigia dall'altro.
+
+Nella pagina di un archetipo la stessa informazione compare come **elenco**,
+ordinato dal matchup migliore al peggiore, con quelli troppo scarni in fondo
+invece che in cima. Ordinando puramente per percentuale, un 2-0 contro un mazzo
+di frontiera starebbe sopra ogni matchup su cui si può davvero decidere
+qualcosa.
+
+---
+
+## Le carte
+
+Due pagine speculari. *Rendimento delle carte* parte dal mazzo e chiede quali
+carte meritano lo slot; *Utilizzo carta* parte dalla carta e chiede chi la
+gioca. La matematica sotto è la stessa.
+
+### Con e senza
+
+Il confronto che conta è fra i mazzi dello **stesso archetipo** che giocano la
+carta e quelli che l'hanno lasciata fuori. Non contro la media di tutto il
+campo: quello misurerebbe quali archetipi giocano la carta, non la carta.
+
+Contro la sola media dell'archetipo non funzionerebbe neanche, perché i mazzi
+che giocano la carta **fanno parte** di quella media: una carta che giocano
+tutti sembrerebbe sempre non fare niente.
+
+Un trattino nella colonna *Senza* significa che la giocano tutti, e non c'è
+alcun gruppo di controllo.
+
+### Perché le percentuali sono pesate, e prima smussate
+
+Nel riepilogo di *Utilizzo carta* la percentuale "senza" non è la media delle
+percentuali dei singoli archetipi. Sono due correzioni sovrapposte, e sono state
+trovate a forza di sbagliare:
+
+1. **Prima si smussa ogni archetipo**, come tutto il resto del sito. Quasi ogni
+   archetipo ha uno o due mazzi che la carta l'hanno lasciata fuori, e un mazzo
+   che ha fatto 0-2 contribuisce uno 0% con la stessa forza con cui un mazzo da
+   quaranta partite contribuisce un 51%.
+2. **Poi si pesa sul numero di partite della carta stessa.** Senza il peso, la
+   risposta dipenderebbe da quali archetipi esistono invece che dalla carta.
+
+Senza la prima correzione una carta diffusa risultava rendere decine di punti in
+più — un numero che non voleva dire niente.
+
+### La differenza è quasi sempre positiva, e non è un segnale
+
+Dentro un archetipo, chi gioca una carta diffusa è anche chi ha la lista più
+rifinita. Il confronto non parte da zero: lo zero non è il punto neutro. Va
+letta **quanto è grande rispetto alle altre carte dello stesso archetipo**, non
+per il fatto che ci sia. Per questo il numero in cima alla pagina non è colorato.
+
+Nella dashboard, per lo stesso motivo, la lista *Quelle che rendono di più*
+ordina per differenza ma richiede prima un numero minimo di liste — soglia
+ricavata dai dati a schermo, come tutte le altre.
+
+### Copie
+
+Le colonne sono separate per **numero di copie** e per zona (mazzo principale e
+sideboard): una carta in tre copie e la stessa in una sono due scelte diverse, e
+sommarle nasconde esattamente il confronto che si sta cercando.
+
+Nelle pagine di riepilogo si conta **solo il mazzo principale**: tre copie in
+sideboard sono un piano contro un matchup, non una scelta di costruzione, e
+mediare le due cose darebbe un numero di copie che nessuna lista contiene.
+
+---
+
+## Meta nel tempo
+
+Le stesse voci della classifica, tagliate in periodi.
+
+**Un punto è una settimana intera**, dal lunedì alla domenica — non un giorno.
+L'etichetta ne scrive l'intervallo proprio per questo: scritta come data singola
+veniva letta come "l'ultimo giorno in cui il mazzo è stato visto", e un mazzo
+giocato il venerdì e il sabato sembrava fermo al lunedì precedente.
+
+La **quota di meta** ha come denominatore le iscrizioni di quella settimana (vedi
+sopra).
+
+La **percentuale di vittorie è smussata**, come nella classifica. Un periodo è
+una frazione dei dati che l'intervallo intero contiene, quindi quasi ogni
+settimana starebbe sotto qualunque soglia onesta per leggere una percentuale
+grezza: lasciando fuori quelle, i grafici restavano quasi vuoti e la cifra in
+cima alla scheda rimaneva ferma a settimane indietro. La popolazione verso cui
+si tira è **l'insieme di tutte le coppie archetipo-settimana** del report, la cui
+media è ancora il 50% per la stessa simmetria di prima. La grezza compare
+passando sopra al punto.
+
+**Un buco nella linea è un'assenza, non uno zero.** La linea si interrompe
+invece di tuffarsi sul fondo e risalire, che racconterebbe un crollo mai
+avvenuto. Una settimana isolata fra due assenze si disegna come un punto solo.
+
+Le scale sono **condivise fra tutti i grafici**, così una salita ripida
+significa un movimento grande e non un asse stretto: scalare ogni grafico su se
+stesso è il modo più veloce per far mentire una griglia di grafici piccoli. Le
+code vengono tagliate ai bordi per lo stesso motivo — una settimana sottile in
+cui un mazzo ha fatto 3-0 schiaccerebbe da sola tutti gli altri grafici sulla
+riga del 50%.
+
+### Chi si muove (dashboard)
+
+Confronta la **media delle ultime due settimane concluse** con quella delle due
+precedenti.
+
+Non settimana contro settimana: così un archetipo i cui giocatori hanno saltato
+un fine settimana risultava crollato, e uno che aveva preso un evento grosso
+risultava esploso. Su una finestra di due settimane per parte, un movimento deve
+reggere due fine settimana prima di comparire.
+
+**La settimana in corso è esclusa del tutto.** Contiene solo quello che è stato
+importato finora — spesso un solo negozio di martedì — e paragonata a una
+settimana intera fa sembrare in discesa tutto il campo insieme.
+
+Un archetipo assente da una delle due metà viene saltato, non contato come zero:
+affacciarsi per la prima volta non è una salita, è un mazzo senza storia con cui
+confrontarsi. Ed è richiesta una quota minima, altrimenti in cima ci sarebbero
+sempre i mazzi passati da una iscrizione a due — in percentuale il movimento più
+grande possibile, in ogni altro senso il più piccolo.
+
+---
+
+## I prezzi
+
+I prezzi arrivano da un mercato statunitense e sono quotati in dollari; il sito
+li mostra **in euro**, al cambio ufficiale del giorno in cui li leggi.
+
+**Il cambio è sempre quello di oggi, anche per i punti vecchi del grafico.**
+Convertire ogni giorno al proprio cambio mescolerebbe due movimenti in una
+linea: quello della carta e quello dell'euro. Con un cambio solo, la linea
+racconta la carta.
+
+Lo storico **parte dal primo import**, non dall'uscita della carta: prima non
+veniva registrato nulla, e disegnare quel pezzo di linea sarebbe inventare
+prezzi.
+
+### Prezzi in movimento (dashboard)
+
+Confronta la prima e l'ultima rilevazione dentro una finestra di due settimane,
+e mostra le variazioni più grandi in entrambe le direzioni. Tre filtri, tutti
+per lo stesso motivo — evitare che la lista sia fatta solo di artefatti:
+
+1. **Solo carte che qualcuno ha davvero registrato in una lista.** Il listino
+   riprezza migliaia di pezzi di cartone a settimana, e uno sbalzo su una carta
+   che nessuno gioca non è una notizia sul meta.
+2. **Un prezzo minimo di partenza.** Una carta che passa da dieci a venticinque
+   centesimi è il movimento più grande della tabella in percentuale e il più
+   piccolo in denaro: l'arrotondamento a un centesimo, su valori così bassi, è
+   già una percentuale a due cifre.
+3. **Un tetto a quanto un prezzo può muoversi ed essere ancora un prezzo.**
+   Oltre un fattore quattro in su o in giù non è il mercato, è l'import: il
+   negozio appende più prodotti alla stessa carta, e una giornata in cui la
+   ricerca aggancia la stampa serializzata riporta una comune a quaranta euro e
+   poi di nuovo giù. Lasciate dentro, quelle righe sono *tutta* la lista — sono
+   i movimenti più grandi per costruzione — e il lettore si sente dire che una
+   comune si è quintuplicata. Un rialzo vero dopo un risultato o uno spoiler sta
+   comodamente dentro questa banda.
+
+---
+
+## Cosa non facciamo, di proposito
+
+Vale la pena dirlo, perché sono le cose che ci si aspetta di trovare.
+
+**Non mediamo due set o due formati insieme.** Un ambito che ne contiene due
+descrive un meta che nessuno ha giocato, e dal numero non si capisce quale dei
+due si sta guardando. Per questo i filtri sono a valore singolo.
+
+**Non correggiamo per la forza degli avversari.** Un mazzo che ha incontrato
+solo il tavolo alto ha un compito più difficile di uno che ha incontrato il
+fondo classifica, e nessuna delle percentuali qui lo tiene in conto.
+Correggerlo richiede assunzioni che non si vedono nel numero finale, e un
+numero che nessuno può verificare è peggio di un numero limitato.
+
+**Non nascondiamo i mazzi con pochi dati.** Entrano tutti nella tabella. Lo
+smussamento e il grigio servono esattamente a impedire loro di sembrare più di
+quello che sono, e toglierli del tutto significherebbe non poter mai vedere un
+mazzo nuovo il fine settimana in cui esce.
+
+**Non deriviamo l'archetipo da nulla che non sia leader e base.** Nessuna
+classificazione per lista, nessun raggruppamento per "stile". Le due carte sono
+un dato di fatto registrato; tutto il resto sarebbe un'opinione che poi
+comparirebbe come colonna.

@@ -281,11 +281,11 @@
 			 to tell the main columns from the side ones. -->
 		<!-- The cap is measured rather than written down: on a phone the header
 			 above this table is a card of art and a filter bar taller than the
-			 constant ever allowed for. See fitViewport. The gap leaves room for the
-			 matchup card that follows. -->
+			 constant ever allowed for, and the matchup card below it is another.
+			 See fitViewport. -->
 		<div
 			class="scrollbar-visible overflow-auto rounded-lg border border-border"
-			use:fitViewport={{ gap: 96, min: 320 }}
+			use:fitViewport={{ min: 320 }}
 		>
 			<!-- Separate borders, and every rule drawn by a cell: with the collapsed
 				 borders the rest of the app uses, Chromium leaves a hairline between the

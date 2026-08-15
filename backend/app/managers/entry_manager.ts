@@ -57,6 +57,7 @@ export type EntryCost = {
 /** One published decklist, as a search result rather than as a deck. */
 export type EntrySummary = {
   id: number
+  playerId: number
   playerName: string
   rank: number | null
   leader: string
@@ -78,10 +79,12 @@ export type EntrySummary = {
 
 export type EntryDetail = {
   id: number
-  tournamentId: number
+  playerId: number
   playerName: string
   rank: number | null
   decklistUrl: string | null
+  /** The event the list was brought to, so the page can name it and link to it. */
+  tournament: EntrySummary['tournament']
   leader: string
   base: string
   aspect: string
@@ -151,7 +154,9 @@ export default class EntryManager extends ReadManager<typeof Entry> {
 
   protected preload(query: ModelQueryBuilderContract<typeof Entry, Entry>, context: QueryContext) {
     super.preload(query, context)
-    query.preload('player')
+    // Both on every context: the detail page names the player and the event and
+    // links to each, the same way a row of the list does.
+    query.preload('player').preload('tournament')
 
     if (context === 'list') {
       // Joined rather than preloaded: these tables are filtered and ordered on,
@@ -169,7 +174,6 @@ export default class EntryManager extends ReadManager<typeof Entry> {
         // already counted there as a missing deck; here it would be a row that
         // cannot be opened.
         .has('cards')
-        .preload('tournament')
         .preload('leaderCard')
         .preload('baseCard')
         .withCount('cards')
@@ -233,6 +237,7 @@ export default class EntryManager extends ReadManager<typeof Entry> {
   summarize(entry: Entry): EntrySummary {
     return {
       id: entry.id,
+      playerId: entry.playerId,
       playerName: entry.player?.name ?? '',
       rank: entry.rank,
       leader: leaderLabel(entry),
@@ -240,15 +245,7 @@ export default class EntryManager extends ReadManager<typeof Entry> {
       aspect: entry.baseCard ? (entry.baseCard.aspects[0] ?? '') : entry.baseName.split(' ')[0],
       cardCount: Number(entry.$extras.cards_count ?? 0),
       decklistUrl: entry.decklistUrl,
-      tournament: {
-        id: entry.tournamentId,
-        name: entry.tournament?.type ?? '',
-        date: entry.tournament?.date?.toISODate() ?? null,
-        format: entry.tournament?.format ?? '',
-        set: entry.tournament?.set ?? '',
-        country: entry.tournament?.country ?? '',
-        players: entry.tournament?.players ?? 0,
-      },
+      tournament: eventOf(entry),
     }
   }
 
@@ -275,10 +272,11 @@ export default class EntryManager extends ReadManager<typeof Entry> {
 
     return {
       id: entry.id,
-      tournamentId: entry.tournamentId,
+      playerId: entry.playerId,
       playerName: entry.player?.name ?? '',
       rank: entry.rank,
       decklistUrl: entry.decklistUrl,
+      tournament: eventOf(entry),
       leader: leaderLabel(entry),
       base: baseLabel(entry),
       aspect: entry.baseCard ? (entry.baseCard.aspects[0] ?? '') : entry.baseName.split(' ')[0],
@@ -292,6 +290,19 @@ export default class EntryManager extends ReadManager<typeof Entry> {
       // list now, so the rate that matters is now's.
       cost: deckCost(entry, await new CurrencyManager().rate()),
     }
+  }
+}
+
+/** The event, the same shape on the list and on the detail: both name it and link to it. */
+function eventOf(entry: Entry): EntrySummary['tournament'] {
+  return {
+    id: entry.tournamentId,
+    name: entry.tournament?.type ?? '',
+    date: entry.tournament?.date?.toISODate() ?? null,
+    format: entry.tournament?.format ?? '',
+    set: entry.tournament?.set ?? '',
+    country: entry.tournament?.country ?? '',
+    players: entry.tournament?.players ?? 0,
   }
 }
 

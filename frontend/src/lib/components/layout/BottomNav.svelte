@@ -17,6 +17,9 @@
 	 *
 	 * Not the admin pages, and not the catalog: whoever is auditing card imports
 	 * is not doing it one-handed at an event.
+	 *
+	 * The paths themselves live in BOTTOM_NAV_PATHS, because the burger menu
+	 * drops whatever is already down here rather than listing it twice.
 	 */
 	const tabs = $derived([
 		{

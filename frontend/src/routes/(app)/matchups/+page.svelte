@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { get } from 'svelte/store';
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
+	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot } from '$lib/aspects';
@@ -9,7 +10,7 @@
 	import Button from '$lib/components/common/Button.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
-	import { createCompact } from '$lib/viewport.svelte';
+	import { createCompact, fitViewport } from '$lib/viewport.svelte';
 	import { confidenceFloor } from '$lib/confidence';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
@@ -27,20 +28,42 @@
 	const EDGE = 3;
 
 	/**
+	 * The size of a cell, and with it how much of the matrix is mounted.
+	 *
 	 * A meta this size (300+ archetypes) is 90000+ cells - mounting all of them
 	 * is what made the page slow. Both axes are windowed instead: the browser
 	 * only ever holds the rows and columns actually on screen, swapped as the
 	 * matrix scrolls, the same idea as the players/tournaments infinite tables
 	 * but in two dimensions instead of one.
+	 *
+	 * Two sets of measurements, because a cell that is legible on a laptop is a
+	 * postage stamp on a phone.
+	 *
+	 * On the narrow side the grid gives up a column of visible width - the deck
+	 * column loses its names, the overall column narrows - and spends all of it
+	 * on the cells: a bigger figure, and the record on one line under it rather
+	 * than three. The reader still scrolls sideways either way; what changes is
+	 * whether the number they scroll to can be read at arm's length.
 	 */
-	const ROW_HEIGHT = 70;
-	const COL_WIDTH = 76;
-	const OVERALL_WIDTH = 92;
-	const HEADER_HEIGHT = 94;
+	const DESKTOP_GRID = { row: 70, col: 76, overall: 92, header: 94 };
+	const COMPACT_GRID = { row: 88, col: 92, overall: 68, header: 96 };
 
 	let report = $state<Report | null>(null);
 	let loading = $state(true);
 	let loadError = $state(false);
+
+	/**
+	 * A phone gets one deck's row, not the grid.
+	 *
+	 * The fixed deck column and the overall column take 180 of a 390px viewport,
+	 * which leaves three matchup cells on screen at a time out of three hundred
+	 * columns: finding a pair means scrolling in two dimensions with no headings
+	 * in sight. The question behind the page - "what beats what I am playing" -
+	 * is one row of it, so the reader names the deck and gets that row as a list.
+	 */
+	const compact = createCompact();
+
+	const grid = $derived(compact.current ? COMPACT_GRID : DESKTOP_GRID);
 
 	// Not destructured: spreading an object with a getter reads it once and
 	// copies the value, so `ready` would have been frozen at false.
@@ -55,7 +78,7 @@
 	const rowVirtualizerStore = createVirtualizer<HTMLDivElement, HTMLDivElement>({
 		count: 0,
 		getScrollElement: () => scrollEl ?? null,
-		estimateSize: () => ROW_HEIGHT,
+		estimateSize: () => DESKTOP_GRID.row,
 		overscan: 6
 	});
 
@@ -63,23 +86,24 @@
 		horizontal: true,
 		count: 0,
 		getScrollElement: () => scrollEl ?? null,
-		estimateSize: () => COL_WIDTH,
+		estimateSize: () => DESKTOP_GRID.col,
 		overscan: 6
 	});
 
 	$effect(() => {
 		const count = report?.archetypes.length ?? 0;
+		const { row, col } = grid;
 		get(rowVirtualizerStore).setOptions({
 			count,
 			getScrollElement: () => scrollEl ?? null,
-			estimateSize: () => ROW_HEIGHT,
+			estimateSize: () => row,
 			overscan: 6
 		});
 		get(colVirtualizerStore).setOptions({
 			horizontal: true,
 			count,
 			getScrollElement: () => scrollEl ?? null,
-			estimateSize: () => COL_WIDTH,
+			estimateSize: () => col,
 			overscan: 6
 		});
 	});
@@ -134,23 +158,18 @@
 		)
 	);
 
+	/** Wherever an archetype is named, it is a way into the page that ranks it. */
+	function archetypeHref(deck: { leader: string; base: string }): string {
+		const params = new URLSearchParams({ leader: deck.leader, base: deck.base });
+		return `${resolve('/meta/deck')}?${params}`;
+	}
+
 	function cellClass(winPercentage: number, matches: number): string {
 		if (matches < minMatches) return 'text-muted-foreground';
 		if (winPercentage >= 50 + EDGE) return 'text-success font-medium';
 		if (winPercentage <= 50 - EDGE) return 'text-destructive font-medium';
 		return 'text-foreground';
 	}
-
-	/**
-	 * A phone gets one deck's row, not the grid.
-	 *
-	 * The fixed deck column and the overall column take 180 of a 390px viewport,
-	 * which leaves three matchup cells on screen at a time out of three hundred
-	 * columns: finding a pair means scrolling in two dimensions with no headings
-	 * in sight. The question behind the page - "what beats what I am playing" -
-	 * is one row of it, so the reader names the deck and gets that row as a list.
-	 */
-	const compact = createCompact();
 
 	/**
 	 * ...but the grid stays reachable, because sometimes the question is not
@@ -213,28 +232,52 @@
 	}
 </script>
 
+<!-- One token per line on a wide screen, where a cell is 76px and "19W 4L 5D"
+	 does not fit; one line on a phone, where the cell is wider and the height it
+	 saves goes to the figure above it. -->
+{#snippet recordLines(entry: { wins: number; draws: number; losses: number })}
+	{#if compact.current}
+		<div class="text-[10px] whitespace-nowrap text-muted-foreground tabular-nums">
+			{record(entry).join(' ')}
+		</div>
+	{:else}
+		<div class="text-xs text-muted-foreground tabular-nums">
+			{#each record(entry) as part (part)}
+				<div>{part}</div>
+			{/each}
+		</div>
+	{/if}
+{/snippet}
+
 {#snippet leaderCell(archetype: Report['archetypes'][number])}
 	<!-- Full name and base on a wide screen, where the fixed column has room;
 		 down to just the art and the aspect dot on a phone, where the same
-		 column pinned at full width would eat most of the viewport. -->
-	<div
-		class="hidden min-w-0 items-center gap-2 sm:flex"
+		 column pinned at full width would eat most of the viewport.
+
+		 The row header is the deck the row is about, so it opens that deck's page:
+		 the matrix says how a pair went, and the next question is always what the
+		 deck is made of. -->
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- archetypeHref() resolves the route and appends the pair as a query string -->
+	<a
+		href={archetypeHref(archetype)}
+		class="hidden min-w-0 items-center gap-2 hover:underline sm:flex"
 		title="{archetype.leader} / {archetype.base}"
 	>
 		<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 shrink-0 bg-muted" />
-		<div class="flex min-w-0 flex-col leading-tight">
+		<span class="flex min-w-0 flex-col leading-tight">
 			<span class="max-w-36 truncate" title={archetype.leader}>{archetype.leader}</span>
 			<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
 				<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(archetype.aspect)}"></span>
 				<span class="max-w-28 truncate">{archetype.base}</span>
 			</span>
-		</div>
-	</div>
+		</span>
+	</a>
 	<!-- w-full, not width-by-content: this is a flex item of the row header, so
 		 without it the block is as wide as whatever is inside it, and centring
 		 the art in a box that grows with the base name moved the art a few
 		 pixels right on every row whose name was long enough to truncate. -->
-	<div
+	<a
+		href={archetypeHref(archetype)}
 		class="flex w-full min-w-0 flex-col items-center gap-0.5 sm:hidden"
 		title="{archetype.leader} / {archetype.base}"
 	>
@@ -243,15 +286,23 @@
 			<span class="h-1.5 w-1.5 shrink-0 rounded-full {aspectDot(archetype.aspect)}"></span>
 			<span class="truncate">{archetype.base}</span>
 		</span>
-	</div>
+	</a>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}
 
-<!-- The page is exactly as tall as the window, so the matrix below can take
-	 whatever is left of it and the window itself never scrolls: 3.5rem of
-	 header plus the 2rem of padding <main> carries above and below. A matrix
-	 that scrolls inside a box while the page scrolls behind it means two
-	 scrollbars for one axis, and the sticky headers only hold in one of them. -->
-<div class={asList ? 'flex flex-col gap-6' : 'flex h-[calc(100dvh-7.5rem)] flex-col gap-6'}>
+<!-- On a screen with room, the page is exactly as tall as the window, so the
+	 matrix below can take whatever is left of it and the window itself never
+	 scrolls: 3.5rem of header plus the 2rem of padding <main> carries above and
+	 below. A matrix that scrolls inside a box while the page scrolls behind it
+	 means two scrollbars for one axis, and the sticky headers only hold in one
+	 of them.
+
+	 A phone cannot have that: the filter bar, the view switch and the hint above
+	 the matrix are most of the window on their own, and holding the page to one
+	 screen left the grid two and a half rows tall with the bottom third of the
+	 screen empty. There it scrolls with the page, and the box takes a floor of
+	 the window - see fitViewport. -->
+<div class={asList ? 'flex flex-col gap-6' : 'flex flex-col gap-6 sm:h-[calc(100dvh-7.5rem)]'}>
 	<PageTitle title={m.matchups_title()} subtitle={m.matchups_subtitle()} />
 
 	<FilterBar {filters} {query} />
@@ -304,16 +355,20 @@
 		{:else}
 			<Card>
 				<div class="flex items-center justify-between gap-3">
-					<div class="flex min-w-0 items-center gap-2">
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- archetypeHref() resolves the route and appends the pair as a query string -->
+					<a
+						href={archetypeHref(pickedRow)}
+						class="flex min-w-0 items-center gap-2 hover:underline"
+					>
 						<CardImage name={pickedRow.leader} type="Leader" class="h-12 w-18 shrink-0 bg-muted" />
-						<div class="flex min-w-0 flex-col leading-tight">
+						<span class="flex min-w-0 flex-col leading-tight">
 							<span class="truncate text-sm font-medium">{pickedRow.leader}</span>
 							<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
 								<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(pickedRow.aspect)}"></span>
 								<span class="truncate">{pickedRow.base}</span>
 							</span>
-						</div>
-					</div>
+						</span>
+					</a>
 					<div class="flex shrink-0 flex-col items-end">
 						<span class="text-xs text-muted-foreground">{m.matchups_overall()}</span>
 						<span
@@ -331,21 +386,24 @@
 			<ul class="divide-y divide-border rounded-lg border border-border">
 				{#each pickedMatchups as row (`${row.archetype.leader}||${row.archetype.base}`)}
 					<li class="flex items-center justify-between gap-3 p-3">
-						<div class="flex min-w-0 items-center gap-2">
+						<a
+							href={archetypeHref(row.archetype)}
+							class="flex min-w-0 items-center gap-2 hover:underline"
+						>
 							<CardImage
 								name={row.archetype.leader}
 								type="Leader"
 								class="h-10 w-14 shrink-0 bg-muted"
 							/>
-							<div class="flex min-w-0 flex-col leading-tight">
+							<span class="flex min-w-0 flex-col leading-tight">
 								<span class="truncate text-sm">{row.archetype.leader}</span>
 								<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
 									<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(row.archetype.aspect)}"
 									></span>
 									<span class="truncate">{row.archetype.base}</span>
 								</span>
-							</div>
-						</div>
+							</span>
+						</a>
 						<div class="flex shrink-0 flex-col items-end">
 							<span
 								class="text-sm tabular-nums {cellClass(row.cell.winPercentage, row.cell.matches)}"
@@ -359,6 +417,7 @@
 					</li>
 				{/each}
 			</ul>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		{/if}
 	{:else if report && report.archetypes.length > 0}
 		<p class="text-sm text-muted-foreground">
@@ -374,6 +433,7 @@
 			 the full archetype count squared. -->
 		<div
 			bind:this={scrollEl}
+			use:fitViewport={{ enabled: compact.current, min: 320 }}
 			class="min-h-0 flex-1 overflow-auto rounded-lg border border-border text-sm"
 			role="grid"
 			aria-rowcount={report.archetypes.length + 1}
@@ -400,13 +460,13 @@
 					 sticky on both axes, nested only inside the plain rowgroup. -->
 				<div
 					class="sticky top-0 z-10 flex border-b border-border text-muted-foreground"
-					style="height: {HEADER_HEIGHT}px"
+					style="height: {grid.header}px"
 					role="row"
 				>
-					<div class="w-28 shrink-0 border-r border-border bg-muted sm:w-56"></div>
+					<div class="w-20 shrink-0 border-r border-border bg-muted sm:w-56"></div>
 					<div
 						class="flex shrink-0 items-center justify-center border-r border-border bg-muted px-2 py-2 text-center font-medium"
-						style="width: {OVERALL_WIDTH}px"
+						style="width: {grid.overall}px"
 						role="columnheader"
 					>
 						{m.matchups_overall()}
@@ -435,8 +495,8 @@
 				</div>
 
 				<div
-					class="sticky top-0 left-0 z-20 flex w-28 shrink-0 items-center border-r border-b border-border bg-muted px-2 py-2 font-medium sm:w-56"
-					style="height: {HEADER_HEIGHT}px; margin-top: -{HEADER_HEIGHT}px"
+					class="sticky top-0 left-0 z-20 flex w-20 shrink-0 items-center border-r border-b border-border bg-muted px-2 py-2 font-medium sm:w-56"
+					style="height: {grid.header}px; margin-top: -{grid.header}px"
 					role="columnheader"
 				>
 					{m.matchups_deck()}
@@ -454,24 +514,25 @@
 						role="row"
 					>
 						<div
-							class="sticky left-0 z-10 flex w-28 shrink-0 items-center border-r border-border bg-background px-2 py-2 sm:w-56"
+							class="sticky left-0 z-10 flex w-20 shrink-0 items-center border-r border-border bg-background px-1 py-2 sm:w-56 sm:px-2"
 							role="rowheader"
 						>
 							{@render leaderCell(row)}
 						</div>
 						<div
 							class="flex shrink-0 flex-col items-center justify-center border-r border-border/60 px-2 py-2 text-center"
-							style="width: {OVERALL_WIDTH}px"
+							style="width: {grid.overall}px"
 							role="gridcell"
 						>
-							<span class="tabular-nums {cellClass(row.winPercentage, row.matches)}">
+							<span
+								class="tabular-nums {compact.current ? 'text-base font-semibold' : ''} {cellClass(
+									row.winPercentage,
+									row.matches
+								)}"
+							>
 								{row.winPercentage.toFixed(0)}%
 							</span>
-							<div class="text-xs text-muted-foreground tabular-nums">
-								{#each record(row) as part (part)}
-									<div>{part}</div>
-								{/each}
-							</div>
+							{@render recordLines(row)}
 						</div>
 						{#if colLeftPad > 0}
 							<div style="width: {colLeftPad}px" class="shrink-0"></div>
@@ -492,14 +553,14 @@
 								{:else if vrow.index === vcol.index}
 									<span class="text-xs text-muted-foreground">{m.matchups_mirror()}</span>
 								{:else}
-									<span class="tabular-nums {cellClass(cell.winPercentage, cell.matches)}">
+									<span
+										class="tabular-nums {compact.current
+											? 'text-base font-semibold'
+											: ''} {cellClass(cell.winPercentage, cell.matches)}"
+									>
 										{cell.winPercentage.toFixed(0)}%
 									</span>
-									<div class="text-xs text-muted-foreground tabular-nums">
-										{#each record(cell) as part (part)}
-											<div>{part}</div>
-										{/each}
-									</div>
+									{@render recordLines(cell)}
 								{/if}
 							</div>
 						{/each}

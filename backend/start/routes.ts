@@ -129,6 +129,7 @@ router
         router.get('deck-trend', [controllers.Meta, 'deckTrend'])
         router.get('deck-matchups', [controllers.Meta, 'deckMatchups'])
         router.get('card-meta', [controllers.Meta, 'cardMeta'])
+        router.get('card-highlights', [controllers.Meta, 'cardHighlights'])
         router.get('matchups', [controllers.Meta, 'matchups'])
       })
       .prefix('meta')

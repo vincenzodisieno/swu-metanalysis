@@ -42,6 +42,24 @@ export function leftPercent(index: number, count: number, box = CHART_BOX): numb
 	return ((box.padX + index * step) / box.width) * 100;
 }
 
+/**
+ * An ISO day read as a calendar day in the reader's own zone.
+ *
+ * `new Date('2026-08-03')` is UTC midnight, which is the 2nd anywhere west of
+ * Greenwich - so every axis label would name the day before the one the API
+ * sent, and the last point on a chart would disagree with the table beside it.
+ */
+export function localDate(iso: string): Date | null {
+	const [year, month, day] = iso.split('-').map(Number);
+	if (!year || !month || !day) return null;
+	return new Date(year, month - 1, day);
+}
+
+/** The form an axis tick is written in: a day and its month, nothing else. */
+export function dayMonth(date: Date): string {
+	return date.toLocaleDateString(undefined, { day: '2-digit', month: 'short' });
+}
+
 export type ChartScale = {
 	x: (index: number) => number;
 	y: (value: number) => number;

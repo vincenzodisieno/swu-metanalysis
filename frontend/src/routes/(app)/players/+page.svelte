@@ -149,17 +149,23 @@
 	 a player's record - events, matches, game win, last seen - was behind three
 	 breakpoints nobody on a phone reaches. Stacked, it all fits. -->
 {#snippet playerCard(p: Player)}
-	<a href={resolve('/(app)/players/[id]', { id: String(p.id) })} class="flex flex-col gap-2 p-3">
+	<a href={resolve('/(app)/players/[id]', { id: String(p.id) })} class="flex flex-col gap-2 p-3.5">
 		<div class="flex min-w-0 items-center gap-2">
 			<PlayerAvatar name={p.name} src={p.profileImageUrl} />
 			<div class="flex min-w-0 flex-col leading-tight">
-				<span class="truncate text-sm font-medium">{p.name}</span>
+				<span class="truncate text-base font-semibold">{p.name}</span>
 				{#if p.topArchetype}
-					<span class="truncate text-xs text-muted-foreground">{p.topArchetype}</span>
+					<span class="truncate text-sm text-muted-foreground">{p.topArchetype}</span>
 				{/if}
+				<!-- The date reads as a sentence, not as a figure: as the fourth
+					 column of a four-up stat row it was a ten-character number under a
+					 two-word label, and on a 390px screen both ran past their column. -->
+				<span class="truncate text-xs text-muted-foreground tabular-nums">
+					{m.players_column_last_seen()}: {formatDate(p.lastSeen)}
+				</span>
 			</div>
 		</div>
-		<div class="grid grid-cols-4 gap-2 border-t border-border pt-2">
+		<div class="grid grid-cols-3 gap-2 border-t border-border pt-2">
 			<Stat label={m.players_column_tournaments()} value={String(p.tournamentCount)} />
 			<Stat label={m.players_column_matches()} value={String(p.matchCount)} />
 			<Stat
@@ -173,7 +179,6 @@
 							? 'text-destructive'
 							: ''}
 			/>
-			<Stat label={m.players_column_last_seen()} value={formatDate(p.lastSeen)} />
 		</div>
 	</a>
 {/snippet}
@@ -226,7 +231,7 @@
 		error={loadError}
 		resetKey={query.param}
 		card={playerCard}
-		cardHeight={108}
+		cardHeight={132}
 		emptyAction={clearFilters}
 		sort={query.sort}
 		onSort={(field) => query.toggleSort(field)}

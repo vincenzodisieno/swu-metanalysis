@@ -451,6 +451,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['cardMeta']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'meta.meta.card_highlights': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/meta/card-highlights'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/meta').cardHighlightsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['cardHighlights']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['cardHighlights']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'meta.meta.matchups': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/meta/matchups'

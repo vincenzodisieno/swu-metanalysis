@@ -8,6 +8,11 @@ Come si legge ogni pagina e cosa significano i numeri.
 > chiude solo quando la sezione corrispondente qui sotto dice ancora il vero.
 > La regola è scritta anche in `CLAUDE.md`.
 
+Questa guida dice **cosa** c'è in ogni pagina. Chi vuole sapere **da dove esce**
+un numero — come si costruisce il punteggio, perché una percentuale su pochi dati
+non è quella che verrebbe facendo la divisione, cosa rende una cella grigia —
+trova tutto in [`guida-calcoli.md`](guida-calcoli.md).
+
 ---
 
 ## Cos'è
@@ -114,6 +119,21 @@ dati vengono avvicinate alla media del campo**, tanto più quanto meno dati ci
 sono. Un mazzo giocato una volta e vinto una volta non è un mazzo al 100%. Sotto
 la percentuale c'è sempre il dato grezzo, così il conto vero resta visibile.
 
+Il ragionamento completo — quanto viene tirata una percentuale, e perché la
+quantità non è scritta a mano da nessuna parte — sta in
+[`guida-calcoli.md`](guida-calcoli.md).
+
+## Cliccare un archetipo lo apre
+
+Ovunque compaia una coppia leader + base — la classifica, la matrice degli
+scontri, la classifica di un torneo, la carriera di un giocatore, una lista
+aperta, i riquadri della dashboard — **cliccarla porta alla pagina di
+quell'archetipo**, quella che ne mostra le carte e i matchup. Non serve tornare
+alla classifica e ritrovarcelo.
+
+Stessa cosa per i nomi propri: **il nome di un giocatore apre la sua scheda** e
+**il nome di un torneo apre l'evento**, in ogni elenco in cui compaiono.
+
 ---
 
 ## Da telefono
@@ -123,7 +143,13 @@ una certa larghezza cambia forma invece di rimpicciolirsi.
 
 In basso compare una **barra con le cinque pagine** che si aprono più spesso:
 Dashboard, Classifica, Scontri, Decklist, Tornei — nello stesso ordine in cui
-stanno nel menu in alto. Tutto il resto resta nel menu.
+stanno nel menu in alto.
+
+Il **menu in alto, da telefono, non le ripete**: elenca solo quello che la barra
+in basso non ha già. Elencando tutto erano una ventina di voci, cioè un pannello
+più alto dello schermo — e un pannello che non ci sta non ha dove andare, quindi
+sui telefoni più piccoli le ultime voci e l'uscita restavano fuori dal bordo
+senza modo di raggiungerle. Se anche così non ci sta, il menu scorre.
 
 Le tabelle lunghe — decklist, tornei, giocatori — diventano **una scheda per
 riga**, con ogni numero etichettato: una tabella a cinque colonne dentro uno
@@ -131,6 +157,12 @@ schermo di telefono lascia tre caratteri per colonna, e rimpicciolire il testo
 per farcela rende illeggibile proprio il dato per cui la tabella esiste. Non
 avendo più le intestazioni su cui cliccare, sopra l'elenco compaiono i pulsanti
 di ordinamento.
+
+**Gli elenchi non si schiacciano.** Titolo, filtri e ordinamenti stanno sopra la
+lista, e su uno schermo di telefono se ne prendono la maggior parte: lasciando
+alla lista solo quello che avanzava restavano tre righe con mezzo schermo vuoto
+sotto. Sotto una certa quota l'elenco smette di restringersi ed è la pagina a
+scorrere — un colpo di pollice, e la lista occupa lo schermo.
 
 ---
 
@@ -145,6 +177,8 @@ estratto di una pagina più grande, e il collegamento in alto a destra porta lì
 |---|---|
 | **Mazzi migliori** | I primi archetipi della classifica, col punteggio |
 | **Chi si muove** | Chi ha guadagnato e chi ha perso più quota di meta fra le ultime due settimane e le due precedenti |
+| **Carte del momento** | Le carte più giocate del campo, e quelle che rendono di più a chi le gioca |
+| **Prezzi in movimento** | Le carte che il mercato ha rivalutato o svalutato di più nelle ultime due settimane |
 | **Ultimi tornei** | Gli eventi importati più di recente, con paese, data e partecipanti |
 | **Ultime notizie** | Gli ultimi articoli pubblicati dall'editore |
 | **Ultimo import** | Com'è finita l'ultima esecuzione. Solo per chi vede i job |
@@ -166,9 +200,26 @@ intera fa sembrare in discesa tutto il campo insieme.
 
 Compaiono solo gli archetipi presenti in entrambi i periodi: chi si affaccia per
 la prima volta non è "in salita", è un mazzo senza storia con cui confrontarsi.
-Ed è richiesta una quota minima, altrimenti i primi tre sarebbero sempre mazzi
-passati da una iscrizione a due, che in percentuale è il movimento più grande
-possibile e in ogni altro senso il più piccolo.
+Ed è richiesta una quota minima, altrimenti i primi in elenco sarebbero sempre
+mazzi passati da una iscrizione a due, che in percentuale è il movimento più
+grande possibile e in ogni altro senso il più piccolo.
+
+**Carte del momento** è la via d'ingresso alla pagina *Utilizzo carta*, che
+altrimenti non si può aprire senza avere già una carta in mente — che è il verso
+sbagliato quando un set è appena uscito. Due elenchi: *le più giocate*, con la
+quota di liste che le contiene, e *quelle che rendono di più*, ordinate per
+quanti punti percentuali guadagna chi le gioca rispetto a chi nello stesso
+archetipo le ha lasciate fuori. Solo mazzo principale. Il secondo elenco chiede
+un numero minimo di liste, altrimenti in cima ci sarebbe sempre una carta giocata
+da tre mazzi fortunati.
+
+**Prezzi in movimento** confronta la prima e l'ultima quotazione delle ultime due
+settimane. Compaiono solo le carte che qualcuno ha davvero registrato in una
+lista — il listino riprezza migliaia di carte che nessuno gioca — e sono escluse
+sia le carte da pochi centesimi, dove un centesimo di arrotondamento è già una
+percentuale a due cifre, sia i salti troppo grandi per essere un mercato: oltre
+un fattore quattro è quasi sempre l'import che per un giorno ha agganciato la
+stampa sbagliata. Cliccando una carta si apre la sua pagina.
 
 ## Meta
 
@@ -184,8 +235,16 @@ La classifica. Una riga per archetipo, ordinata per punteggio.
 | **Meta %** | Quota di iscrizioni sul totale. La barra è piena al 15% |
 | **Totale** | Il punteggio, da 0 a 100. Il dettaglio è nel tooltip |
 
+Sopra la tabella una riga dice cosa contano davvero le tre percentuali: due sono
+smussate e una è misurata solo su una parte del campo, e un'intestazione di
+colonna non ha spazio per dirlo — è così che *Top 8 %* finiva letto come "quanti
+dei suoi tornei ha vinto".
+
 Da telefono la tabella diventa una scheda per mazzo con ogni numero etichettato,
-e i pulsanti in alto scelgono l'ordinamento.
+e i pulsanti in alto scelgono l'ordinamento. L'elenco **si allunga scorrendo**:
+un formato maturo ha centinaia di archetipi, e disegnarli tutti insieme — ognuno
+con la sua illustrazione — bloccava la pagina per qualche secondo all'apertura.
+In fondo è scritto quanti se ne stanno vedendo sul totale.
 
 ### Il punteggio
 
@@ -235,10 +294,18 @@ tutti i mazzi, così le forme dei grafici si confrontano davvero. La quota è
 calcolata sul periodo (denominatore: le iscrizioni di quella settimana), non
 sull'intervallo intero, così resta confrontabile mentre la partecipazione cresce.
 
-La percentuale di vittorie qui è **grezza**: lo smussamento ha bisogno di una
-popolazione verso cui tirare, e una settimana non lo è. Le settimane troppo
-sottili non mostrano il dato invece di mostrarne uno inventato. L'ordine dei
-mazzi è quello della classifica.
+**Un punto è una settimana intera, dal lunedì alla domenica**, e l'etichetta ne
+scrive l'intervallo. Scritta come data singola veniva letta come l'ultimo giorno
+in cui il mazzo si era visto: un mazzo giocato il venerdì e il sabato sembrava
+fermo al lunedì prima. Vale anche per la riga *Settimana più recente con dati* in
+cima a ogni scheda.
+
+La percentuale di vittorie è **smussata**, come nella classifica. Una settimana è
+una frazione dei dati dell'intervallo intero, quindi quasi tutte starebbero sotto
+qualunque soglia onesta per una percentuale grezza: lasciandole fuori i grafici
+restavano quasi vuoti e la cifra in cima rimaneva ferma a settimane indietro.
+Passando sopra a un punto si legge anche la grezza. L'ordine dei mazzi è quello
+della classifica.
 
 **Un buco nella linea è un'assenza, non uno zero**: la linea si interrompe invece
 di tuffarsi sul fondo e risalire, che racconterebbe un crollo mai avvenuto. Una
@@ -382,13 +449,15 @@ serve quando la domanda è **com'è fatto**: si sceglie leader e base e si leggo
 le liste che qualcuno ha davvero portato a un torneo, con chi le ha giocate,
 dove e come è finita.
 
-Leader e archetipo si scelgono scrivendo, come nel resto del sito, e valgono solo
+Leader e base si scelgono scrivendo, come nel resto del sito, e valgono solo
 qui: non entrano nell'ambito che ti segue fra le pagine, perché "fammi vedere
 questo leader" è una domanda che si fa una volta. Il resto dei filtri — set,
 formato, paese, tipo, data, piazzamento — è quello di sempre, quindi mettendo
 *Top 8* si ottengono solo le liste che hanno fatto il taglio.
 
-Il secondo campo chiede l'**archetipo**, non la singola base: si scrive
+Il secondo campo si chiama **Base**, non *archetipo*: l'archetipo è la coppia
+leader + base, e chiamare *archetipo* metà della coppia diceva il falso. Quello
+che chiede però resta la base **come la legge il resto del sito**: si scrive
 *Vigilance*, *Vigilance Force*, *Vigilance Splash* o il nome di una base rara
 come *Security Complex*. È la stessa lettura del resto del sito — le basi comuni
 di ogni aspetto non fanno nulla se non reggere i danni, quindi il mazzo è
@@ -397,15 +466,21 @@ Chiedere una base comune per nome darebbe solo chi ha registrato quella carta
 invece di tutti i mazzi di quell'aspetto.
 
 Per ogni riga: il mazzo, il giocatore, il torneo con paese e data, il formato, il
-piazzamento sul totale dei partecipanti e quante carte ha la lista. Cliccando sul
-mazzo si apre la lista intera, con la curva dei costi e il costo in denaro.
+piazzamento sul totale dei partecipanti e quante carte ha la lista. **Tre cose
+cliccabili, non una**: il mazzo apre la lista intera con la curva dei costi e il
+costo in denaro, il giocatore apre la sua carriera, il torneo apre l'evento.
 
 **Compaiono solo le iscrizioni con una lista pubblicata.** Chi non l'ha resa
 pubblica è comunque contato nel meta e nei tornei — lì è il numero *Mazzi
 mancanti* — ma qui sarebbe una riga che non si può aprire.
 
 Da telefono ogni lista diventa una scheda: mazzo, giocatore, evento,
-piazzamento sul totale e formato, senza niente da trascinare di lato.
+piazzamento sul totale e formato, senza niente da trascinare di lato. Anche qui
+giocatore ed evento sono collegamenti a sé.
+
+In cima alla lista aperta c'è la stessa riga: chi l'ha portata, come ha chiuso
+sul totale dei partecipanti, a quale evento, in che formato e in che data. Una
+lista senza niente di tutto questo attaccato è un mucchio di carte anonimo.
 
 ## Scontri
 
@@ -436,6 +511,12 @@ La griglia intera resta comunque a portata: i due pulsanti in cima — *Un mazzo
 *Griglia intera* — passano dall'una all'altra, perché a volte la domanda non è su
 un mazzo solo.
 
+**Da telefono la griglia è disegnata più grande**, non più fitta: la colonna dei
+mazzi perde i nomi e tiene l'illustrazione, quella del totale si stringe, e tutto
+lo spazio guadagnato va nelle celle — percentuale più grande e il record su una
+riga sola invece di tre. Si scorre di lato in ogni caso; quello che cambia è se
+il numero a cui si arriva si legge a distanza di braccio.
+
 ## Tornei
 
 L'elenco degli eventi importati: data, tipo, formato, paese, giocatori, set e
@@ -451,6 +532,10 @@ Aprendo un torneo: i dati dell'evento con il link a melee.gg, la **Classifica**
 e una scheda per ogni round con tutti gli accoppiamenti. Da lì si arriva alla
 lista di ogni giocatore, dove le carte sono raggruppate per tipo con la curva dei
 costi.
+
+Nella classifica e negli accoppiamenti **il nome del giocatore apre la sua
+scheda** — negli accoppiamenti è l'unico posto in cui si incontra un avversario
+che si potrebbe voler andare a guardare — e **leader e base aprono l'archetipo**.
 
 Sulla lista compare anche il **Costo**: quanto costa possederla, leader e base
 compresi, contando le carte non foil. Quando qualche copia non ha un prezzo il
@@ -468,6 +553,15 @@ diverse.
 Nella scheda: tornei giocati, partite, percentuale di vittorie sulle partite,
 miglior piazzamento e numero di top 8; poi la ripartizione per set e l'elenco
 degli eventi con mazzo, piazzamento e record.
+
+Nell'elenco degli eventi **il piazzamento porta con sé il numero di
+partecipanti**: un dodicesimo posto è una buona giornata in una sala da duecento
+e una brutta in una sala da quattordici, e il numero da solo non può dire quale
+delle due. Il nome del leader apre la lista che è stata registrata, la riga della
+base apre l'archetipo.
+
+Dove il giocatore ha una foto, **la miniatura in cima si apre**: a 48 pixel non
+si riconosce una faccia.
 
 ## Notizie
 
