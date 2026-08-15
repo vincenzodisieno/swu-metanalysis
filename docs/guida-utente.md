@@ -121,8 +121,9 @@ la percentuale c'è sempre il dato grezzo, così il conto vero resta visibile.
 L'app è pensata per essere aperta in piedi, fra un turno e l'altro, quindi sotto
 una certa larghezza cambia forma invece di rimpicciolirsi.
 
-In basso compare una **barra con le quattro pagine** che si aprono più spesso:
-Classifica, Decklist, Tornei, Scontri. Tutto il resto resta nel menu in alto.
+In basso compare una **barra con le cinque pagine** che si aprono più spesso:
+Dashboard, Classifica, Scontri, Decklist, Tornei — nello stesso ordine in cui
+stanno nel menu in alto. Tutto il resto resta nel menu.
 
 Le tabelle lunghe — decklist, tornei, giocatori — diventano **una scheda per
 riga**, con ogni numero etichettato: una tabella a cinque colonne dentro uno
@@ -135,7 +136,7 @@ di ordinamento.
 
 # Le pagine
 
-## Cruscotto
+## Dashboard
 
 È la pagina che si apre entrando. Non calcola niente di suo: ogni riquadro è un
 estratto di una pagina più grande, e il collegamento in alto a destra porta lì.
@@ -143,22 +144,31 @@ estratto di una pagina più grande, e il collegamento in alto a destra porta lì
 | Riquadro | Cosa mostra |
 |---|---|
 | **Mazzi migliori** | I primi archetipi della classifica, col punteggio |
-| **Chi si muove** | Chi ha guadagnato e chi ha perso più quota di meta rispetto alla settimana precedente |
+| **Chi si muove** | Chi ha guadagnato e chi ha perso più quota di meta fra le ultime due settimane e le due precedenti |
 | **Ultimi tornei** | Gli eventi importati più di recente, con paese, data e partecipanti |
 | **Ultime notizie** | Gli ultimi articoli pubblicati dall'editore |
 | **Ultimo import** | Com'è finita l'ultima esecuzione. Solo per chi vede i job |
 | **Carte non risolte** | Quanti nomi di carta non corrispondono a nessuna stampa. Solo per chi può sistemarli |
 
-Il cruscotto porta la stessa barra dei filtri delle altre pagine e lo stesso
+La dashboard porta la stessa barra dei filtri delle altre pagine e lo stesso
 ambito ricordato: i mazzi e i tornei elencati sono quelli che le pagine piene
 mostrerebbero con gli stessi filtri. Le notizie no — non hanno né set né formato.
 
-**Chi si muove** confronta le ultime due settimane di dati e mostra solo gli
-archetipi che erano presenti in entrambe: chi compare per la prima volta non è
-"in salita", è un mazzo senza storia con cui confrontarsi. Ed è richiesta una
-quota minima, altrimenti i primi tre sarebbero sempre mazzi passati da una
-iscrizione a due, che in percentuale è il movimento più grande possibile e in
-ogni altro senso il più piccolo.
+**Chi si muove** mette a confronto la **media delle ultime due settimane
+concluse** con quella delle due precedenti. Non settimana contro settimana: così
+un archetipo i cui giocatori hanno saltato un fine settimana risultava crollato,
+e uno che aveva preso un evento grosso risultava esploso. Su un mese un
+movimento deve reggere due fine settimana prima di comparire qui.
+
+**La settimana in corso non viene contata.** Contiene solo quello che è stato
+importato finora — spesso un negozio di martedì — e paragonata a una settimana
+intera fa sembrare in discesa tutto il campo insieme.
+
+Compaiono solo gli archetipi presenti in entrambi i periodi: chi si affaccia per
+la prima volta non è "in salita", è un mazzo senza storia con cui confrontarsi.
+Ed è richiesta una quota minima, altrimenti i primi tre sarebbero sempre mazzi
+passati da una iscrizione a due, che in percentuale è il movimento più grande
+possibile e in ogni altro senso il più piccolo.
 
 ## Meta
 
@@ -229,6 +239,16 @@ La percentuale di vittorie qui è **grezza**: lo smussamento ha bisogno di una
 popolazione verso cui tirare, e una settimana non lo è. Le settimane troppo
 sottili non mostrano il dato invece di mostrarne uno inventato. L'ordine dei
 mazzi è quello della classifica.
+
+**Un buco nella linea è un'assenza, non uno zero**: la linea si interrompe invece
+di tuffarsi sul fondo e risalire, che racconterebbe un crollo mai avvenuto. Una
+settimana isolata fra due assenze si disegna come un punto solo.
+
+La scala della quota di meta **arriva sempre al 15%**, la stessa soglia a cui si
+riempie la barra nella classifica e a cui il punteggio smette di contare
+presenza. Così un grafico qui e una barra là hanno la stessa altezza, e due
+visite a distanza di una settimana disegnano lo stesso mazzo alla stessa quota.
+Un mazzo che supera il 15% allunga la scala, non viene tagliato.
 
 ## Rendimento delle carte
 
@@ -405,13 +425,16 @@ Righe e colonne seguono l'ordine della classifica, così le due pagine si leggon
 allo stesso modo. La griglia scorre in entrambe le direzioni con intestazioni
 fisse.
 
-**Da telefono la griglia non c'è.** La colonna dei mazzi e quella del totale si
-prendono metà schermo, e di celle ne resterebbero tre alla volta su qualche
-centinaio di colonne: trovare una coppia vorrebbe dire scorrere in due direzioni
-senza più un'intestazione in vista. Al suo posto si scrive **il tuo mazzo** e si
-ottiene la sua riga come elenco, dal matchup migliore al peggiore, con quelli
-troppo scarni di dati in fondo. È la stessa domanda che la matrice risponde, solo
-per un mazzo alla volta.
+**Da telefono si apre su un mazzo solo.** La colonna dei mazzi e quella del
+totale si prendono metà schermo, e di celle ne resterebbero tre alla volta su
+qualche centinaio di colonne: trovare una coppia vorrebbe dire scorrere in due
+direzioni senza più un'intestazione in vista. Si scrive quindi **il tuo mazzo** e
+si ottiene la sua riga come elenco, dal matchup migliore al peggiore, con quelli
+troppo scarni di dati in fondo.
+
+La griglia intera resta comunque a portata: i due pulsanti in cima — *Un mazzo* e
+*Griglia intera* — passano dall'una all'altra, perché a volte la domanda non è su
+un mazzo solo.
 
 ## Tornei
 

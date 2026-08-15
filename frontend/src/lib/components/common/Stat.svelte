@@ -18,6 +18,6 @@
 </script>
 
 <div class="flex min-w-0 flex-col">
-	<span class="truncate text-[0.7rem] text-muted-foreground">{label}</span>
+	<span class="truncate text-xs text-muted-foreground">{label}</span>
 	<span class="tabular-nums {valueClass}">{value}</span>
 </div>

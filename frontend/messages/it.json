@@ -484,13 +484,13 @@
 	"news_subtitle": "Gli articoli dell'editore, dal più recente.",
 	"news_empty": "Nessuna notizia ancora importata.",
 	"news_fallback": "Nella tua lingua non c'è ancora nulla: qui sotto gli articoli in inglese.",
-	"dashboard_title": "Cruscotto",
+	"dashboard_title": "Dashboard",
 	"dashboard_subtitle": "Cosa è cambiato dall'ultima volta.",
 	"dashboard_open": "Apri",
 	"dashboard_top_decks": "Mazzi migliori",
 	"dashboard_movers": "Chi si muove",
-	"dashboard_movers_empty": "Non ci sono ancora abbastanza settimane da confrontare.",
-	"dashboard_movers_hint": "Variazione della quota di meta rispetto alla settimana prima.",
+	"dashboard_movers_empty": "Non ci sono ancora abbastanza settimane concluse da confrontare.",
+	"dashboard_movers_hint": "Quota di meta mediata sulle ultime due settimane concluse, contro le due precedenti.",
 	"dashboard_rising": "In salita",
 	"dashboard_falling": "In discesa",
 	"dashboard_recent_tournaments": "Ultimi tornei",
@@ -499,5 +499,8 @@
 	"dashboard_last_import": "Ultimo import",
 	"dashboard_no_runs": "Non è ancora stato eseguito nulla.",
 	"dashboard_unresolved": "Carte non risolte",
-	"dashboard_unresolved_count": "{count} nomi di carta non corrispondono a nessuna stampa."
+	"dashboard_unresolved_count": "{count} nomi di carta non corrispondono a nessuna stampa.",
+	"matchups_view_list": "Un mazzo",
+	"matchups_view_grid": "Griglia intera",
+	"matchups_view": "Vista"
 }

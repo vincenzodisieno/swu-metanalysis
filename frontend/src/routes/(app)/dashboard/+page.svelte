@@ -50,6 +50,39 @@
 	 */
 	const MOVER_FLOOR = 1;
 
+	/** Weeks averaged on each side of the comparison; see `movers`. */
+	const WINDOW = 2;
+
+	/**
+	 * The buckets that are finished, which is every one but the week the reader
+	 * is standing in. A week that is two days old holds two days of tournaments
+	 * and would drag every archetype's average down at once.
+	 */
+	function complete(buckets: string[]): string[] {
+		/* eslint-disable svelte/prefer-svelte-reactivity -- throwaways used to work out which Monday it is; nothing reads them back, so there is no reactivity to lose */
+		const today = new Date();
+		// Monday, the day date_trunc('week', …) puts a bucket's label on.
+		const monday = new Date(
+			today.getFullYear(),
+			today.getMonth(),
+			today.getDate() - ((today.getDay() + 6) % 7)
+		);
+		/* eslint-enable svelte/prefer-svelte-reactivity */
+
+		// Built by hand rather than via toISOString, which converts to UTC first:
+		// east of Greenwich that lands on the Sunday and drops a finished week.
+		const pad = (value: number) => String(value).padStart(2, '0');
+		const current = `${monday.getFullYear()}-${pad(monday.getMonth() + 1)}-${pad(monday.getDate())}`;
+		return buckets.filter((bucket) => bucket < current);
+	}
+
+	/** The average of the periods the deck was actually in; null if it was in none. */
+	function mean(values: (number | null)[]): number | null {
+		const present = values.filter((value): value is number => value !== null);
+		if (present.length === 0) return null;
+		return present.reduce((sum, value) => sum + value, 0) / present.length;
+	}
+
 	/** Held out of the markup so the anchor fits one line, which is the only
 	 *  place a per-line eslint exemption can be attached to its href. */
 	const NEWS_CLASS = 'flex items-start justify-between gap-2 hover:underline';
@@ -86,26 +119,35 @@
 	}
 
 	/**
-	 * Who gained and who lost the most share between the last two periods.
+	 * Two weeks against the two before them, not this week against last.
 	 *
-	 * The trend page plots every archetype over every week and leaves the
-	 * comparison to the eye; this is the same data reduced to the one comparison
-	 * a reader makes on opening it. A deck absent from either period is skipped
-	 * rather than counted as zero: appearing for the first time is not a rise
-	 * from nothing, it is a deck with no history to compare against.
+	 * Week-on-week, the list was mostly noise: a deck whose players happened to
+	 * skip one weekend read as a collapse, and any archetype that caught a big
+	 * event read as a surge. Averaging a fortnight either side needs a move to
+	 * survive two weekends before it counts as a move.
+	 *
+	 * The week in progress is dropped entirely. It holds whatever has been
+	 * imported so far - often a single Tuesday store event - so measured against
+	 * a finished week every deck in the field looks like it is falling, which is
+	 * exactly the "deck that dropped only this week" problem.
+	 *
+	 * A deck absent from either half is skipped rather than counted as zero:
+	 * turning up for the first time is not a rise, it is a deck with no history
+	 * to compare against.
 	 */
 	const movers = $derived.by(() => {
-		const buckets = trend?.buckets ?? [];
-		if (buckets.length < 2) return { rising: [], falling: [] };
-		const last = buckets.length - 1;
+		const buckets = complete(trend?.buckets ?? []);
+		if (buckets.length < WINDOW * 2) return { rising: [], falling: [] };
+
+		const end = buckets.length;
+		const recent = [end - WINDOW, end] as const;
+		const earlier = [end - WINDOW * 2, end - WINDOW] as const;
 
 		const moves = (trend?.decks ?? [])
 			.map((deck) => {
-				const now = deck.points[last]?.metaPercentage;
-				const before = deck.points[last - 1]?.metaPercentage;
-				if (now === null || now === undefined || before === null || before === undefined) {
-					return null;
-				}
+				const now = mean(deck.points.slice(...recent).map((point) => point.metaPercentage));
+				const before = mean(deck.points.slice(...earlier).map((point) => point.metaPercentage));
+				if (now === null || before === null) return null;
 				if (Math.max(now, before) < MOVER_FLOOR) return null;
 				return {
 					leader: deck.leader,
@@ -212,13 +254,17 @@
 
 {#snippet moverRow(move: { leader: string; base: string; aspect: string; delta: number })}
 	<div class="flex items-center justify-between gap-3">
-		<div class="flex min-w-0 items-center gap-2">
-			<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(move.aspect)}"></span>
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- deckHref() resolves the route and appends the archetype as a query string -->
+		<a href={deckHref(move)} class="flex min-w-0 items-center gap-2 hover:underline">
+			<CardImage name={move.leader} type="Leader" class="h-10 w-14 shrink-0 bg-muted" />
 			<div class="flex min-w-0 flex-col leading-tight">
 				<span class="truncate text-sm">{move.leader}</span>
-				<span class="truncate text-xs text-muted-foreground">{move.base}</span>
+				<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+					<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(move.aspect)}"></span>
+					<span class="truncate">{move.base}</span>
+				</span>
 			</div>
-		</div>
+		</a>
 		<span
 			class="flex shrink-0 items-center gap-1 text-sm tabular-nums {move.delta > 0
 				? 'text-success'

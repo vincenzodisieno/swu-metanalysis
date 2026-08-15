@@ -20,6 +20,19 @@
 	/** How many more plots each scroll to the bottom reveals. */
 	const PAGE_SIZE = 12;
 
+	/**
+	 * The meta-share axis always reaches this, whatever the data does.
+	 *
+	 * The same 15% the meta table's bar is full at and the score stops counting
+	 * at, so a plot here and a bar there mean the same height. Before, the top
+	 * of the axis was whatever the 98th percentile happened to be, which moved
+	 * every time the field did - two visits a week apart drew the same deck at
+	 * two different heights - and clipped the dominant archetype, the one plot
+	 * nobody wants cut off. A deck above 15% still extends the axis rather than
+	 * being clipped at it.
+	 */
+	const META_SHARE_CEILING = 15;
+
 	let report = $state<Report | null>(null);
 	let loading = $state(true);
 	let loadError = $state(false);
@@ -64,7 +77,7 @@
 			seriesOf(deck, metric).filter((value): value is number => value !== null)
 		);
 		return metric === 'share'
-			? trimmedDomain(values, 0, 0.98, [0])
+			? trimmedDomain(values, 0, 0.98, [0, META_SHARE_CEILING])
 			: trimmedDomain(values, 0.1, 0.9, [50]);
 	}
 

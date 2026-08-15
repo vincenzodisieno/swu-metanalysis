@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { deLocalizeUrl } from '$lib/paraglide/runtime';
-	import { SECTION_ICONS } from '$lib/navigation';
+	import { activeHref, SECTION_ICONS } from '$lib/navigation';
 	import { m } from '$lib/paraglide/messages';
 	import { createCompact } from '$lib/viewport.svelte';
 
@@ -19,14 +19,19 @@
 	 * is not doing it one-handed at an event.
 	 */
 	const tabs = $derived([
+		{
+			href: resolve('/dashboard'),
+			label: m.dashboard_title(),
+			icon: SECTION_ICONS['/dashboard']
+		},
 		{ href: resolve('/meta'), label: m.nav_meta_standings(), icon: SECTION_ICONS['/meta'] },
+		{ href: resolve('/matchups'), label: m.nav_matchups(), icon: SECTION_ICONS['/matchups'] },
 		{ href: resolve('/decklists'), label: m.nav_decklists(), icon: SECTION_ICONS['/decklists'] },
 		{
 			href: resolve('/tournaments'),
 			label: m.nav_tournaments(),
 			icon: SECTION_ICONS['/tournaments']
-		},
-		{ href: resolve('/matchups'), label: m.nav_matchups(), icon: SECTION_ICONS['/matchups'] }
+		}
 	]);
 
 	/** min-h-16 on the tabs below; the two have to say the same thing. */
@@ -34,7 +39,19 @@
 
 	const currentPath = $derived(deLocalizeUrl(page.url).pathname);
 
-	const isActive = (href: string) => currentPath === href || currentPath.startsWith(`${href}/`);
+	/*
+	 * The same longest-match-wins rule the header uses, over the tabs alone - so
+	 * `/meta/trend`, which has no tab of its own, marks the section it sits
+	 * under instead of marking nothing, and never marks two at once.
+	 */
+	const current = $derived(
+		activeHref(
+			currentPath,
+			tabs.map((tab) => tab.href)
+		)
+	);
+
+	const isActive = (href: string) => href === current;
 
 	/**
 	 * How much of the screen the bar is covering, for the boxes that size
@@ -72,7 +89,7 @@
 			<a
 				href={tab.href}
 				aria-current={active ? 'page' : undefined}
-				class="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-[0.65rem] {active
+				class="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-[0.7rem] {active
 					? 'text-primary'
 					: 'text-muted-foreground'}"
 			>

@@ -489,8 +489,8 @@
 	"dashboard_open": "Open",
 	"dashboard_top_decks": "Top decks",
 	"dashboard_movers": "Movers",
-	"dashboard_movers_empty": "Not enough weeks to compare yet.",
-	"dashboard_movers_hint": "Change in meta share against the previous week.",
+	"dashboard_movers_empty": "Not enough complete weeks to compare yet.",
+	"dashboard_movers_hint": "Meta share averaged over the last two complete weeks, against the two before them.",
 	"dashboard_rising": "Rising",
 	"dashboard_falling": "Falling",
 	"dashboard_recent_tournaments": "Latest tournaments",
@@ -499,5 +499,8 @@
 	"dashboard_last_import": "Last import",
 	"dashboard_no_runs": "Nothing has run yet.",
 	"dashboard_unresolved": "Unresolved cards",
-	"dashboard_unresolved_count": "{count} card names match no printing."
+	"dashboard_unresolved_count": "{count} card names match no printing.",
+	"matchups_view_list": "One deck",
+	"matchups_view_grid": "Full grid",
+	"matchups_view": "View"
 }

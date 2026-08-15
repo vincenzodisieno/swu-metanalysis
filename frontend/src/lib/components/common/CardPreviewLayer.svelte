@@ -1,6 +1,16 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
 	import { cardPreviewState } from '$lib/card-preview.svelte';
 	import { m } from '$lib/paraglide/messages';
+
+	/*
+	 * The overlay closes when the pointer leaves the thumbnail - but a thumbnail
+	 * that is navigated away from never fires that, so clicking a card while its
+	 * preview was open left the picture floating over the next page with nothing
+	 * left on screen to dismiss it. The layer outlives every page, so it is the
+	 * only thing that can clear itself.
+	 */
+	afterNavigate(() => cardPreviewState.hide());
 
 	/** Card proportions, so the overlay never has to guess and jump. */
 	const WIDTH = 300;
