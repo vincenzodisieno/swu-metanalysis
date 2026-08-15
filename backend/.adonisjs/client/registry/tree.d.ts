@@ -89,6 +89,11 @@ export interface ApiDefinition {
       index: typeof routes['cards.cards.index']
     }
   }
+  articles: {
+    articles: {
+      index: typeof routes['articles.articles.index']
+    }
+  }
   entries: {
     entries: {
       baseArchetypes: typeof routes['entries.entries.base_archetypes']

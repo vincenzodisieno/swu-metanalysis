@@ -8,6 +8,7 @@
 	import DateRangePicker from './DateRangePicker.svelte';
 	import Input from './Input.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { formatDate } from '$lib/utils';
 	import type { FilterDescriptor, FilterOption, ListQueryState } from '$lib/list-query.svelte';
 
 	/**
@@ -46,6 +47,20 @@
 	 * bar cannot fold away under the hand that is filtering with it.
 	 */
 	let open = $state(false);
+	let barEl = $state<HTMLElement>();
+
+	/**
+	 * Folding the bar back up puts the reader at the top of it.
+	 *
+	 * Open, the panel is most of a phone screen: on the decklist page it pushed
+	 * the results a full viewport down, so closing it again left the reader
+	 * scrolled to whatever happened to be under their thumb rather than to the
+	 * rows they had just filtered for.
+	 */
+	function collapse() {
+		open = false;
+		barEl?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+	}
 
 	/** Autocomplete works in objects; the query holds the plain values. */
 	function selectedOf(descriptor: FilterDescriptor & { type: 'autocomplete' }): FilterOption[] {
@@ -91,6 +106,43 @@
 	}
 
 	/**
+	 * What each applied filter is set to, spelled out on the folded bar.
+	 *
+	 * "Filters (2)" says that something is narrowing the numbers without saying
+	 * what, and on a phone the bar is folded by default - so the reader of a
+	 * meta table has no way of knowing it covers one set and one format unless
+	 * they open the panel and read every control. Every page starts with that
+	 * scope applied, which makes it the case that matters rather than the edge
+	 * one.
+	 */
+	function describe(descriptor: FilterDescriptor): string | null {
+		const value = query.valueOf(descriptor.field);
+		if (value === undefined) return null;
+
+		if (descriptor.type === 'dateRange') {
+			const from = dateBound(descriptor.field, 0);
+			const to = dateBound(descriptor.field, 1);
+			if (from && to) return `${formatDate(from)} - ${formatDate(to)}`;
+			if (from) return m.filters_chip_from({ date: formatDate(from) });
+			if (to) return m.filters_chip_to({ date: formatDate(to) });
+			return null;
+		}
+
+		const values = (Array.isArray(value) ? value : [value]).map(String);
+		if (descriptor.type === 'text') return values.join(', ');
+
+		return values
+			.map((item) => descriptor.options?.find((option) => option.value === item)?.label ?? item)
+			.join(', ');
+	}
+
+	const chips = $derived(
+		filters
+			.map((descriptor) => ({ descriptor, text: describe(descriptor) }))
+			.filter((chip) => chip.text !== null)
+	);
+
+	/**
 	 * A one-sided range is stored as gte or lte with a bare string, so reading
 	 * only the two-element array left the picker looking empty while the filter
 	 * was applied - and the next edit then wrote a range the reader had not asked
@@ -115,14 +167,20 @@
 	}
 </script>
 
-<div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:p-4">
+<div
+	bind:this={barEl}
+	class="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:p-4"
+>
 	<div class="flex items-center justify-between gap-4">
+		<!-- min-h-11: the row of text this used to be measured 20px, under half
+			 of what a thumb can reliably hit, and it is the control that stands
+			 between a phone reader and every filter on the page. -->
 		<button
 			type="button"
-			class="flex items-center gap-2 rounded text-sm font-medium text-muted-foreground hover:text-foreground"
+			class="flex min-h-11 items-center gap-2 rounded text-sm font-medium text-muted-foreground hover:text-foreground"
 			aria-expanded={open}
 			aria-controls="filter-bar-controls"
-			onclick={() => (open = !open)}
+			onclick={() => (open ? collapse() : (open = true))}
 		>
 			<FilterIcon class="size-4 shrink-0" aria-hidden="true" />
 			{m.filters_title()}
@@ -144,6 +202,25 @@
 			</Button>
 		{/if}
 	</div>
+
+	<!-- Only while the panel is folded: open, every one of these is visible as
+		 the control it came from, and printing both says the same thing twice. -->
+	{#if !open && chips.length > 0}
+		<div class="flex flex-wrap gap-2">
+			{#each chips as chip (chip.descriptor.field)}
+				<button
+					type="button"
+					class="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
+					aria-label={m.filters_remove({ filter: chip.descriptor.label })}
+					onclick={() => query.clear(chip.descriptor.field)}
+				>
+					<span class="font-medium text-foreground">{chip.descriptor.label}</span>
+					<span class="truncate">{chip.text}</span>
+					<X class="size-3.5 shrink-0" aria-hidden="true" />
+				</button>
+			{/each}
+		</div>
+	{/if}
 
 	<!-- One column on a phone, and never a fixed width: a filter control that
 		 outgrows a 390px viewport is what puts a horizontal scrollbar on a page
@@ -191,4 +268,14 @@
 			</div>
 		{/each}
 	</div>
+
+	<!-- Phones only, and only while the panel is open. The filters apply as they
+		 are set, so this commits nothing - it is the way back to the rows, which
+		 an open panel has pushed off the bottom of the screen. A mouse has the
+		 scroll wheel for that; a thumb has a full viewport to travel. -->
+	{#if open}
+		<div class="sm:hidden">
+			<Button variant="outline" fullWidth onclick={collapse}>{m.filters_show_results()}</Button>
+		</div>
+	{/if}
 </div>

@@ -41,7 +41,11 @@
 
 	const Icon = $derived(icon ?? sectionIcon(deLocalizeUrl(page.url).pathname));
 
-	const backClass = 'inline-flex w-fit items-center gap-1 text-sm text-primary hover:underline';
+	// min-h-9 rather than the bare line of text it used to be: at 20px tall it
+	// was under half the target a thumb needs, and it is the only way back off
+	// the pages that have no nav entry of their own.
+	const backClass =
+		'inline-flex min-h-9 w-fit items-center gap-1 py-1.5 text-sm text-primary hover:underline';
 </script>
 
 <svelte:head>

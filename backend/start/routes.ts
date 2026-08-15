@@ -156,6 +156,18 @@ router
       .as('cards')
       .use(middleware.auth())
 
+    // No permission of its own: the news is the one page here that says nothing
+    // about anyone's data, and gating it would only mean a section of the app
+    // that exists for some accounts and not others for no reason anyone could
+    // name.
+    router
+      .group(() => {
+        router.get('/', [controllers.Articles, 'index'])
+      })
+      .prefix('articles')
+      .as('articles')
+      .use(middleware.auth())
+
     router
       .group(() => {
         router.get('base-archetypes', [controllers.Entries, 'baseArchetypes'])

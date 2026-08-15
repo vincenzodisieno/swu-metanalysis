@@ -12,6 +12,7 @@
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
+	import { clearFiltersAction } from '$lib/list-query.svelte';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
 
@@ -28,6 +29,7 @@
 	const ready = $derived(scoped.ready);
 
 	const filters = $derived(deckFilters());
+	const clearFilters = $derived(clearFiltersAction(filters, query, m.filters_clear()));
 
 	let leader = $state<CardOption[]>([]);
 	let base = $state<ArchetypeOption[]>([]);
@@ -148,6 +150,41 @@
 	<span class="tabular-nums">{entry.cardCount}</span>
 {/snippet}
 
+<!-- The same row, stacked, for a viewport that cannot hold five columns of it.
+	 Deck first because that is what the page is a list of; the player and the
+	 event are the caption under it. -->
+{#snippet entryCard(entry: Entry)}
+	<a
+		href={resolve('/(app)/entries/[id]', { id: String(entry.id) })}
+		class="flex items-start gap-3 p-3"
+	>
+		<CardImage name={entry.leader} type="Leader" class="h-14 w-21 shrink-0 bg-muted" />
+		<div class="flex min-w-0 flex-1 flex-col gap-1">
+			<span class="truncate text-sm font-medium">{entry.leader}</span>
+			<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+				<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.aspect)}"></span>
+				<span class="truncate">{entry.base}</span>
+			</span>
+			<span class="truncate text-sm">{entry.playerName}</span>
+			<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+				<CountryFlag country={entry.tournament.country} />
+				<span class="truncate">{entry.tournament.name}</span>
+			</span>
+		</div>
+		<div class="flex shrink-0 flex-col items-end gap-1">
+			<span class="text-sm font-medium tabular-nums">
+				{entry.rank ?? '—'}<span class="text-xs text-muted-foreground"
+					>/{entry.tournament.players}</span
+				>
+			</span>
+			<FormatBadge format={entry.tournament.format} />
+			<span class="text-xs text-muted-foreground tabular-nums">
+				{formatDate(entry.tournament.date)}
+			</span>
+		</div>
+	</a>
+{/snippet}
+
 <div class="flex flex-col gap-6">
 	<PageTitle title={m.decklists_title()} subtitle={m.decklists_subtitle()} />
 
@@ -202,7 +239,9 @@
 			{resetKey}
 			error={loadError}
 			rowHeight={64}
-			maxHeight="calc(100dvh - 24rem)"
+			card={entryCard}
+			cardHeight={104}
+			emptyAction={clearFilters}
 			sort={query.sort}
 			onSort={(field) => query.toggleSort(field)}
 		/>

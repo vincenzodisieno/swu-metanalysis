@@ -48,7 +48,18 @@ ricalcola tutto da capo.
 ## La barra dei filtri
 
 Chiusa di default, si apre col titolo **Filtri**; il numero fra parentesi dice
-quanti sono attivi.
+quanti sono attivi. **A barra chiusa i filtri attivi sono scritti sotto**, uno
+per etichetta: si legge a colpo d'occhio che i numeri a schermo valgono per un
+certo set e un certo formato, senza aprire nulla. Toccando un'etichetta quel
+filtro si toglie.
+
+Da telefono la barra aperta occupa quasi tutto lo schermo, quindi in fondo c'è
+**Mostra i risultati**: chiude il pannello e riporta in cima all'elenco. I filtri
+si applicano comunque mentre li si imposta, non c'è niente da confermare.
+
+Quando una lista è vuota **perché i filtri non lasciano passare nulla** lo dice,
+e offre di azzerarli: è diverso da una lista vuota perché non c'è ancora niente
+di importato.
 
 | Filtro | Cosa fa |
 |---|---|
@@ -105,7 +116,49 @@ la percentuale c'è sempre il dato grezzo, così il conto vero resta visibile.
 
 ---
 
+## Da telefono
+
+L'app è pensata per essere aperta in piedi, fra un turno e l'altro, quindi sotto
+una certa larghezza cambia forma invece di rimpicciolirsi.
+
+In basso compare una **barra con le quattro pagine** che si aprono più spesso:
+Classifica, Decklist, Tornei, Scontri. Tutto il resto resta nel menu in alto.
+
+Le tabelle lunghe — decklist, tornei, giocatori — diventano **una scheda per
+riga**, con ogni numero etichettato: una tabella a cinque colonne dentro uno
+schermo di telefono lascia tre caratteri per colonna, e rimpicciolire il testo
+per farcela rende illeggibile proprio il dato per cui la tabella esiste. Non
+avendo più le intestazioni su cui cliccare, sopra l'elenco compaiono i pulsanti
+di ordinamento.
+
+---
+
 # Le pagine
+
+## Cruscotto
+
+È la pagina che si apre entrando. Non calcola niente di suo: ogni riquadro è un
+estratto di una pagina più grande, e il collegamento in alto a destra porta lì.
+
+| Riquadro | Cosa mostra |
+|---|---|
+| **Mazzi migliori** | I primi archetipi della classifica, col punteggio |
+| **Chi si muove** | Chi ha guadagnato e chi ha perso più quota di meta rispetto alla settimana precedente |
+| **Ultimi tornei** | Gli eventi importati più di recente, con paese, data e partecipanti |
+| **Ultime notizie** | Gli ultimi articoli pubblicati dall'editore |
+| **Ultimo import** | Com'è finita l'ultima esecuzione. Solo per chi vede i job |
+| **Carte non risolte** | Quanti nomi di carta non corrispondono a nessuna stampa. Solo per chi può sistemarli |
+
+Il cruscotto porta la stessa barra dei filtri delle altre pagine e lo stesso
+ambito ricordato: i mazzi e i tornei elencati sono quelli che le pagine piene
+mostrerebbero con gli stessi filtri. Le notizie no — non hanno né set né formato.
+
+**Chi si muove** confronta le ultime due settimane di dati e mostra solo gli
+archetipi che erano presenti in entrambe: chi compare per la prima volta non è
+"in salita", è un mazzo senza storia con cui confrontarsi. Ed è richiesta una
+quota minima, altrimenti i primi tre sarebbero sempre mazzi passati da una
+iscrizione a due, che in percentuale è il movimento più grande possibile e in
+ogni altro senso il più piccolo.
 
 ## Meta
 
@@ -331,8 +384,8 @@ mazzo si apre la lista intera, con la curva dei costi e il costo in denaro.
 pubblica è comunque contato nel meta e nei tornei — lì è il numero *Mazzi
 mancanti* — ma qui sarebbe una riga che non si può aprire.
 
-Da telefono la tabella scorre in orizzontale: la colonna del mazzo resta ferma
-sotto gli occhi e le altre si raggiungono trascinando.
+Da telefono ogni lista diventa una scheda: mazzo, giocatore, evento,
+piazzamento sul totale e formato, senza niente da trascinare di lato.
 
 ## Scontri
 
@@ -351,6 +404,14 @@ stessa coppia risulterebbe colorata da un lato e grigia dall'altro.
 Righe e colonne seguono l'ordine della classifica, così le due pagine si leggono
 allo stesso modo. La griglia scorre in entrambe le direzioni con intestazioni
 fisse.
+
+**Da telefono la griglia non c'è.** La colonna dei mazzi e quella del totale si
+prendono metà schermo, e di celle ne resterebbero tre alla volta su qualche
+centinaio di colonne: trovare una coppia vorrebbe dire scorrere in due direzioni
+senza più un'intestazione in vista. Al suo posto si scrive **il tuo mazzo** e si
+ottiene la sua riga come elenco, dal matchup migliore al peggiore, con quelli
+troppo scarni di dati in fondo. È la stessa domanda che la matrice risponde, solo
+per un mazzo alla volta.
 
 ## Tornei
 
@@ -384,6 +445,23 @@ diverse.
 Nella scheda: tornei giocati, partite, percentuale di vittorie sulle partite,
 miglior piazzamento e numero di top 8; poi la ripartizione per set e l'elenco
 degli eventi con mazzo, piazzamento e record.
+
+## Notizie
+
+Gli articoli pubblicati dall'editore del gioco, dal più recente. Titolo,
+sottotitolo e data; il titolo apre l'articolo sul sito ufficiale, in una scheda
+nuova.
+
+Qui è mirrorato **l'indice, non il testo**: quello che si legge resta la pagina
+di chi l'ha scritta, che è la copia che non invecchia.
+
+L'elenco segue la lingua scelta in alto. Non tutti gli articoli escono tradotti
+nello stesso momento — un'anteprima esce prima in inglese — quindi quando nella
+tua lingua non c'è ancora nulla la pagina mostra gli articoli in inglese e lo
+dice.
+
+Le notizie **non risentono dei filtri**: un articolo non appartiene a un set né
+a un formato.
 
 ## Catalogo carte
 
@@ -554,6 +632,12 @@ errore. Da qui si lancia a mano o si pianifica:
   ogni giorno, quindi ha senso pianificarlo invece di lanciarlo a mano. Prende
   solo i set già presenti nel catalogo: un set nuovo va prima importato con il
   job sopra.
+- *Import notizie* — scarica gli articoli dal sito ufficiale, in italiano e in
+  inglese. Ha senso pianificarlo, come i prezzi. Un articolo già presente viene
+  aggiornato solo se è cambiato qualcosa, quindi rilanciarlo non costa nulla. Se
+  una lingua non risponde il job va avanti con le altre e scrive quale è saltata:
+  la fonte è un'interfaccia pubblica ma non documentata, e una giornata senza
+  notizie in italiano non vale il fallimento dell'intera importazione.
 - *Storico prezzi carte* — recupera i giorni passati dall'archivio pubblico, per
   avere un grafico senza aspettare un mese di importazioni quotidiane. Si può
   dare un intervallo di date, oppure *Giorni indietro* — 10 significa "gli ultimi

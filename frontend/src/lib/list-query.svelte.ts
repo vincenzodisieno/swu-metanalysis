@@ -106,6 +106,31 @@ export function createListQuery(initial: Partial<ListQuery> = {}) {
 	};
 }
 
+/**
+ * The way out of a list its own filters have emptied.
+ *
+ * Returns nothing when no filter is applied, so a genuinely empty table still
+ * says "nothing here yet" rather than offering to clear filters that are not
+ * on. Only the filters the page draws, for the same reason FilterBar counts
+ * only those: a page can narrow by a scope it does not show, and a button
+ * promising to clear everything would have to clear that too.
+ */
+export function clearFiltersAction(
+	descriptors: FilterDescriptor[],
+	query: ListQueryState,
+	label: string
+): { label: string; onclick: () => void } | undefined {
+	const applied = descriptors.some((descriptor) => query.valueOf(descriptor.field) !== undefined);
+	if (!applied) return undefined;
+
+	return {
+		label,
+		onclick: () => {
+			for (const descriptor of descriptors) query.clear(descriptor.field);
+		}
+	};
+}
+
 /** The parameter a shared link carries its view in; the same name the API uses. */
 const URL_PARAM = 'q';
 

@@ -49,6 +49,7 @@ export type ScannedRoutes = {
     'cards.cards.alias': { paramsTuple?: []; params?: {} }
     'cards.cards.prices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
+    'articles.articles.index': { paramsTuple?: []; params?: {} }
     'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
     'entries.entries.index': { paramsTuple?: []; params?: {} }
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -90,6 +91,7 @@ export type ScannedRoutes = {
     'cards.cards.unresolved': { paramsTuple?: []; params?: {} }
     'cards.cards.prices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
+    'articles.articles.index': { paramsTuple?: []; params?: {} }
     'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
     'entries.entries.index': { paramsTuple?: []; params?: {} }
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -127,6 +129,7 @@ export type ScannedRoutes = {
     'cards.cards.unresolved': { paramsTuple?: []; params?: {} }
     'cards.cards.prices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
+    'articles.articles.index': { paramsTuple?: []; params?: {} }
     'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
     'entries.entries.index': { paramsTuple?: []; params?: {} }
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

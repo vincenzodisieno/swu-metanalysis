@@ -2,8 +2,10 @@ import ChartColumn from '@lucide/svelte/icons/chart-column';
 import CreditCard from '@lucide/svelte/icons/credit-card';
 import KeyRound from '@lucide/svelte/icons/key-round';
 import Layers from '@lucide/svelte/icons/layers';
+import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 import ListChecks from '@lucide/svelte/icons/list-checks';
 import LogIn from '@lucide/svelte/icons/log-in';
+import Newspaper from '@lucide/svelte/icons/newspaper';
 import ScrollText from '@lucide/svelte/icons/scroll-text';
 import Search from '@lucide/svelte/icons/search';
 import SearchX from '@lucide/svelte/icons/search-x';
@@ -26,6 +28,8 @@ import type { Component } from 'svelte';
  * through here.
  */
 export const SECTION_ICONS: Record<string, Component> = {
+	'/dashboard': LayoutDashboard,
+	'/news': Newspaper,
 	'/meta': ChartColumn,
 	'/meta/trend': TrendingUp,
 	'/meta/card': Search,

@@ -10,6 +10,7 @@
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import { tournamentFilters, createScopedListQuery } from '$lib/facets.svelte';
+	import { clearFiltersAction } from '$lib/list-query.svelte';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
 
@@ -26,6 +27,7 @@
 	const ready = $derived(scoped.ready);
 
 	const filters = $derived(tournamentFilters());
+	const clearFilters = $derived(clearFiltersAction(filters, query, m.filters_clear()));
 
 	async function loadMore(startIndex: number, count: number): Promise<Tournament[]> {
 		const page = Math.floor(startIndex / count) + 1;
@@ -98,6 +100,43 @@
 	</div>
 {/snippet}
 
+<!-- The whole row on a phone, including the two columns the table drops at this
+	 width - the set and the missing decklists. They fit here because the card is
+	 read down rather than across. -->
+{#snippet tournamentCard(t: Tournament)}
+	<a
+		href={resolve('/(app)/tournaments/[id]', { id: String(t.id) })}
+		class="flex flex-col gap-2 p-3"
+	>
+		<div class="flex items-start justify-between gap-3">
+			<div class="flex min-w-0 flex-col gap-1">
+				<span class="truncate text-sm font-medium">{t.type}</span>
+				<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+					<CountryFlag country={t.country} />
+					<span class="truncate">{t.country}</span>
+					<span class="tabular-nums">{formatDate(t.date)}</span>
+				</span>
+			</div>
+			<FormatBadge format={t.format} />
+		</div>
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+			<span class="tabular-nums">
+				{m.tournaments_column_players()}
+				<span class="text-foreground">{t.players}</span>
+			</span>
+			{#if t.format !== 'Limited'}
+				<span class="tabular-nums">
+					{m.tournaments_column_missing()}
+					<span class={t.missingDecks === 0 ? 'text-foreground' : 'text-warning'}>
+						{t.missingDecks}/{t.players}
+					</span>
+				</span>
+			{/if}
+			<code class="text-xs">{t.set}</code>
+		</div>
+	</a>
+{/snippet}
+
 <div class="flex flex-col gap-6">
 	<PageTitle title={m.tournaments_title()} />
 
@@ -143,6 +182,9 @@
 		{loadMore}
 		error={loadError}
 		resetKey={ready ? query.param : null}
+		card={tournamentCard}
+		cardHeight={96}
+		emptyAction={clearFilters}
 		sort={query.sort}
 		onSort={(field) => query.toggleSort(field)}
 	/>

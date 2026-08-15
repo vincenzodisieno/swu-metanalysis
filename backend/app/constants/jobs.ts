@@ -10,6 +10,7 @@ export const JOB_NAMES = [
   'ImportSwuCards',
   'ImportCardPrices',
   'BackfillCardPrices',
+  'ImportSwuArticles',
 ] as const
 
 export type JobName = (typeof JOB_NAMES)[number]

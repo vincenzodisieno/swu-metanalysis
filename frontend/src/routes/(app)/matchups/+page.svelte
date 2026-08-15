@@ -5,8 +5,10 @@
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
+	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
+	import { createCompact } from '$lib/viewport.svelte';
 	import { confidenceFloor } from '$lib/confidence';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
@@ -139,6 +141,53 @@
 	}
 
 	/**
+	 * A phone gets one deck's row, not the grid.
+	 *
+	 * The fixed deck column and the overall column take 180 of a 390px viewport,
+	 * which leaves three matchup cells on screen at a time out of three hundred
+	 * columns: finding a pair means scrolling in two dimensions with no headings
+	 * in sight. The question behind the page - "what beats what I am playing" -
+	 * is one row of it, so the reader names the deck and gets that row as a list.
+	 */
+	const compact = createCompact();
+
+	let picked = $state<{ index: number; label: string }[]>([]);
+
+	const archetypeOptions = $derived(
+		(report?.archetypes ?? []).map((archetype, index) => ({
+			index,
+			label: `${archetype.leader} | ${archetype.base}`
+		}))
+	);
+
+	// Cleared when the scope changes: the indexes are positions in the report
+	// that was just replaced, so keeping one would point at a different deck.
+	$effect(() => {
+		void report;
+		picked = [];
+	});
+
+	const pickedIndex = $derived(picked[0]?.index ?? null);
+
+	const pickedRow = $derived(pickedIndex === null ? null : report?.archetypes[pickedIndex]);
+
+	/** Read matchups first, then the thin ones, the same order the deck page uses. */
+	const pickedMatchups = $derived.by(() => {
+		if (pickedIndex === null || !report) return [];
+		return report.archetypes
+			.map((archetype, index) => ({ archetype, cell: byPair[`${pickedIndex}:${index}`] }))
+			.filter((row) => row.cell !== undefined && row.archetype !== pickedRow)
+			.sort((a, b) => {
+				const aThin = a.cell.matches < minMatches;
+				const bThin = b.cell.matches < minMatches;
+				if (aThin !== bThin) return aThin ? 1 : -1;
+				return aThin
+					? b.cell.matches - a.cell.matches
+					: b.cell.winPercentage - a.cell.winPercentage;
+			});
+	});
+
+	/**
 	 * Bare "6-1-4" says nothing about which number is which. Split into one
 	 * token per line rather than shown inline - "19W 4L 5D" does not fit the
 	 * width of a matchup cell on one line, and wrapping mid-token ("19W 4L
@@ -191,7 +240,9 @@
 	 header plus the 2rem of padding <main> carries above and below. A matrix
 	 that scrolls inside a box while the page scrolls behind it means two
 	 scrollbars for one axis, and the sticky headers only hold in one of them. -->
-<div class="flex h-[calc(100dvh-7.5rem)] flex-col gap-6">
+<div
+	class={compact.current ? 'flex flex-col gap-6' : 'flex h-[calc(100dvh-7.5rem)] flex-col gap-6'}
+>
 	<PageTitle title={m.matchups_title()} subtitle={m.matchups_subtitle()} />
 
 	<FilterBar {filters} {query} />
@@ -200,6 +251,84 @@
 		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
 	{:else if loading}
 		<Card><p class="text-sm text-muted-foreground">{m.common_loading()}</p></Card>
+	{:else if report && report.archetypes.length > 0 && compact.current}
+		<Autocomplete
+			label={m.matchups_pick_deck()}
+			single
+			selected={picked}
+			fetcher={async (search: string) => {
+				const needle = search.trim().toLowerCase();
+				return needle === ''
+					? archetypeOptions
+					: archetypeOptions.filter((option) => option.label.toLowerCase().includes(needle));
+			}}
+			getId={(option: { index: number }) => option.index}
+			getLabel={(option: { label: string }) => option.label}
+			placeholder={m.filters_search()}
+			onchange={(selected: { index: number; label: string }[]) => (picked = selected)}
+		/>
+
+		{#if !pickedRow}
+			<Card><p class="text-sm text-muted-foreground">{m.matchups_pick_hint()}</p></Card>
+		{:else}
+			<Card>
+				<div class="flex items-center justify-between gap-3">
+					<div class="flex min-w-0 items-center gap-2">
+						<CardImage name={pickedRow.leader} type="Leader" class="h-12 w-18 shrink-0 bg-muted" />
+						<div class="flex min-w-0 flex-col leading-tight">
+							<span class="truncate text-sm font-medium">{pickedRow.leader}</span>
+							<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+								<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(pickedRow.aspect)}"></span>
+								<span class="truncate">{pickedRow.base}</span>
+							</span>
+						</div>
+					</div>
+					<div class="flex shrink-0 flex-col items-end">
+						<span class="text-xs text-muted-foreground">{m.matchups_overall()}</span>
+						<span
+							class="text-lg font-semibold tabular-nums {cellClass(
+								pickedRow.winPercentage,
+								pickedRow.matches
+							)}"
+						>
+							{pickedRow.winPercentage.toFixed(0)}%
+						</span>
+					</div>
+				</div>
+			</Card>
+
+			<ul class="divide-y divide-border rounded-lg border border-border">
+				{#each pickedMatchups as row (`${row.archetype.leader}||${row.archetype.base}`)}
+					<li class="flex items-center justify-between gap-3 p-3">
+						<div class="flex min-w-0 items-center gap-2">
+							<CardImage
+								name={row.archetype.leader}
+								type="Leader"
+								class="h-10 w-14 shrink-0 bg-muted"
+							/>
+							<div class="flex min-w-0 flex-col leading-tight">
+								<span class="truncate text-sm">{row.archetype.leader}</span>
+								<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+									<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(row.archetype.aspect)}"
+									></span>
+									<span class="truncate">{row.archetype.base}</span>
+								</span>
+							</div>
+						</div>
+						<div class="flex shrink-0 flex-col items-end">
+							<span
+								class="text-sm tabular-nums {cellClass(row.cell.winPercentage, row.cell.matches)}"
+							>
+								{row.cell.winPercentage.toFixed(0)}%
+							</span>
+							<span class="text-xs text-muted-foreground tabular-nums">
+								{record(row.cell).join(' ')}
+							</span>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	{:else if report && report.archetypes.length > 0}
 		<p class="text-sm text-muted-foreground">
 			{m.matchups_hint()}
