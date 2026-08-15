@@ -1,5 +1,6 @@
 import MetaManager from '#managers/meta_manager'
 import {
+  cardHighlightsValidator,
   cardMetaValidator,
   deckCardsValidator,
   deckMatchupsValidator,
@@ -40,6 +41,14 @@ export default class MetaController {
     const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
 
     return { data: await manager.getCardMeta(params.cardId, filters) }
+  }
+
+  async cardHighlights({ request }: HttpContext) {
+    const params = await request.validateUsing(cardHighlightsValidator)
+    const manager = new MetaManager()
+    const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
+
+    return { data: await manager.getCardHighlights(filters, params.limit) }
   }
 
   async deckTrend({ request }: HttpContext) {

@@ -5,7 +5,8 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { deLocalizeUrl } from '$lib/paraglide/runtime';
-	import { activeHref, SECTION_ICONS } from '$lib/navigation';
+	import { activeHref, isBottomNavPath, SECTION_ICONS } from '$lib/navigation';
+	import { createCompact } from '$lib/viewport.svelte';
 	import logo from '$lib/assets/logo.svg';
 	import { authState } from '$lib/auth.svelte';
 	import { permissionsState } from '$lib/permissions.svelte';
@@ -166,6 +167,33 @@
 	const groupActive = (group: { links: { href: string }[] }) =>
 		group.links.some((link) => isActive(link.href));
 
+	/**
+	 * What the burger lists on a phone: everything the bottom bar does not
+	 * already carry.
+	 *
+	 * The full list is sixteen links for an admin account, which on an iPhone is
+	 * a panel taller than the screen - and a floating panel that cannot fit has
+	 * nowhere to be moved to, so on a smaller handset the last entries and the
+	 * log-out sit off the bottom edge with no way to reach them. Five of those
+	 * links are a thumb away in the bar at the bottom of every page, so on a
+	 * phone the menu is what the bar is not.
+	 *
+	 * Only on the narrow breakpoint: the bar is `sm:hidden`, so above it the
+	 * burger is once again the only way to anything and has to list all of it.
+	 */
+	const compact = createCompact();
+
+	const menuGroups = $derived(
+		compact.current
+			? navGroups
+					.map((group) => ({
+						...group,
+						links: group.links.filter((link) => !isBottomNavPath(link.href))
+					}))
+					.filter((group) => group.links.length > 0)
+			: navGroups
+	);
+
 	/*
 	 * The inline nav must never spill out of the header row. A hidden clone
 	 * (navMeasureEl) reports the width the inline nav would need; when that
@@ -318,7 +346,7 @@
 								</Button>
 							{/snippet}
 							{#snippet children({ close })}
-								{#each navGroups as group, index (group.key)}
+								{#each menuGroups as group, index (group.key)}
 									<!-- The group's name as a heading rather than a nested menu:
 										 a phone has the room to list everything, and a submenu
 										 would hide the same links behind a second tap. -->

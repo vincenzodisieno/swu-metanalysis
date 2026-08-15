@@ -44,6 +44,12 @@
 	// API sending the same names on every match of the event.
 	const entryById = $derived(new Map((tournament?.entries ?? []).map((e) => [e.id, e])));
 
+	/** Wherever an archetype is named, it is a way into the page that ranks it. */
+	function archetypeHref(deck: { leader: string; base: string }): string {
+		const params = new URLSearchParams({ leader: deck.leader, base: deck.base });
+		return `${resolve('/meta/deck')}?${params}`;
+	}
+
 	const tabs = $derived(
 		tournament
 			? [
@@ -99,16 +105,31 @@
 			/>
 		</div>
 		<div class="flex min-w-0 flex-col items-center {align === 'end' ? 'sm:items-end' : ''}">
-			<span
-				class="block max-w-24 truncate sm:max-w-40 {won
-					? 'font-semibold text-success'
-					: drew
-						? ''
-						: 'text-muted-foreground'}"
-				title={name}
-			>
-				{name}
-			</span>
+			<!-- The name is the way to the player's own page, here as in the
+				 standings above: a pairing is the one place a reader meets an
+				 opponent they might want to look up. A bye has no player to open. -->
+			{#snippet playerName()}
+				<span
+					class="block max-w-24 truncate sm:max-w-40 {won
+						? 'font-semibold text-success'
+						: drew
+							? ''
+							: 'text-muted-foreground'}"
+					title={name}
+				>
+					{name}
+				</span>
+			{/snippet}
+			{#if entry}
+				<a
+					href={resolve('/(app)/players/[id]', { id: String(entry.playerId) })}
+					class="min-w-0 hover:underline"
+				>
+					{@render playerName()}
+				</a>
+			{:else}
+				{@render playerName()}
+			{/if}
 			{#snippet archetype()}
 				<span class="block max-w-24 truncate sm:max-w-40" title={leader}>{leader}</span>
 				<span
@@ -289,17 +310,30 @@
 									{#each tournament.entries as entry (entry.id)}
 										<tr>
 											<td class="px-2 py-2 tabular-nums">{entry.rank ?? '—'}</td>
-											<td class="max-w-[10rem] truncate px-3 py-2" title={entry.playerName}>
-												{entry.playerName}
+											<td class="max-w-40 px-3 py-2">
+												<a
+													href={resolve('/(app)/players/[id]', { id: String(entry.playerId) })}
+													class="block truncate hover:underline"
+													title={entry.playerName}
+												>
+													{entry.playerName}
+												</a>
 											</td>
+											<!-- Both halves of the archetype open the page that ranks it: the
+												 standings are where a reader decides a deck is worth looking
+												 into, and until now the only thing they could open was the list. -->
+											<!-- eslint-disable svelte/no-navigation-without-resolve -- archetypeHref() resolves the route and appends the pair as a query string -->
 											<td class="px-3 py-2">
-												<div class="flex items-center gap-2">
+												<a
+													href={archetypeHref(entry)}
+													class="flex items-center gap-2 hover:underline"
+												>
 													<CardImage
 														name={entry.leader}
 														type="Leader"
 														class="h-16 w-24 shrink-0 bg-muted"
 													/>
-													<div class="flex min-w-0 flex-col">
+													<span class="flex min-w-0 flex-col">
 														<span class="block max-w-44 truncate" title={entry.leader}>
 															{entry.leader}
 														</span>
@@ -311,11 +345,14 @@
 															></span>
 															<span class="truncate">{entry.base}</span>
 														</span>
-													</div>
-												</div>
+													</span>
+												</a>
 											</td>
 											<td class="hidden px-3 py-2 sm:table-cell">
-												<div class="flex items-center gap-2">
+												<a
+													href={archetypeHref(entry)}
+													class="flex items-center gap-2 hover:underline"
+												>
 													<CardImage
 														name={entry.base}
 														type="Base"
@@ -327,8 +364,9 @@
 														></span>
 														<span class="truncate" title={entry.base}>{entry.base}</span>
 													</span>
-												</div>
+												</a>
 											</td>
+											<!-- eslint-enable svelte/no-navigation-without-resolve -->
 											<td class="px-3 py-2">
 												{#if entry.cardCount > 0}
 													<a

@@ -154,6 +154,42 @@ export type CardMetaReport = {
   archetypes: CardArchetypeUsage[]
 }
 
+/** One card on the dashboard's shortlists: how much of the field runs it, and whether it helps. */
+export type CardHighlight = {
+  cardId: number
+  name: string
+  /** Decklists running it in the main deck, and the share of the field that is. */
+  decks: number
+  inclusion: number
+  /** Game win rate of those decks, shrunk toward the field; see getCardHighlights. */
+  winPercentage: number
+  /** The same measure over every other deck in scope. Null where there is no other deck. */
+  withoutWinPercentage: number | null
+  delta: number | null
+}
+
+/** What a copy has done on the market lately, for the cards people actually play. */
+export type CardPriceMove = {
+  cardId: number
+  name: string
+  currency: string
+  price: number
+  previous: number
+  changePercentage: number
+  from: string
+  to: string
+}
+
+export type CardHighlightsReport = {
+  /** The field the two shortlists are measured over, so a reader can size them. */
+  decks: number
+  mostPlayed: CardHighlight[]
+  bestPerforming: CardHighlight[]
+  risers: CardPriceMove[]
+  fallers: CardPriceMove[]
+  priceWindowDays: number
+}
+
 export const TREND_BUCKETS = ['week', 'month'] as const
 
 export type TrendBucket = (typeof TREND_BUCKETS)[number]
@@ -171,14 +207,20 @@ function minGamesToRead(populated: number[]): number {
 }
 
 export type TrendPoint = {
-  /** ISO date of the period's first day. */
+  /** ISO date of the period's first day; the period runs to the day before the next one. */
   bucket: string
   decks: number
   matches: number
   /** Null where the archetype was absent that period - a gap, not a zero. */
   metaPercentage: number | null
-  /** Null where the period is too thin to read a rate off, as well as on absence. */
+  /**
+   * Shrunk toward the field, the same way the meta table's rate is, so a period
+   * the deck played four matches in still has a readable number instead of a
+   * hole. Null only on absence.
+   */
   winPercentage: number | null
+  /** The same period before shrinking, so the actual record stays visible. */
+  rawWinPercentage: number | null
 }
 
 export type DeckTrend = {
@@ -251,6 +293,34 @@ const CONVERSION_MIN_PLAYERS = 16
 const META_SHARE_CAP = 15
 const WIN_BASELINE = 50
 const WIN_SOFTNESS = 10
+
+/** How many cards each dashboard shortlist holds, unless the caller asks otherwise. */
+const HIGHLIGHT_LIMIT = 5
+
+/**
+ * How far back a price move is measured, and the price below which one is not
+ * worth reporting.
+ *
+ * A fortnight covers the weekend a set or a result actually moves a card, and
+ * is short enough that the move is still news. The floor is in the currency the
+ * shop quotes, before conversion, because that is where the rounding happens:
+ * bulk sits at a few cents, and a cent of rounding on it is a double-digit
+ * percentage.
+ */
+const PRICE_WINDOW_DAYS = 14
+const PRICE_FLOOR = 0.5
+
+/**
+ * How far a price may move in a fortnight and still be a price move.
+ *
+ * Four times, or a quarter. Past that it is not the market, it is the import:
+ * the shop hangs several products off one card, and a run that matches the
+ * serialized printing for a day reports a common at forty euro and back again.
+ * Left in, those rows are the whole of the list - they are the largest moves on
+ * record by construction - and the reader is told that a bulk uncommon
+ * quintupled. A genuine spike after a result or a spoiler is inside this band.
+ */
+const PRICE_MAX_RATIO = 4
 
 /**
  * A draw is half a win, everywhere a rate is taken.
@@ -495,8 +565,14 @@ export default class MetaManager {
    *
    * Meta share is per period: the denominator is that period's entries, not the
    * range's, so a share is comparable across a set's life even as attendance
-   * grows. Win rate is raw here - the Bayesian smoothing the meta table applies
-   * needs a population to shrink toward, and one week is not one.
+   * grows.
+   *
+   * Win rate is shrunk, like the meta table's. A period is a fraction of the
+   * data a whole range holds, so most of them fall under any honest bar for
+   * reading a raw rate - and blanking those left the charts mostly empty and
+   * the headline figure stuck weeks behind the deck. The population to shrink
+   * toward is every archetype-period in the report, whose pooled rate is 50% by
+   * construction; the raw figure travels alongside so nothing is hidden.
    */
   async getDeckTrend(
     filters: ListFilter[] = [],
@@ -554,9 +630,14 @@ export default class MetaManager {
     }
 
     const ordered = [...buckets].sort()
-    const minMatches = minGamesToRead(
+    // One prior for the whole report, read off every archetype-period at once:
+    // a single period cannot say how far apart decks really are, but the grid
+    // of them can, and that is exactly what shrinkage measures.
+    const periodPrior = shrinkage(
       [...byArchetype.values()].flatMap((periods) =>
-        [...periods.values()].map((row) => row.matches).filter((matches) => matches > 0)
+        [...periods.values()]
+          .filter((row) => row.matches > 0)
+          .map((row) => ({ successes: row.wins + row.draws / 2, trials: row.matches }))
       )
     )
     const scores = await this.getDeckScores(filters)
@@ -580,9 +661,11 @@ export default class MetaManager {
             matches: row?.matches ?? 0,
             metaPercentage: row && total > 0 ? round2((row.decks / total) * 100) : null,
             winPercentage:
-              row && row.matches >= minMatches
-                ? round2(rate(row.wins, row.draws, row.matches) * 100)
+              row && row.matches > 0
+                ? round2(shrink(row.wins + row.draws / 2, row.matches, periodPrior) * 100)
                 : null,
+            rawWinPercentage:
+              row && row.matches > 0 ? round2(rate(row.wins, row.draws, row.matches) * 100) : null,
           }
         }),
       }
@@ -1092,6 +1175,218 @@ export default class MetaManager {
       summary: cardSummary(rows, archetypes, decks),
       trend: await this.getCardTrend(cardId, scope),
       archetypes,
+    }
+  }
+
+  /**
+   * The cards worth knowing about right now, for a reader who has not picked
+   * one yet.
+   *
+   * The card page answers "what does this card do"; it cannot be opened until
+   * you already have a card in mind, which is the wrong way round for a new set
+   * or a new week. So: what the field is running, what is beating the field,
+   * and what the market has repriced.
+   *
+   * Main deck only, and by resolved `card_id` rather than by the decklist's
+   * text, for the same reasons getCardMeta gives.
+   */
+  async getCardHighlights(
+    filters: ListFilter[] = [],
+    limit = HIGHLIGHT_LIMIT
+  ): Promise<CardHighlightsReport> {
+    const trx = transactionService.getTransaction()
+    const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
+    const size = Math.max(1, Math.trunc(limit))
+
+    /*
+     * entry_stats collapses each entry to one row before the card slots are
+     * joined on, and the distinct pair does the same on the other side: a card
+     * a decklist repeats across two rows would otherwise count its entry's
+     * games twice.
+     */
+    const result = await trx.rawQuery(
+      `with entry_stats as (
+         select e.id as entry_id,
+                coalesce(sum(m.wins) filter (where m.opponent_entry_id is not null), 0)::int
+                  as wins,
+                coalesce(
+                  sum(m.wins + m.losses + m.draws) filter (where m.opponent_entry_id is not null),
+                  0
+                )::int as games
+         ${FROM_PLAYER}
+         where ${KNOWN}${scope.sql}
+         group by 1
+       ),
+       field as (
+         select count(*)::int as decks,
+                coalesce(sum(games), 0)::int as games,
+                coalesce(sum(wins), 0)::int as wins
+         from entry_stats
+       ),
+       slots as (
+         select distinct dc.card_id, dc.entry_id
+         from deck_cards dc
+         where dc.card_id is not null and dc.zone = 'main'
+       )
+       select s.card_id as "cardId",
+              c.name,
+              c.subtitle,
+              count(*)::int as decks,
+              coalesce(sum(es.games), 0)::int as games,
+              coalesce(sum(es.wins), 0)::int as wins,
+              f.decks as "fieldDecks",
+              f.games as "fieldGames",
+              f.wins as "fieldWins"
+       from slots s
+       join entry_stats es on es.entry_id = s.entry_id
+       join cards c on c.id = s.card_id
+       cross join field f
+       group by s.card_id, c.name, c.subtitle, f.decks, f.games, f.wins`,
+      scope.bindings
+    )
+
+    const rows = result.rows as Record<string, unknown>[]
+    const fieldDecks = Number(rows[0]?.fieldDecks ?? 0)
+    const fieldGames = Number(rows[0]?.fieldGames ?? 0)
+    const fieldWins = Number(rows[0]?.fieldWins ?? 0)
+
+    // The same prior the rest of the file uses, read off the cards themselves:
+    // a card in four decklists that happened to win is not a 70% card, and
+    // without shrinking it would head the list every week.
+    const prior = shrinkage(
+      rows.map((row) => ({ successes: Number(row.wins ?? 0), trials: Number(row.games ?? 0) }))
+    )
+    // How many decklists a card needs before its edge is worth ranking, read
+    // off the scope rather than picked; see minGamesToRead.
+    const bar = minGamesToRead(
+      rows.map((row) => Number(row.decks ?? 0)).filter((decks) => decks > 0)
+    )
+
+    const cards: (CardHighlight & { games: number })[] = rows.map((row) => {
+      const subtitle = row.subtitle ? ` | ${String(row.subtitle)}` : ''
+      const decks = Number(row.decks ?? 0)
+      const games = Number(row.games ?? 0)
+      const wins = Number(row.wins ?? 0)
+      const gamesWithout = fieldGames - games
+      const withoutWinPercentage =
+        gamesWithout > 0 ? ((fieldWins - wins) / gamesWithout) * 100 : null
+      const winPercentage = shrink(wins, games, prior) * 100
+
+      return {
+        cardId: Number(row.cardId),
+        name: `${String(row.name)}${subtitle}`,
+        decks,
+        games,
+        inclusion: fieldDecks > 0 ? round2((decks / fieldDecks) * 100) : 0,
+        winPercentage: round2(winPercentage),
+        withoutWinPercentage: withoutWinPercentage === null ? null : round2(withoutWinPercentage),
+        delta: withoutWinPercentage === null ? null : round2(winPercentage - withoutWinPercentage),
+      }
+    })
+
+    const strip = ({ games: _games, ...card }: CardHighlight & { games: number }) => card
+
+    const mostPlayed = [...cards]
+      .sort((a, b) => b.decks - a.decks || a.name.localeCompare(b.name))
+      .slice(0, size)
+      .map(strip)
+
+    const bestPerforming = cards
+      .filter((card) => card.decks >= bar && card.delta !== null)
+      .sort((a, b) => (b.delta ?? 0) - (a.delta ?? 0) || b.decks - a.decks)
+      .slice(0, size)
+      .map(strip)
+
+    const { risers, fallers } = await this.getPriceMoves(
+      new Map(cards.map((card) => [card.cardId, card.name])),
+      size
+    )
+
+    return {
+      decks: fieldDecks,
+      mostPlayed,
+      bestPerforming,
+      risers,
+      fallers,
+      priceWindowDays: PRICE_WINDOW_DAYS,
+    }
+  }
+
+  /**
+   * What the market did to those cards over the last fortnight.
+   *
+   * Only cards somebody actually registered: the catalog reprices thousands of
+   * pieces of cardboard a week, and a 40% swing on a card nobody plays is not
+   * news about the meta. A floor on the starting price is there for the same
+   * reason - a card going from 10 to 25 cents is the largest move on the table
+   * in percentage terms and the smallest in money.
+   */
+  private async getPriceMoves(
+    played: Map<number, string>,
+    limit: number
+  ): Promise<{ risers: CardPriceMove[]; fallers: CardPriceMove[] }> {
+    if (played.size === 0) return { risers: [], fallers: [] }
+
+    const trx = transactionService.getTransaction()
+    const eurRate = await new CurrencyManager().rate()
+
+    const result = await trx.rawQuery(
+      `select card_id as "cardId",
+              (array_agg(price order by day asc))[1] as "firstPrice",
+              (array_agg(price order by day desc))[1] as "lastPrice",
+              to_char(min(day), 'YYYY-MM-DD') as "from",
+              to_char(max(day), 'YYYY-MM-DD') as "to"
+       from (
+         select card_id, day, coalesce(market, low) as price
+         from card_price_points
+         where variant = :variant
+           and day >= current_date - :days::int
+           and coalesce(market, low) is not null
+       ) points
+       where card_id = any(:ids::int[])
+       group by card_id
+       having min(day) < max(day)`,
+      { variant: DEFAULT_VARIANT, days: PRICE_WINDOW_DAYS, ids: [...played.keys()] }
+    )
+
+    // One rate for both ends of the move, so the line is about the card rather
+    // than about the euro; see CurrencyManager.
+    const convert = (value: number) => (eurRate === null ? value : value * eurRate)
+
+    const moves = (result.rows as Record<string, unknown>[])
+      .map((row) => {
+        const previous = Number(row.firstPrice)
+        const price = Number(row.lastPrice)
+        return {
+          cardId: Number(row.cardId),
+          name: played.get(Number(row.cardId)) ?? '',
+          currency: eurRate === null ? PRICE_SOURCE_CURRENCY.tcgplayer : DISPLAY_CURRENCY,
+          price: round2(convert(price)),
+          previous: round2(convert(previous)),
+          changePercentage: round2(((price - previous) / previous) * 100),
+          from: String(row.from),
+          to: String(row.to),
+          floor: previous,
+          ratio: previous > 0 ? price / previous : Number.NaN,
+        }
+      })
+      .filter(
+        (move) =>
+          move.floor >= PRICE_FLOOR &&
+          Number.isFinite(move.ratio) &&
+          move.ratio <= PRICE_MAX_RATIO &&
+          move.ratio >= 1 / PRICE_MAX_RATIO
+      )
+      .map(({ floor: _floor, ratio: _ratio, ...move }) => move)
+
+    const sorted = [...moves].sort((a, b) => b.changePercentage - a.changePercentage)
+
+    return {
+      risers: sorted.filter((move) => move.changePercentage > 0).slice(0, limit),
+      fallers: sorted
+        .filter((move) => move.changePercentage < 0)
+        .slice(-limit)
+        .reverse(),
     }
   }
 

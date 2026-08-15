@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot, aspectSurface } from '$lib/aspects';
@@ -8,6 +9,9 @@
 	import { GROUP_ORDER, compareCards, groupOf, type GroupKey } from '$lib/deck-groups';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
+	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
+	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
+	import { formatDate } from '$lib/utils';
 	import { PRICE_SOURCE_LABELS } from '$shared/prices';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
@@ -46,6 +50,13 @@
 					currency: cost.currency,
 					maximumFractionDigits: 0
 				}).format(cost.total)
+	);
+
+	/** The archetype this list is one example of, on the page that ranks it. */
+	const archetypeHref = $derived(
+		entry === null
+			? null
+			: `${resolve('/meta/deck')}?${new URLSearchParams({ leader: entry.leader, base: entry.base })}`
 	);
 
 	const GROUP_LABEL: Record<GroupKey, () => string> = {
@@ -157,8 +168,34 @@
 		<Card><p class="text-sm text-muted-foreground">{m.common_loading()}</p></Card>
 	{:else if entry}
 		<Card>
+			<!-- Who brought it, where, and how it finished. The list is the page, but
+				 a list with none of that attached is an anonymous pile of cards - and
+				 both the player and the event are pages of their own. -->
+			<div class="flex flex-wrap items-center gap-x-3 gap-y-1 pb-4 text-sm">
+				<a
+					href={resolve('/(app)/players/[id]', { id: String(entry.playerId) })}
+					class="font-medium hover:underline"
+				>
+					{entry.playerName}
+				</a>
+				<span class="text-muted-foreground tabular-nums">
+					{entry.rank ?? '—'}/{entry.tournament.players}
+				</span>
+				<a
+					href={resolve('/(app)/tournaments/[id]', { id: String(entry.tournament.id) })}
+					class="flex min-w-0 items-center gap-1.5 text-muted-foreground hover:underline"
+				>
+					<CountryFlag country={entry.tournament.country} />
+					<span class="truncate">{entry.tournament.name}</span>
+				</a>
+				<FormatBadge format={entry.tournament.format} />
+				<span class="text-muted-foreground tabular-nums">
+					{formatDate(entry.tournament.date)}
+				</span>
+			</div>
 			<div class="flex flex-wrap items-start justify-between gap-4">
-				<div class="flex min-w-0 flex-wrap gap-4">
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- archetypeHref resolves the route and appends the pair as a query string -->
+				<a href={archetypeHref} class="flex min-w-0 flex-wrap gap-4 hover:underline">
 					<div class="flex min-w-0 items-center gap-3">
 						<CardImage name={entry.leader} type="Leader" class="h-28 w-42 shrink-0 bg-muted" />
 						<div class="flex min-w-0 flex-col">
@@ -185,7 +222,7 @@
 							</span>
 						</div>
 					</div>
-				</div>
+				</a>
 
 				<div class="flex flex-col items-end gap-1">
 					<span class="text-sm tabular-nums">

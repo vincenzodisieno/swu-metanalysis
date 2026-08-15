@@ -41,6 +41,7 @@ export type ScannedRoutes = {
     'meta.meta.deck_trend': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_matchups': { paramsTuple?: []; params?: {} }
     'meta.meta.card_meta': { paramsTuple?: []; params?: {} }
+    'meta.meta.card_highlights': { paramsTuple?: []; params?: {} }
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
@@ -84,6 +85,7 @@ export type ScannedRoutes = {
     'meta.meta.deck_trend': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_matchups': { paramsTuple?: []; params?: {} }
     'meta.meta.card_meta': { paramsTuple?: []; params?: {} }
+    'meta.meta.card_highlights': { paramsTuple?: []; params?: {} }
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
@@ -122,6 +124,7 @@ export type ScannedRoutes = {
     'meta.meta.deck_trend': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_matchups': { paramsTuple?: []; params?: {} }
     'meta.meta.card_meta': { paramsTuple?: []; params?: {} }
+    'meta.meta.card_highlights': { paramsTuple?: []; params?: {} }
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }

@@ -32,6 +32,12 @@ export const cardMetaValidator = vine.create({
   cardId: vine.number().positive().withoutDecimals(),
 })
 
+export const cardHighlightsValidator = vine.create({
+  ...listQueryFields,
+  /** How long each shortlist is. Omitted, the manager's own default applies. */
+  limit: vine.number().positive().withoutDecimals().min(1).max(20).optional(),
+})
+
 export const deckTrendValidator = vine.create({
   ...listQueryFields,
   bucket: vine.enum(TREND_BUCKETS).optional(),

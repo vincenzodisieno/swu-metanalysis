@@ -4,13 +4,14 @@
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot, aspectText } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
-	import { topPercent, trimmedDomain } from '$lib/chart';
+	import { dayMonth, localDate, topPercent, trimmedDomain } from '$lib/chart';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import LineChart from '$lib/components/common/LineChart.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
+	import { createReveal } from '$lib/viewport.svelte';
 	import type { Registry } from '$api-registry/schema';
 
 	type Report = Registry['meta.meta.deck_trend']['types']['response']['data'];
@@ -36,8 +37,9 @@
 	let report = $state<Report | null>(null);
 	let loading = $state(true);
 	let loadError = $state(false);
-	let shown = $state(PAGE_SIZE);
 	let hovered = $state<{ deck: string; index: number; metric: Metric } | null>(null);
+
+	const reveal = createReveal(PAGE_SIZE);
 
 	// Not destructured: spreading an object with a getter reads it once and
 	// copies the value, so `ready` would have been frozen at false.
@@ -97,10 +99,39 @@
 		return metric === 'win' && low < 50 && high > 50 ? [high, 50, low] : [high, low];
 	}
 
+	/** The short form, for an axis tick, where there is room for one date. */
 	function weekLabel(iso: string): string {
-		const date = new Date(iso);
-		if (Number.isNaN(date.getTime())) return iso;
-		return date.toLocaleDateString(undefined, { day: '2-digit', month: 'short' });
+		const date = localDate(iso);
+		return date ? dayMonth(date) : iso;
+	}
+
+	/**
+	 * A bucket is a period, and the label has to say so.
+	 *
+	 * The API labels each one with the day it starts on - the Monday of the week -
+	 * and printed on its own that date reads as the day the deck was last played.
+	 * A deck taken to two events on the Friday and the Saturday reported "03 Aug"
+	 * and looked five days stale to anyone who had just seen its decklists. The
+	 * span is the fact; the start of it is only where the span begins.
+	 */
+	function periodLabel(iso: string): string {
+		const start = localDate(iso);
+		if (!start) return iso;
+
+		if (report?.bucket === 'month') {
+			return start.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+		}
+
+		/* eslint-disable-next-line svelte/prefer-svelte-reactivity -- see localDate */
+		const end = new Date(start);
+		end.setDate(end.getDate() + 6);
+		// The month is printed once where both ends share it: "03-09 ago" rather
+		// than "03 ago-09 ago", which is the same information twice.
+		const from =
+			start.getMonth() === end.getMonth()
+				? String(start.getDate()).padStart(2, '0')
+				: dayMonth(start);
+		return `${from}-${dayMonth(end)}`;
 	}
 
 	/**
@@ -187,23 +218,16 @@
 			bucket: point.bucket,
 			matches: point.matches,
 			metric,
-			value: metric === 'share' ? point.metaPercentage : point.winPercentage
+			value: metric === 'share' ? point.metaPercentage : point.winPercentage,
+			// The plotted win rate is shrunk toward the field, so the record it was
+			// computed from is worth having next to it - the same pairing the meta
+			// table draws under its own win column.
+			raw: metric === 'win' ? point.rawWinPercentage : null
 		};
 	}
 
-	const visible = $derived((report?.decks ?? []).slice(0, shown));
+	const visible = $derived((report?.decks ?? []).slice(0, reveal.count));
 	const total = $derived(report?.decks.length ?? 0);
-
-	// The sentinel sits below the last card; reaching it reveals the next batch.
-	// Everything is already in memory - the trend arrives in one response - so
-	// this paces the rendering rather than the fetching.
-	function sentinel(node: HTMLElement) {
-		const observer = new IntersectionObserver((entries) => {
-			if (entries[0].isIntersecting && shown < total) shown += PAGE_SIZE;
-		});
-		observer.observe(node);
-		return { destroy: () => observer.disconnect() };
-	}
 
 	async function load(q: string) {
 		loading = true;
@@ -215,7 +239,7 @@
 			return;
 		}
 		report = result.data;
-		shown = PAGE_SIZE;
+		reveal.reset();
 	}
 
 	$effect(() => {
@@ -331,7 +355,7 @@
 												: 'text-muted-foreground'}"
 										>
 											{m.trend_latest({
-												week: weekLabel(current.bucket),
+												week: periodLabel(current.bucket),
 												decks: current.decks,
 												matches: current.matches
 											})}
@@ -355,16 +379,19 @@
 									<!-- Named, because the two plots share this line: without the metric
 										 the reading belongs to whichever one the reader assumes. -->
 									<span class="min-w-0 tabular-nums">
-										{weekLabel(point.bucket)} ·
+										{periodLabel(point.bucket)} ·
 										{point.metric === 'share' ? m.trend_metric_share() : m.trend_metric_win()}
 										{m.trend_point_detail({
 											value: point.value === null ? '—' : format(point.value),
 											matches: point.matches
 										})}
+										{#if point.raw !== null}
+											· {m.trend_point_raw({ value: format(point.raw) })}
+										{/if}
 									</span>
 								{:else}
-									<span class="tabular-nums">{weekLabel(report.buckets[0])}</span>
-									<span class="tabular-nums">{weekLabel(report.buckets.at(-1)!)}</span>
+									<span class="tabular-nums">{periodLabel(report.buckets[0])}</span>
+									<span class="tabular-nums">{periodLabel(report.buckets.at(-1)!)}</span>
 								{/if}
 							</div>
 						</div>
@@ -374,11 +401,11 @@
 
 			{#if total > 0}
 				<p class="pt-4 text-center text-xs text-muted-foreground tabular-nums">
-					{m.trend_showing({ shown: visible.length, total })}
+					{m.common_showing({ shown: visible.length, total })}
 				</p>
 			{/if}
-			{#if shown < total}
-				<div use:sentinel class="h-10"></div>
+			{#if visible.length < total}
+				<div use:reveal.sentinel={() => total} class="h-10"></div>
 			{/if}
 		</div>
 	{/if}

@@ -49,6 +49,33 @@ export const SECTION_ICONS: Record<string, Component> = {
 };
 
 /**
+ * The destinations the bottom bar carries on a phone, as unlocalized paths.
+ *
+ * Declared here rather than inside BottomNav because the header's burger has to
+ * know them too: on a phone these five are already one thumb away, and repeating
+ * them inside the menu is what made it twenty rows tall - taller than the screen
+ * on a small handset, where a panel that cannot fit has nowhere to go.
+ *
+ * Kept as raw paths, not `resolve()` calls, so this stays a plain module: the
+ * two components resolve them where they use them.
+ */
+export const BOTTOM_NAV_PATHS = [
+	'/dashboard',
+	'/meta',
+	'/matchups',
+	'/decklists',
+	'/tournaments'
+] as const;
+
+/**
+ * Matched on the end of the href rather than on equality: `resolve()` prepends
+ * the app's base path, and hard-coding the empty base here would break the moment
+ * the app is served from a subdirectory.
+ */
+export const isBottomNavPath = (href: string): boolean =>
+	BOTTOM_NAV_PATHS.some((path) => href === path || href.endsWith(path));
+
+/**
  * Longest prefix wins, so a detail route (`/tournaments/12`) and a nested one
  * (`/meta/deck`) both keep their section's icon.
  *

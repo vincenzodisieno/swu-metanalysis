@@ -86,6 +86,12 @@
 		data-menu-panel
 		class={cn(
 			'fixed z-50 min-w-40 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg',
+			// A panel taller than the screen has nowhere to be flipped or shifted
+			// to, so floating-ui leaves its last items - the log-out, usually -
+			// past the bottom edge with no way to reach them. Capped at the
+			// viewport it scrolls instead; `overscroll-contain` stops that scroll
+			// from carrying on into the page behind it once it hits the end.
+			'max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain',
 			className
 		)}
 	>

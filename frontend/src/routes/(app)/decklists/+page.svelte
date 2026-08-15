@@ -119,18 +119,30 @@
 	</a>
 {/snippet}
 
+<!-- The player and the event are links of their own, not text beside one: a row
+	 of this table names three things a reader might want to open, and only the
+	 deck used to be reachable. -->
 {#snippet playerCell(entry: Entry)}
-	<span class="truncate" title={entry.playerName}>{entry.playerName}</span>
+	<a
+		href={resolve('/(app)/players/[id]', { id: String(entry.playerId) })}
+		class="block truncate hover:underline"
+		title={entry.playerName}
+	>
+		{entry.playerName}
+	</a>
 {/snippet}
 
 {#snippet eventCell(entry: Entry)}
-	<span class="flex min-w-0 flex-col">
+	<a
+		href={resolve('/(app)/tournaments/[id]', { id: String(entry.tournament.id) })}
+		class="flex min-w-0 flex-col hover:underline"
+	>
 		<span class="truncate text-sm">{entry.tournament.name}</span>
 		<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
 			<CountryFlag country={entry.tournament.country} />
 			<span class="tabular-nums">{formatDate(entry.tournament.date)}</span>
 		</span>
-	</span>
+	</a>
 {/snippet}
 
 {#snippet formatCell(entry: Entry)}
@@ -152,28 +164,30 @@
 
 <!-- The same row, stacked, for a viewport that cannot hold five columns of it.
 	 Deck first because that is what the page is a list of; the player and the
-	 event are the caption under it. -->
+	 event are the caption under it.
+
+	 Three links rather than one card-wide one: an anchor cannot be nested inside
+	 an anchor, and the player and the event are worth opening from here too. The
+	 leader art and name are the deck's link, which is the row's main action and
+	 the largest target on the card. -->
 {#snippet entryCard(entry: Entry)}
-	<a
-		href={resolve('/(app)/entries/[id]', { id: String(entry.id) })}
-		class="flex items-start gap-3 p-3"
-	>
-		<CardImage name={entry.leader} type="Leader" class="h-14 w-21 shrink-0 bg-muted" />
-		<div class="flex min-w-0 flex-1 flex-col gap-1">
-			<span class="truncate text-sm font-medium">{entry.leader}</span>
-			<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-				<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.aspect)}"></span>
-				<span class="truncate">{entry.base}</span>
+	<div class="flex items-start gap-3 p-3.5">
+		<a
+			href={resolve('/(app)/entries/[id]', { id: String(entry.id) })}
+			class="flex min-w-0 flex-1 items-start gap-3"
+		>
+			<CardImage name={entry.leader} type="Leader" class="h-16 w-24 shrink-0 bg-muted" />
+			<span class="flex min-w-0 flex-1 flex-col gap-1">
+				<span class="truncate text-base font-semibold">{entry.leader}</span>
+				<span class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+					<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.aspect)}"></span>
+					<span class="truncate">{entry.base}</span>
+				</span>
 			</span>
-			<span class="truncate text-sm">{entry.playerName}</span>
-			<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-				<CountryFlag country={entry.tournament.country} />
-				<span class="truncate">{entry.tournament.name}</span>
-			</span>
-		</div>
+		</a>
 		<div class="flex shrink-0 flex-col items-end gap-1">
-			<span class="text-sm font-medium tabular-nums">
-				{entry.rank ?? '—'}<span class="text-xs text-muted-foreground"
+			<span class="text-base font-medium tabular-nums">
+				{entry.rank ?? '—'}<span class="text-sm text-muted-foreground"
 					>/{entry.tournament.players}</span
 				>
 			</span>
@@ -182,15 +196,37 @@
 				{formatDate(entry.tournament.date)}
 			</span>
 		</div>
-	</a>
+	</div>
+	<div class="flex flex-col gap-1 px-3.5 pb-3.5">
+		<a
+			href={resolve('/(app)/players/[id]', { id: String(entry.playerId) })}
+			class="truncate text-sm hover:underline"
+		>
+			{entry.playerName}
+		</a>
+		<a
+			href={resolve('/(app)/tournaments/[id]', { id: String(entry.tournament.id) })}
+			class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground hover:underline"
+		>
+			<CountryFlag country={entry.tournament.country} />
+			<span class="truncate">{entry.tournament.name}</span>
+		</a>
+	</div>
 {/snippet}
 
 <div class="flex flex-col gap-6">
 	<PageTitle title={m.decklists_title()} subtitle={m.decklists_subtitle()} />
 
 	<!-- Type-to-search against the catalog rather than a select of every
-		 printing: there are hundreds of leaders and the list grows every set. -->
-	<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:max-w-2xl">
+		 printing: there are hundreds of leaders and the list grows every set.
+
+		 In a panel of its own, the same one the filter bar under it is drawn in,
+		 and filling the row rather than stopping two thirds across: two half-width
+		 boxes floating over a full-width panel read as a layout that slipped. -->
+	<!-- Two to a row at every width, phones included: stacked, the pair cost most
+		 of a phone screen above a list that was already short of room, and both
+		 labels are one word. -->
+	<div class="grid grid-cols-2 gap-3 rounded-lg border border-border bg-card p-3 sm:p-4">
 		<Autocomplete
 			label={m.decklists_leader()}
 			single
@@ -240,7 +276,7 @@
 			error={loadError}
 			rowHeight={64}
 			card={entryCard}
-			cardHeight={104}
+			cardHeight={160}
 			emptyAction={clearFilters}
 			sort={query.sort}
 			onSort={(field) => query.toggleSort(field)}

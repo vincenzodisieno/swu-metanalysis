@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { leftPercent, niceDomain, topPercent } from '$lib/chart';
+	import { dayMonth, leftPercent, localDate, niceDomain, topPercent } from '$lib/chart';
 	import LineChart from './LineChart.svelte';
 
 	/**
@@ -40,9 +40,8 @@
 	const ticks = $derived([domain[0], (domain[0] + domain[1]) / 2, domain[1]]);
 
 	function dayLabel(iso: string): string {
-		const date = new Date(iso);
-		if (Number.isNaN(date.getTime())) return iso;
-		return date.toLocaleDateString(undefined, { day: '2-digit', month: 'short' });
+		const date = localDate(iso);
+		return date ? dayMonth(date) : iso;
 	}
 
 	/**
@@ -105,30 +104,49 @@
 	<!-- The axes are HTML around the SVG, not text inside it: the chart scales to
 		 its column, and text in a scaled viewBox renders at a different size in
 		 every breakpoint. -->
-	<div class="relative pl-10">
-		{#each ticks as tick (tick)}
-			<span
-				class="absolute left-0 -translate-y-1/2 text-[10px] text-muted-foreground tabular-nums"
-				style="top: {topPercent(tick, domain)}%"
-			>
-				{format(tick)}
-			</span>
-		{/each}
-		<LineChart
-			{values}
-			{domain}
-			{format}
-			{colorClass}
-			{reference}
-			labels={labels.map(dayLabel)}
-			activeIndex={hovered}
-			onhover={(index) => (hovered = index)}
-		/>
+	<div class="pl-10">
+		<!-- The value ticks are placed against *this* box, which is the chart and
+			 nothing else. Positioned against the whole block instead - dates row
+			 included - the percentages were read off a container taller than the
+			 plot, so the bottom tick landed below the chart and, on a phone, in the
+			 same few pixels as the first date. Pulled back out into the gutter the
+			 padding above reserves for them. -->
+		<div class="relative">
+			{#each ticks as tick (tick)}
+				<span
+					class="absolute -left-10 w-9 -translate-y-1/2 text-right text-[10px] text-muted-foreground tabular-nums"
+					style="top: {topPercent(tick, domain)}%"
+				>
+					{format(tick)}
+				</span>
+			{/each}
+			<LineChart
+				{values}
+				{domain}
+				{format}
+				{colorClass}
+				{reference}
+				labels={labels.map(dayLabel)}
+				activeIndex={hovered}
+				onhover={(index) => (hovered = index)}
+			/>
+		</div>
 		<!-- Absolutely placed, each under its own point; see `axis`. The row keeps
-			 a height of its own so the block below does not ride up into it. -->
+			 a height of its own so the block below does not ride up into it.
+
+			 The ends are anchored by their own edge rather than centred: a centred
+			 first label hangs half its width to the left of the plot, which on a
+			 narrow chart is right where the value ticks are. -->
 		<div class="relative mt-1 h-4 text-[10px] text-muted-foreground tabular-nums">
-			{#each axis as mark (mark.index)}
-				<span class="absolute -translate-x-1/2 whitespace-nowrap" style="left: {mark.left}%">
+			{#each axis as mark, index (mark.index)}
+				<span
+					class="absolute whitespace-nowrap {index === 0
+						? ''
+						: index === axis.length - 1
+							? '-translate-x-full'
+							: '-translate-x-1/2'}"
+					style="left: {mark.left}%"
+				>
 					{mark.label}
 				</span>
 			{/each}
