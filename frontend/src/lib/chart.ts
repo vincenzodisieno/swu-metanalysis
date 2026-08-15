@@ -79,16 +79,32 @@ export function createScale(box: ChartBox, count: number, min: number, max: numb
  */
 export function linePath(values: (number | null)[], scale: ChartScale): string {
 	const parts: string[] = [];
-	let open = false;
+	let run = 0;
+	let lastPoint = '';
+
+	/*
+	 * A subpath that is nothing but a moveto draws nothing at all - SVG has no
+	 * geometry to stroke and the round linecap has nothing to cap. So a period
+	 * the deck appeared in *on its own*, between two absences, vanished from
+	 * the plot entirely: no line, and no dot either, because only the endpoint
+	 * and the hovered period get one. Whole weeks were missing from charts that
+	 * had the data. A zero-length lineto is the same point drawn as a dot.
+	 */
+	function closeRun() {
+		if (run === 1) parts.push(`L${lastPoint}`);
+		run = 0;
+	}
 
 	values.forEach((value, index) => {
 		if (value === null) {
-			open = false;
+			closeRun();
 			return;
 		}
-		parts.push(`${open ? 'L' : 'M'}${scale.x(index)} ${scale.y(value)}`);
-		open = true;
+		lastPoint = `${scale.x(index)} ${scale.y(value)}`;
+		parts.push(`${run === 0 ? 'M' : 'L'}${lastPoint}`);
+		run += 1;
 	});
+	closeRun();
 
 	return parts.join(' ');
 }

@@ -232,7 +232,7 @@
 					<div class="flex items-end gap-1.5">
 						{#each curve as bar (bar.cost)}
 							<div class="flex w-8 flex-col items-center gap-1">
-								<span class="text-[0.65rem] text-muted-foreground tabular-nums">{bar.count}</span>
+								<span class="text-xs text-muted-foreground tabular-nums">{bar.count}</span>
 								<div
 									class="w-full rounded-t bg-primary"
 									style="height: {Math.round((bar.count / bar.peak) * 56) + 4}px"

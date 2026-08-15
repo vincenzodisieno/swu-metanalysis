@@ -5,7 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { deLocalizeUrl } from '$lib/paraglide/runtime';
-	import { SECTION_ICONS } from '$lib/navigation';
+	import { activeHref, SECTION_ICONS } from '$lib/navigation';
 	import logo from '$lib/assets/logo.svg';
 	import { authState } from '$lib/auth.svelte';
 	import { permissionsState } from '$lib/permissions.svelte';
@@ -51,6 +51,7 @@
 				icon: SECTION_ICONS['/meta'],
 				links: [
 					{ href: resolve('/meta'), label: m.nav_meta_standings(), icon: SECTION_ICONS['/meta'] },
+					{ href: resolve('/matchups'), label: m.nav_matchups(), icon: SECTION_ICONS['/matchups'] },
 					{
 						href: resolve('/meta/trend'),
 						label: m.trend_title(),
@@ -60,8 +61,7 @@
 						href: resolve('/meta/card'),
 						label: m.card_meta_title(),
 						icon: SECTION_ICONS['/meta/card']
-					},
-					{ href: resolve('/matchups'), label: m.nav_matchups(), icon: SECTION_ICONS['/matchups'] }
+					}
 				]
 			},
 			{
@@ -143,14 +143,25 @@
 	/*
 	 * De-localized so /it/tournaments matches the unlocalized href, the same
 	 * normalization the reroute hook does for routing (src/hooks.ts).
-	 * Prefix match keeps the parent marked on detail routes like
-	 * /tournaments/12.
 	 */
 	const currentPath = $derived(deLocalizeUrl(page.url).pathname);
 
-	function isActive(href: string) {
-		return currentPath === href || currentPath.startsWith(`${href}/`);
-	}
+	/*
+	 * One entry is marked, never two. Every destination in the nav is compared
+	 * at once and the longest match wins, so `/meta/trend` marks *Over time*
+	 * alone - a plain prefix test also lit the *Standings* entry above it, and a
+	 * nav claiming the reader is on two pages says nothing about either. A
+	 * detail route still marks its list, because `/tournaments` is the longest
+	 * match `/tournaments/12` has.
+	 */
+	const current = $derived(
+		activeHref(
+			currentPath,
+			navGroups.flatMap((group) => group.links.map((link) => link.href))
+		)
+	);
+
+	const isActive = (href: string) => href === current;
 
 	const groupActive = (group: { links: { href: string }[] }) =>
 		group.links.some((link) => isActive(link.href));

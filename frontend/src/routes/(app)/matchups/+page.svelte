@@ -6,6 +6,7 @@
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
 	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
+	import Button from '$lib/components/common/Button.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import { createCompact } from '$lib/viewport.svelte';
@@ -32,9 +33,9 @@
 	 * matrix scrolls, the same idea as the players/tournaments infinite tables
 	 * but in two dimensions instead of one.
 	 */
-	const ROW_HEIGHT = 64;
-	const COL_WIDTH = 64;
-	const OVERALL_WIDTH = 84;
+	const ROW_HEIGHT = 70;
+	const COL_WIDTH = 76;
+	const OVERALL_WIDTH = 92;
 	const HEADER_HEIGHT = 94;
 
 	let report = $state<Report | null>(null);
@@ -151,6 +152,16 @@
 	 */
 	const compact = createCompact();
 
+	/**
+	 * ...but the grid stays reachable, because sometimes the question is not
+	 * about one deck. Two buttons rather than a silent breakpoint: the list is
+	 * what a phone opens on, the grid is one tap away and scrolls in two
+	 * directions as it always did.
+	 */
+	let mobileView = $state<'list' | 'grid'>('list');
+
+	const asList = $derived(compact.current && mobileView === 'list');
+
 	let picked = $state<{ index: number; label: string }[]>([]);
 
 	const archetypeOptions = $derived(
@@ -228,7 +239,7 @@
 		title="{archetype.leader} / {archetype.base}"
 	>
 		<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 shrink-0 bg-muted" />
-		<span class="flex w-full min-w-0 items-center justify-center gap-1 text-[0.6rem] leading-tight">
+		<span class="flex w-full min-w-0 items-center justify-center gap-1 text-xs leading-tight">
 			<span class="h-1.5 w-1.5 shrink-0 rounded-full {aspectDot(archetype.aspect)}"></span>
 			<span class="truncate">{archetype.base}</span>
 		</span>
@@ -240,18 +251,38 @@
 	 header plus the 2rem of padding <main> carries above and below. A matrix
 	 that scrolls inside a box while the page scrolls behind it means two
 	 scrollbars for one axis, and the sticky headers only hold in one of them. -->
-<div
-	class={compact.current ? 'flex flex-col gap-6' : 'flex h-[calc(100dvh-7.5rem)] flex-col gap-6'}
->
+<div class={asList ? 'flex flex-col gap-6' : 'flex h-[calc(100dvh-7.5rem)] flex-col gap-6'}>
 	<PageTitle title={m.matchups_title()} subtitle={m.matchups_subtitle()} />
 
 	<FilterBar {filters} {query} />
+
+	{#if compact.current}
+		<div class="flex flex-col gap-2">
+			<span class="text-xs text-muted-foreground">{m.matchups_view()}</span>
+			<div class="flex gap-2">
+				<Button
+					variant={mobileView === 'list' ? 'primary' : 'outline'}
+					size="sm"
+					onclick={() => (mobileView = 'list')}
+				>
+					{m.matchups_view_list()}
+				</Button>
+				<Button
+					variant={mobileView === 'grid' ? 'primary' : 'outline'}
+					size="sm"
+					onclick={() => (mobileView = 'grid')}
+				>
+					{m.matchups_view_grid()}
+				</Button>
+			</div>
+		</div>
+	{/if}
 
 	{#if loadError}
 		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
 	{:else if loading}
 		<Card><p class="text-sm text-muted-foreground">{m.common_loading()}</p></Card>
-	{:else if report && report.archetypes.length > 0 && compact.current}
+	{:else if report && report.archetypes.length > 0 && asList}
 		<Autocomplete
 			label={m.matchups_pick_deck()}
 			single
@@ -372,7 +403,7 @@
 					style="height: {HEADER_HEIGHT}px"
 					role="row"
 				>
-					<div class="w-24 shrink-0 border-r border-border bg-muted sm:w-56"></div>
+					<div class="w-28 shrink-0 border-r border-border bg-muted sm:w-56"></div>
 					<div
 						class="flex shrink-0 items-center justify-center border-r border-border bg-muted px-2 py-2 text-center font-medium"
 						style="width: {OVERALL_WIDTH}px"
@@ -393,7 +424,7 @@
 						>
 							<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 bg-muted" />
 							<span class="h-2 w-2 rounded-full {aspectDot(archetype.aspect)}"></span>
-							<span class="line-clamp-2 max-w-14 text-center text-[0.6rem] leading-tight">
+							<span class="line-clamp-2 max-w-16 text-center text-xs leading-tight">
 								{archetype.base}
 							</span>
 						</div>
@@ -404,7 +435,7 @@
 				</div>
 
 				<div
-					class="sticky top-0 left-0 z-20 flex w-24 shrink-0 items-center border-r border-b border-border bg-muted px-2 py-2 font-medium sm:w-56"
+					class="sticky top-0 left-0 z-20 flex w-28 shrink-0 items-center border-r border-b border-border bg-muted px-2 py-2 font-medium sm:w-56"
 					style="height: {HEADER_HEIGHT}px; margin-top: -{HEADER_HEIGHT}px"
 					role="columnheader"
 				>
@@ -423,7 +454,7 @@
 						role="row"
 					>
 						<div
-							class="sticky left-0 z-10 flex w-24 shrink-0 items-center border-r border-border bg-background px-2 py-2 sm:w-56"
+							class="sticky left-0 z-10 flex w-28 shrink-0 items-center border-r border-border bg-background px-2 py-2 sm:w-56"
 							role="rowheader"
 						>
 							{@render leaderCell(row)}
@@ -436,7 +467,7 @@
 							<span class="tabular-nums {cellClass(row.winPercentage, row.matches)}">
 								{row.winPercentage.toFixed(0)}%
 							</span>
-							<div class="text-[0.65rem] text-muted-foreground tabular-nums">
+							<div class="text-xs text-muted-foreground tabular-nums">
 								{#each record(row) as part (part)}
 									<div>{part}</div>
 								{/each}
@@ -464,7 +495,7 @@
 									<span class="tabular-nums {cellClass(cell.winPercentage, cell.matches)}">
 										{cell.winPercentage.toFixed(0)}%
 									</span>
-									<div class="text-[0.65rem] text-muted-foreground tabular-nums">
+									<div class="text-xs text-muted-foreground tabular-nums">
 										{#each record(cell) as part (part)}
 											<div>{part}</div>
 										{/each}

@@ -112,7 +112,7 @@
 		use:fitViewport={{ enabled: fit }}
 	>
 		<table
-			class="w-full text-left text-sm [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50"
+			class="w-full text-left text-[0.9375rem] [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50"
 		>
 			<!-- Opaque, not the translucent muted the flat table uses: rows scroll
 				 underneath a pinned head, and a see-through one shows them. -->

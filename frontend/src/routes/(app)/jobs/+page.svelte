@@ -96,6 +96,29 @@
 	</div>
 {/snippet}
 
+<!-- Status first on a phone: this list is read to find out whether something
+	 failed, and the badge is the answer. -->
+{#snippet jobCard(jobRun: JobRun)}
+	{@const StatusIcon = JOB_STATUS_ICON[jobRun.status]}
+	<a href={resolve('/(app)/jobs/[id]', { id: String(jobRun.id) })} class="flex flex-col gap-2 p-3">
+		<div class="flex items-start justify-between gap-3">
+			<span class="min-w-0 truncate text-sm font-medium">{jobLabel(jobRun.jobName)}</span>
+			<Badge variant={JOB_STATUS_VARIANT[jobRun.status]}>
+				<StatusIcon class={JOB_STATUS_ICON_CLASS[jobRun.status]} aria-hidden="true" />
+				{statusLabel[jobRun.status]}
+			</Badge>
+		</div>
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+			<span class="tabular-nums">{fmtDate(jobRun.startedAt)}</span>
+			<span>{jobRun.queue}</span>
+			<span class="tabular-nums">
+				{m.jobs_column_attempt()}
+				<span class="text-foreground">{jobRun.attempt}</span>
+			</span>
+		</div>
+	</a>
+{/snippet}
+
 <div class="flex flex-col gap-6">
 	<div class="flex items-center justify-between">
 		<PageTitle title={m.jobs_title()} />
@@ -120,6 +143,8 @@
 		]}
 		loadMore={loadMoreJobRuns}
 		resetKey={query.param}
+		card={jobCard}
+		cardHeight={84}
 		sort={query.sort}
 		onSort={(field) => query.toggleSort(field)}
 	/>

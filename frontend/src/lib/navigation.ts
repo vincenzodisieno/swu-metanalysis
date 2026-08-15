@@ -55,6 +55,27 @@ export const SECTION_ICONS: Record<string, Component> = {
  * Expects an unlocalized pathname - `deLocalizeUrl` first, the same
  * normalization the nav's own active check does.
  */
+/**
+ * Which of a set of destinations the reader is actually on: the longest one
+ * that matches, and only that one.
+ *
+ * A plain prefix test lights up every ancestor - standing on `/meta/trend` it
+ * marked both *Over time* and the *Standings* entry above it, which reads as
+ * two current pages. The longest match is the one the page belongs to; the
+ * shorter ones are its parents, and a parent is not where you are.
+ *
+ * Expects an unlocalized pathname - `deLocalizeUrl` first, the same
+ * normalization the router's own reroute hook does.
+ */
+export function activeHref(pathname: string, hrefs: string[]): string | null {
+	let best: string | null = null;
+	for (const href of hrefs) {
+		if (pathname !== href && !pathname.startsWith(`${href}/`)) continue;
+		if (!best || href.length > best.length) best = href;
+	}
+	return best;
+}
+
 export function sectionIcon(pathname: string): Component | null {
 	let best: string | null = null;
 	for (const href of Object.keys(SECTION_ICONS)) {

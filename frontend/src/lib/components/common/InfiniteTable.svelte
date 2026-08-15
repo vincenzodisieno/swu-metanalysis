@@ -427,7 +427,7 @@
 			 Fixed layout only once the widths have been measured; until then the
 			 auto layout is what works them out - see the note on `pinned`. -->
 			<table
-				class="min-w-full text-left text-sm [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50 {pinned
+				class="min-w-full text-left text-[0.9375rem] [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50 {pinned
 					? 'table-fixed'
 					: 'w-full'}"
 				style={pinned ? `width: ${pinned.total}px` : undefined}
