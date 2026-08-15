@@ -13,6 +13,7 @@
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import { confidenceFloor } from '$lib/confidence';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
+	import { fitViewport } from '$lib/viewport.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 
@@ -278,8 +279,13 @@
 		<!-- Capped and scrolled rather than run out down the page: a decklist is
 			 sixty-odd rows, and a reader at the bottom of one has no headings left
 			 to tell the main columns from the side ones. -->
+		<!-- The cap is measured rather than written down: on a phone the header
+			 above this table is a card of art and a filter bar taller than the
+			 constant ever allowed for. See fitViewport. The gap leaves room for the
+			 matchup card that follows. -->
 		<div
-			class="scrollbar-visible max-h-[calc(100dvh-16rem)] overflow-auto rounded-lg border border-border"
+			class="scrollbar-visible overflow-auto rounded-lg border border-border"
+			use:fitViewport={{ gap: 96, min: 320 }}
 		>
 			<!-- Separate borders, and every rule drawn by a cell: with the collapsed
 				 borders the rest of the app uses, Chromium leaves a hairline between the

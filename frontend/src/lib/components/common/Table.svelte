@@ -19,8 +19,10 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { m } from '$lib/paraglide/messages';
 	import { createScrollMemory } from '$lib/scroll-memory.svelte';
+	import { fitViewport } from '$lib/viewport.svelte';
 	import type { ListSort } from '$shared/list_query';
 	import Button from './Button.svelte';
+	import type { EmptyAction } from './StateMessage.svelte';
 	import TableHeaderCell from './TableHeaderCell.svelte';
 	import TableStateRow from './TableStateRow.svelte';
 
@@ -47,10 +49,18 @@
 		 */
 		maxHeight?: string;
 		/**
+		 * The same thing as `maxHeight`, measured instead of guessed: the box is
+		 * capped at whatever is left of the screen below it. See fitViewport for
+		 * why a constant could not be right on both a laptop and a phone.
+		 */
+		fit?: boolean;
+		/**
 		 * Distinguishes two tables that live at one URL, so their remembered
 		 * scroll positions do not overwrite each other. See createScrollMemory.
 		 */
 		scrollKey?: string;
+		/** Shown instead of the bare "nothing here"; see EmptyAction. */
+		emptyAction?: EmptyAction;
 	}
 
 	let {
@@ -65,8 +75,12 @@
 		sort = [],
 		onSort,
 		maxHeight,
-		scrollKey = ''
+		fit = false,
+		scrollKey = '',
+		emptyAction
 	}: Props = $props();
+
+	const capped = $derived(fit || maxHeight !== undefined);
 
 	let scrollEl = $state<HTMLDivElement>();
 	const memory = createScrollMemory(() => scrollKey);
@@ -93,8 +107,9 @@
 	<div
 		bind:this={scrollEl}
 		class="scrollbar-visible overflow-x-auto"
-		class:overflow-y-auto={maxHeight !== undefined}
+		class:overflow-y-auto={capped}
 		style={maxHeight ? `max-height: ${maxHeight}` : undefined}
+		use:fitViewport={{ enabled: fit }}
 	>
 		<table
 			class="w-full text-left text-sm [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50"
@@ -102,7 +117,7 @@
 			<!-- Opaque, not the translucent muted the flat table uses: rows scroll
 				 underneath a pinned head, and a see-through one shows them. -->
 			<thead
-				class="border-b border-border text-muted-foreground {maxHeight
+				class="border-b border-border text-muted-foreground {capped
 					? 'sticky top-0 z-10 bg-muted'
 					: 'bg-muted/50'}"
 			>
@@ -120,7 +135,7 @@
 				{:else if error}
 					<TableStateRow state="error" colspan={columns.length} />
 				{:else if rows.length === 0}
-					<TableStateRow state="empty" colspan={columns.length} />
+					<TableStateRow state="empty" colspan={columns.length} {emptyAction} />
 				{:else}
 					{#each rows as row (rowKey(row))}
 						<tr class="hover:bg-accent/50">

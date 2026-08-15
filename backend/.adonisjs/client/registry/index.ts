@@ -276,6 +276,12 @@ const routes = {
     tokens: [{"old":"/api/v1/cards","type":0,"val":"api","end":""},{"old":"/api/v1/cards","type":0,"val":"v1","end":""},{"old":"/api/v1/cards","type":0,"val":"cards","end":""}],
     types: placeholder as Registry['cards.cards.index']['types'],
   },
+  'articles.articles.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/articles',
+    tokens: [{"old":"/api/v1/articles","type":0,"val":"api","end":""},{"old":"/api/v1/articles","type":0,"val":"v1","end":""},{"old":"/api/v1/articles","type":0,"val":"articles","end":""}],
+    types: placeholder as Registry['articles.articles.index']['types'],
+  },
   'entries.entries.base_archetypes': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/entries/base-archetypes',

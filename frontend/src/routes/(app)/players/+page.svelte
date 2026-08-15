@@ -9,9 +9,10 @@
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import PlayerAvatar from '$lib/components/common/PlayerAvatar.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import Stat from '$lib/components/common/Stat.svelte';
 	import { confidenceFloor } from '$lib/confidence';
 	import { createCareerListQuery } from '$lib/facets.svelte';
-	import type { FilterDescriptor } from '$lib/list-query.svelte';
+	import { clearFiltersAction, type FilterDescriptor } from '$lib/list-query.svelte';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
 
@@ -41,6 +42,8 @@
 	const filters: FilterDescriptor[] = $derived([
 		{ field: 'name', label: m.filter_name(), type: 'text' }
 	]);
+
+	const clearFilters = $derived(clearFiltersAction(filters, query, m.filters_clear()));
 
 	/**
 	 * The match counts seen so far, so the colouring bar can be read off the
@@ -142,6 +145,39 @@
 	</div>
 {/snippet}
 
+<!-- On a phone the table had room for the name and one percentage; the rest of
+	 a player's record - events, matches, game win, last seen - was behind three
+	 breakpoints nobody on a phone reaches. Stacked, it all fits. -->
+{#snippet playerCard(p: Player)}
+	<a href={resolve('/(app)/players/[id]', { id: String(p.id) })} class="flex flex-col gap-2 p-3">
+		<div class="flex min-w-0 items-center gap-2">
+			<PlayerAvatar name={p.name} src={p.profileImageUrl} />
+			<div class="flex min-w-0 flex-col leading-tight">
+				<span class="truncate text-sm font-medium">{p.name}</span>
+				{#if p.topArchetype}
+					<span class="truncate text-xs text-muted-foreground">{p.topArchetype}</span>
+				{/if}
+			</div>
+		</div>
+		<div class="grid grid-cols-4 gap-2 border-t border-border pt-2">
+			<Stat label={m.players_column_tournaments()} value={String(p.tournamentCount)} />
+			<Stat label={m.players_column_matches()} value={String(p.matchCount)} />
+			<Stat
+				label={m.players_column_match_win()}
+				value="{p.matchWinPercentage.toFixed(1)}%"
+				valueClass={p.matchCount < minMatches
+					? 'text-muted-foreground'
+					: p.matchWinPercentage >= 55
+						? 'text-success'
+						: p.matchWinPercentage <= 45
+							? 'text-destructive'
+							: ''}
+			/>
+			<Stat label={m.players_column_last_seen()} value={formatDate(p.lastSeen)} />
+		</div>
+	</a>
+{/snippet}
+
 <div class="flex flex-col gap-6">
 	<PageTitle title={m.players_title()} />
 
@@ -189,6 +225,9 @@
 		{loadMore}
 		error={loadError}
 		resetKey={query.param}
+		card={playerCard}
+		cardHeight={108}
+		emptyAction={clearFilters}
 		sort={query.sort}
 		onSort={(field) => query.toggleSort(field)}
 	/>

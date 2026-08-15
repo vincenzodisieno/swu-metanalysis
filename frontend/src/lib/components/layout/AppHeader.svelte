@@ -34,6 +34,18 @@
 	const navGroups = $derived(
 		[
 			{
+				key: 'dashboard',
+				label: m.dashboard_title(),
+				icon: SECTION_ICONS['/dashboard'],
+				links: [
+					{
+						href: resolve('/dashboard'),
+						label: m.dashboard_title(),
+						icon: SECTION_ICONS['/dashboard']
+					}
+				]
+			},
+			{
 				key: 'meta',
 				label: m.nav_meta(),
 				icon: SECTION_ICONS['/meta'],
@@ -75,6 +87,12 @@
 				label: m.nav_catalog(),
 				icon: SECTION_ICONS['/cards'],
 				links: [{ href: resolve('/cards'), label: m.nav_catalog(), icon: SECTION_ICONS['/cards'] }]
+			},
+			{
+				key: 'news',
+				label: m.news_title(),
+				icon: SECTION_ICONS['/news'],
+				links: [{ href: resolve('/news'), label: m.news_title(), icon: SECTION_ICONS['/news'] }]
 			},
 			{
 				key: 'system',

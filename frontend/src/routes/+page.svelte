@@ -4,7 +4,7 @@
 	import { m } from '$lib/paraglide/messages';
 
 	$effect(() => {
-		goto(resolve('/meta'));
+		goto(resolve('/dashboard'));
 	});
 </script>
 

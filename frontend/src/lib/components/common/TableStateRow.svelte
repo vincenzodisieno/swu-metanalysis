@@ -1,28 +1,24 @@
-<script lang="ts" module>
-	export type TableRowState = 'loading' | 'loadingMore' | 'error' | 'empty';
-</script>
-
 <script lang="ts">
-	import Inbox from '@lucide/svelte/icons/inbox';
-	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
-	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
-	import { m } from '$lib/paraglide/messages';
+	import StateMessage, { type EmptyAction, type TableRowState } from './StateMessage.svelte';
 
 	/**
 	 * The row a table shows when it has no rows to show.
 	 *
 	 * Both tables need the same four - loading, loading more, failed, empty -
 	 * spelled with the same icon and the same wording, which is the sort of thing
-	 * that stays identical only if there is one of it.
+	 * that stays identical only if there is one of it. The card list a phone gets
+	 * instead of a table needs those four too, which is why the message itself
+	 * lives in StateMessage and only the table plumbing is here.
 	 */
 	interface Props {
 		state: TableRowState;
 		colspan: number;
 		/** Reserves the height the virtualiser estimated for the row it replaces. */
 		height?: number;
+		emptyAction?: EmptyAction;
 	}
 
-	let { state, colspan, height }: Props = $props();
+	let { state, colspan, height, emptyAction }: Props = $props();
 </script>
 
 <tr style={height === undefined ? undefined : `height: ${height}px`}>
@@ -33,20 +29,6 @@
 			: ''}"
 		{colspan}
 	>
-		<span
-			class="flex items-center gap-2 {state === 'loadingMore' ? 'justify-center' : ''}"
-			role={state === 'error' ? 'alert' : undefined}
-		>
-			{#if state === 'error'}
-				<TriangleAlert class="size-4" aria-hidden="true" />
-				{m.common_error_loading()}
-			{:else if state === 'empty'}
-				<Inbox class="size-4" aria-hidden="true" />
-				{m.common_no_results()}
-			{:else}
-				<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />
-				{state === 'loadingMore' ? m.common_loading_more() : m.common_loading()}
-			{/if}
-		</span>
+		<StateMessage {state} {emptyAction} />
 	</td>
 </tr>

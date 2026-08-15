@@ -15,6 +15,7 @@
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import Stat from '$lib/components/common/Stat.svelte';
 	import { deckFilters, createScopedListQuery } from '$lib/facets.svelte';
+	import { clearFiltersAction } from '$lib/list-query.svelte';
 
 	type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][number];
 
@@ -29,6 +30,7 @@
 	const ready = $derived(scoped.ready);
 
 	const filters = $derived(deckFilters());
+	const clearFilters = $derived(clearFiltersAction(filters, query, m.filters_clear()));
 
 	/**
 	 * Sorted here rather than by the API: the whole table arrives in one
@@ -324,9 +326,16 @@
 				{m.common_error_loading()}
 			</p>
 		{:else if rows.length === 0}
-			<p class="rounded-lg border border-border p-4 text-sm text-muted-foreground">
-				{m.common_no_results()}
-			</p>
+			<div
+				class="flex flex-wrap items-center gap-2 rounded-lg border border-border p-4 text-sm text-muted-foreground"
+			>
+				{clearFilters ? m.common_no_results_filtered() : m.common_no_results()}
+				{#if clearFilters}
+					<Button variant="outline" size="sm" onclick={clearFilters.onclick}>
+						{clearFilters.label}
+					</Button>
+				{/if}
+			</div>
 		{:else}
 			{#each rows as deck, index (`${deck.leader}\n${deck.base}`)}
 				{@render deckCard(deck, index + 1)}
@@ -363,7 +372,8 @@
 			error={loadError}
 			sort={query.sort}
 			onSort={(field) => query.toggleSort(field)}
-			maxHeight="calc(100dvh - 20rem)"
+			emptyAction={clearFilters}
+			fit
 		/>
 	</div>
 </div>

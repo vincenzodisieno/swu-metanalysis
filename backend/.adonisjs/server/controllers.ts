@@ -4,6 +4,7 @@
  */
 
 export const controllers = {
+  Articles: () => import('#controllers/articles_controller'),
   Auth: () => import('#controllers/auth_controller'),
   Cards: () => import('#controllers/cards_controller'),
   Entries: () => import('#controllers/entries_controller'),

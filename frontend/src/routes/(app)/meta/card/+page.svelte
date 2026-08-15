@@ -462,7 +462,7 @@
 					rowKey={(usage) => `${usage.leader}\n${usage.base}`}
 					{loading}
 					error={loadError}
-					maxHeight="calc(100dvh - 22rem)"
+					fit
 				/>
 			</div>
 		{/if}

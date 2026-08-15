@@ -3,6 +3,7 @@ import ImportMeleeTournaments from '#jobs/import_melee_tournaments'
 import ImportSwuCards from '#jobs/import_swu_cards'
 import ImportCardPrices from '#jobs/import_card_prices'
 import BackfillCardPrices from '#jobs/backfill_card_prices'
+import ImportSwuArticles from '#jobs/import_swu_articles'
 
 export type JobFieldType = 'text' | 'date' | 'daterange'
 
@@ -93,6 +94,19 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         label: 'Sets',
         type: 'text',
         hint: 'Optional. Comma-separated set codes. Defaults to every set in the catalog.',
+      },
+    ],
+  },
+  {
+    key: 'import-articles',
+    label: 'News import',
+    job: ImportSwuArticles,
+    fields: [
+      {
+        name: 'locales',
+        label: 'Locales',
+        type: 'text',
+        hint: 'Optional. Comma-separated locales (en, it). Defaults to both.',
       },
     ],
   },

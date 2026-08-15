@@ -29,9 +29,13 @@
 </script>
 
 {#if column.sortField && onSort}
+	<!-- Stretched over the padding its cell already carries, rather than being
+		 the 20px of text in the middle of it: a header nobody can hit is a sort
+		 nobody can reach on a phone. The negative margin keeps the row the
+		 height it was. -->
 	<button
 		type="button"
-		class="inline-flex items-center gap-1 hover:text-foreground {direction
+		class="-mx-3 -my-3 inline-flex min-h-11 w-[calc(100%+1.5rem)] items-center gap-1 px-3 py-3 hover:text-foreground sm:-mx-4 sm:w-[calc(100%+2rem)] sm:px-4 {direction
 			? 'text-foreground'
 			: ''}"
 		aria-label={m.sort_by({ column: column.header })}
