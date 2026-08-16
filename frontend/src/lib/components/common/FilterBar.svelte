@@ -178,7 +178,11 @@
 	bind:this={barEl}
 	class="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:p-4"
 >
-	<div class="flex items-center justify-between gap-4">
+	<!-- Toggle, chips and the clear button on one line, wrapping only when they
+		 genuinely do not fit: folded - which is how every page opens - the bar is
+		 chrome, and two half-empty rows of it above the content is a band of
+		 nothing across the top of every page in the app. -->
+	<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 		<!-- min-h-11: the row of text this used to be measured 20px, under half
 			 of what a thumb can reliably hit, and it is the control that stands
 			 between a phone reader and every filter on the page. -->
@@ -200,24 +204,13 @@
 				<ChevronRight class="size-4 shrink-0" aria-hidden="true" />
 			{/if}
 		</button>
-		{#if applied > 0}
-			<Button variant="ghost" size="sm" onclick={clearShown}>
-				{#snippet leadingIcon()}
-					<X class="size-4" aria-hidden="true" />
-				{/snippet}
-				{m.filters_clear()}
-			</Button>
-		{/if}
-	</div>
-
-	<!-- Only while the panel is folded: open, every one of these is visible as
-		 the control it came from, and printing both says the same thing twice. -->
-	{#if !open && chips.length > 0}
-		<div class="flex flex-wrap gap-2">
+		<!-- Only while the panel is folded: open, every one of these is visible as
+			 the control it came from, and printing both says the same thing twice. -->
+		{#if !open && chips.length > 0}
 			{#each chips as chip (chip.descriptor.field)}
 				<button
 					type="button"
-					class="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
+					class="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
 					aria-label={m.filters_remove({ filter: chip.descriptor.label })}
 					onclick={() => query.clear(chip.descriptor.field)}
 				>
@@ -226,8 +219,19 @@
 					<X class="size-3.5 shrink-0" aria-hidden="true" />
 				</button>
 			{/each}
-		</div>
-	{/if}
+		{/if}
+
+		{#if applied > 0}
+			<div class="ml-auto">
+				<Button variant="ghost" size="sm" onclick={clearShown}>
+					{#snippet leadingIcon()}
+						<X class="size-4" aria-hidden="true" />
+					{/snippet}
+					{m.filters_clear()}
+				</Button>
+			</div>
+		{/if}
+	</div>
 
 	<!-- One column on a phone, and never a fixed width: a filter control that
 		 outgrows a 390px viewport is what puts a horizontal scrollbar on a page

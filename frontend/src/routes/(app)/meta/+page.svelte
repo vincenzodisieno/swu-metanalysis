@@ -5,6 +5,7 @@
 	import Button from '$lib/components/common/Button.svelte';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
+	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import Table, { type Column } from '$lib/components/common/Table.svelte';
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
@@ -164,14 +165,17 @@
 {/snippet}
 
 {#snippet deckCell(deck: DeckScore)}
+	<!-- Art at two thirds of the size it was, names capped shorter: the table has
+		 seven columns and the deck one was taking a third of the row on its own,
+		 which is what pushed the rest of them off the side of a laptop screen. -->
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- deckHref() resolves the route and appends the archetype as a query string; the rule cannot see through the call -->
 	<a href={deckHref(deck)} class="flex items-center gap-2.5 hover:underline">
-		<CardImage name={deck.leader} type="Leader" class="h-20 w-30 shrink-0 bg-muted" />
+		<CardImage name={deck.leader} type="Leader" class="h-14 w-21 shrink-0 bg-muted" />
 		<div class="flex min-w-0 items-center gap-2">
 			<span class="h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
 			<div class="flex min-w-0 flex-col">
-				<span class="block max-w-64 truncate font-medium" title={deck.leader}>{deck.leader}</span>
-				<span class="block max-w-64 truncate text-sm text-muted-foreground" title={deck.base}>
+				<span class="block max-w-40 truncate font-medium" title={deck.leader}>{deck.leader}</span>
+				<span class="block max-w-40 truncate text-sm text-muted-foreground" title={deck.base}>
 					{deck.base}
 				</span>
 			</div>
@@ -209,7 +213,7 @@
 			>
 				{deck.conversionPercentage.toFixed(1)}%
 			</span>
-			<span class="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+			<span class="text-sm text-muted-foreground tabular-nums">
 				{m.meta_conversion_detail({
 					raw: (deck.rawConversionPercentage ?? 0).toFixed(1),
 					entries: deck.conversionEntries
@@ -221,8 +225,8 @@
 
 {#snippet metaCell(deck: DeckScore)}
 	<div class="flex items-center gap-2">
-		<span class="w-12 shrink-0 tabular-nums">{deck.metaPercentage.toFixed(1)}%</span>
-		<div class="h-2 w-24 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+		<span class="w-11 shrink-0 tabular-nums">{deck.metaPercentage.toFixed(1)}%</span>
+		<div class="h-2 w-14 overflow-hidden rounded-full bg-muted lg:w-20" aria-hidden="true">
 			<div
 				class="h-full rounded-full bg-primary"
 				style="width: {Math.min(deck.metaPercentage / META_SHARE_CAP, 1) * 100}%"
@@ -294,22 +298,24 @@
 {/snippet}
 
 <div class="flex flex-col gap-6">
-	<div class="flex flex-wrap items-start justify-between gap-4">
-		<PageTitle title={m.meta_title()} subtitle={m.meta_subtitle()} />
-		<div class="flex flex-wrap gap-2">
-			<Button variant="outline" size="sm" href={resolve('/meta/trend')}>
-				{#snippet leadingIcon()}
-					<TrendingUp class="size-4" aria-hidden="true" />
-				{/snippet}
-				{m.trend_link()}
-			</Button>
-			<Button variant="outline" size="sm" href={resolve('/meta/card')}>
-				{#snippet leadingIcon()}
-					<Layers class="size-4" aria-hidden="true" />
-				{/snippet}
-				{m.card_meta_link()}
-			</Button>
-		</div>
+	<PageTitle title={m.meta_title()} subtitle={m.meta_subtitle()} />
+
+	<!-- The two readings of this same ranking, directly under it rather than in
+		 the nav: both are the standings cut a different way - week by week, and by
+		 the cards inside the decks - so they belong to this page, not beside it. -->
+	<div class="-mt-2 flex flex-wrap gap-2">
+		<Button variant="outline" size="sm" href={resolve('/meta/trend')}>
+			{#snippet leadingIcon()}
+				<TrendingUp class="size-4" aria-hidden="true" />
+			{/snippet}
+			{m.trend_link()}
+		</Button>
+		<Button variant="outline" size="sm" href={resolve('/meta/card')}>
+			{#snippet leadingIcon()}
+				<Layers class="size-4" aria-hidden="true" />
+			{/snippet}
+			{m.card_meta_link()}
+		</Button>
 	</div>
 
 	<FilterBar {filters} {query} />
@@ -339,9 +345,24 @@
 
 	<div class="flex flex-col gap-2 sm:hidden">
 		{#if loading}
-			<p class="rounded-lg border border-border p-4 text-sm text-muted-foreground">
-				{m.common_loading()}
-			</p>
+			<!-- Shaped like the cards it stands in for, so the list does not jump
+				 when they land. -->
+			{#each { length: 6 }, index (index)}
+				<div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-3">
+					<div class="flex items-center gap-3">
+						<Skeleton class="h-14 w-21 shrink-0" rounded="md" />
+						<div class="flex min-w-0 flex-1 flex-col gap-1.5">
+							<Skeleton class="h-3.5 w-2/3" />
+							<Skeleton class="h-3 w-1/2" />
+						</div>
+					</div>
+					<div class="grid grid-cols-4 gap-2 border-t border-border pt-2">
+						{#each { length: 4 }, cell (cell)}
+							<Skeleton class="h-6 w-full" />
+						{/each}
+					</div>
+				</div>
+			{/each}
 		{:else if loadError}
 			<p class="rounded-lg border border-border p-4 text-sm text-destructive">
 				{m.common_error_loading()}

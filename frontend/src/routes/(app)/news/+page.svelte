@@ -5,6 +5,7 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import Card from '$lib/components/common/Card.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import { encodeListQuery } from '$shared/list_query';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
@@ -75,7 +76,18 @@
 	<PageTitle title={m.news_title()} subtitle={m.news_subtitle()} />
 
 	{#if loading}
-		<Card><p class="text-sm text-muted-foreground">{m.common_loading()}</p></Card>
+		<ul class="flex flex-col gap-3">
+			{#each { length: 6 }, row (row)}
+				<li>
+					<Card>
+						<div class="flex flex-col gap-2">
+							<Skeleton class="h-4 w-3/5" />
+							<Skeleton class="h-3 w-1/4" />
+						</div>
+					</Card>
+				</li>
+			{/each}
+		</ul>
 	{:else if loadError}
 		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
 	{:else if articles.length === 0}

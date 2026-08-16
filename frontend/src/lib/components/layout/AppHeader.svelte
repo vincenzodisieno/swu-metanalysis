@@ -26,11 +26,14 @@
 	 * behind a click, on a 27-inch screen.
 	 *
 	 * Grouped by the question each page answers, which is also how the guide is
-	 * organised. Two of these - the trend and card-usage pages - had no nav entry
-	 * at all before and were reachable only from buttons on the meta page.
+	 * organised.
 	 *
 	 * A group of one renders as a plain link: wrapping a single destination in a
-	 * menu would cost a click and teach nothing.
+	 * menu would cost a click and teach nothing. That is why the standings and
+	 * the matchup matrix are two entries rather than one menu of four: the trend
+	 * and card-usage pages read off the standings and are one click from it, so
+	 * they stay buttons on that page, while the matrix answers a question of its
+	 * own and is worth a nav entry of its own.
 	 */
 	const navGroups = $derived(
 		[
@@ -51,18 +54,7 @@
 				label: m.nav_meta(),
 				icon: SECTION_ICONS['/meta'],
 				links: [
-					{ href: resolve('/meta'), label: m.nav_meta_standings(), icon: SECTION_ICONS['/meta'] },
-					{ href: resolve('/matchups'), label: m.nav_matchups(), icon: SECTION_ICONS['/matchups'] },
-					{
-						href: resolve('/meta/trend'),
-						label: m.trend_title(),
-						icon: SECTION_ICONS['/meta/trend']
-					},
-					{
-						href: resolve('/meta/card'),
-						label: m.card_meta_title(),
-						icon: SECTION_ICONS['/meta/card']
-					}
+					{ href: resolve('/meta'), label: m.nav_meta_standings(), icon: SECTION_ICONS['/meta'] }
 				]
 			},
 			{
@@ -81,6 +73,14 @@
 						icon: SECTION_ICONS['/tournaments']
 					},
 					{ href: resolve('/players'), label: m.nav_players(), icon: SECTION_ICONS['/players'] }
+				]
+			},
+			{
+				key: 'matchups',
+				label: m.nav_matchups(),
+				icon: SECTION_ICONS['/matchups'],
+				links: [
+					{ href: resolve('/matchups'), label: m.nav_matchups(), icon: SECTION_ICONS['/matchups'] }
 				]
 			},
 			{

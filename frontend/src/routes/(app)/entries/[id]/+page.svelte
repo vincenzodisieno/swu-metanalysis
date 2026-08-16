@@ -15,6 +15,7 @@
 	import { PRICE_SOURCE_LABELS } from '$shared/prices';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import Skeleton from '$lib/components/common/Skeleton.svelte';
 
 	type Entry = Registry['entries.entries.show']['types']['response']['data'];
 	type Slot = Entry['mainDeck'][number];
@@ -160,12 +161,24 @@
 {/snippet}
 
 <div class="mx-auto flex w-full max-w-7xl flex-col gap-6">
-	<PageTitle title={m.deck_title()} back={() => history.back()} />
+	<PageTitle title={m.deck_title()} back={resolve('/decklists')} backLabel={m.decklists_back()} />
 
 	{#if loadError}
 		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
 	{:else if loading}
-		<Card><p class="text-sm text-muted-foreground">{m.common_loading()}</p></Card>
+		<Card>
+			<div class="flex flex-col gap-4">
+				<Skeleton class="h-4 w-72" />
+				<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+					{#each { length: 8 }, slot (slot)}
+						<div class="flex items-center gap-2">
+							<Skeleton class="h-16 w-12 shrink-0" rounded="md" />
+							<Skeleton class="h-3.5 flex-1" />
+						</div>
+					{/each}
+				</div>
+			</div>
+		</Card>
 	{:else if entry}
 		<Card>
 			<!-- Who brought it, where, and how it finished. The list is the page, but

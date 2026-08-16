@@ -21,3 +21,4 @@ export { default as PageTitle } from './PageTitle.svelte';
 export { default as CountryFlag } from './CountryFlag.svelte';
 export { default as PlayerAvatar } from './PlayerAvatar.svelte';
 export { default as FilterBar } from './FilterBar.svelte';
+export { default as Skeleton } from './Skeleton.svelte';

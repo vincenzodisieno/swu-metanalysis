@@ -14,6 +14,7 @@
 	import { confidenceFloor } from '$lib/confidence';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import { deckFilters, createScopedListQuery } from '$lib/facets.svelte';
 
@@ -332,7 +333,7 @@
 	{#if loadError}
 		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
 	{:else if loading}
-		<Card><p class="text-sm text-muted-foreground">{m.common_loading()}</p></Card>
+		<Skeleton class="h-96 w-full" rounded="md" />
 	{:else if report && report.archetypes.length > 0 && asList}
 		<Autocomplete
 			label={m.matchups_pick_deck()}

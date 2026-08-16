@@ -16,6 +16,7 @@
 	import { fitViewport } from '$lib/viewport.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import Skeleton from '$lib/components/common/Skeleton.svelte';
 
 	type Report = Registry['meta.meta.deck_cards']['types']['response']['data'];
 	type CardRow = Report['cards'][number];
@@ -233,7 +234,20 @@
 		{#if loadError}
 			<p class="text-sm text-destructive">{m.common_error_loading()}</p>
 		{:else if loading}
-			<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
+			<div class="flex flex-wrap items-center justify-between gap-4">
+				<div class="flex items-center gap-3">
+					<Skeleton class="h-28 w-42 shrink-0" rounded="md" />
+					<Skeleton class="hidden h-28 w-42 shrink-0 sm:block" rounded="md" />
+					<div class="flex flex-col gap-2">
+						<Skeleton class="h-4 w-40" />
+						<Skeleton class="h-3 w-28" />
+					</div>
+				</div>
+				<div class="flex flex-col items-end gap-2">
+					<Skeleton class="h-2.5 w-24" />
+					<Skeleton class="h-6 w-16" />
+				</div>
+			</div>
 		{:else if report}
 			<div class="flex flex-wrap items-center justify-between gap-4">
 				<!-- min-w-0 on the group, not just on the text column inside it: as a flex

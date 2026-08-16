@@ -213,7 +213,11 @@
 {/snippet}
 
 <div class="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6">
-	<PageTitle title={m.tournaments_detail_title()} back={() => history.back()} />
+	<PageTitle
+		title={m.tournaments_detail_title()}
+		back={resolve('/tournaments')}
+		backLabel={m.tournaments_back()}
+	/>
 
 	<Card>
 		{#if loadError}

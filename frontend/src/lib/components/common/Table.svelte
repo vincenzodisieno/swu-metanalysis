@@ -22,9 +22,13 @@
 	import { fitViewport } from '$lib/viewport.svelte';
 	import type { ListSort } from '$shared/list_query';
 	import Button from './Button.svelte';
+	import Skeleton from './Skeleton.svelte';
 	import type { EmptyAction } from './StateMessage.svelte';
 	import TableHeaderCell from './TableHeaderCell.svelte';
 	import TableStateRow from './TableStateRow.svelte';
+
+	/** Enough to fill the shortest capped table; more would only scroll. */
+	const SKELETON_ROWS = 8;
 
 	interface Props {
 		columns: Column<T>[];
@@ -131,7 +135,18 @@
 			</thead>
 			<tbody class="divide-y divide-border">
 				{#if loading}
-					<TableStateRow state="loading" colspan={columns.length} />
+					<!-- Rows of the right shape rather than one line saying "Loading":
+						 the table keeps the height it is about to have, so the page under
+						 it stops jumping when the data lands. -->
+					{#each { length: SKELETON_ROWS }, row (row)}
+						<tr aria-hidden="true">
+							{#each columns as column (column.key)}
+								<td class="px-3 py-3.5 sm:px-4 {column.class ?? ''}">
+									<Skeleton class="h-4 w-full max-w-40" />
+								</td>
+							{/each}
+						</tr>
+					{/each}
 				{:else if error}
 					<TableStateRow state="error" colspan={columns.length} />
 				{:else if rows.length === 0}

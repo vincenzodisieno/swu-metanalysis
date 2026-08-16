@@ -11,6 +11,7 @@
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import LineChart from '$lib/components/common/LineChart.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
 	import { createReveal } from '$lib/viewport.svelte';
 	import type { Registry } from '$api-registry/schema';
@@ -327,7 +328,26 @@
 	{#if loadError}
 		<p class="text-sm text-destructive">{m.common_error_loading()}</p>
 	{:else if loading && !report}
-		<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
+		<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+			{#each { length: 4 }, plotCard (plotCard)}
+				<Card>
+					<div class="flex flex-col gap-4">
+						<div class="flex items-center gap-3">
+							<Skeleton class="h-14 w-21 shrink-0" rounded="md" />
+							<div class="flex min-w-0 flex-1 flex-col gap-1.5">
+								<Skeleton class="h-3.5 w-1/2" />
+								<Skeleton class="h-3 w-1/3" />
+								<Skeleton class="h-3 w-2/3" />
+							</div>
+						</div>
+						<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+							<Skeleton class="h-28 w-full" rounded="md" />
+							<Skeleton class="h-28 w-full" rounded="md" />
+						</div>
+					</div>
+				</Card>
+			{/each}
+		</div>
 	{:else if report && (report.decks.length === 0 || report.buckets.length === 0)}
 		<p class="text-sm text-muted-foreground">{m.trend_empty()}</p>
 	{:else if report}
@@ -338,12 +358,12 @@
 		<!-- Held at reduced opacity while refetching rather than replaced by a
 			 skeleton: the grid keeps its height and nothing jumps. -->
 		<div class={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-			<!-- One card per row, not two. The card holds two plots side by side, and
-				 two cards to a row cut each plot to a quarter of the page: the charts
-				 keep a 3:1 box, so a narrow column is also a short chart, and at that
-				 size a week of movement is a couple of pixels. Full width, each plot
-				 gets half the page and the shapes are readable. -->
-			<div class="grid grid-cols-1 gap-4">
+			<!-- Two cards to a row once there is a laptop's width for it. A single
+				 full-width card gave one archetype the whole page and pushed the
+				 second below the fold, when the point of small multiples is
+				 comparing them; below lg the card's own two plots already need the
+				 width, so it goes back to one. -->
+			<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
 				{#each visible as deck (deckKey(deck))}
 					{@const point = hoveredPoint(deck)}
 					{@const current = latestPoint(deck)}

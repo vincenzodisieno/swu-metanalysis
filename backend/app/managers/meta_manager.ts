@@ -586,6 +586,12 @@ export default class MetaManager {
     // value, so it cannot be a parameter.
     const unit = TREND_BUCKETS.includes(bucket) ? bucket : 'week'
 
+    /*
+     * The period in progress is left out entirely. It holds whatever has been
+     * imported so far - often a single midweek store event - so beside a
+     * finished week every archetype's share and win rate reads as a collapse,
+     * and the last point of every plot is the one nobody can trust.
+     */
     const result = await trx.rawQuery(
       `select to_char(date_trunc('${unit}', t."date"), 'YYYY-MM-DD') as bucket,
               ${LEADER} as leader,
@@ -600,7 +606,8 @@ export default class MetaManager {
                 where m.opponent_entry_id is not null and m.winner = 'draw'
               )::int as draws
        ${FROM_PLAYER}
-       where ${KNOWN} and t."date" is not null${scope.sql}
+       where ${KNOWN} and t."date" is not null
+         and t."date" < date_trunc('${unit}', current_date)${scope.sql}
        group by 1, 2, 3, 4`,
       scope.bindings
     )
@@ -1199,6 +1206,15 @@ export default class MetaManager {
     const size = Math.max(1, Math.trunc(limit))
 
     /*
+     * Split by archetype, not pooled over the field.
+     *
+     * The baseline has to be the one the card page will show once the reader
+     * clicks the row - decks of the *same* archetypes that left the card out -
+     * or the shortlist ranks cards by one number and the page they open states
+     * another. Pooled over the field it also measured the wrong thing: a card
+     * that only the strongest archetype plays scored as a great card, when all
+     * it says is that the archetype is good.
+     *
      * entry_stats collapses each entry to one row before the card slots are
      * joined on, and the distinct pair does the same on the other side: a card
      * a decklist repeats across two rows would otherwise count its entry's
@@ -1207,6 +1223,8 @@ export default class MetaManager {
     const result = await trx.rawQuery(
       `with entry_stats as (
          select e.id as entry_id,
+                ${LEADER} as leader,
+                ${BASE} as base,
                 coalesce(sum(m.wins) filter (where m.opponent_entry_id is not null), 0)::int
                   as wins,
                 coalesce(
@@ -1215,13 +1233,16 @@ export default class MetaManager {
                 )::int as games
          ${FROM_PLAYER}
          where ${KNOWN}${scope.sql}
-         group by 1
+         group by 1, 2, 3
        ),
-       field as (
-         select count(*)::int as decks,
+       archetypes as (
+         select leader,
+                base,
+                count(*)::int as decks,
                 coalesce(sum(games), 0)::int as games,
                 coalesce(sum(wins), 0)::int as wins
          from entry_stats
+         group by 1, 2
        ),
        slots as (
          select distinct dc.card_id, dc.entry_id
@@ -1231,58 +1252,135 @@ export default class MetaManager {
        select s.card_id as "cardId",
               c.name,
               c.subtitle,
+              es.leader,
+              es.base,
               count(*)::int as decks,
               coalesce(sum(es.games), 0)::int as games,
-              coalesce(sum(es.wins), 0)::int as wins,
-              f.decks as "fieldDecks",
-              f.games as "fieldGames",
-              f.wins as "fieldWins"
+              coalesce(sum(es.wins), 0)::int as wins
        from slots s
        join entry_stats es on es.entry_id = s.entry_id
        join cards c on c.id = s.card_id
-       cross join field f
-       group by s.card_id, c.name, c.subtitle, f.decks, f.games, f.wins`,
+       group by s.card_id, c.name, c.subtitle, es.leader, es.base`,
       scope.bindings
     )
 
-    const rows = result.rows as Record<string, unknown>[]
-    const fieldDecks = Number(rows[0]?.fieldDecks ?? 0)
-    const fieldGames = Number(rows[0]?.fieldGames ?? 0)
-    const fieldWins = Number(rows[0]?.fieldWins ?? 0)
-
-    // The same prior the rest of the file uses, read off the cards themselves:
-    // a card in four decklists that happened to win is not a 70% card, and
-    // without shrinking it would head the list every week.
-    const prior = shrinkage(
-      rows.map((row) => ({ successes: Number(row.wins ?? 0), trials: Number(row.games ?? 0) }))
+    const archetypeResult = await trx.rawQuery(
+      `with entry_stats as (
+         select e.id as entry_id,
+                ${LEADER} as leader,
+                ${BASE} as base,
+                coalesce(sum(m.wins) filter (where m.opponent_entry_id is not null), 0)::int
+                  as wins,
+                coalesce(
+                  sum(m.wins + m.losses + m.draws) filter (where m.opponent_entry_id is not null),
+                  0
+                )::int as games
+         ${FROM_PLAYER}
+         where ${KNOWN}${scope.sql}
+         group by 1, 2, 3
+       )
+       select leader,
+              base,
+              count(*)::int as decks,
+              coalesce(sum(games), 0)::int as games,
+              coalesce(sum(wins), 0)::int as wins
+       from entry_stats
+       group by 1, 2`,
+      scope.bindings
     )
+
+    type ArchetypeTotals = { key: string; decks: number; games: number; wins: number }
+    const archetypeTotals: ArchetypeTotals[] = (
+      archetypeResult.rows as Record<string, unknown>[]
+    ).map((row) => ({
+      key: archetypeKey(String(row.leader), String(row.base)),
+      decks: Number(row.decks ?? 0),
+      games: Number(row.games ?? 0),
+      wins: Number(row.wins ?? 0),
+    }))
+    const fieldDecks = archetypeTotals.reduce((sum, archetype) => sum + archetype.decks, 0)
+
+    type CardUsage = {
+      name: string
+      decks: number
+      games: number
+      wins: number
+      byArchetype: Map<string, { games: number; wins: number }>
+    }
+    const usage = new Map<number, CardUsage>()
+
+    for (const raw of result.rows as Record<string, unknown>[]) {
+      const cardId = Number(raw.cardId)
+      const subtitle = raw.subtitle ? ` | ${String(raw.subtitle)}` : ''
+      const card = usage.get(cardId) ?? {
+        name: `${String(raw.name)}${subtitle}`,
+        decks: 0,
+        games: 0,
+        wins: 0,
+        byArchetype: new Map<string, { games: number; wins: number }>(),
+      }
+      const games = Number(raw.games ?? 0)
+      const wins = Number(raw.wins ?? 0)
+
+      card.decks += Number(raw.decks ?? 0)
+      card.games += games
+      card.wins += wins
+      card.byArchetype.set(archetypeKey(String(raw.leader), String(raw.base)), { games, wins })
+      usage.set(cardId, card)
+    }
+
     // How many decklists a card needs before its edge is worth ranking, read
     // off the scope rather than picked; see minGamesToRead.
     const bar = minGamesToRead(
-      rows.map((row) => Number(row.decks ?? 0)).filter((decks) => decks > 0)
+      [...usage.values()].map((card) => card.decks).filter((decks) => decks > 0)
     )
 
-    const cards: (CardHighlight & { games: number })[] = rows.map((row) => {
-      const subtitle = row.subtitle ? ` | ${String(row.subtitle)}` : ''
-      const decks = Number(row.decks ?? 0)
-      const games = Number(row.games ?? 0)
-      const wins = Number(row.wins ?? 0)
-      const gamesWithout = fieldGames - games
-      const withoutWinPercentage =
-        gamesWithout > 0 ? ((fieldWins - wins) / gamesWithout) * 100 : null
-      const winPercentage = shrink(wins, games, prior) * 100
+    const cards: (CardHighlight & { games: number })[] = [...usage.entries()].map(
+      ([cardId, card]) => {
+        const withoutRows = archetypeTotals.map((archetype) => {
+          const played = card.byArchetype.get(archetype.key)
+          return {
+            games: played?.games ?? 0,
+            gamesWithout: archetype.games - (played?.games ?? 0),
+            winsWithout: archetype.wins - (played?.wins ?? 0),
+          }
+        })
 
-      return {
-        cardId: Number(row.cardId),
-        name: `${String(row.name)}${subtitle}`,
-        decks,
-        games,
-        inclusion: fieldDecks > 0 ? round2((decks / fieldDecks) * 100) : 0,
-        winPercentage: round2(winPercentage),
-        withoutWinPercentage: withoutWinPercentage === null ? null : round2(withoutWinPercentage),
-        delta: withoutWinPercentage === null ? null : round2(winPercentage - withoutWinPercentage),
+        // The card page's baseline, arrived at the same way and for the same
+        // reasons: every archetype's rate shrunk toward the pooled one first, so
+        // a two-game row cannot vote like a forty-game one, then weighted by the
+        // card's own games so the answer is not about which archetypes exist.
+        // See cardSummary.
+        const withoutPrior = shrinkage(
+          withoutRows.map((row) => ({ successes: row.winsWithout, trials: row.gamesWithout }))
+        )
+        const comparable = withoutRows.filter((row) => row.games > 0 && row.gamesWithout > 0)
+        const weight = comparable.reduce((sum, row) => sum + row.games, 0)
+        const withoutWinPercentage =
+          weight > 0
+            ? (comparable.reduce(
+                (sum, row) =>
+                  sum + row.games * shrink(row.winsWithout, row.gamesWithout, withoutPrior),
+                0
+              ) /
+                weight) *
+              100
+            : null
+        const winPercentage = card.games > 0 ? (card.wins / card.games) * 100 : 0
+
+        return {
+          cardId,
+          name: card.name,
+          decks: card.decks,
+          games: card.games,
+          inclusion: fieldDecks > 0 ? round2((card.decks / fieldDecks) * 100) : 0,
+          winPercentage: round2(winPercentage),
+          withoutWinPercentage: withoutWinPercentage === null ? null : round2(withoutWinPercentage),
+          delta:
+            withoutWinPercentage === null ? null : round2(winPercentage - withoutWinPercentage),
+        }
       }
-    })
+    )
 
     const strip = ({ games: _games, ...card }: CardHighlight & { games: number }) => card
 

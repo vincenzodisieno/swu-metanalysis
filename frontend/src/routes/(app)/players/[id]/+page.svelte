@@ -15,6 +15,7 @@
 	import { createCareerListQuery, tournamentFilters } from '$lib/facets.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import Skeleton from '$lib/components/common/Skeleton.svelte';
 
 	type Player = Registry['players.players.show']['types']['response']['data'];
 
@@ -121,7 +122,11 @@
 {/snippet}
 
 <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
-	<PageTitle title={m.players_detail_title()} back={() => history.back()} />
+	<PageTitle
+		title={m.players_detail_title()}
+		back={resolve('/players')}
+		backLabel={m.players_back()}
+	/>
 
 	<FilterBar {filters} {query} />
 
@@ -389,6 +394,35 @@
 			{/if}
 		</Card>
 	{:else}
-		<Card><p class="text-sm text-muted-foreground">{m.common_loading()}</p></Card>
+		<!-- The header card and a table of events, at the size they are about to
+			 be: this page is two fetches deep, so the wait is long enough that an
+			 empty screen reads as an error. -->
+		<Card>
+			<div class="flex flex-col gap-4">
+				<div class="flex items-center gap-3">
+					<Skeleton class="size-12 shrink-0" rounded="full" />
+					<Skeleton class="h-5 w-48" />
+				</div>
+				<div class="grid grid-cols-2 gap-4 sm:grid-cols-5">
+					{#each { length: 5 }, stat (stat)}
+						<div class="flex flex-col gap-1.5">
+							<Skeleton class="h-2.5 w-2/3" />
+							<Skeleton class="h-5 w-1/2" />
+						</div>
+					{/each}
+				</div>
+			</div>
+		</Card>
+		<Card>
+			<div class="flex flex-col gap-3">
+				{#each { length: 8 }, row (row)}
+					<div class="flex items-center gap-3">
+						<Skeleton class="h-9 w-12 shrink-0 sm:h-12 sm:w-16" rounded="md" />
+						<Skeleton class="h-3.5 flex-1" />
+						<Skeleton class="h-3.5 w-12 shrink-0" />
+					</div>
+				{/each}
+			</div>
+		</Card>
 	{/if}
 </div>
