@@ -12,6 +12,7 @@
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import TrendChart from '$lib/components/common/TrendChart.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import Stat from '$lib/components/common/Stat.svelte';
 	import Table, { type Column } from '$lib/components/common/Table.svelte';
 	import { confidenceFloor } from '$lib/confidence';
@@ -261,12 +262,42 @@
 	{:else if loadError}
 		<p class="text-sm text-destructive">{m.common_error_loading()}</p>
 	{:else if loading && !report}
-		<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
+		<Card>
+			<div class="flex flex-col gap-4 lg:flex-row lg:gap-6">
+				<div class="flex items-center gap-3 lg:w-56 lg:shrink-0 lg:flex-col lg:items-start">
+					<Skeleton class="h-28 w-20 shrink-0 lg:h-44 lg:w-32" rounded="md" />
+					<div class="flex flex-1 flex-col gap-2">
+						<Skeleton class="h-4 w-40" />
+						<Skeleton class="h-5 w-20" />
+						<Skeleton class="h-3 w-32" />
+					</div>
+				</div>
+				<div
+					class="flex flex-1 flex-col gap-6 border-t border-border pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6"
+				>
+					{#each { length: 2 }, group (group)}
+						<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+							{#each { length: 4 }, cell (cell)}
+								<div class="flex flex-col gap-1.5">
+									<Skeleton class="h-2.5 w-2/3" />
+									<Skeleton class="h-5 w-1/2" />
+									<Skeleton class="h-2.5 w-3/4" />
+								</div>
+							{/each}
+						</div>
+					{/each}
+				</div>
+			</div>
+		</Card>
 	{:else if report}
 		<Card>
-			<div class="flex flex-col gap-4">
-				<div class="flex min-w-0 items-center gap-3">
-					<CardImage name={report.name} class="h-28 w-20 shrink-0 bg-muted" />
+			<!-- The card down one side and its figures beside it, rather than the art
+				 on a line of its own: a portrait card and a name occupy a fifth of a
+				 laptop's width, and the four-fifths next to them were empty while the
+				 numbers queued up underneath. -->
+			<div class="flex flex-col gap-4 lg:flex-row lg:gap-6">
+				<div class="flex min-w-0 items-center gap-3 lg:w-56 lg:shrink-0 lg:flex-col lg:items-start">
+					<CardImage name={report.name} class="h-28 w-20 shrink-0 bg-muted lg:h-44 lg:w-32" />
 					<div class="flex min-w-0 flex-col gap-0.5">
 						<span class="truncate font-semibold" title={report.name}>{report.name}</span>
 						{#if price && priceLabel}
@@ -293,7 +324,9 @@
 						 Eight bare percentages with one-word labels read as a dashboard
 						 and answered nothing: "31.2%" of what, "+4.9" of what unit, a
 						 Top 8 rate with no field rate to sit next to. -->
-					<div class="flex flex-col gap-4 border-t border-border pt-4">
+					<div
+						class="flex flex-1 flex-col gap-4 border-t border-border pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6"
+					>
 						<div class="flex flex-col gap-2">
 							<h3 class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
 								{m.card_meta_group_played()}
@@ -318,9 +351,9 @@
 									m.card_meta_stat_copies_detail({ max: MAX_COPIES })
 								)}
 								{@render figure(
-									m.card_meta_stat_playset(),
+									m.card_meta_stat_playset({ max: MAX_COPIES }),
 									pct(summary.playsetPercentage),
-									m.card_meta_stat_playset_detail({ max: MAX_COPIES })
+									m.card_meta_stat_playset_detail()
 								)}
 							</div>
 						</div>

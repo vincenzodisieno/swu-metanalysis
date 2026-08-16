@@ -59,10 +59,11 @@ ricalcola tutto da capo.
 ## La barra dei filtri
 
 Chiusa di default, si apre col titolo **Filtri**; il numero fra parentesi dice
-quanti sono attivi. **A barra chiusa i filtri attivi sono scritti sotto**, uno
-per etichetta: si legge a colpo d'occhio che i numeri a schermo valgono per un
-certo set e un certo formato, senza aprire nulla. Toccando un'etichetta quel
-filtro si toglie.
+quanti sono attivi. **A barra chiusa i filtri attivi sono scritti di fianco al
+titolo**, uno per etichetta, sulla stessa riga: si legge a colpo d'occhio che i
+numeri a schermo valgono per un certo set e un certo formato, senza aprire nulla
+e senza che la barra occupi una fascia di pagina per dirlo. Toccando un'etichetta
+quel filtro si toglie.
 
 Da telefono la barra aperta occupa quasi tutto lo schermo, quindi in fondo c'è
 **Mostra i risultati**: chiude il pannello e riporta in cima all'elenco. I filtri
@@ -154,6 +155,12 @@ In basso compare una **barra con le cinque pagine** che si aprono più spesso:
 Dashboard, Classifica, Scontri, Decklist, Tornei — nello stesso ordine in cui
 stanno nel menu in alto.
 
+Da computer il menu in alto ha una voce per domanda: **Dashboard**, **Meta**,
+**Risultati**, **Scontri**, **Carte**, **Notizie** e **Sistema**. *Meta nel
+tempo* e *Utilizzo carta* non ci sono di proposito: sono la stessa classifica
+tagliata in un altro modo, e i due pulsanti che le aprono stanno subito sotto il
+titolo della classifica, dove si è già quando viene voglia di aprirle.
+
 Il **menu in alto, da telefono, non le ripete**: elenca solo quello che la barra
 in basso non ha già. Elencando tutto erano una ventina di voci, cioè un pannello
 più alto dello schermo — e un pannello che non ci sta non ha dove andare, quindi
@@ -167,13 +174,15 @@ per farcela rende illeggibile proprio il dato per cui la tabella esiste. Non
 avendo più le intestazioni su cui cliccare, sopra l'elenco compaiono i pulsanti
 di ordinamento.
 
-**Gli elenchi lunghi sono alti uno schermo**, sempre: quanto è alta la finestra,
-meno la barra in alto che resta comunque sopra di loro. Titolo, filtri e
-ordinamenti stanno sopra la lista e su un telefono se ne prendono la maggior
-parte, quindi la pagina scorre un poco per portare l'elenco al suo posto — un
-colpo di pollice — e da lì in avanti scorre l'elenco. Vale anche da computer:
-prima l'elenco prendeva "quello che avanzava", che su qualche pagina erano tre
-righe con mezzo schermo bianco sotto.
+**Gli elenchi lunghi sono alti quasi uno schermo**: quanto è alta la finestra,
+meno la barra in alto che resta comunque sopra di loro e meno una striscia di
+pagina lasciata scoperta sotto. Quella striscia serve: un elenco alto esattamente
+quanto lo schermo prende la rotella ovunque si trovi il puntatore, quindi scorrono
+le righe e la pagina sotto non si muove più, e da telefono non resta un bordo da
+cui trascinare. Titolo, filtri e ordinamenti stanno sopra la lista e su un
+telefono se ne prendono la maggior parte, quindi la pagina scorre un poco per
+portare l'elenco al suo posto — un colpo di pollice — e da lì in avanti scorre
+l'elenco.
 
 ---
 
@@ -193,15 +202,18 @@ estratto di una pagina più grande, e il collegamento in alto a destra porta lì
 | **Ultimi tornei** | Gli eventi importati più di recente, con paese, data e partecipanti |
 | **Ultime notizie** | Gli ultimi articoli pubblicati dall'editore |
 | **Ultimo import** | Com'è finita l'ultima esecuzione. Solo per chi vede i job |
-| **Carte non risolte** | Quanti nomi di carta non corrispondono a nessuna stampa. Solo per chi può sistemarli |
+| **Carte non risolte** | Quanti nomi di carta non corrispondono a nessuna stampa, e i primi di quei nomi. Solo per chi può sistemarli |
 
 La dashboard porta la stessa barra dei filtri delle altre pagine e lo stesso
 ambito ricordato: i mazzi e i tornei elencati sono quelli che le pagine piene
 mostrerebbero con gli stessi filtri. Le notizie no — non hanno né set né formato.
 
-I riquadri sono **alti quanto quello che contengono**, quindi la fila non finisce
-alla stessa altezza da entrambi i lati: un riquadro da otto righe accanto a uno
-da quattro obbligava il secondo a mezzo schermo di carta bianca.
+I riquadri sono **alti quanto quello che contengono**, e le coppie affiancate
+contengono lo stesso numero di righe apposta, così la fila finisce alla stessa
+altezza da entrambi i lati invece di lasciare mezzo schermo di carta bianca su
+un lato. Gli ultimi due — *Ultimo import* e *Carte non risolte* — sono invece
+tenuti alti uguale, perché contengono poche righe e nessuna delle due è una
+lista.
 
 **Chi si muove** mette a confronto la **media delle ultime due settimane
 concluse** con quella delle due precedenti. Non settimana contro settimana: così
@@ -316,10 +328,16 @@ sabato sembrava fermo al lunedì prima. Vale anche per la riga *Settimana più
 recente con dati* in cima a ogni scheda, e per la riga sotto i due grafici, che
 dice per esteso da quale settimana a quale settimana arrivano.
 
-**Una scheda per riga, non due**, così ciascuno dei due grafici prende metà
-pagina: i grafici tengono un rapporto fisso fra larghezza e altezza, quindi una
-colonna stretta è anche un grafico basso, e a quella misura una settimana di
-movimento è un paio di pixel.
+**La settimana in corso non compare finché non è finita.** Aperta contiene solo
+i tornei importati fino a quel momento — spesso un paio di giorni — e messa in
+fondo a un grafico fa terminare in picchiata la linea di ogni mazzo del formato.
+L'ultimo punto di ogni grafico è quindi sempre una settimana conclusa.
+
+**Due schede per riga da computer, una da schermo stretto.** Affiancate se ne
+confrontano due senza scorrere, che è il senso di avere tanti grafici uguali;
+sotto quella larghezza tornano una per riga, perché i due grafici di una scheda
+tengono un rapporto fisso fra larghezza e altezza e in una colonna stretta una
+settimana di movimento sarebbe un paio di pixel.
 
 La percentuale di vittorie è **smussata**, come nella classifica. Una settimana è
 una frazione dei dati dell'intervallo intero, quindi quasi tutte starebbero sotto
@@ -376,28 +394,30 @@ sotto di sé il conto da cui esce, così non serve tenere a mente i denominatori
 
 *Quanto si gioca:*
 
-- **Mazzi che la giocano** — la quota sull'intero campo, con sotto i mazzi
-  contati e il totale.
+- **Diffusione** — la quota sull'intero campo, con sotto i mazzi contati e il
+  totale.
 - **Archetipi che la giocano** — su quanti ce ne sono nell'ambito. Distingue la
   carta che sta ovunque da quella che sta in un guscio solo.
-- **Copie per mazzo** — la media fra chi la gioca, sulle 3 consentite.
-- **La gioca al massimo** — la quota di chi ne mette 3. Alta significa carta
-  cardine; bassa, con una media bassa, significa scelta a una copia.
+- **Copie per mazzo** — la media fra chi la gioca, sulle copie consentite.
+- **Mazzi con il massimo di copie** — la quota di chi la gioca al numero massimo.
+  Alta significa carta cardine; bassa, con una media bassa, significa scelta a
+  una copia.
 
-*Come va a chi la gioca:*
+*Come vanno i mazzi che la giocano:*
 
-- **Partite vinte con la carta** — dai mazzi che la giocano.
-- **Partite vinte senza** — dai mazzi degli **stessi archetipi** che l'hanno
-  lasciata fuori. È il confronto giusto: contro la media di tutto il campo si
-  misurerebbero gli archetipi, non la carta.
-- **Differenza** — quanti punti percentuali rende in più averla.
+- **Vittorie con la carta** — le partite vinte dai mazzi che la giocano.
+- **Vittorie senza la carta** — le partite vinte dai mazzi degli **stessi
+  archetipi** che non la giocano. È il confronto giusto: contro la media di tutto
+  il campo si misurerebbero gli archetipi, non la carta.
+- **Scarto fra le due** — vittorie con la carta meno vittorie senza, in punti
+  percentuali.
 - **Arriva in Top 8** — la quota di iscrizioni con quella carta che finiscono nel
   taglio. Accanto, `tutti i mazzi` è la stessa quota calcolata su ogni iscrizione
   dell'ambito: è il metro con cui si legge, perché in assoluto un 7% sembra poco
   e rispetto a un 4.9% è quasi il doppio. Vedi *Come leggere il Top 8 %*: la
   soglia sotto cui un evento non ha un vero taglio vale anche qui.
 
-**La differenza è quasi sempre positiva, e non è un segnale.** Dentro un archetipo,
+**Lo scarto è quasi sempre positivo, e non è un segnale.** Dentro un archetipo,
 chi gioca una carta diffusa è anche chi ha la lista più rifinita, quindi il
 confronto non parte da zero. Va letto per quanto è grande rispetto alle altre
 carte dello stesso archetipo, non per il fatto che ci sia. Per questo il numero
@@ -419,11 +439,12 @@ prima non veniva registrato nulla, e disegnare quella parte della linea
 significherebbe inventare prezzi. Finché c'è un solo giorno il grafico non
 compare, perché un punto non è un andamento.
 
-Poi la tabella, un archetipo per riga: quanto è diffusa (`Giocata in`), in quante
-copie medie, la percentuale di vittoria dei mazzi che ce l'hanno (`Con`), quella
-dei mazzi dello stesso archetipo che non ce l'hanno (`Senza`) e la `Differenza`.
+Poi la tabella, un archetipo per riga: quanto è diffusa (`Diffusione`), in quante
+copie medie, la percentuale di vittoria dei mazzi che ce l'hanno
+(`Vittorie con`), quella dei mazzi dello stesso archetipo che non ce l'hanno
+(`Vittorie senza`) e lo `Scarto` fra le due.
 
-La differenza di riga è colorata solo quando **entrambi** i gruppi hanno abbastanza
+Lo scarto di riga è colorato solo quando **entrambi** i gruppi hanno abbastanza
 mazzi: un +40 contro l'unico mazzo dell'archetipo che l'ha lasciata fuori è un
 fatto su quel mazzo, non sulla carta.
 

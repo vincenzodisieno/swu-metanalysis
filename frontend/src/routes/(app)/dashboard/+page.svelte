@@ -14,6 +14,7 @@
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
 	import { permissionsState } from '$lib/permissions.svelte';
 	import { jobLabel } from '$lib/job-name';
@@ -27,6 +28,7 @@
 	type Tournament = Registry['tournaments.tournaments.index']['types']['response']['data'][number];
 	type Article = Registry['articles.articles.index']['types']['response']['data'][number];
 	type JobRun = Registry['jobRuns.job_runs.index']['types']['response']['data'][number];
+	type Unresolved = Registry['cards.cards.unresolved']['types']['response']['data'][number];
 	type Highlights = Registry['meta.meta.card_highlights']['types']['response']['data'];
 	type CardHighlight = Highlights['mostPlayed'][number];
 	type PriceMove = Highlights['risers'][number];
@@ -46,13 +48,20 @@
 	 * Set against each other rather than picked one at a time: the tiles sit two
 	 * to a row, so a five-row tile beside a nine-row one leaves the short one
 	 * padded with empty card. The movers tile draws two headed lists, so its
-	 * count is per direction.
+	 * count is per direction - and nine decks is what stands as tall as its two
+	 * lists of four plus their headings.
+	 *
+	 * Tournaments and articles are the same count for the same reason: both draw
+	 * a two-line row, so any difference between them is empty card on one side.
 	 */
-	const TOP_DECKS = 8;
-	const RECENT_TOURNAMENTS = 8;
-	const LATEST_ARTICLES = 6;
+	const TOP_DECKS = 9;
+	const RECENT_TOURNAMENTS = 7;
+	const LATEST_ARTICLES = 7;
 	const MOVERS = 4;
 	const CARD_HIGHLIGHTS = 4;
+
+	/** Names listed on the unresolved tile before it just gives the count. */
+	const UNRESOLVED_SAMPLE = 4;
 
 	/**
 	 * A deck has to be this big a slice of the field before a swing in it counts
@@ -64,29 +73,6 @@
 
 	/** Weeks averaged on each side of the comparison; see `movers`. */
 	const WINDOW = 2;
-
-	/**
-	 * The buckets that are finished, which is every one but the week the reader
-	 * is standing in. A week that is two days old holds two days of tournaments
-	 * and would drag every archetype's average down at once.
-	 */
-	function complete(buckets: string[]): string[] {
-		/* eslint-disable svelte/prefer-svelte-reactivity -- throwaways used to work out which Monday it is; nothing reads them back, so there is no reactivity to lose */
-		const today = new Date();
-		// Monday, the day date_trunc('week', …) puts a bucket's label on.
-		const monday = new Date(
-			today.getFullYear(),
-			today.getMonth(),
-			today.getDate() - ((today.getDay() + 6) % 7)
-		);
-		/* eslint-enable svelte/prefer-svelte-reactivity */
-
-		// Built by hand rather than via toISOString, which converts to UTC first:
-		// east of Greenwich that lands on the Sunday and drops a finished week.
-		const pad = (value: number) => String(value).padStart(2, '0');
-		const current = `${monday.getFullYear()}-${pad(monday.getMonth() + 1)}-${pad(monday.getDate())}`;
-		return buckets.filter((bucket) => bucket < current);
-	}
 
 	/** The average of the periods the deck was actually in; null if it was in none. */
 	function mean(values: (number | null)[]): number | null {
@@ -108,9 +94,9 @@
 	let trend = $state<Trend | null>(null);
 	let highlights = $state<Highlights | null>(null);
 	let tournaments = $state<Tournament[]>([]);
-	let articles = $state<Article[]>([]);
+	let articles = $state<Article[] | null>(null);
 	let runs = $state<JobRun[]>([]);
-	let unresolvedCount = $state<number | null>(null);
+	let unresolved = $state<Unresolved[] | null>(null);
 	let loading = $state(true);
 
 	// Not destructured: spreading an object with a getter reads it once and
@@ -151,17 +137,15 @@
 	 * event read as a surge. Averaging a fortnight either side needs a move to
 	 * survive two weekends before it counts as a move.
 	 *
-	 * The week in progress is dropped entirely. It holds whatever has been
-	 * imported so far - often a single Tuesday store event - so measured against
-	 * a finished week every deck in the field looks like it is falling, which is
-	 * exactly the "deck that dropped only this week" problem.
+	 * The week in progress never arrives - the report leaves it out, for the
+	 * reason getDeckTrend gives - so every bucket here is a finished one.
 	 *
 	 * A deck absent from either half is skipped rather than counted as zero:
 	 * turning up for the first time is not a rise, it is a deck with no history
 	 * to compare against.
 	 */
 	const movers = $derived.by(() => {
-		const buckets = complete(trend?.buckets ?? []);
+		const buckets = trend?.buckets ?? [];
 		if (buckets.length < WINDOW * 2) return { rising: [], falling: [] };
 
 		const end = buckets.length;
@@ -254,7 +238,7 @@
 			.request('cards.cards.unresolved', {})
 			.safe()
 			.then(([result, error]) => {
-				unresolvedCount = error ? null : result.data.length;
+				unresolved = error ? [] : result.data;
 			});
 	});
 
@@ -266,7 +250,10 @@
 </script>
 
 {#snippet tile(title: string, href: string, linkLabel: string, body: import('svelte').Snippet)}
-	<Card>
+	<!-- h-full only bites inside a grid whose cells stretch, which is the pair of
+		 housekeeping tiles at the bottom; the ragged rows above are laid out
+		 items-start, where a cell is as tall as its own content either way. -->
+	<Card class="h-full">
 		<div class="flex flex-col gap-3">
 			<div class="flex items-baseline justify-between gap-3">
 				<h2 class="font-semibold">{title}</h2>
@@ -279,6 +266,25 @@
 			{@render body()}
 		</div>
 	</Card>
+{/snippet}
+
+{#snippet rowsSkeleton(count: number, art: string | null)}
+	<div class="flex flex-col gap-2">
+		{#each { length: count }, row (row)}
+			<div class="flex items-center justify-between gap-3">
+				<div class="flex min-w-0 flex-1 items-center gap-2">
+					{#if art}
+						<Skeleton class="{art} shrink-0" rounded="md" />
+					{/if}
+					<div class="flex min-w-0 flex-1 flex-col gap-1.5">
+						<Skeleton class="h-3 w-2/3" />
+						<Skeleton class="h-2.5 w-2/5" />
+					</div>
+				</div>
+				<Skeleton class="h-3 w-10 shrink-0" />
+			</div>
+		{/each}
+	</div>
 {/snippet}
 
 {#snippet moverRow(move: { leader: string; base: string; aspect: string; delta: number })}
@@ -365,7 +371,7 @@
 	<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
 		{#snippet topDecksBody()}
 			{#if loading}
-				<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
+				{@render rowsSkeleton(TOP_DECKS, 'h-10 w-14')}
 			{:else if topDecks.length === 0}
 				<p class="text-sm text-muted-foreground">{m.common_no_results()}</p>
 			{:else}
@@ -398,7 +404,7 @@
 
 		{#snippet moversBody()}
 			{#if loading}
-				<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
+				{@render rowsSkeleton(MOVERS * 2, 'h-10 w-14')}
 			{:else if movers.rising.length === 0 && movers.falling.length === 0}
 				<p class="text-sm text-muted-foreground">{m.dashboard_movers_empty()}</p>
 			{:else}
@@ -434,7 +440,7 @@
 			 way in: what the field registers, and what the market has repriced. -->
 		{#snippet cardsBody()}
 			{#if loading}
-				<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
+				{@render rowsSkeleton(CARD_HIGHLIGHTS * 2, 'h-12 w-9')}
 			{:else if !highlights || highlights.mostPlayed.length === 0}
 				<p class="text-sm text-muted-foreground">{m.common_no_results()}</p>
 			{:else}
@@ -477,7 +483,7 @@
 
 		{#snippet pricesBody()}
 			{#if loading}
-				<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
+				{@render rowsSkeleton(CARD_HIGHLIGHTS * 2, 'h-12 w-9')}
 			{:else if !highlights || (highlights.risers.length === 0 && highlights.fallers.length === 0)}
 				<p class="text-sm text-muted-foreground">{m.dashboard_prices_empty()}</p>
 			{:else}
@@ -512,7 +518,7 @@
 
 		{#snippet tournamentsBody()}
 			{#if loading}
-				<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
+				{@render rowsSkeleton(RECENT_TOURNAMENTS, null)}
 			{:else if tournaments.length === 0}
 				<p class="text-sm text-muted-foreground">{m.common_no_results()}</p>
 			{:else}
@@ -547,7 +553,9 @@
 		)}
 
 		{#snippet newsBody()}
-			{#if articles.length === 0}
+			{#if articles === null}
+				{@render rowsSkeleton(LATEST_ARTICLES, null)}
+			{:else if articles.length === 0}
 				<p class="text-sm text-muted-foreground">{m.news_empty()}</p>
 			{:else}
 				<ul class="flex flex-col gap-2">
@@ -574,48 +582,82 @@
 		{@render tile(m.dashboard_news(), resolve('/news'), m.dashboard_open(), newsBody)}
 
 		<!-- The two housekeeping tiles, for the accounts that can act on them.
-			 Whoever cannot fix a failed import does not need to be told about one. -->
-		{#if canSeeJobs}
-			{#snippet importBody()}
-				{#if !lastRun}
-					<p class="text-sm text-muted-foreground">{m.dashboard_no_runs()}</p>
-				{:else}
-					<div class="flex flex-col gap-1">
-						<span class="text-sm">{jobLabel(lastRun.jobName)}</span>
-						<span
-							class="text-sm {lastRun.status === 'failed'
-								? 'text-destructive'
-								: lastRun.status === 'completed'
-									? 'text-success'
-									: 'text-muted-foreground'}"
-						>
-							{lastRun.status}
-						</span>
-						<span class="text-xs text-muted-foreground tabular-nums">
-							{formatDateTime(lastRun.finishedAt ?? lastRun.startedAt, getLocale())}
-						</span>
-					</div>
-				{/if}
-			{/snippet}
-			{@render tile(m.dashboard_last_import(), resolve('/jobs'), m.dashboard_open(), importBody)}
-		{/if}
+			 Whoever cannot fix a failed import does not need to be told about one.
 
-		{#if canAuditCards}
-			{#snippet unresolvedBody()}
-				{#if unresolvedCount === null}
-					<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
-				{:else}
-					<p class="text-sm {unresolvedCount === 0 ? 'text-muted-foreground' : 'text-warning'}">
-						{m.dashboard_unresolved_count({ count: unresolvedCount })}
-					</p>
+			 Their own grid, and the only row on the page whose cells stretch: both
+			 tiles hold a handful of lines rather than a list, so left ragged they
+			 were two boxes of different heights holding four lines between them. -->
+		{#if canSeeJobs || canAuditCards}
+			<div class="grid grid-cols-1 items-stretch gap-4 lg:col-span-2 lg:grid-cols-2">
+				{#if canSeeJobs}
+					{#snippet importBody()}
+						{#if !lastRun}
+							<p class="text-sm text-muted-foreground">{m.dashboard_no_runs()}</p>
+						{:else}
+							<div class="flex flex-col gap-1">
+								<span class="text-sm">{jobLabel(lastRun.jobName)}</span>
+								<span
+									class="text-sm {lastRun.status === 'failed'
+										? 'text-destructive'
+										: lastRun.status === 'completed'
+											? 'text-success'
+											: 'text-muted-foreground'}"
+								>
+									{lastRun.status}
+								</span>
+								<span class="text-xs text-muted-foreground tabular-nums">
+									{formatDateTime(lastRun.finishedAt ?? lastRun.startedAt, getLocale())}
+								</span>
+							</div>
+						{/if}
+					{/snippet}
+					{@render tile(
+						m.dashboard_last_import(),
+						resolve('/jobs'),
+						m.dashboard_open(),
+						importBody
+					)}
 				{/if}
-			{/snippet}
-			{@render tile(
-				m.dashboard_unresolved(),
-				resolve('/unresolved-cards'),
-				m.dashboard_open(),
-				unresolvedBody
-			)}
+
+				{#if canAuditCards}
+					<!-- The names, not only how many of them there are: the count says
+						 there is work, the names say whether it is one misspelt card or a
+						 whole set the catalog has not been imported for. -->
+					{#snippet unresolvedBody()}
+						{#if unresolved === null}
+							{@render rowsSkeleton(UNRESOLVED_SAMPLE, null)}
+						{:else}
+							<div class="flex flex-col gap-2">
+								<p
+									class="text-sm {unresolved.length === 0
+										? 'text-muted-foreground'
+										: 'text-warning'}"
+								>
+									{m.dashboard_unresolved_count({ count: unresolved.length })}
+								</p>
+								{#if unresolved.length > 0}
+									<ul class="flex flex-col gap-1.5">
+										{#each unresolved.slice(0, UNRESOLVED_SAMPLE) as name (`${name.slot}|${name.name}`)}
+											<li class="flex items-baseline justify-between gap-3">
+												<span class="truncate text-sm">{name.name}</span>
+												<span class="shrink-0 text-xs text-muted-foreground tabular-nums">
+													{m.dashboard_unresolved_entries({ entries: name.entries })}
+												</span>
+											</li>
+										{/each}
+									</ul>
+								{/if}
+							</div>
+						{/if}
+					{/snippet}
+					{@render tile(
+						m.dashboard_unresolved(),
+						resolve('/unresolved-cards'),
+						m.dashboard_open(),
+						unresolvedBody
+					)}
+				{/if}
+			</div>
 		{/if}
 	</div>
 </div>

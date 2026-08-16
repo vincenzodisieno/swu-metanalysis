@@ -3,6 +3,7 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import { page } from '$app/state';
 	import { deLocalizeUrl } from '$lib/paraglide/runtime';
+	import { canGoBack } from '$lib/history.svelte';
 	import { sectionIcon } from '$lib/navigation';
 	import { m } from '$lib/paraglide/messages';
 	import { cn } from '$lib/utils';
@@ -25,10 +26,13 @@
 		 * Where the page came from, for the ones the nav cannot get back to - a
 		 * detail, a form, a report under a section.
 		 *
-		 * An href when the page has one parent, so it survives being opened from a
-		 * shared link; a callback (`() => history.back()`, which has to stay
-		 * bound to `history` or it throws) for the pages reached from more than
-		 * one place, where the list is not necessarily where the reader was.
+		 * An href to the page's parent. Clicked, it goes *back* whenever there is
+		 * an entry of ours below this one - which returns the reader to the page
+		 * they actually came from, scrolled where they left it - and follows the
+		 * href only when there is none, as on a page opened from a shared link.
+		 * See history.svelte.ts.
+		 *
+		 * A callback for the handful of pages with no parent to name at all.
 		 */
 		back?: string | (() => void);
 		/** Names the destination when there is one to name. Default: "Back". */
@@ -46,6 +50,20 @@
 	// the pages that have no nav entry of their own.
 	const backClass =
 		'inline-flex min-h-9 w-fit items-center gap-1 py-1.5 text-sm text-primary hover:underline';
+
+	/**
+	 * Left as a real link with a real href: middle-click, "open in new tab" and
+	 * the status bar all keep working, and a modified click is left to the
+	 * browser rather than swallowed into a history move in this tab.
+	 */
+	function goBack(event: MouseEvent) {
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+			return;
+		}
+		if (!canGoBack()) return;
+		event.preventDefault();
+		history.back();
+	}
 </script>
 
 <svelte:head>
@@ -61,7 +79,7 @@
 	{#if typeof back === 'string'}
 		<!-- The caller resolves the path; the rule only sees the prop. -->
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-		<a href={back} class={backClass}>
+		<a href={back} class={backClass} onclick={goBack}>
 			{@render backContent()}
 		</a>
 	{:else if back}

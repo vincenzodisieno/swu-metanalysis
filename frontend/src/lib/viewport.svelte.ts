@@ -86,13 +86,29 @@ const STICKY_HEADER = 56;
 const PAGE_PADDING = 32;
 
 /**
+ * The strip of page left showing below a capped box.
+ *
+ * A box exactly as tall as the room left for it fills the screen, and a screen
+ * that is all table is a trap: the wheel is over the table wherever the pointer
+ * is, so it scrolls the rows and the page underneath never moves - there is no
+ * margin left to grab. Keeping a band of page visible under the box gives the
+ * wheel somewhere to land and shows there is more page below it.
+ *
+ * Also a ceiling on the share of the window a box may take, for the short
+ * screens where the band alone would still leave the box filling the view.
+ */
+const PAGE_PEEK = 88;
+const MAX_VIEWPORT_SHARE = 0.78;
+
+/**
  * Caps a scrolling box at one screenful, so it can be read without the page
  * scrolling behind it.
  *
  * The rule is: **as tall as the window, minus what will still be covering it
- * once the reader has scrolled it into view.** That is the sticky header at the
- * top and the layout's own bottom padding underneath. Scrolled to the end of
- * the page, such a box sits exactly between the two.
+ * once the reader has scrolled it into view, minus a band of page left showing
+ * underneath.** That is the sticky header at the top, the layout's own bottom
+ * padding, and PAGE_PEEK - the part that keeps the page scrollable around a box
+ * that would otherwise own the whole screen.
  *
  * Deliberately *not* "whatever is left below the box where it currently sits".
  * That was the previous rule and it was wrong twice over. It made the box a
@@ -127,7 +143,13 @@ export function fitViewport(node: HTMLElement, options: FitOptions = {}) {
 		// actually in the way.
 		const top = node.getBoundingClientRect().top + window.scrollY;
 		const usable = window.innerHeight - inset;
-		const height = Math.max(min, usable - Math.min(top, STICKY_HEADER) - PAGE_PADDING);
+		const height = Math.max(
+			min,
+			Math.min(
+				usable - Math.min(top, STICKY_HEADER) - PAGE_PADDING - PAGE_PEEK,
+				usable * MAX_VIEWPORT_SHARE
+			)
+		);
 
 		const next = `${Math.round(height)}px`;
 		// Guarded because the observer below watches an ancestor whose height
