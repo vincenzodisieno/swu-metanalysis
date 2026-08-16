@@ -23,7 +23,17 @@
 <div class="flex min-h-dvh flex-col">
 	<AppHeader />
 
-	<main class="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">{@render children()}</main>
+	<!-- The bottom bar floats over the page on a phone, so the last 4rem of the
+		 window is not somewhere content may end. Adding its height to the page's
+		 own bottom padding is what lets fitViewport subtract one number on both
+		 sizes of screen; BottomNav publishes the height, and it is 0 where there
+		 is no bar. -->
+	<main
+		class="mx-auto w-full max-w-7xl flex-1 px-4 pt-8 sm:px-6"
+		style="padding-bottom: calc(2rem + var(--app-bottom-inset, 0px))"
+	>
+		{@render children()}
+	</main>
 </div>
 
 <Toaster />

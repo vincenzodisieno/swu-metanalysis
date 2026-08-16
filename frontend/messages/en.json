@@ -418,7 +418,7 @@
 	"deck_matchups_title": "Matchups",
 	"deck_matchups_hint": "Grey under {matches} matches.",
 	"players_by_set_title": "By set",
-	"meta_conversion_detail": "{raw}% raw · {entries} entries at events with a cut",
+	"meta_conversion_detail": "{raw}% raw · {entries} entries",
 	"meta_sort_by": "Sort by",
 	"meta_score_breakdown": "Win {win} · Meta {meta}",
 	"meta_card_footnote": "{matches} matches · {entries} entries · {raw}% raw",
@@ -516,5 +516,6 @@
 	"matchups_view_list": "One deck",
 	"matchups_view_grid": "Full grid",
 	"matchups_view": "View",
-	"trend_point_raw": "{value} raw"
+	"trend_point_raw": "{value} raw",
+	"trend_axis_range": "From {start} to {end}"
 }

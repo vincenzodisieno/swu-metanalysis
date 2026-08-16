@@ -292,7 +292,7 @@
 				 two rows of a sticky head that the scrolling rows show through. Row
 				 groups paint no borders in this model, so the head's own rule and the
 				 row rules move onto the cells. -->
-			<table class="w-full border-separate border-spacing-0 text-left text-[0.9375rem]">
+			<table class="w-full border-separate border-spacing-0 text-left text-base">
 				<thead class="sticky top-0 z-10 bg-muted text-muted-foreground [&_th]:bg-muted">
 					<!-- A rule under the zone row: without it "Main" and "Side" sit
 						 directly on top of the 1/2/3 counts and read as one heading
@@ -423,7 +423,7 @@
 					<div class="scrollbar-visible max-h-128 overflow-auto">
 						<!-- Separate borders and cell-drawn rules, for the same reason as the
 							 card table above. -->
-						<table class="w-full border-separate border-spacing-0 text-left text-[0.9375rem]">
+						<table class="w-full border-separate border-spacing-0 text-left text-base">
 							<thead
 								class="sticky top-0 z-10 bg-muted text-muted-foreground [&_th]:bg-muted [&>tr>th]:border-b [&>tr>th]:border-border"
 							>

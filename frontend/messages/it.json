@@ -418,7 +418,7 @@
 	"deck_matchups_title": "Matchup",
 	"deck_matchups_hint": "In grigio sotto {matches} match.",
 	"players_by_set_title": "Per set",
-	"meta_conversion_detail": "{raw}% grezza · {entries} iscrizioni a tornei con taglio",
+	"meta_conversion_detail": "{raw}% grezza · {entries} iscrizioni",
 	"meta_sort_by": "Ordina per",
 	"meta_score_breakdown": "Vittorie {win} · Meta {meta}",
 	"meta_card_footnote": "{matches} match · {entries} iscrizioni · {raw}% grezza",
@@ -516,5 +516,6 @@
 	"matchups_view_list": "Un mazzo",
 	"matchups_view_grid": "Griglia intera",
 	"matchups_view": "Vista",
-	"trend_point_raw": "{value} grezza"
+	"trend_point_raw": "{value} grezza",
+	"trend_axis_range": "Dal {start} al {end}"
 }

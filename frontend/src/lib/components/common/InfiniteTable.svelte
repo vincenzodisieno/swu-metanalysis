@@ -427,7 +427,7 @@
 			 Fixed layout only once the widths have been measured; until then the
 			 auto layout is what works them out - see the note on `pinned`. -->
 			<table
-				class="min-w-full text-left text-[0.9375rem] [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50 {pinned
+				class="min-w-full text-left text-base [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50 {pinned
 					? 'table-fixed'
 					: 'w-full'}"
 				style={pinned ? `width: ${pinned.total}px` : undefined}
@@ -436,7 +436,7 @@
 					<tr bind:this={headRow}>
 						{#each columns as column, index (column.key)}
 							<th
-								class="px-3 py-3 font-medium sm:px-4 {column.class ?? ''}"
+								class="px-3 py-3.5 font-medium whitespace-nowrap sm:px-4 {column.class ?? ''}"
 								style={pinned ? `width: ${pinned.widths[index]}px` : undefined}
 							>
 								<TableHeaderCell {column} {sort} {onSort} />
@@ -464,7 +464,7 @@
 								{@const row = items[virtualRow.index]}
 								<tr class="hover:bg-accent/50" data-index={virtualRow.index} use:measureRow>
 									{#each columns as column (column.key)}
-										<td class="px-3 py-3 sm:px-4 {column.class ?? ''}"
+										<td class="px-3 py-3.5 sm:px-4 {column.class ?? ''}"
 											>{@render column.cell(row)}</td
 										>
 									{/each}

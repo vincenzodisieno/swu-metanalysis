@@ -357,7 +357,12 @@
 		 same set and format. -->
 	<FilterBar {filters} {query} />
 
-	<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+	<!-- items-start: a grid row stretches its cells to the tallest one, so the
+		 tile with eight rows in it sized the tile beside it with four, and the
+		 short one ended in a screenful of empty card. Each tile is now as tall as
+		 what is in it; the row is ragged along the bottom, which is what a set of
+		 tiles of different lengths honestly looks like. -->
+	<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
 		{#snippet topDecksBody()}
 			{#if loading}
 				<p class="text-sm text-muted-foreground">{m.common_loading()}</p>

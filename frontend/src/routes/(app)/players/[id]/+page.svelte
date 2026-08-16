@@ -120,7 +120,7 @@
 	</div>
 {/snippet}
 
-<div class="mx-auto flex w-full max-w-4xl flex-col gap-6">
+<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
 	<PageTitle title={m.players_detail_title()} back={() => history.back()} />
 
 	<FilterBar {filters} {query} />

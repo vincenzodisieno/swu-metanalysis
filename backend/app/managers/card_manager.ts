@@ -12,7 +12,6 @@ import { cardKey, cardNameKey } from '#constants/cards'
 import { DISPLAY_CURRENCY, headlinePrice } from '#constants/prices'
 import CurrencyManager from '#managers/currency_manager'
 import {
-  baseArchetype,
   DUPLICATE_SETS,
   isMainSet,
   borrowedByExpansionSql,
@@ -31,7 +30,6 @@ import {
   isYearPromoSet,
   CATALOG_GROUP_NAMES,
   SET_IN_ORDER,
-  type SwuSet,
 } from '#constants/star_wars'
 
 /**
@@ -1172,54 +1170,17 @@ export default class CardManager extends ReadManager<typeof Card> {
       }
     }
 
-    entries.push(...(await this.genericBaseArt(seen)))
-
-    return entries
-  }
-
-  /**
-   * Stand-in art for the aspect buckets the base column uses.
-   *
-   * A deck on a generic base is identified by its aspect rather than by the
-   * base it happened to play, so "Vigilance" and "Command Force" are archetype
-   * names with no printing behind them - nothing in the index above can reach
-   * them, and every generic deck was left with a blank tile where the other
-   * decks show a card.
-   *
-   * Any common base of that aspect is an honest picture of what such a deck
-   * played, so one stands in for the whole bucket: the earliest by release,
-   * which keeps the choice stable between imports. Emitted under the bucket's
-   * own key and type Base, so the base column resolves it with no idea that
-   * the name it asked for was never printed.
-   */
-  private async genericBaseArt(seen: Set<string>): Promise<CardArtEntry[]> {
-    const trx = transactionService.getTransaction()
-    const commons = await Card.query({ client: trx })
-      .where('mainSet', true)
-      .where('type', 'Base')
-      .where('rarity', 'Common')
-      .select('set', 'number', 'name', 'rarity', 'aspects', 'frontArt', 'backArt')
-
-    const order = (card: Card) =>
-      `${String(SET_IN_ORDER.indexOf(card.set as SwuSet)).padStart(3, '0')}${card.number.padStart(4, '0')}`
-
-    const byArchetype = new Map<string, Card>()
-    for (const card of commons) {
-      const archetype = baseArchetype(card)
-      const chosen = byArchetype.get(archetype)
-      if (!chosen || order(card) < order(chosen)) byArchetype.set(archetype, card)
-    }
-
-    const entries: CardArtEntry[] = []
-    for (const [archetype, card] of byArchetype) {
-      const key = cardKey(archetype)
-      const dedupe = `${key}|Base`
-      // A bucket whose name is also a printed base keeps the printing.
-      if (!key || seen.has(dedupe)) continue
-      seen.add(dedupe)
-      entries.push({ k: key, f: card.frontArt, b: card.backArt, t: 'Base' })
-    }
-
+    /*
+     * The aspect buckets deliberately get nothing.
+     *
+     * A deck on a generic base is identified by its aspect, so "Vigilance" and
+     * "Command Force" are archetype names with no printing behind them. Any
+     * common base of that aspect used to stand in for the bucket, which drew a
+     * real card - a reader looking at Vigilance Force was shown Nightsister
+     * Lair and had every reason to think that was the base the deck played. The
+     * callers pass an aspect tint and a label instead, so the gap reads as the
+     * aspect rather than as a card nobody registered.
+     */
     return entries
   }
 }

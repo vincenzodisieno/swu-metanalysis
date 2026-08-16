@@ -38,6 +38,12 @@ dell'aspetto: `Capital City` diventa `Vigilance`. Se la base è più rara, dà i
 nome all'archetipo: `Security Complex`. Le comuni di LOF e LAW aggiungono il
 suffisso ` Force` o ` Splash`.
 
+Per questo, dove le altre carte mostrano un'illustrazione, **un archetipo di
+aspetto mostra una targhetta del colore dell'aspetto col nome scritto sopra**:
+`Vigilance Force` non è una carta, e mettere al suo posto la figura di una base
+comune qualsiasi diceva al lettore che quel mazzo giocava proprio quella —
+Nightsister Lair, per dire, per ogni mazzo Vigilance Force del formato.
+
 **Match e partita.** Un *match* è uno scontro fra due giocatori, si vince o si
 perde. Una *partita* è un singolo gioco dentro quel match (un 2-1 sono tre
 partite). Dove non è specificato, le percentuali di vittoria sono **sui match**,
@@ -139,7 +145,10 @@ Stessa cosa per i nomi propri: **il nome di un giocatore apre la sua scheda** e
 ## Da telefono
 
 L'app è pensata per essere aperta in piedi, fra un turno e l'altro, quindi sotto
-una certa larghezza cambia forma invece di rimpicciolirsi.
+una certa larghezza cambia forma invece di rimpicciolirsi. Sopra, all'opposto,
+usa lo schermo che ha: le pagine di dati arrivano a 1280px, che su un monitor
+grande sono due colonne in più di tabella e i nomi dei mazzi scritti per intero
+invece che troncati.
 
 In basso compare una **barra con le cinque pagine** che si aprono più spesso:
 Dashboard, Classifica, Scontri, Decklist, Tornei — nello stesso ordine in cui
@@ -158,11 +167,13 @@ per farcela rende illeggibile proprio il dato per cui la tabella esiste. Non
 avendo più le intestazioni su cui cliccare, sopra l'elenco compaiono i pulsanti
 di ordinamento.
 
-**Gli elenchi non si schiacciano.** Titolo, filtri e ordinamenti stanno sopra la
-lista, e su uno schermo di telefono se ne prendono la maggior parte: lasciando
-alla lista solo quello che avanzava restavano tre righe con mezzo schermo vuoto
-sotto. Sotto una certa quota l'elenco smette di restringersi ed è la pagina a
-scorrere — un colpo di pollice, e la lista occupa lo schermo.
+**Gli elenchi lunghi sono alti uno schermo**, sempre: quanto è alta la finestra,
+meno la barra in alto che resta comunque sopra di loro. Titolo, filtri e
+ordinamenti stanno sopra la lista e su un telefono se ne prendono la maggior
+parte, quindi la pagina scorre un poco per portare l'elenco al suo posto — un
+colpo di pollice — e da lì in avanti scorre l'elenco. Vale anche da computer:
+prima l'elenco prendeva "quello che avanzava", che su qualche pagina erano tre
+righe con mezzo schermo bianco sotto.
 
 ---
 
@@ -187,6 +198,10 @@ estratto di una pagina più grande, e il collegamento in alto a destra porta lì
 La dashboard porta la stessa barra dei filtri delle altre pagine e lo stesso
 ambito ricordato: i mazzi e i tornei elencati sono quelli che le pagine piene
 mostrerebbero con gli stessi filtri. Le notizie no — non hanno né set né formato.
+
+I riquadri sono **alti quanto quello che contengono**, quindi la fila non finisce
+alla stessa altezza da entrambi i lati: un riquadro da otto righe accanto a uno
+da quattro obbligava il secondo a mezzo schermo di carta bianca.
 
 **Chi si muove** mette a confronto la **media delle ultime due settimane
 concluse** con quella delle due precedenti. Non settimana contro settimana: così
@@ -295,10 +310,16 @@ calcolata sul periodo (denominatore: le iscrizioni di quella settimana), non
 sull'intervallo intero, così resta confrontabile mentre la partecipazione cresce.
 
 **Un punto è una settimana intera, dal lunedì alla domenica**, e l'etichetta ne
-scrive l'intervallo. Scritta come data singola veniva letta come l'ultimo giorno
-in cui il mazzo si era visto: un mazzo giocato il venerdì e il sabato sembrava
-fermo al lunedì prima. Vale anche per la riga *Settimana più recente con dati* in
-cima a ogni scheda.
+scrive l'intervallo (`10–16 ago`). Scritta come data singola veniva letta come
+l'ultimo giorno in cui il mazzo si era visto: un mazzo giocato il venerdì e il
+sabato sembrava fermo al lunedì prima. Vale anche per la riga *Settimana più
+recente con dati* in cima a ogni scheda, e per la riga sotto i due grafici, che
+dice per esteso da quale settimana a quale settimana arrivano.
+
+**Una scheda per riga, non due**, così ciascuno dei due grafici prende metà
+pagina: i grafici tengono un rapporto fisso fra larghezza e altezza, quindi una
+colonna stretta è anche un grafico basso, e a quella misura una settimana di
+movimento è un paio di pixel.
 
 La percentuale di vittorie è **smussata**, come nella classifica. Una settimana è
 una frazione dei dati dell'intervallo intero, quindi quasi tutte starebbero sotto

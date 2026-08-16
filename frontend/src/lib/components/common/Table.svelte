@@ -112,7 +112,7 @@
 		use:fitViewport={{ enabled: fit }}
 	>
 		<table
-			class="w-full text-left text-[0.9375rem] [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50"
+			class="w-full text-left text-base [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50"
 		>
 			<!-- Opaque, not the translucent muted the flat table uses: rows scroll
 				 underneath a pinned head, and a see-through one shows them. -->
@@ -123,7 +123,7 @@
 			>
 				<tr>
 					{#each columns as column (column.key)}
-						<th class="px-3 py-3 font-medium sm:px-4 {column.class ?? ''}">
+						<th class="px-3 py-3.5 font-medium whitespace-nowrap sm:px-4 {column.class ?? ''}">
 							<TableHeaderCell {column} {sort} {onSort} />
 						</th>
 					{/each}
@@ -140,7 +140,7 @@
 					{#each rows as row (rowKey(row))}
 						<tr class="hover:bg-accent/50">
 							{#each columns as column (column.key)}
-								<td class="px-3 py-3 sm:px-4 {column.class ?? ''}">{@render column.cell(row)}</td>
+								<td class="px-3 py-3.5 sm:px-4 {column.class ?? ''}">{@render column.cell(row)}</td>
 							{/each}
 						</tr>
 					{/each}
