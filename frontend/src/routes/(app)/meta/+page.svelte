@@ -166,12 +166,12 @@
 {#snippet deckCell(deck: DeckScore)}
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- deckHref() resolves the route and appends the archetype as a query string; the rule cannot see through the call -->
 	<a href={deckHref(deck)} class="flex items-center gap-2.5 hover:underline">
-		<CardImage name={deck.leader} type="Leader" class="h-18 w-27 shrink-0 bg-muted" />
+		<CardImage name={deck.leader} type="Leader" class="h-20 w-30 shrink-0 bg-muted" />
 		<div class="flex min-w-0 items-center gap-2">
 			<span class="h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
 			<div class="flex min-w-0 flex-col">
-				<span class="block max-w-40 truncate font-medium" title={deck.leader}>{deck.leader}</span>
-				<span class="block max-w-40 truncate text-xs text-muted-foreground" title={deck.base}>
+				<span class="block max-w-64 truncate font-medium" title={deck.leader}>{deck.leader}</span>
+				<span class="block max-w-64 truncate text-sm text-muted-foreground" title={deck.base}>
 					{deck.base}
 				</span>
 			</div>
@@ -188,7 +188,7 @@
 		<span class="font-medium tabular-nums {winClass(deck.winPercentage)}">
 			{deck.winPercentage.toFixed(1)}%
 		</span>
-		<span class="text-xs text-muted-foreground tabular-nums">
+		<span class="text-sm text-muted-foreground tabular-nums">
 			{deck.rawWinPercentage.toFixed(1)}% {m.meta_win_raw_hint()}
 		</span>
 	</div>
@@ -209,7 +209,7 @@
 			>
 				{deck.conversionPercentage.toFixed(1)}%
 			</span>
-			<span class="text-xs text-muted-foreground tabular-nums">
+			<span class="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
 				{m.meta_conversion_detail({
 					raw: (deck.rawConversionPercentage ?? 0).toFixed(1),
 					entries: deck.conversionEntries
@@ -221,8 +221,8 @@
 
 {#snippet metaCell(deck: DeckScore)}
 	<div class="flex items-center gap-2">
-		<span class="w-11 shrink-0 tabular-nums">{deck.metaPercentage.toFixed(1)}%</span>
-		<div class="h-1.5 w-16 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+		<span class="w-12 shrink-0 tabular-nums">{deck.metaPercentage.toFixed(1)}%</span>
+		<div class="h-2 w-24 overflow-hidden rounded-full bg-muted" aria-hidden="true">
 			<div
 				class="h-full rounded-full bg-primary"
 				style="width: {Math.min(deck.metaPercentage / META_SHARE_CAP, 1) * 100}%"

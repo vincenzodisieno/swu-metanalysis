@@ -212,7 +212,7 @@
 	{/if}
 {/snippet}
 
-<div class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6">
+<div class="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6">
 	<PageTitle title={m.tournaments_detail_title()} back={() => history.back()} />
 
 	<Card>
@@ -334,7 +334,7 @@
 														class="h-16 w-24 shrink-0 bg-muted"
 													/>
 													<span class="flex min-w-0 flex-col">
-														<span class="block max-w-44 truncate" title={entry.leader}>
+														<span class="block max-w-72 truncate" title={entry.leader}>
 															{entry.leader}
 														</span>
 														<!-- The base column is hidden on phones, so it rides along here. -->

@@ -159,7 +159,7 @@
 	</div>
 {/snippet}
 
-<div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
+<div class="mx-auto flex w-full max-w-7xl flex-col gap-6">
 	<PageTitle title={m.deck_title()} back={() => history.back()} />
 
 	{#if loadError}

@@ -86,7 +86,7 @@
 	style="padding-bottom: env(safe-area-inset-bottom)"
 	aria-label={m.nav_menu()}
 >
-	<div class="mx-auto flex max-w-5xl">
+	<div class="mx-auto flex max-w-7xl">
 		{#each tabs as tab (tab.href)}
 			{@const active = isActive(tab.href)}
 			<a

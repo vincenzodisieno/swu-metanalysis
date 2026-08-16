@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { aspectDot, aspectText } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
 	import { dayMonth, localDate, topPercent, trimmedDomain } from '$lib/chart';
@@ -50,6 +51,12 @@
 	const filters = $derived(deckFilters());
 
 	const deckKey = (deck: Deck) => `${deck.leader}||${deck.base}`;
+
+	/** Wherever an archetype is named, it is a way into the page that ranks it. */
+	function deckHref(deck: Deck): string {
+		const params = new URLSearchParams({ leader: deck.leader, base: deck.base });
+		return `${resolve('/meta/deck')}?${params}`;
+	}
 
 	function seriesOf(deck: Deck, metric: Metric): (number | null)[] {
 		return deck.points.map((point) =>
@@ -122,16 +129,20 @@
 			return start.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 		}
 
-		/* eslint-disable-next-line svelte/prefer-svelte-reactivity -- see localDate */
+		/* eslint-disable-next-line svelte/prefer-svelte-reactivity -- formatted and thrown away; nothing reads it back */
 		const end = new Date(start);
 		end.setDate(end.getDate() + 6);
-		// The month is printed once where both ends share it: "03-09 ago" rather
-		// than "03 ago-09 ago", which is the same information twice.
-		const from =
-			start.getMonth() === end.getMonth()
-				? String(start.getDate()).padStart(2, '0')
-				: dayMonth(start);
-		return `${from}-${dayMonth(end)}`;
+		/*
+		 * formatRange rather than two formatted dates joined by a dash: it is the
+		 * only thing that knows where the month goes in the reader's language and
+		 * which half of the pair to leave it out of. Building the string by hand
+		 * assumed day-then-month and produced "13-Jul 19" for the week of the
+		 * 13th - the month wedged between the two days.
+		 */
+		return new Intl.DateTimeFormat(getLocale(), { day: '2-digit', month: 'short' }).formatRange(
+			start,
+			end
+		);
 	}
 
 	/**
@@ -255,13 +266,13 @@
 	{@const value = latest(deck, metric)}
 	{@const domain = domainOf(metric)}
 	<div class="flex min-w-0 flex-col gap-1.5">
-		<span class="text-xs font-medium text-muted-foreground">{heading}</span>
+		<span class="text-sm font-medium text-muted-foreground">{heading}</span>
 		<!-- Proportional figures, not tabular: these are standalone values, and
 			 equal-width digits make them look loose at this size. -->
 		<div class="flex flex-wrap items-baseline gap-x-2">
-			<span class="text-xl font-semibold">{value === null ? '—' : format(value)}</span>
+			<span class="text-2xl font-semibold">{value === null ? '—' : format(value)}</span>
 			<span
-				class="text-xs whitespace-nowrap {deltaClass(deck, metric)}"
+				class="text-sm whitespace-nowrap {deltaClass(deck, metric)}"
 				title={deltaLabel(deck, metric)}
 			>
 				{deltaText(deck, metric)}
@@ -270,10 +281,10 @@
 		<!-- The axis is HTML beside the SVG, not text inside it: the chart scales
 			 to its column, and text in a scaled viewBox would render at a
 			 different size in every breakpoint. -->
-		<div class="relative pl-9">
+		<div class="relative pl-11">
 			{#each axisTicks(metric) as tick (tick)}
 				<span
-					class="absolute left-0 -translate-y-1/2 text-[10px] tabular-nums {tick === 50 &&
+					class="absolute left-0 -translate-y-1/2 text-xs tabular-nums {tick === 50 &&
 					metric === 'win'
 						? 'font-medium text-foreground'
 						: 'text-muted-foreground'}"
@@ -327,41 +338,53 @@
 		<!-- Held at reduced opacity while refetching rather than replaced by a
 			 skeleton: the grid keeps its height and nothing jumps. -->
 		<div class={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-			<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+			<!-- One card per row, not two. The card holds two plots side by side, and
+				 two cards to a row cut each plot to a quarter of the page: the charts
+				 keep a 3:1 box, so a narrow column is also a short chart, and at that
+				 size a week of movement is a couple of pixels. Full width, each plot
+				 gets half the page and the shapes are readable. -->
+			<div class="grid grid-cols-1 gap-4">
 				{#each visible as deck (deckKey(deck))}
 					{@const point = hoveredPoint(deck)}
 					{@const current = latestPoint(deck)}
 					<Card>
 						<div class="flex flex-col gap-4">
-							<div class="flex min-w-0 items-center gap-2">
-								<CardImage name={deck.leader} type="Leader" class="h-11 w-16 shrink-0 bg-muted" />
-								<div class="flex min-w-0 flex-col">
-									<span class="truncate text-sm font-semibold" title={deck.leader}>
-										{deck.leader}
-									</span>
-									<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-										<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
-										<span class="truncate">{deck.base}</span>
-									</span>
-									<!-- Sample size beside the figures rather than only on hover: 58%
-										 off six games and 58% off two hundred read identically at this
-										 size, and the grid is full of the former. Amber once the deck
-										 missed the latest period - the figures are still true, they are
-										 just not about now. -->
-									{#if current}
-										<span
-											class="truncate text-xs tabular-nums {isStale(deck)
-												? 'text-warning'
-												: 'text-muted-foreground'}"
-										>
-											{m.trend_latest({
-												week: periodLabel(current.bucket),
-												decks: current.decks,
-												matches: current.matches
-											})}
+							<div class="flex min-w-0 items-center gap-3">
+								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- deckHref() resolves the route and appends the pair as a query string -->
+								<a href={deckHref(deck)} class="flex min-w-0 items-center gap-3 hover:underline">
+									<CardImage name={deck.leader} type="Leader" class="h-14 w-21 shrink-0 bg-muted" />
+									<span class="flex min-w-0 flex-col">
+										<span class="truncate font-semibold" title={deck.leader}>
+											{deck.leader}
 										</span>
-									{/if}
-								</div>
+										<span class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+											<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
+											<span class="truncate">{deck.base}</span>
+										</span>
+										<!-- Sample size beside the figures rather than only on hover: 58%
+											 off six games and 58% off two hundred read identically at this
+											 size, and the grid is full of the former. Amber once the deck
+											 missed the latest period - the figures are still true, they are
+											 just not about now.
+
+											 Wrapping, not truncating: it is a sentence with three facts in
+											 it, and the column is narrow enough that truncation cut it after
+											 the first. -->
+										{#if current}
+											<span
+												class="text-sm tabular-nums {isStale(deck)
+													? 'text-warning'
+													: 'text-muted-foreground'}"
+											>
+												{m.trend_latest({
+													week: periodLabel(current.bucket),
+													decks: current.decks,
+													matches: current.matches
+												})}
+											</span>
+										{/if}
+									</span>
+								</a>
 							</div>
 
 							<!-- Both measures side by side, each on its own axis. One plot with
@@ -372,13 +395,15 @@
 								{@render plot(deck, 'win', m.trend_metric_win())}
 							</div>
 
-							<div
-								class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs text-muted-foreground"
-							>
+							<!-- What the horizontal axis covers, as a sentence. Two bare dates at
+								 opposite ends of the row was the shortest way to say it and the
+								 least legible: nothing on screen said they were the two ends of a
+								 range rather than two unrelated readings. -->
+							<div class="text-sm text-muted-foreground">
 								{#if point}
 									<!-- Named, because the two plots share this line: without the metric
 										 the reading belongs to whichever one the reader assumes. -->
-									<span class="min-w-0 tabular-nums">
+									<span class="tabular-nums">
 										{periodLabel(point.bucket)} ·
 										{point.metric === 'share' ? m.trend_metric_share() : m.trend_metric_win()}
 										{m.trend_point_detail({
@@ -390,8 +415,12 @@
 										{/if}
 									</span>
 								{:else}
-									<span class="tabular-nums">{periodLabel(report.buckets[0])}</span>
-									<span class="tabular-nums">{periodLabel(report.buckets.at(-1)!)}</span>
+									<span class="tabular-nums">
+										{m.trend_axis_range({
+											start: periodLabel(report.buckets[0]),
+											end: periodLabel(report.buckets.at(-1)!)
+										})}
+									</span>
 								{/if}
 							</div>
 						</div>

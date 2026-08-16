@@ -58,20 +58,19 @@
 		const count = labels.length;
 		if (count === 0) return [];
 
+		/*
+		 * Walked backwards from the last period, not forwards from the first.
+		 *
+		 * The last one is the period the reader is actually looking at, so it has
+		 * to be named; striding forwards from zero lands on it only by luck, and
+		 * forcing it in afterwards put it a single period from its neighbour -
+		 * "Aug 03Aug 10", two dates printed over each other. Counting back from it
+		 * instead makes every gap exactly one stride wide by construction.
+		 */
 		const stride = Math.max(1, Math.ceil(count / MAX_LABELS));
 		const marks: { index: number; label: string; left: number }[] = [];
-		for (let index = 0; index < count; index += stride) {
-			marks.push({ index, label: dayLabel(labels[index]), left: leftPercent(index, count) });
-		}
-
-		// The last period is the one the reader is actually looking at, so it is
-		// always named - and the stride can land anywhere but on it.
-		const last = count - 1;
-		if (marks.at(-1)?.index !== last) {
-			// Dropped rather than overlapped when the stride left its neighbour too
-			// close to fit a date between them.
-			if (last - (marks.at(-1)?.index ?? 0) < stride / 2) marks.pop();
-			marks.push({ index: last, label: dayLabel(labels[last]), left: leftPercent(last, count) });
+		for (let index = count - 1; index >= 0; index -= stride) {
+			marks.unshift({ index, label: dayLabel(labels[index]), left: leftPercent(index, count) });
 		}
 
 		return marks;

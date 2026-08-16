@@ -21,9 +21,9 @@
 	/**
 	 * The nav in sections rather than one flat row.
 	 *
-	 * Flat, it needed 861px of a row that is 1024px wide before the logo and the
-	 * toggles take their share, so it collapsed into the burger at every width -
-	 * every link hidden behind a click, on a 27-inch screen.
+	 * Flat, it needed 861px of the row before the logo and the toggles take their
+	 * share, so it collapsed into the burger at every width - every link hidden
+	 * behind a click, on a 27-inch screen.
 	 *
 	 * Grouped by the question each page answers, which is also how the guide is
 	 * organised. Two of these - the trend and card-usage pages - had no nav entry
@@ -206,7 +206,7 @@
 	 * would report space that isn't really on screen and keep the nav
 	 * expanded while the page grows a scrollbar.
 	 */
-	const ROW_MAX_WIDTH_PX = 1024; // max-w-5xl
+	const ROW_MAX_WIDTH_PX = 1280; // max-w-7xl, the width <main> is capped at
 	const ROW_PADDING_PX = 24; // sm:px-6, the padding in effect once the inline nav can show
 	const NAV_ROW_GAP_PX = 8;
 	let logoEl = $state<HTMLElement>();
@@ -239,7 +239,7 @@
 <header
 	class="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur supports-backdrop-filter:bg-background/60"
 >
-	<div class="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
+	<div class="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
 		<a
 			bind:this={logoEl}
 			href={resolve('/')}

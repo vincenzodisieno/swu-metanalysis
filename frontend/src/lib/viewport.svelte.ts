@@ -74,37 +74,39 @@ interface FitOptions {
 }
 
 /**
- * On a phone, the least of the usable screen a scrolling box may be cut down to.
+ * The two pieces of chrome that are still on screen once a box is scrolled to.
  *
- * Everything above the box counts against it, and on a phone that stack is
- * enormous: the decklist page puts a heading, two pickers, a filter bar and a
- * row of sort buttons over its list, which left the list itself 190px of an
- * 844px screen - three rows, with half the window empty underneath. Below this
- * fraction the box stops shrinking and the page scrolls instead, which costs
- * one flick and buys back most of the screen.
- *
- * Phones only, and deliberately so. On a desktop the stack above a box is a
- * heading and a folded filter bar, the natural fit is most of the window
- * already, and raising it past that would make a page that fits exactly start
- * scrolling for nothing.
+ * The header is `sticky top-0` and 3.5rem tall, so it covers the top of
+ * whatever is under it for as long as the page is open. `PAGE_PADDING` is the
+ * `py-8` that `<main>` carries, which is what the document keeps below the box;
+ * the layout adds the bottom bar's height to it on a phone, so the same number
+ * is right on both.
  */
-const COMPACT_QUERY = '(max-width: 639px)';
-const MIN_VIEWPORT_SHARE = 0.65;
+const STICKY_HEADER = 56;
+const PAGE_PADDING = 32;
 
 /**
- * Caps a scrolling box at the room actually left below it on screen.
+ * Caps a scrolling box at one screenful, so it can be read without the page
+ * scrolling behind it.
  *
- * The pages that scroll a table inside a box used to subtract a constant -
- * `calc(100dvh - 24rem)` - measured against the desktop header stack. On a
- * 390px viewport that stack is much taller: the filter bar wraps to one
- * column, headings run to two lines, the archetype pickers stop sharing a row.
- * So the box ran past the bottom of the screen and the reader got two
- * scrollbars for one axis - the page scrolled, and the table scrolled inside
- * it, each swallowing the other's flicks.
+ * The rule is: **as tall as the window, minus what will still be covering it
+ * once the reader has scrolled it into view.** That is the sticky header at the
+ * top and the layout's own bottom padding underneath. Scrolled to the end of
+ * the page, such a box sits exactly between the two.
  *
- * Measured from the box's position in the *document*, not in the viewport, so
- * the answer does not change as the page scrolls: a max-height recomputed on
- * every scroll event grows and shrinks the box under the reader's finger.
+ * Deliberately *not* "whatever is left below the box where it currently sits".
+ * That was the previous rule and it was wrong twice over. It made the box a
+ * function of how tall the header stack above it happened to be - on a phone
+ * that stack is a heading, two pickers, a filter bar and a row of sort buttons,
+ * which left a list of tournaments 190px of an 844px screen. And, because the
+ * page wrapper is `min-h-dvh`, the document's bottom is pinned to the viewport
+ * whenever the content is short: measuring the room below the box then made
+ * every shrink of the box enlarge the "room below" by the same amount, so the
+ * two ratcheted each other down to the floor. Four pages shipped with a table
+ * 240px tall and a screen of white space under it.
+ *
+ * The cost is that the page scrolls by the height of its own header stack. That
+ * is one flick, and it buys a table that fills the screen.
  */
 export function fitViewport(node: HTMLElement, options: FitOptions = {}) {
 	const { enabled = true, min = 240 } = options;
@@ -113,24 +115,6 @@ export function fitViewport(node: HTMLElement, options: FitOptions = {}) {
 	let applied = '';
 
 	function apply() {
-		const box = node.getBoundingClientRect();
-		const top = box.top + window.scrollY;
-		/*
-		 * What the document keeps below the box: the layout's own bottom padding,
-		 * plus anything the page draws after it - the deck page puts a matchup
-		 * card there.
-		 *
-		 * Measured rather than declared. This used to be a constant each caller
-		 * passed, and the default was 16px against a layout that pads by 32, so
-		 * every page whose whole point was to fit inside the window overshot it by
-		 * the difference and grew a few pixels of scroll - just enough to make the
-		 * page twitch and not enough to see why.
-		 *
-		 * Both boxes are viewport-relative, so the difference is unaffected by
-		 * scrolling, and it does not move when this box does: shrinking the box
-		 * moves the document's bottom up by exactly as much.
-		 */
-		const tail = Math.max(0, document.body.getBoundingClientRect().bottom - box.bottom);
 		// The bottom tab bar floats over the page, so the viewport is taller than
 		// the part of it a box may use. BottomNav publishes its own height rather
 		// than this importing a number that would then have to be kept in step.
@@ -138,11 +122,13 @@ export function fitViewport(node: HTMLElement, options: FitOptions = {}) {
 			Number.parseFloat(
 				getComputedStyle(document.documentElement).getPropertyValue('--app-bottom-inset')
 			) || 0;
+		// A box that starts above the header - there is none today - would not
+		// have to pay for it, so the header is only ever subtracted once it is
+		// actually in the way.
+		const top = node.getBoundingClientRect().top + window.scrollY;
 		const usable = window.innerHeight - inset;
-		const floor = window.matchMedia(COMPACT_QUERY).matches
-			? Math.max(min, Math.round(usable * MIN_VIEWPORT_SHARE))
-			: min;
-		const height = Math.max(usable - top - tail, floor);
+		const height = Math.max(min, usable - Math.min(top, STICKY_HEADER) - PAGE_PADDING);
+
 		const next = `${Math.round(height)}px`;
 		// Guarded because the observer below watches an ancestor whose height
 		// this write can change: without it the two chase each other.
