@@ -23,6 +23,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Refuse to build without an API domain
+        run: |
+          if [ -z "${{ vars.API_DOMAIN }}" ]; then
+            echo "::error::API_DOMAIN is not set."
+            echo "PUBLIC_API_URL is compiled into the bundle at build time, not read at"
+            echo "runtime. Building with it empty produces an image that builds, publishes"
+            echo "and starts without complaint, and then fails on the first page a reader"
+            echo "opens - so this stops here instead."
+            exit 1
+          fi
+
       - name: Install pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -52,6 +63,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Refuse to build without an API domain
+        run: |
+          if [ -z "${{ vars.API_DOMAIN }}" ]; then
+            echo "::error::API_DOMAIN is not set."
+            echo "PUBLIC_API_URL is compiled into the bundle at build time, not read at"
+            echo "runtime. Building with it empty produces an image that builds, publishes"
+            echo "and starts without complaint, and then fails on the first page a reader"
+            echo "opens - so this stops here instead."
+            exit 1
+          fi
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
