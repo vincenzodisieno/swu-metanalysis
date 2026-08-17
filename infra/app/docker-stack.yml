@@ -24,9 +24,14 @@ networks:
     driver: overlay
     attachable: true
     # The private network carries this between nodes, but a swarm overlay is not
-    # encrypted by default and the database lives on the other machine. One flag,
-    # and every query between backend and postgres is sealed.
-    encrypted: true
+    # encrypted by default and the database lives on the other machine. This turns
+    # on IPsec between the nodes, so every query between backend and postgres is
+    # sealed.
+    #
+    # A driver option, not a property of the network: `encrypted: true` one level
+    # up is rejected as an unknown key.
+    driver_opts:
+      encrypted: "true"
 
 secrets:
   app_key:
