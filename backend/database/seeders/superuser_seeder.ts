@@ -6,15 +6,34 @@ import Role from '#models/role'
 export default class extends BaseSeeder {
   async run() {
     const adminRole = await Role.findByOrFail('slug', 'admin')
+    const email = env.get('ADMIN_EMAIL')
 
-    await User.updateOrCreate(
-      { email: env.get('ADMIN_EMAIL') },
-      {
-        fullName: 'Admin',
-        email: env.get('ADMIN_EMAIL'),
-        password: env.get('ADMIN_PASSWORD'),
-        roleId: adminRole.id,
-      }
-    )
+    const existing = await User.findBy('email', email)
+
+    /**
+     * The password is written once, at creation, and never again.
+     *
+     * This ran on every container start and used to `updateOrCreate` the whole
+     * row, which reset the password to whatever ADMIN_PASSWORD held. Two
+     * consequences, both bad: the value in the secret store stayed the live
+     * password forever, and changing it from inside the app was silently undone
+     * by the next deploy.
+     *
+     * The role is reasserted, because that is configuration rather than a
+     * credential: it can legitimately drift, and putting it back is what this
+     * seeder is for.
+     */
+    if (existing) {
+      existing.roleId = adminRole.id
+      await existing.save()
+      return
+    }
+
+    await User.create({
+      fullName: 'Admin',
+      email,
+      password: env.get('ADMIN_PASSWORD'),
+      roleId: adminRole.id,
+    })
   }
 }

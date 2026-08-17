@@ -42,5 +42,7 @@ jobs:
       }}
     uses: ./.github/workflows/deploy-stack.yml
     with:
-      stack: rex
+      # The directory under infra/, not the stack name: the deploy names the
+      # stack `<repo>-app`, so this line is the same in every fork.
+      stack: app
     secrets: inherit

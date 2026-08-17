@@ -1,0 +1,219 @@
+# The production stack. Nothing in here names this repository or holds a secret.
+#
+# Values that differ between deployments are substituted by `docker stack deploy`
+# from the shell that runs it (see .github/workflows/deploy-stack.yml):
+#
+#   STACK       metanalysis-app          <repo>-<this directory>
+#   IMAGE_REPO  ghcr.io/you/metanalysis  where the CI pushed the images
+#   APP_DOMAIN  metanalysis.example.org
+#   API_DOMAIN  api-metanalysis.example.org
+#
+# Secrets are not substituted. They arrive as Docker secrets - files under
+# /run/secrets - created by Ansible from what OpenBao holds, and the backend reads
+# them through the `_FILE` convention (see backend/start/env.ts). A value in
+# `environment:` would be readable in `docker service inspect`, inherited by every
+# child process, and printed by anything that dumps the environment.
+
+version: "3.9"
+
+networks:
+  public:
+    name: traefik
+    external: true
+  app:
+    driver: overlay
+    attachable: true
+    # The private network carries this between nodes, but a swarm overlay is not
+    # encrypted by default and the database lives on the other machine. One flag,
+    # and every query between backend and postgres is sealed.
+    encrypted: true
+
+secrets:
+  app_key:
+    external: true
+    name: metanalysis_app_key_v${SECRET_GENERATION:-1}
+  db_password:
+    external: true
+    name: metanalysis_db_password_v${SECRET_GENERATION:-1}
+  admin_password:
+    external: true
+    name: metanalysis_admin_password_v${SECRET_GENERATION:-1}
+
+x-backend-env: &backend-env
+  APP_URL: https://${API_DOMAIN:?API_DOMAIN is required}
+  FRONTEND_URL: https://${APP_DOMAIN:?APP_DOMAIN is required}
+  APP_KEY_FILE: /run/secrets/app_key
+  DB_PASSWORD_FILE: /run/secrets/db_password
+  ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+
+x-backend-secrets: &backend-secrets
+  - app_key
+  - db_password
+  - admin_password
+
+services:
+  backend:
+    image: ${IMAGE_REPO:?IMAGE_REPO is required}-backend:latest
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://0.0.0.0:3333/"]
+    env_file:
+      - backend.env
+    environment: *backend-env
+    secrets: *backend-secrets
+    networks:
+      - public
+      - app
+    deploy:
+      mode: replicated
+      replicas: 1
+      resources:
+        # A ceiling so the API cannot be what fills the machine, and cannot be
+        # what the kernel picks when something else does.
+        limits:
+          memory: 768M
+        reservations:
+          memory: 256M
+      update_config:
+        order: start-first
+      labels:
+        - traefik.enable=true
+        - traefik.http.services.backend-${STACK:?STACK is required}.loadbalancer.server.port=3333
+        - traefik.http.routers.backend-${STACK}.rule=Host(`${API_DOMAIN}`)
+        - traefik.http.routers.backend-${STACK}.entrypoints=websecure
+        - traefik.http.routers.backend-${STACK}.service=backend-${STACK}
+        # The same API under the site's own origin, so the session cookie is
+        # first-party: a browser that drops third-party cookies otherwise logs the
+        # reader out at every navigation.
+        - traefik.http.routers.backend-${STACK}-samesite.rule=Host(`${APP_DOMAIN}`) && (PathPrefix(`/api`) || PathPrefix(`/__transmit`))
+        - traefik.http.routers.backend-${STACK}-samesite.entrypoints=websecure
+        - traefik.http.routers.backend-${STACK}-samesite.priority=100
+        - traefik.http.routers.backend-${STACK}-samesite.service=backend-${STACK}
+
+  frontend:
+    image: ${IMAGE_REPO}-frontend:latest
+    env_file:
+      - frontend.env
+    environment:
+      ORIGIN: https://${APP_DOMAIN}
+    networks:
+      - public
+      - app
+    deploy:
+      mode: replicated
+      replicas: 1
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 128M
+      update_config:
+        order: start-first
+      labels:
+        - traefik.enable=true
+        - traefik.http.routers.frontend-${STACK}.rule=Host(`${APP_DOMAIN}`)
+        - traefik.http.services.frontend-${STACK}.loadbalancer.server.port=3000
+        - traefik.http.routers.frontend-${STACK}.entrypoints=websecure
+        # Below the backend's same-site router, which claims /api on this host.
+        - traefik.http.routers.frontend-${STACK}.priority=1
+
+  # The scraping worker. One job at a time, one worker per machine, because a
+  # Melee import holds a Chromium of about two gigabytes and these nodes have
+  # under four. Three of them started together is what filled a node and had the
+  # kernel kill the worker mid-import.
+  worker-scraper:
+    image: ${IMAGE_REPO}-backend:latest
+    entrypoint: ["sh", "-c"]
+    command: ["cd build && exec node bin/console.js queue:work --queue=scraper --concurrency=1"]
+    env_file:
+      - backend.env
+    environment:
+      <<: *backend-env
+      # V8 sizes its heap from what it sees at start and stops well under this
+      # container's two gigabytes: an import died at 1020MB of heap with memory
+      # still free. Raised deliberately rather than left to be guessed, and kept
+      # under the limit so the container's ceiling is what catches a runaway.
+      NODE_OPTIONS: "--max-old-space-size=1536"
+    secrets: *backend-secrets
+    networks:
+      - app
+    deploy:
+      mode: replicated
+      replicas: 2
+      placement:
+        # Two replicas, never on the same node: the point of the second one is the
+        # second machine's memory, and both on one node rebuilds the crash.
+        max_replicas_per_node: 1
+      resources:
+        limits:
+          # A ceiling the browser can hit without taking the machine with it: over
+          # this the container is killed and its job fails, which is a failed
+          # import rather than an OOM killer loose among traefik, the API and
+          # postgres.
+          memory: 2G
+        reservations:
+          memory: 1G
+      update_config:
+        # Not start-first: that runs the old worker and the new one at once, which
+        # doubles the peak exactly while deploying.
+        order: stop-first
+
+  # Everything that does not open a browser: prices, the card catalog. Minutes
+  # rather than an hour, and no reason to queue behind a scrape.
+  worker-default:
+    image: ${IMAGE_REPO}-backend:latest
+    entrypoint: ["sh", "-c"]
+    command: ["cd build && exec node bin/console.js queue:work --queue=default --concurrency=3"]
+    env_file:
+      - backend.env
+    environment: *backend-env
+    secrets: *backend-secrets
+    networks:
+      - app
+    deploy:
+      mode: replicated
+      replicas: 1
+      resources:
+        limits:
+          memory: 768M
+        reservations:
+          memory: 256M
+      update_config:
+        order: stop-first
+
+  postgres:
+    image: postgres:18.1
+    # No published port. It used to listen on 0.0.0.0:5432 with a single
+    # cloud-firewall rule standing between the database and the internet, and
+    # nothing outside this overlay has any reason to reach it.
+    volumes:
+      # The Hetzner volume, not a Docker volume: a named volume lives on whichever
+      # node created it, dies with that node's disk, and is invisible to a backup
+      # running anywhere else.
+      - /mnt/metanalysis/postgres:/var/lib/postgresql
+    env_file:
+      - postgres.env
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    networks:
+      - app
+    deploy:
+      mode: replicated
+      replicas: 1
+      resources:
+        # Declared so the scheduler knows this node is not empty: a worker placed
+        # here shares under four gigabytes with the database, and swarm places by
+        # reservation, not by what a service actually uses.
+        limits:
+          memory: 1500M
+        reservations:
+          memory: 768M
+      update_config:
+        order: stop-first
+      placement:
+        # Follows the volume, which attaches to exactly one machine. The label is
+        # set by Ansible from where Terraform put that disk, so moving the disk
+        # moves the database and nothing here is edited.
+        constraints:
+          - node.labels.volume.metanalysis == true

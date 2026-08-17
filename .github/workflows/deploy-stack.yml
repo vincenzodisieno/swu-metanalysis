@@ -1,19 +1,43 @@
 name: Infrastructure Stack Deploy
 
+# Deploys one directory under infra/ to the swarm, as a stack named after this
+# repository.
+#
+# The stack name is `<repo>-<directory>`, so infra/app here deploys as
+# `metanalysis-app`. Derived rather than written down, so two apps built on the
+# same base can share a swarm without their traefik routers, their volumes or
+# their node labels colliding.
+#
+# Nothing in infra/ names the repository either; every value that differs between
+# one deployment and the next is exported below and substituted by
+# `docker stack deploy`.
+#
+# No application secret passes through here. They live in OpenBao and are
+# materialised as Docker secrets by Ansible, which this deploy then only refers to
+# by name - so a compromised workflow, or anyone who can read this repository's
+# settings, learns nothing.
+#
+#   Secrets    SWARM_SSH_KEY, SWARM_USER, SWARM_HOST
+#   Variables  APP_DOMAIN, API_DOMAIN, SWARM_HOST_KEY, SECRET_GENERATION
+#
+# The deploy fails if the secrets do not exist yet. Run the Ansible `secrets` role
+# first - that is the intended order, not an inconvenience: the store is the source
+# of truth and the swarm is a copy of it.
+
 on:
   workflow_dispatch:
     inputs:
       stack:
-        description: 'Stack to deploy'
+        description: "Directory under infra/ to deploy"
         required: true
-        default: 'metanalysis'
+        default: "app"
         type: string
   workflow_call:
     inputs:
       stack:
         required: true
         type: string
-        description: "Stack directory under infra/ to deploy (e.g. 'metanalysis')"
+        description: "Directory under infra/ to deploy (e.g. 'app')"
 
 jobs:
   stack-deploy:
@@ -22,11 +46,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Resolve stack and image names
+        run: |
+          REPO_PATH=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          REPO_NAME=${REPO_PATH##*/}
+
+          echo "STACK=${REPO_NAME}-${{ inputs.stack }}" >> $GITHUB_ENV
+          echo "IMAGE_REPO=ghcr.io/${REPO_PATH}" >> $GITHUB_ENV
+
+      # The host key is pinned rather than accepted on sight. Without it the
+      # runner hands a key that can reach the Docker daemon - root on the machine -
+      # to whatever answers on port 22, which is one hijacked DNS record or one
+      # recycled IP away from being someone else.
       - name: Configure SSH
         uses: shimataro/ssh-key-action@v2
         with:
           key: ${{ secrets.SWARM_SSH_KEY }}
-          known_hosts: "unnecessary-for-strict-checking-disabled-below"
+          known_hosts: ${{ vars.SWARM_HOST_KEY }}
           if_key_exists: replace
 
       - name: Login to GitHub Container Registry
@@ -37,26 +73,29 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Deploy Stack to Swarm
+        env:
+          APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+          API_DOMAIN: ${{ vars.API_DOMAIN }}
+          # Which generation of the Docker secrets to bind. Bumped together with
+          # the Ansible variable of the same name when a credential is rotated.
+          SECRET_GENERATION: ${{ vars.SECRET_GENERATION }}
         run: |
           docker context create remote-swarm \
             --docker "host=ssh://${{ secrets.SWARM_USER }}@${{ secrets.SWARM_HOST }}"
 
           export SSH_AUTH_SOCK
-          mkdir -p ~/.ssh
-          echo "StrictHostKeyChecking no" >> ~/.ssh/config
 
-          echo "🚀 Deploying stack '${{ inputs.stack }}' to remote swarm via SSH context..."
+          echo "🚀 Deploying stack '$STACK' from infra/${{ inputs.stack }} to remote swarm via SSH context..."
 
           cd ./infra/${{ inputs.stack }}
 
           docker --context remote-swarm stack deploy \
             --with-registry-auth \
             -c docker-stack.yml \
-            "${{ inputs.stack }}"
+            "$STACK"
 
       - name: Wait for services to converge
         run: |
-          STACK="${{ inputs.stack }}"
           TIMEOUT=600
           end=$((SECONDS + TIMEOUT))
 
@@ -95,4 +134,4 @@ jobs:
 
       - name: Final stack status
         if: always()
-        run: docker --context remote-swarm stack ps "${{ inputs.stack }}" --no-trunc || true
+        run: docker --context remote-swarm stack ps "$STACK" --no-trunc || true

@@ -40,7 +40,7 @@ jobs:
               - pnpm-workspace.yaml
               - .github/workflows/frontend-ci.yml
             infra:
-              - infra/rex/**
+              - infra/**
               - .github/workflows/deploy-stack.yml
               - .github/workflows/orchestrator.yml
               - .github/workflows/changes.yml
