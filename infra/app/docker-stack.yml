@@ -43,6 +43,9 @@ secrets:
   admin_password:
     external: true
     name: metanalysis_admin_password_v${SECRET_GENERATION:-1}
+  smtp_password:
+    external: true
+    name: metanalysis_smtp_password_v${SECRET_GENERATION:-1}
 
 x-backend-env: &backend-env
   APP_URL: https://${API_DOMAIN:?API_DOMAIN is required}
@@ -50,11 +53,13 @@ x-backend-env: &backend-env
   APP_KEY_FILE: /run/secrets/app_key
   DB_PASSWORD_FILE: /run/secrets/db_password
   ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+  SMTP_PASSWORD_FILE: /run/secrets/smtp_password
 
 x-backend-secrets: &backend-secrets
   - app_key
   - db_password
   - admin_password
+  - smtp_password
 
 services:
   backend:
