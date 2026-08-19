@@ -105,6 +105,12 @@ services:
       - frontend.env
     environment:
       ORIGIN: https://${APP_DOMAIN}
+      # Where the SSR auth guard reaches the API: the service name on the `app`
+      # overlay, not the public hostname. Server-to-server, so there is no reason
+      # to leave the cluster - and leaving it fails outright whenever this lands
+      # on the same node as the proxy, since a container cannot reach a port
+      # published on its own host.
+      INTERNAL_API_URL: http://backend:3333
     networks:
       - public
       - app
