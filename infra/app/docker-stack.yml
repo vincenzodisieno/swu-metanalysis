@@ -1,18 +1,27 @@
-# The production stack. Nothing in here names this repository or holds a secret.
+# The production stack, written so that nothing in it names this repository and
+# nothing in it holds a secret.
 #
-# Values that differ between deployments are substituted by `docker stack deploy`
-# from the shell that runs it (see .github/workflows/deploy-stack.yml):
+# Values that differ between one app built on this base and the next are
+# substituted by `docker stack deploy` from the shell that runs it (see
+# .github/workflows/deploy-stack.yml):
 #
-#   STACK       metanalysis-app          <repo>-<this directory>
-#   IMAGE_REPO  ghcr.io/you/metanalysis  where the CI pushed the images
-#   APP_DOMAIN  metanalysis.example.org
-#   API_DOMAIN  api-metanalysis.example.org
+#   STACK           <repo name>-<this directory>, computed by the workflow
+#   APP_NAME        the repository's name, which is also its path in OpenBao
+#   IMAGE_REPO      ghcr.io/<owner>/<repo>, where the CI pushed the images
+#   APP_DOMAIN      metanalysis.example.org
+#   API_DOMAIN      api-metanalysis.example.org
+#   SECRET_PREFIX   the repository's name
+#   SECRET_VERSION  a hash of the secrets, so a rotation renames them
 #
 # Secrets are not substituted. They arrive as Docker secrets - files under
-# /run/secrets - created by Ansible from what OpenBao holds, and the backend reads
-# them through the `_FILE` convention (see backend/start/env.ts). A value in
-# `environment:` would be readable in `docker service inspect`, inherited by every
-# child process, and printed by anything that dumps the environment.
+# /run/secrets - which the deploy workflow creates from what OpenBao holds, and
+# the backend reads through the `_FILE` convention (see backend/start/env.ts). A
+# value in `environment:` would be readable in `docker service inspect`, inherited
+# by every child process, and printed by anything that dumps the environment.
+#
+# `${VAR:?...}` rather than a default: a stack deployed with an empty domain
+# comes up healthy and answers nothing, which is a worse failure than a deploy
+# that refuses to start.
 
 version: "3.9"
 
@@ -23,30 +32,39 @@ networks:
   app:
     driver: overlay
     attachable: true
-    # The private network carries this between nodes, but a swarm overlay is not
-    # encrypted by default and the database lives on the other machine. This turns
-    # on IPsec between the nodes, so every query between backend and postgres is
-    # sealed.
+    # A swarm overlay is not encrypted by default, and the database need not be on
+    # the same node as the backend. This turns on IPsec between nodes, so a query
+    # crossing the private network is sealed.
     #
     # A driver option, not a property of the network: `encrypted: true` one level
     # up is rejected as an unknown key.
     driver_opts:
       encrypted: "true"
 
+# Created by the deploy workflow, which reads the values from OpenBao and names
+# each one after a hash of what the store holds. Nothing here is a value, and
+# nothing here is a repository name: both arrive as variables, so this file works
+# unchanged in whatever repository it is copied into.
+#
+# SECRET_VERSION changes only when a secret does, so a redeploy that changes
+# nothing binds the same names and swarm treats it as a no-op.
 secrets:
   app_key:
     external: true
-    name: metanalysis_app_key_v${SECRET_GENERATION:-1}
+    name: ${SECRET_PREFIX:?SECRET_PREFIX is required}_app_key_${SECRET_VERSION:?SECRET_VERSION is required}
   db_password:
     external: true
-    name: metanalysis_db_password_v${SECRET_GENERATION:-1}
+    name: ${SECRET_PREFIX}_db_password_${SECRET_VERSION}
   admin_password:
     external: true
-    name: metanalysis_admin_password_v${SECRET_GENERATION:-1}
+    name: ${SECRET_PREFIX}_admin_password_${SECRET_VERSION}
   smtp_password:
     external: true
-    name: metanalysis_smtp_password_v${SECRET_GENERATION:-1}
+    name: ${SECRET_PREFIX}_smtp_password_${SECRET_VERSION}
 
+# Shared by the backend and every worker, which run the same image and need the
+# same view of the world. Written once so a new queue service cannot drift from
+# the API by forgetting a line.
 x-backend-env: &backend-env
   APP_URL: https://${API_DOMAIN:?API_DOMAIN is required}
   FRONTEND_URL: https://${APP_DOMAIN:?APP_DOMAIN is required}
@@ -92,8 +110,8 @@ services:
         - traefik.http.routers.backend-${STACK}.entrypoints=websecure
         - traefik.http.routers.backend-${STACK}.service=backend-${STACK}
         # The same API under the site's own origin, so the session cookie is
-        # first-party: a browser that drops third-party cookies otherwise logs the
-        # reader out at every navigation.
+        # first-party: a browser that drops third-party cookies otherwise logs
+        # the reader out at every navigation.
         - traefik.http.routers.backend-${STACK}-samesite.rule=Host(`${APP_DOMAIN}`) && (PathPrefix(`/api`) || PathPrefix(`/__transmit`))
         - traefik.http.routers.backend-${STACK}-samesite.entrypoints=websecure
         - traefik.http.routers.backend-${STACK}-samesite.priority=100
@@ -198,14 +216,14 @@ services:
 
   postgres:
     image: postgres:18.1
-    # No published port. It used to listen on 0.0.0.0:5432 with a single
-    # cloud-firewall rule standing between the database and the internet, and
-    # nothing outside this overlay has any reason to reach it.
+    # No published port. Nothing outside this overlay has any reason to reach the
+    # database, and a single firewall rule is a thin thing to stand between it and
+    # the internet.
     volumes:
-      # The Hetzner volume, not a Docker volume: a named volume lives on whichever
-      # node created it, dies with that node's disk, and is invisible to a backup
-      # running anywhere else.
-      - /mnt/metanalysis/postgres:/var/lib/postgresql
+      # A disk attached to the machine, not a Docker volume: a named volume lives
+      # on whichever node created it, dies with that node's disk, and is invisible
+      # to a backup running anywhere else.
+      - /mnt/${APP_NAME:?APP_NAME is required}/postgres:/var/lib/postgresql
     env_file:
       - postgres.env
     environment:
@@ -232,4 +250,4 @@ services:
         # set by Ansible from where Terraform put that disk, so moving the disk
         # moves the database and nothing here is edited.
         constraints:
-          - node.labels.volume.metanalysis == true
+          - node.labels.volume.${APP_NAME} == true

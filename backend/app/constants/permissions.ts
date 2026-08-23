@@ -1,3 +1,13 @@
+/**
+ * Every permission the app can check, named once.
+ *
+ * The slugs are what `roles` grant and what `middleware.permission()` and the
+ * frontend's `permissionsState` compare against, so a new capability is a line
+ * here plus a line in the seeder's output - never a string typed twice.
+ *
+ * The first four come from the base, because the base ships the screens that
+ * need them. Everything below them belongs to this app.
+ */
 export const PERMISSION_SLUGS = {
   ROLES_MANAGE: 'roles.manage',
   USERS_VIEW: 'users.view',
