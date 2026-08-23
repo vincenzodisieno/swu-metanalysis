@@ -49,11 +49,18 @@ jobs:
   stack-deploy:
     runs-on: [self-hosted, swarm]
 
+    # An allow-list, not a delta: every scope left out of this block is set to
+    # `none`, whatever the caller granted. Omitting `packages` is what made every
+    # node answer `error from registry: denied` - the token authenticated and was
+    # then refused the image it had just been told to run.
     permissions:
       # Mints the OIDC token. Without it the request below returns nothing and the
       # deploy stops before it can reach the store.
       id-token: write
       contents: read
+      # Pulls the images. Read, not write: this job releases what the build jobs
+      # published and has no business pushing anything.
+      packages: read
 
     env:
       # The store, reached over the swarm's own overlay rather than by its public
