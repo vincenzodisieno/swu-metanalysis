@@ -3,26 +3,26 @@ name: Infrastructure Stack Deploy
 # Deploys one directory under infra/ to the swarm, as a stack named after this
 # repository.
 #
-# The stack name is `<repo>-<directory>`, so infra/app here deploys as
-# `metanalysis-app`. Derived rather than written down, so two apps built on the
-# same base can share a swarm without their traefik routers, their volumes or
-# their node labels colliding.
+# The stack name is `<repo>-<directory>`, so infra/app in a repository called
+# `acme` deploys as `acme-app`. Derived rather than written down, so two apps
+# built on the same base can share a swarm without their traefik routers, their
+# volumes or their node labels colliding.
 #
-# Nothing in infra/ names the repository either; every value that differs between
-# one deployment and the next is exported below and substituted by
-# `docker stack deploy`.
+# This runs on the swarm's own runners and holds no long-lived credential. It
+# proves who it is with an OIDC token GitHub mints for this one run, and OpenBao
+# hands back only the secrets of the repository the token came from - so there is
+# nothing in this repository's settings worth stealing, and nothing to rotate.
 #
-# No application secret passes through here. They live in OpenBao and are
-# materialised as Docker secrets by Ansible, which this deploy then only refers to
-# by name - so a compromised workflow, or anyone who can read this repository's
-# settings, learns nothing.
+# The authorisation lives in OpenBao's role, not here: the role is named after
+# this repository and is bound to it *and* to refs/heads/master. A workflow running on any other branch
+# gets a 400 from the login and no secrets, whatever this file says.
 #
-#   Secrets    SWARM_SSH_KEY, SWARM_USER, SWARM_HOST
-#   Variables  APP_DOMAIN, API_DOMAIN, SWARM_HOST_KEY, SECRET_GENERATION
+#   Variables  APP_DOMAIN, API_DOMAIN
+#   Secrets    none
 #
-# The deploy fails if the secrets do not exist yet. Run the Ansible `secrets` role
-# first - that is the intended order, not an inconvenience: the store is the source
-# of truth and the swarm is a copy of it.
+# Adding a secret means writing it to secret/<repo> in OpenBao and referring to it
+# in infra/*/docker-stack.yml. The names below are read from the store rather than
+# listed, so this file does not change.
 
 on:
   workflow_dispatch:
@@ -39,9 +39,29 @@ on:
         type: string
         description: "Directory under infra/ to deploy (e.g. 'app')"
 
+# Two runners serve this repository, and a stack deployed twice at once is two
+# rollouts fighting over the same services.
+concurrency:
+  group: stack-deploy-${{ inputs.stack }}
+  cancel-in-progress: false
+
 jobs:
   stack-deploy:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, swarm]
+
+    permissions:
+      # Mints the OIDC token. Without it the request below returns nothing and the
+      # deploy stops before it can reach the store.
+      id-token: write
+      contents: read
+
+    env:
+      # The store, reached over the swarm's own overlay rather than by its public
+      # name: a container cannot reach a port published on its own host now that
+      # `userland-proxy` is off, and there is no reason to leave the cluster to
+      # talk to something inside it.
+      BAO_ADDR: http://openbao:8200
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,19 +71,72 @@ jobs:
           REPO_PATH=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
           REPO_NAME=${REPO_PATH##*/}
 
-          echo "STACK=${REPO_NAME}-${{ inputs.stack }}" >> $GITHUB_ENV
-          echo "IMAGE_REPO=ghcr.io/${REPO_PATH}" >> $GITHUB_ENV
+          echo "STACK=${REPO_NAME}-${{ inputs.stack }}" >> "$GITHUB_ENV"
+          echo "IMAGE_REPO=ghcr.io/${REPO_PATH}" >> "$GITHUB_ENV"
 
-      # The host key is pinned rather than accepted on sight. Without it the
-      # runner hands a key that can reach the Docker daemon - root on the machine -
-      # to whatever answers on port 22, which is one hijacked DNS record or one
-      # recycled IP away from being someone else.
-      - name: Configure SSH
-        uses: shimataro/ssh-key-action@v2
-        with:
-          key: ${{ secrets.SWARM_SSH_KEY }}
-          known_hosts: ${{ vars.SWARM_HOST_KEY }}
-          if_key_exists: replace
+          # The repository's own name is the OpenBao role, the secret path and the
+          # prefix of every Docker secret at once. Derived, so this file is
+          # identical in the base template and in everything forked from it, and
+          # so a fork cannot read the secrets of the repository it came from.
+          echo "APP_NAME=${REPO_NAME}" >> "$GITHUB_ENV"
+          echo "SECRET_PREFIX=${REPO_NAME}" >> "$GITHUB_ENV"
+
+      - name: Authenticate to OpenBao
+        run: |
+          set -euo pipefail
+
+          # Audience `openbao` rather than the default, which is the account URL
+          # and therefore identical for every repository under it.
+          JWT=$(curl -sS \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=openbao" | jq -r '.value')
+
+          BAO_TOKEN=$(jq -nc --arg r "$APP_NAME" --arg j "$JWT" '{role:$r, jwt:$j}' \
+            | curl -sS -X POST --data-binary @- "$BAO_ADDR/v1/auth/github/login" \
+            | jq -r '.auth.client_token // empty')
+
+          if [ -z "$BAO_TOKEN" ]; then
+            echo "OpenBao refused the OIDC token. The role is bound to this"
+            echo "repository on refs/heads/master; anything else is rejected here."
+            exit 1
+          fi
+
+          # Masked before it is stored, so a later step that echoes it by accident
+          # prints asterisks. The token is valid for 15 minutes either way.
+          echo "::add-mask::$BAO_TOKEN"
+          echo "BAO_TOKEN=$BAO_TOKEN" >> "$GITHUB_ENV"
+
+      - name: Materialise the application secrets in the swarm
+        run: |
+          set -euo pipefail
+
+          DATA=$(curl -sS -H "X-Vault-Token: $BAO_TOKEN" \
+            "$BAO_ADDR/v1/secret/data/$APP_NAME" | jq -c '.data.data')
+
+          # Named after their own contents. A swarm secret is immutable: writing a
+          # new value under an existing name is refused while a service still
+          # holds it, so a rotation used to mean remembering to bump a counter in
+          # two repositories at once. Hashing means a changed value is simply a
+          # new name, and an unchanged one redeploys as a no-op.
+          SECRET_VERSION=$(printf '%s' "$DATA" | sha1sum | cut -c1-12)
+          echo "SECRET_VERSION=$SECRET_VERSION" >> "$GITHUB_ENV"
+
+          for key in $(printf '%s' "$DATA" | jq -r 'keys[]'); do
+            name="${SECRET_PREFIX}_${key}_${SECRET_VERSION}"
+
+            if docker secret inspect "$name" >/dev/null 2>&1; then
+              echo "  = $name"
+              continue
+            fi
+
+            # Through a command substitution, which strips the trailing newline
+            # jq prints: the value has to arrive byte for byte, since a password
+            # with a newline welded on fails authentication somewhere far from
+            # here.
+            printf '%s' "$(printf '%s' "$DATA" | jq -r --arg k "$key" '.[$k]')" \
+              | docker secret create "$name" - >/dev/null
+            echo "  + $name"
+          done
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
@@ -72,26 +145,21 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Deploy Stack to Swarm
+      - name: Deploy stack to the swarm
         env:
           APP_DOMAIN: ${{ vars.APP_DOMAIN }}
           API_DOMAIN: ${{ vars.API_DOMAIN }}
-          # Which generation of the Docker secrets to bind. Bumped together with
-          # the Ansible variable of the same name when a credential is rotated.
-          SECRET_GENERATION: ${{ vars.SECRET_GENERATION }}
         run: |
-          docker context create remote-swarm \
-            --docker "host=ssh://${{ secrets.SWARM_USER }}@${{ secrets.SWARM_HOST }}"
+          set -euo pipefail
 
-          export SSH_AUTH_SOCK
+          echo "Deploying '$STACK' from infra/${{ inputs.stack }}"
 
-          echo "🚀 Deploying stack '$STACK' from infra/${{ inputs.stack }} to remote swarm via SSH context..."
-
-          cd ./infra/${{ inputs.stack }}
-
-          docker --context remote-swarm stack deploy \
+          # No remote context and no SSH key: this runner is on the manager, and
+          # the daemon it talks to is the swarm itself.
+          docker stack deploy \
             --with-registry-auth \
-            -c docker-stack.yml \
+            --detach=true \
+            -c "./infra/${{ inputs.stack }}/docker-stack.yml" \
             "$STACK"
 
       - name: Wait for services to converge
@@ -99,18 +167,18 @@ jobs:
           TIMEOUT=600
           end=$((SECONDS + TIMEOUT))
 
-          echo "⏳ Waiting for stack '$STACK' to finish rolling out (timeout ${TIMEOUT}s)..."
+          echo "Waiting for '$STACK' to finish rolling out (timeout ${TIMEOUT}s)"
           while true; do
             # Services whose running replicas != desired replicas.
-            pending=$(docker --context remote-swarm service ls \
+            pending=$(docker service ls \
               --filter "label=com.docker.stack.namespace=$STACK" \
               --format '{{.Name}} {{.Replicas}}' \
               | awk '{ split($2, a, "/"); if (a[1] != a[2]) print $1 }')
 
             # Services with a rolling update still in progress.
             updating=""
-            for s in $(docker --context remote-swarm stack services "$STACK" --format '{{.Name}}'); do
-              state=$(docker --context remote-swarm service inspect "$s" \
+            for s in $(docker stack services "$STACK" --format '{{.Name}}'); do
+              state=$(docker service inspect "$s" \
                 --format '{{ if .UpdateStatus }}{{ .UpdateStatus.State }}{{ end }}')
               if [ "$state" = "updating" ] || [ "$state" = "rollback_started" ]; then
                 updating="$updating $s"
@@ -118,20 +186,35 @@ jobs:
             done
 
             if [ -z "$pending" ] && [ -z "$updating" ]; then
-              echo "✅ Stack '$STACK' converged."
+              echo "Stack '$STACK' converged."
               break
             fi
 
             if [ "$SECONDS" -gt "$end" ]; then
-              echo "❌ Timed out waiting for '$STACK' to converge."
-              docker --context remote-swarm stack ps "$STACK" --no-trunc
+              echo "Timed out waiting for '$STACK' to converge."
+              docker stack ps "$STACK" --no-trunc
               exit 1
             fi
 
-            echo "…still rolling out — pending:[$pending] updating:[$updating]"
+            echo "...still rolling out - pending:[$pending] updating:[$updating]"
             sleep 5
           done
 
+      - name: Prune superseded secrets
+        if: success()
+        run: |
+          # Only this stack's, only the ones no service refers to any more, and
+          # only after a converged deploy - so the previous generation survives
+          # long enough to roll back to.
+          docker secret ls --format '{{.Name}}' \
+            | grep -E "^${SECRET_PREFIX}_.*_[0-9a-f]{12}$" \
+            | grep -v "_${SECRET_VERSION}$" \
+            | while read -r old; do
+                docker secret rm "$old" >/dev/null 2>&1 \
+                  && echo "  - $old" \
+                  || echo "  ! $old still in use"
+              done
+
       - name: Final stack status
         if: always()
-        run: docker --context remote-swarm stack ps "$STACK" --no-trunc || true
+        run: docker stack ps "$STACK" --no-trunc || true

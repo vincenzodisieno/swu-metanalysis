@@ -361,7 +361,7 @@
 
 {#if asCards && sortable.length > 0}
 	<div class="mb-3 flex flex-col gap-2">
-		<span class="text-xs text-muted-foreground">{m.meta_sort_by()}</span>
+		<span class="text-xs text-muted-foreground">{m.common_sort_by()}</span>
 		<div class="flex flex-wrap gap-2">
 			{#each sortable as column (column.key)}
 				<Button

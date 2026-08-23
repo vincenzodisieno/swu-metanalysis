@@ -46,3 +46,11 @@ jobs:
       # stack `<repo>-app`, so this line is the same in every fork.
       stack: app
     secrets: inherit
+    # A called workflow cannot grant itself more than its caller holds, so
+    # `id-token` has to be handed down from here. Without it the deploy job gets
+    # no OIDC token, cannot log in to OpenBao and stops before it touches the
+    # swarm - which is the failure mode, not a silent unauthenticated deploy.
+    permissions:
+      contents: read
+      packages: read
+      id-token: write

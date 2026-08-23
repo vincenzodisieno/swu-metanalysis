@@ -96,9 +96,18 @@ function locationNamesFlight(location: string, flight: 'Limited' | 'Eternal'): b
 }
 
 /**
- * competitivehub's event-level suffix is sometimes missing on the multi-flight
- * events (a "Galactic Open" row with no suffix), but melee's location still
- * names the flight - "FFG - Eternal Red Las Vegas" - so fall back to it.
+ * The format as competitivehub tells it, which is a guess and is overridden by
+ * melee later; see parseMeleeFormat.
+ *
+ * competitivehub encodes the format as a suffix on the event level - "Planetary
+ * Qualifier Eternal" - and the suffix is missing on exactly the events that need
+ * it most. An "Open" run alongside a Qualifier is *defined* by using a different
+ * format from the main event, and it is published with no suffix at all: the
+ * 2026-08-16 "Sector Open" in Berlin was an Eternal event that landed here as
+ * Premier, because nothing in the row said otherwise and Premier is what is left.
+ *
+ * This still runs, because it is all there is until the melee page is fetched,
+ * and because an event with no usable melee link keeps whatever it produces.
  */
 function deriveFormat(rawType: string, location: string): Format {
   if (rawType.endsWith('Limited')) return 'Limited'
@@ -106,6 +115,40 @@ function deriveFormat(rawType: string, location: string): Format {
   if (locationNamesFlight(location, 'Limited')) return 'Limited'
   if (locationNamesFlight(location, 'Eternal')) return 'Eternal'
   return 'Premier'
+}
+
+/**
+ * The format as melee states it, which is the only place any of these events say
+ * it outright.
+ *
+ * melee prints it in the headline as `Format: <list>`, and the list can name more
+ * than one - a sealed event that drafts on day two is "Sealed, Draft". The three
+ * the app knows are matched in order of how specific they are, so a mixed event
+ * is filed under the format that decided its card pool rather than under whatever
+ * melee happened to list first.
+ *
+ * Returns undefined rather than a default when the headline names nothing the app
+ * knows - store-level events are published as "FreeForm", which says only that
+ * the organizer picked no official format. The caller then keeps what
+ * competitivehub guessed, which is better than overwriting a right answer with
+ * `Premier` because a page said something unfamiliar.
+ */
+export function parseMeleeFormat(html: string): Format | undefined {
+  const headline = /id="tournament-headline-registration"([\s\S]*?)<\/p>/.exec(html)?.[1]
+  if (!headline) return undefined
+
+  const listed = /Format:\s*([^|<]+)/.exec(headline.replace(/<[^>]+>/g, ' '))?.[1]
+  if (!listed) return undefined
+
+  const names = listed.split(',').map((name) => name.trim().toLowerCase())
+  if (names.includes('eternal')) return 'Eternal'
+  // Sealed and draft are two ways of building a pool on the day, and the app
+  // keeps one bucket for both.
+  if (names.some((name) => name === 'sealed' || name === 'draft' || name === 'limited')) {
+    return 'Limited'
+  }
+  if (names.includes('premier')) return 'Premier'
+  return undefined
 }
 
 export default class ScraperManager {
@@ -416,8 +459,17 @@ export default class ScraperManager {
       }
 
       try {
-        const rounds = await this.fetchRounds(tournament.meleeLink)
+        const { rounds, format: meleeFormat } = await this.fetchTournamentPage(tournament.meleeLink)
         if (rounds.length === 0) throw new Error('no rounds found on the tournament page')
+
+        // melee is the only source that states the format rather than implying
+        // it, so it wins whenever it says anything at all.
+        if (meleeFormat && meleeFormat !== tournament.format) {
+          console.log(
+            `[FORMAT] ${tournament.meleeLink}: ${tournament.format} -> ${meleeFormat} (melee)`
+          )
+          tournament.format = meleeFormat
+        }
         console.log(`[DEBUG] ${tournament.meleeLink}: ${rounds.length} rounds`)
 
         // Standings come from the last round - that is the final table, and it
@@ -550,7 +602,14 @@ export default class ScraperManager {
    * The round buttons are server-rendered, so one plain GET gives us both the
    * round ids the endpoints are keyed by and their display names.
    */
-  private async fetchRounds(tournamentUrl: string): Promise<{ id: string; name: string }[]> {
+  /**
+   * The format comes back with the rounds because it is in the same document:
+   * this page is fetched once per tournament either way, and reading it here
+   * costs nothing over fetching it again from somewhere else.
+   */
+  private async fetchTournamentPage(
+    tournamentUrl: string
+  ): Promise<{ rounds: { id: string; name: string }[]; format?: Format }> {
     const response = await fetch(tournamentUrl, {
       headers: { 'user-agent': MELEE_USER_AGENT, 'accept-language': 'en-US' },
       signal: AbortSignal.timeout(MELEE_TIMEOUT_MS),
@@ -564,7 +623,7 @@ export default class ScraperManager {
       const name = tag.match(/data-name="([^"]+)"/)?.[1]
       if (id && name && !rounds.some((r) => r.id === id)) rounds.push({ id, name })
     }
-    return rounds
+    return { rounds, format: parseMeleeFormat(html) }
   }
 
   private async fetchRoundMatches(roundId: string): Promise<MeleeMatchRow[]> {
