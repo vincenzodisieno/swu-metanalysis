@@ -1,9 +1,9 @@
 name: frontend-ci
 
-# `PUBLIC_API_URL` is baked into the bundle at build time, not read at runtime,
-# so it is a build-arg here rather than an environment variable in the stack.
-# It comes from the API_DOMAIN repository variable - the same one the deploy
-# hands traefik - so the two can never point at different hosts.
+# Builds on GitHub's runners, which can reach nothing of ours - and now need to
+# know nothing either. The frontend reads its API address at runtime, so no
+# domain is compiled into the bundle and the image is the same whatever it is
+# deployed as.
 
 on:
   workflow_dispatch:
@@ -23,17 +23,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Refuse to build without an API domain
-        run: |
-          if [ -z "${{ vars.API_DOMAIN }}" ]; then
-            echo "::error::API_DOMAIN is not set."
-            echo "PUBLIC_API_URL is compiled into the bundle at build time, not read at"
-            echo "runtime. Building with it empty produces an image that builds, publishes"
-            echo "and starts without complaint, and then fails on the first page a reader"
-            echo "opens - so this stops here instead."
-            exit 1
-          fi
-
       - name: Install pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -51,8 +40,6 @@ jobs:
 
       - name: Build frontend
         run: cd frontend && pnpm run build
-        env:
-          PUBLIC_API_URL: https://${{ vars.API_DOMAIN }}
 
   docker:
     runs-on: ubuntu-latest
@@ -63,17 +50,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Refuse to build without an API domain
-        run: |
-          if [ -z "${{ vars.API_DOMAIN }}" ]; then
-            echo "::error::API_DOMAIN is not set."
-            echo "PUBLIC_API_URL is compiled into the bundle at build time, not read at"
-            echo "runtime. Building with it empty produces an image that builds, publishes"
-            echo "and starts without complaint, and then fails on the first page a reader"
-            echo "opens - so this stops here instead."
-            exit 1
-          fi
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
@@ -104,7 +80,5 @@ jobs:
           file: ./frontend/Dockerfile
           context: .
           push: true
-          build-args: |
-            PUBLIC_API_URL=https://${{ vars.API_DOMAIN }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
-import { PUBLIC_API_URL } from '$env/static/public';
+import { env as publicEnv } from '$env/dynamic/public';
 import type { LayoutServerLoad } from './$types';
 
 /**
@@ -27,11 +27,18 @@ export const load: LayoutServerLoad = async ({ request, fetch }) => {
 	 * published on its own host. Today they sit on different machines and it works
 	 * by luck, which is not a property to depend on.
 	 *
-	 * Read inside the handler rather than at module scope: `$env/dynamic/private`
-	 * is resolved at runtime, and touching it while building is what makes it
-	 * empty.
+	 * Read inside the handler rather than at module scope: both `$env/dynamic/*`
+	 * modules are resolved at runtime, and touching them while building is what
+	 * makes them empty.
+	 *
+	 * `dynamic` rather than `static` for the fallback too, and that is the whole
+	 * reason the image no longer carries a domain: `$env/static/public` is
+	 * substituted when the bundle is compiled, so a public URL had to be known at
+	 * build time and was welded into the artifact. It is only ever used by a dev
+	 * machine - in the stack INTERNAL_API_URL always wins - so building an image
+	 * around it meant one image per deployment for a value production never reads.
 	 */
-	const apiBase = env.INTERNAL_API_URL || PUBLIC_API_URL;
+	const apiBase = env.INTERNAL_API_URL || publicEnv.PUBLIC_API_URL;
 	const cookie = request.headers.get('cookie');
 
 	const response = await fetch(`${apiBase}/api/v1/account/profile`, {
