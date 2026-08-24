@@ -124,6 +124,21 @@ router
 
     router
       .group(() => {
+        router.get('/', [controllers.FormatChanges, 'index'])
+        router.get(':id', [controllers.FormatChanges, 'show'])
+        router.post('/', [controllers.FormatChanges, 'store'])
+        router.put(':id', [controllers.FormatChanges, 'update'])
+        router.delete(':id', [controllers.FormatChanges, 'destroy'])
+      })
+      .prefix('format-changes')
+      .as('format_changes')
+      .use([
+        middleware.auth(),
+        middleware.permission({ permissions: [PERMISSION_SLUGS.FORMAT_CHANGES_MANAGE] }),
+      ])
+
+    router
+      .group(() => {
         router.get('deck-scores', [controllers.Meta, 'deckScores'])
         router.get('deck-cards', [controllers.Meta, 'deckCards'])
         router.get('deck-trend', [controllers.Meta, 'deckTrend'])

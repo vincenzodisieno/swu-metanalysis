@@ -9,6 +9,7 @@ import type { ListSort } from '#constants/list_query'
 import { FORMATS } from '#constants/tournaments'
 import { SET_IN_ORDER, type SwuSet } from '#constants/star_wars'
 import transactionService from '#services/transaction_service'
+import FormatChangeManager from '#managers/format_change_manager'
 import Entry from '#models/entry'
 import DeckCard from '#models/deck_card'
 import Player from '#models/player'
@@ -105,6 +106,9 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
       countries: of('country'),
       types: of('type'),
       latestSet,
+      // Answered here rather than from a page of its own: the filter bar asks
+      // for its values once per session, and a period is one of those values.
+      periods: await new FormatChangeManager().periods(),
     }
   }
 

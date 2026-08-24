@@ -8,6 +8,7 @@ export const controllers = {
   Auth: () => import('#controllers/auth_controller'),
   Cards: () => import('#controllers/cards_controller'),
   Entries: () => import('#controllers/entries_controller'),
+  FormatChanges: () => import('#controllers/format_changes_controller'),
   JobRuns: () => import('#controllers/job_runs_controller'),
   Jobs: () => import('#controllers/jobs_controller'),
   Meta: () => import('#controllers/meta_controller'),

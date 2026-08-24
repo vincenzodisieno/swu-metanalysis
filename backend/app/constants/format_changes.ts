@@ -1,0 +1,30 @@
+/**
+ * What a change to a format can do to a card.
+ *
+ * Named after what the publisher calls them rather than collapsed into
+ * banned/legal: a suspension is announced as temporary and has been lifted
+ * before, and recording it as a ban would lose the distinction the moment
+ * someone asks why a card came back.
+ */
+export const FORMAT_CHANGE_KINDS = ['ban', 'suspension', 'restore', 'rotation'] as const
+
+export type FormatChangeKind = (typeof FORMAT_CHANGE_KINDS)[number]
+
+/**
+ * A stretch of time in which the legal pool did not move, for one format.
+ *
+ * Derived rather than stored: the changes are the facts, and a period is what
+ * falls between two of them. Storing periods as well would be storing the same
+ * truth twice, and the two would drift the first time a date was corrected.
+ */
+export type FormatPeriod = {
+  /** Stable across reloads so a stored scope can find its label again. */
+  id: string
+  label: string
+  format: string
+  set: string
+  /** Inclusive, ISO date. */
+  from: string
+  /** Inclusive, ISO date. The last day before the next change, or the last event on record. */
+  to: string
+}
