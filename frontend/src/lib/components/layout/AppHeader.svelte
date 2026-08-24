@@ -131,6 +131,12 @@
 						show: permissionsState.has(PERMISSION_SLUGS.CARDS_AUDIT)
 					},
 					{
+						href: resolve('/format-changes'),
+						label: m.nav_format_changes(),
+						icon: SECTION_ICONS['/format-changes'],
+						show: permissionsState.has(PERMISSION_SLUGS.FORMAT_CHANGES_MANAGE)
+					},
+					{
 						href: resolve('/plans'),
 						label: m.plans_title(),
 						icon: SECTION_ICONS['/plans'],

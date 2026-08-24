@@ -1,5 +1,6 @@
 import ChartColumn from '@lucide/svelte/icons/chart-column';
 import CreditCard from '@lucide/svelte/icons/credit-card';
+import Gavel from '@lucide/svelte/icons/gavel';
 import KeyRound from '@lucide/svelte/icons/key-round';
 import Layers from '@lucide/svelte/icons/layers';
 import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
@@ -44,6 +45,7 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/permissions': KeyRound,
 	'/jobs': ListChecks,
 	'/unresolved-cards': SearchX,
+	'/format-changes': Gavel,
 	'/plans': CreditCard,
 	'/login': LogIn
 };

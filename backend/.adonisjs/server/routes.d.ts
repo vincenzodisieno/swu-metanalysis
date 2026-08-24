@@ -36,6 +36,11 @@ export type ScannedRoutes = {
     'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'players.players.index': { paramsTuple?: []; params?: {} }
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'format_changes.format_changes.index': { paramsTuple?: []; params?: {} }
+    'format_changes.format_changes.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'format_changes.format_changes.store': { paramsTuple?: []; params?: {} }
+    'format_changes.format_changes.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'format_changes.format_changes.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'meta.meta.deck_scores': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_cards': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_trend': { paramsTuple?: []; params?: {} }
@@ -80,6 +85,8 @@ export type ScannedRoutes = {
     'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'players.players.index': { paramsTuple?: []; params?: {} }
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'format_changes.format_changes.index': { paramsTuple?: []; params?: {} }
+    'format_changes.format_changes.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'meta.meta.deck_scores': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_cards': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_trend': { paramsTuple?: []; params?: {} }
@@ -119,6 +126,8 @@ export type ScannedRoutes = {
     'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'players.players.index': { paramsTuple?: []; params?: {} }
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'format_changes.format_changes.index': { paramsTuple?: []; params?: {} }
+    'format_changes.format_changes.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'meta.meta.deck_scores': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_cards': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_trend': { paramsTuple?: []; params?: {} }
@@ -151,6 +160,7 @@ export type ScannedRoutes = {
     'roles.roles.store': { paramsTuple?: []; params?: {} }
     'users.users.store': { paramsTuple?: []; params?: {} }
     'users.users.invite': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'format_changes.format_changes.store': { paramsTuple?: []; params?: {} }
     'cards.cards.alias': { paramsTuple?: []; params?: {} }
     'jobs.jobs.dispatch': { paramsTuple?: []; params?: {} }
     'jobs.jobs.dismiss': { paramsTuple: [ParamValue]; params: {'jobId': ParamValue} }
@@ -160,10 +170,12 @@ export type ScannedRoutes = {
     'profile.scope.update': { paramsTuple?: []; params?: {} }
     'roles.roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'format_changes.format_changes.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
     'roles.roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'format_changes.format_changes.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.destroy_schedule': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }

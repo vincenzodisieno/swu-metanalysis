@@ -68,6 +68,15 @@ export interface ApiDefinition {
       show: typeof routes['players.players.show']
     }
   }
+  formatChanges: {
+    formatChanges: {
+      index: typeof routes['format_changes.format_changes.index']
+      show: typeof routes['format_changes.format_changes.show']
+      store: typeof routes['format_changes.format_changes.store']
+      update: typeof routes['format_changes.format_changes.update']
+      destroy: typeof routes['format_changes.format_changes.destroy']
+    }
+  }
   meta: {
     meta: {
       deckScores: typeof routes['meta.meta.deck_scores']

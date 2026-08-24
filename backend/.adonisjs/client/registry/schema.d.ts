@@ -391,6 +391,66 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/players_controller').default['show']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'format_changes.format_changes.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/format-changes'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/format_change').listFormatChangesValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/format_changes_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/format_changes_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'format_changes.format_changes.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/format-changes/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/format_changes_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/format_changes_controller').default['show']>>>
+    }
+  }
+  'format_changes.format_changes.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/format-changes'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/format_change').createFormatChangeValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/format_change').createFormatChangeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/format_changes_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/format_changes_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'format_changes.format_changes.update': {
+    methods: ["PUT"]
+    pattern: '/api/v1/format-changes/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/format_change').updateFormatChangeValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/format_change').updateFormatChangeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/format_changes_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/format_changes_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'format_changes.format_changes.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/format-changes/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/format_changes_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/format_changes_controller').default['destroy']>>>
+    }
+  }
   'meta.meta.deck_scores': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/meta/deck-scores'
