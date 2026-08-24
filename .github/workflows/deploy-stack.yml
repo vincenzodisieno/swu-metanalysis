@@ -17,8 +17,12 @@ name: Infrastructure Stack Deploy
 # this repository and is bound to it *and* to refs/heads/master. A workflow running on any other branch
 # gets a 400 from the login and no secrets, whatever this file says.
 #
-#   Variables  APP_DOMAIN, API_DOMAIN
+#   Variables  none
 #   Secrets    none
+#
+# Nothing is configured in this repository's settings at all: the credentials come
+# from secret/<repo> and the two hostnames from secret/<repo>/config, so a
+# deployment is described in one place instead of straddling two.
 #
 # Adding a secret means writing it to secret/<repo> in OpenBao and referring to it
 # in infra/*/docker-stack.yml. The names below are read from the store rather than
@@ -50,17 +54,14 @@ jobs:
     runs-on: [self-hosted, swarm]
 
     # An allow-list, not a delta: every scope left out of this block is set to
-    # `none`, whatever the caller granted. Omitting `packages` is what made every
-    # node answer `error from registry: denied` - the token authenticated and was
-    # then refused the image it had just been told to run.
+    # `none`, whatever the caller granted. There is deliberately no `packages`
+    # here - the registry credential comes from the store, not from GITHUB_TOKEN,
+    # so that what the swarm keeps does not expire with this job.
     permissions:
       # Mints the OIDC token. Without it the request below returns nothing and the
       # deploy stops before it can reach the store.
       id-token: write
       contents: read
-      # Pulls the images. Read, not write: this job releases what the build jobs
-      # published and has no business pushing anything.
-      packages: read
 
     env:
       # The store, reached over the swarm's own overlay rather than by its public
@@ -113,6 +114,33 @@ jobs:
           echo "::add-mask::$BAO_TOKEN"
           echo "BAO_TOKEN=$BAO_TOKEN" >> "$GITHUB_ENV"
 
+      - name: Read the deploy settings from OpenBao
+        run: |
+          set -euo pipefail
+
+          # A path of its own, beside the secrets rather than among them. The split
+          # is by who needs the value: secret/<repo> is what the running app reads,
+          # secret/<repo>/config is what the deploy needs to do its job. Mixing them
+          # would turn each setting into a Docker secret nothing mounts, and would
+          # change the hash that names the real secrets every time a domain moved.
+          SETTINGS=$(curl -sS -H "X-Vault-Token: $BAO_TOKEN" \
+            "$BAO_ADDR/v1/secret/data/$APP_NAME/config" | jq -c '.data.data // {}')
+
+          APP_DOMAIN=$(printf '%s' "$SETTINGS" | jq -r '.app_domain // empty')
+          API_DOMAIN=$(printf '%s' "$SETTINGS" | jq -r '.api_domain // empty')
+
+          # Checked rather than defaulted: a stack deployed on an empty hostname
+          # comes up healthy, publishes a router matching nothing, and answers the
+          # first reader with a 404 from the proxy. Failing here is the cheaper
+          # version of that.
+          if [ -z "$APP_DOMAIN" ] || [ -z "$API_DOMAIN" ]; then
+            echo "::error::secret/$APP_NAME/config must hold app_domain and api_domain."
+            exit 1
+          fi
+
+          echo "APP_DOMAIN=$APP_DOMAIN" >> "$GITHUB_ENV"
+          echo "API_DOMAIN=$API_DOMAIN" >> "$GITHUB_ENV"
+
       - name: Materialise the application secrets in the swarm
         run: |
           set -euo pipefail
@@ -145,17 +173,39 @@ jobs:
             echo "  + $name"
           done
 
+      # Not GITHUB_TOKEN, and this is the whole point of the step.
+      #
+      # `docker stack deploy --with-registry-auth` does not merely pull: it copies
+      # the credential into the service spec, because a node has to be able to
+      # fetch the image again later on its own. GITHUB_TOKEN is revoked the moment
+      # the job ends, so what the swarm keeps is a credential that is already dead
+      # - and a task rescheduled onto a node without the image in cache is rejected
+      # with `error from registry: denied`, hours or days after a deploy that
+      # reported success. Nobody has touched anything; it simply stops.
+      #
+      # A long-lived token from the store survives that. It is a classic PAT
+      # because the container registry does not accept fine-grained ones.
       - name: Login to GitHub Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          # Read here rather than into the environment: the value then exists only
+          # for this step, instead of in a file every later step inherits.
+          TOKEN=$(curl -sS -H "X-Vault-Token: $BAO_TOKEN" \
+            "$BAO_ADDR/v1/secret/data/$APP_NAME/config" | jq -r '.data.data.ghcr_token // empty')
+
+          if [ -z "$TOKEN" ]; then
+            echo "::error::secret/$APP_NAME/config has no ghcr_token."
+            echo "A classic PAT with read:packages, so the swarm keeps a credential"
+            echo "that outlives this job."
+            exit 1
+          fi
+
+          echo "::add-mask::$TOKEN"
+          printf '%s' "$TOKEN" \
+            | docker login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
 
       - name: Deploy stack to the swarm
-        env:
-          APP_DOMAIN: ${{ vars.APP_DOMAIN }}
-          API_DOMAIN: ${{ vars.API_DOMAIN }}
         run: |
           set -euo pipefail
 
@@ -225,3 +275,10 @@ jobs:
       - name: Final stack status
         if: always()
         run: docker stack ps "$STACK" --no-trunc || true
+
+      # These runners are not ephemeral: without this the registry credential
+      # stays in the runner's docker config between jobs, which is a long-lived
+      # token sitting on disk for whatever runs next.
+      - name: Log out of the registry
+        if: always()
+        run: docker logout ghcr.io || true

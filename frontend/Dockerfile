@@ -15,8 +15,6 @@ COPY --chown=node:node ./backend ./backend
 COPY --chown=node:node ./frontend ./frontend
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store,uid=1000,gid=1000 pnpm install --frozen-lockfile --ignore-scripts
 
-ARG PUBLIC_API_URL=https://api-metanalysis.vincenzodisieno.org
-ENV PUBLIC_API_URL=$PUBLIC_API_URL
 
 WORKDIR /home/node/app/frontend
 RUN pnpm run build
