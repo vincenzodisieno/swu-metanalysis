@@ -64,6 +64,9 @@ export default class MetaController {
     const manager = new MetaManager()
     const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
 
-    return { data: await manager.getDeckCards(params.leader, params.base, filters) }
+    const opponent =
+      params.oppLeader && params.oppBase ? { leader: params.oppLeader, base: params.oppBase } : null
+
+    return { data: await manager.getDeckCards(params.leader, params.base, filters, opponent) }
   }
 }

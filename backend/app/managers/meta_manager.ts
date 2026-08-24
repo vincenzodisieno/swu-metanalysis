@@ -41,6 +41,12 @@ export type DeckCardsReport = {
   leader: string
   base: string
   aspect: string
+  /**
+   * The archetype this report is restricted to playing against, or null for
+   * every opponent. Echoed back so the reader cannot be looking at one matchup's
+   * numbers under another matchup's heading after a slow response.
+   */
+  opponent: { leader: string; base: string } | null
   /** The archetype's own numbers, so a card's split has something to beat. */
   baseline: { decks: number; matches: number; games: number; winPercentage: number }
   cards: DeckCardStats[]
@@ -890,11 +896,39 @@ export default class MetaManager {
   async getDeckCards(
     leader: string,
     base: string,
-    filters: ListFilter[] = []
+    filters: ListFilter[] = [],
+    opponent: { leader: string; base: string } | null = null
   ): Promise<DeckCardsReport> {
     const trx = transactionService.getTransaction()
-    const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
-    const bindings = { leader, base, ...scope.bindings }
+
+    /*
+     * Restricted to one matchup, every number here has to move together: the
+     * baseline, the per-card splits and the decks-without group are all built
+     * from the same set of matches, or a card's rate against one opponent would
+     * be read against the archetype's rate against the whole field - which is
+     * the comparison this filter exists to avoid making by hand.
+     *
+     * The opponent side is scoped too, the same way getDeckMatchups does it, so
+     * the matchup row on the page and the baseline underneath it are counting
+     * the same matches. They still differ in unit: a matchup is won or lost,
+     * while cards are measured over games, and a 2-1 is one match and three
+     * games.
+     */
+    const scope = opponent
+      ? mergeScopes(tournamentScope(filters), entryScope(filters), entryScope(filters, 'oe'))
+      : mergeScopes(tournamentScope(filters), entryScope(filters))
+
+    const FROM = opponent ? FROM_BOTH : FROM_PLAYER
+    const AGAINST = opponent
+      ? ` and ${OPP_KNOWN} and ${OPP_LEADER} = :oppLeader and ${OPP_BASE} = :oppBase`
+      : ''
+
+    const bindings = {
+      leader,
+      base,
+      ...(opponent ? { oppLeader: opponent.leader, oppBase: opponent.base } : {}),
+      ...scope.bindings,
+    }
 
     // Byes carry free game wins that belong to the bracket rather than to any
     // card, so they are kept out of every rate here, exactly as in the scores.
@@ -907,8 +941,8 @@ export default class MetaManager {
               coalesce(sum(m.wins + m.losses + m.draws) filter (where ${PLAYED}), 0)::int as games,
               coalesce(sum(m.wins) filter (where ${PLAYED}), 0)::int as wins,
               coalesce(sum(m.draws) filter (where ${PLAYED}), 0)::int as draws
-       ${FROM_PLAYER}
-       where ${LEADER} = :leader and ${BASE} = :base${scope.sql}`,
+       ${FROM}
+       where ${LEADER} = :leader and ${BASE} = :base${AGAINST}${scope.sql}`,
       bindings
     )
 
@@ -930,8 +964,8 @@ export default class MetaManager {
      */
     const ENTRY_STATS = `arch as (
          select e.id as entry_id, m.wins, m.losses, m.draws
-         ${FROM_PLAYER}
-         where ${LEADER} = :leader and ${BASE} = :base and ${PLAYED}${scope.sql}
+         ${FROM}
+         where ${LEADER} = :leader and ${BASE} = :base and ${PLAYED}${AGAINST}${scope.sql}
        ),
        entry_stats as (
          select entry_id,
@@ -1031,7 +1065,7 @@ export default class MetaManager {
       (a, b) => b.decks - a.decks || a.name.localeCompare(b.name)
     )
 
-    return { leader, base, aspect: String(baselineRow?.aspect ?? ''), baseline, cards }
+    return { leader, base, aspect: String(baselineRow?.aspect ?? ''), opponent, baseline, cards }
   }
 
   /**

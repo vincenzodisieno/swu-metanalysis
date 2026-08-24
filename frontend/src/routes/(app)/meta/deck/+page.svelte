@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
@@ -36,6 +37,17 @@
 	let matchupsError = $state(false);
 
 	/**
+	 * The one archetype the card table is restricted to playing against, or null
+	 * for the whole field.
+	 *
+	 * The question this answers is not "is this card good" but "is this card good
+	 * *here*" - a sideboard three-of that reads as dead weight over the field is
+	 * often the reason the deck beats one specific opponent, and averaged across
+	 * every matchup that never shows.
+	 */
+	let versus = $state<{ leader: string; base: string } | null>(null);
+
+	/**
 	 * The matchups open closed.
 	 *
 	 * This page is reached to answer "what should I be running", and the answer
@@ -55,6 +67,24 @@
 
 	const filters = $derived(deckFilters());
 
+	/**
+	 * Landing on another archetype would otherwise keep a filter naming an
+	 * opponent the new deck may never have faced.
+	 *
+	 * Compared against the last one rather than cleared on every run: the effect
+	 * re-runs whenever anything it reads changes, and clearing unconditionally
+	 * would undo the reader's own choice the moment they made it.
+	 */
+	let lastArchetype = '';
+	$effect(() => {
+		const archetype = `${leader}||${base}`;
+		untrack(() => {
+			if (archetype === lastArchetype) return;
+			lastArchetype = archetype;
+			versus = null;
+		});
+	});
+
 	$effect(() => {
 		cardArtState.load();
 		if (!leader || !base) {
@@ -66,7 +96,14 @@
 
 		loading = true;
 		api
-			.request('meta.meta.deck_cards', { query: { leader, base, q: query.param } })
+			.request('meta.meta.deck_cards', {
+				query: {
+					leader,
+					base,
+					q: query.param,
+					...(versus ? { oppLeader: versus.leader, oppBase: versus.base } : {})
+				}
+			})
 			.safe()
 			.then(([result, error]) => {
 				loading = false;
@@ -135,6 +172,28 @@
 	/** Same rule, read off the archetype's own decks rather than a flat number. */
 	const minDecksForColour = $derived(confidenceFloor([report?.baseline.decks ?? 0], 3));
 
+	/**
+	 * Whether the restricted report holds enough to colour at all.
+	 *
+	 * One matchup is a slice of a slice: an archetype with 400 games over the
+	 * field can have 30 against one opponent, and split by card and copy count
+	 * that is a handful each. Below the floor the table still renders - the
+	 * counts are the answer, and hiding them would hide that the answer is "not
+	 * enough data" - but nothing in it is painted as good or bad.
+	 */
+	const thin = $derived(!!versus && (report?.baseline.games ?? 0) < 30);
+
+	function select(row: Matchup) {
+		versus =
+			versus && versus.leader === row.leader && versus.base === row.base
+				? null
+				: { leader: row.leader, base: row.base };
+	}
+
+	function selected(row: Matchup): boolean {
+		return !!versus && versus.leader === row.leader && versus.base === row.base;
+	}
+
 	/** Only render columns the data actually uses - SWU allows three copies. */
 	const quantities = $derived.by(() => {
 		const seen: number[] = [];
@@ -160,7 +219,7 @@
 	}
 
 	function cellClass(split: { decks: number; winPercentage: number }): string {
-		if (split.decks < minDecksForColour) return 'text-muted-foreground';
+		if (thin || split.decks < minDecksForColour) return 'text-muted-foreground';
 		const baseline = report?.baseline.winPercentage ?? 50;
 		if (split.winPercentage >= baseline + EDGE) return 'text-success font-medium';
 		if (split.winPercentage <= baseline - EDGE) return 'text-destructive font-medium';
@@ -211,12 +270,21 @@
 	<div class="flex min-w-0 flex-col gap-2">
 		<span class="text-xs font-medium text-muted-foreground">{title}</span>
 		{#each rows as row (`${row.leader}||${row.base}`)}
-			<div class="flex min-w-0 items-center justify-between gap-3">
+			<button
+				type="button"
+				class="flex min-w-0 items-center justify-between gap-3 rounded-md px-1 py-0.5 text-left hover:bg-muted {selected(
+					row
+				)
+					? 'bg-muted ring-1 ring-primary'
+					: ''}"
+				aria-pressed={selected(row)}
+				onclick={() => select(row)}
+			>
 				{@render matchupName(row, 'h-9 w-13')}
 				<span class="shrink-0 text-sm tabular-nums {matchupClass(row)}">
 					{row.winPercentage.toFixed(1)}%
 				</span>
-			</div>
+			</button>
 		{/each}
 	</div>
 {/snippet}
@@ -273,7 +341,9 @@
 					</div>
 				</div>
 				<div class="flex flex-col items-end">
-					<span class="text-xs text-muted-foreground">{m.cards_baseline()}</span>
+					<span class="text-xs text-muted-foreground">
+						{versus ? m.cards_baseline_versus({ deck: versus.leader }) : m.cards_baseline()}
+					</span>
 					<span class="text-xl font-semibold tabular-nums">
 						{report.baseline.winPercentage.toFixed(1)}%
 					</span>
@@ -285,9 +355,35 @@
 		{/if}
 	</Card>
 
+	<!-- Above the table, not beside the matchup list that sets it: the numbers
+		 being read are here, and a filter the reader cannot see from where the
+		 numbers are is a filter they will forget is on. -->
+	{#if versus}
+		<Card>
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<div class="flex min-w-0 items-center gap-2 text-sm">
+					<span class="text-muted-foreground">{m.cards_versus_active()}</span>
+					<span class="truncate font-medium">{versus.leader}</span>
+					<span class="truncate text-muted-foreground">{versus.base}</span>
+				</div>
+				<Button variant="outline" size="sm" onclick={() => (versus = null)}>
+					{m.cards_versus_clear()}
+				</Button>
+			</div>
+			{#if thin}
+				<!-- Stated rather than implied by grey numbers: one matchup is a slice
+					 of a slice, and a reader who has just narrowed to it is the one most
+					 likely to over-read what comes back. -->
+				<p class="mt-3 text-sm text-warning">
+					{m.cards_versus_thin({ games: report?.baseline.games ?? 0 })}
+				</p>
+			{/if}
+		</Card>
+	{/if}
+
 	{#if report && report.cards.length > 0}
 		<p class="text-sm text-muted-foreground">
-			{m.cards_hint()}
+			{versus ? m.cards_hint_versus() : m.cards_hint()}
 		</p>
 
 		<!-- Capped and scrolled rather than run out down the page: a decklist is
@@ -451,7 +547,11 @@
 							</thead>
 							<tbody class="[&>tr+tr>td]:border-t [&>tr+tr>td]:border-t-border">
 								{#each rankedMatchups as row (`${row.leader}||${row.base}`)}
-									<tr>
+									<tr
+										class="cursor-pointer hover:bg-muted {selected(row) ? 'bg-muted' : ''}"
+										aria-selected={selected(row)}
+										onclick={() => select(row)}
+									>
 										<td class="min-w-0 py-2 pr-2 sm:pr-4">
 											{@render matchupName(row, 'h-10 w-14')}
 										</td>

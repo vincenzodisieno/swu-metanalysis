@@ -6,6 +6,13 @@ export const deckCardsValidator = vine.create({
   ...listQueryFields,
   leader: vine.string().trim().minLength(1),
   base: vine.string().trim().minLength(1),
+  /**
+   * Restricts every number in the report to the matches played against this one
+   * archetype. Both halves or neither: half an archetype names no opponent, and
+   * silently ignoring a lone leader would answer a question nobody asked.
+   */
+  oppLeader: vine.string().trim().minLength(1).optional().requiredIfExists('oppBase'),
+  oppBase: vine.string().trim().minLength(1).optional().requiredIfExists('oppLeader'),
 })
 
 export const deckScoresValidator = vine.create({
