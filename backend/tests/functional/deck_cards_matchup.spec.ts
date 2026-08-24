@@ -93,6 +93,23 @@ async function seed() {
   return tournament
 }
 
+/**
+ * Fails naming the card it could not find, rather than a few lines later with a
+ * property access on undefined: a fixture that stopped producing the row is a
+ * different bug from a rate that came back wrong, and the message should say so.
+ */
+function cardNamed<T extends { name: string }>(cards: T[], name: string): T {
+  const card = cards.find((row) => row.name === name)
+  if (!card) throw new Error(`the report holds no card named ${name}`)
+  return card
+}
+
+/** Null where every deck in scope runs the card, which these fixtures avoid. */
+function withoutOf<T>(card: { name: string; without: T | null }): T {
+  if (!card.without) throw new Error(`${card.name} has no decks-without group to compare against`)
+  return card.without
+}
+
 const q = (extra: Record<string, string> = {}) => ({
   leader: DECK.leader,
   base: DECK.base,
@@ -118,7 +135,7 @@ test.group('Deck cards by matchup', () => {
     assert.equal(report.baseline.games, 6)
     assert.equal(report.baseline.winPercentage, 33.33)
 
-    const card = report.cards.find((row: { name: string }) => row.name === CARD)
+    const card = cardNamed(report.cards, CARD)
     assert.equal(card.decks, 2)
     assert.equal(card.copies[0].games, 4)
     assert.equal(card.copies[0].winPercentage, 50)
@@ -147,12 +164,14 @@ test.group('Deck cards by matchup', () => {
     assert.equal(report.baseline.games, 4)
     assert.equal(report.baseline.winPercentage, 50)
 
-    const card = report.cards.find((row: { name: string }) => row.name === CARD)
+    const card = cardNamed(report.cards, CARD)
     assert.equal(card.decks, 1)
     assert.equal(card.copies[0].games, 2)
     assert.equal(card.copies[0].winPercentage, 100)
-    assert.equal(card.without.games, 2)
-    assert.equal(card.without.winPercentage, 0)
+
+    const without = withoutOf(card)
+    assert.equal(without.games, 2)
+    assert.equal(without.winPercentage, 0)
   })
 
   test('an unplayed matchup reports nothing rather than the whole field', async ({
