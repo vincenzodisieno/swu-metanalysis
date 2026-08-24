@@ -8,6 +8,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot, aspectSurface } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
+	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
@@ -183,15 +184,42 @@
 	 */
 	const thin = $derived(!!versus && (report?.baseline.games ?? 0) < 30);
 
-	function select(row: Matchup) {
-		versus =
-			versus && versus.leader === row.leader && versus.base === row.base
-				? null
-				: { leader: row.leader, base: row.base };
+	type Opponent = { id: string; leader: string; base: string };
+
+	const opponentOf = (row: Matchup): Opponent => ({
+		id: `${row.leader}||${row.base}`,
+		leader: row.leader,
+		base: row.base
+	});
+
+	/**
+	 * Searched over the matchups this page already holds rather than against the
+	 * API.
+	 *
+	 * Not the usual reason for a local list - it is that the right options are
+	 * exactly the archetypes this deck has actually faced. Asking the server for
+	 * every archetype on record would offer opponents with no matches behind
+	 * them, and picking one would answer an empty table. What is offered here
+	 * always has something to say.
+	 */
+	async function searchOpponents(search: string): Promise<Opponent[]> {
+		const needle = search.trim().toLowerCase();
+		return played
+			.filter(
+				(row) =>
+					!needle ||
+					row.leader.toLowerCase().includes(needle) ||
+					row.base.toLowerCase().includes(needle)
+			)
+			.slice(0, 20)
+			.map(opponentOf);
 	}
 
-	function selected(row: Matchup): boolean {
-		return !!versus && versus.leader === row.leader && versus.base === row.base;
+	const picked = $derived(versus ? [{ id: `${versus.leader}||${versus.base}`, ...versus }] : []);
+
+	function pick(chosen: Opponent[]) {
+		const one = chosen.at(-1);
+		versus = one ? { leader: one.leader, base: one.base } : null;
 	}
 
 	/** Only render columns the data actually uses - SWU allows three copies. */
@@ -270,21 +298,12 @@
 	<div class="flex min-w-0 flex-col gap-2">
 		<span class="text-xs font-medium text-muted-foreground">{title}</span>
 		{#each rows as row (`${row.leader}||${row.base}`)}
-			<button
-				type="button"
-				class="flex min-w-0 items-center justify-between gap-3 rounded-md px-1 py-0.5 text-left hover:bg-muted {selected(
-					row
-				)
-					? 'bg-muted ring-1 ring-primary'
-					: ''}"
-				aria-pressed={selected(row)}
-				onclick={() => select(row)}
-			>
+			<div class="flex min-w-0 items-center justify-between gap-3">
 				{@render matchupName(row, 'h-9 w-13')}
 				<span class="shrink-0 text-sm tabular-nums {matchupClass(row)}">
 					{row.winPercentage.toFixed(1)}%
 				</span>
-			</button>
+			</div>
 		{/each}
 	</div>
 {/snippet}
@@ -355,30 +374,32 @@
 		{/if}
 	</Card>
 
-	<!-- Above the table, not beside the matchup list that sets it: the numbers
-		 being read are here, and a filter the reader cannot see from where the
-		 numbers are is a filter they will forget is on. -->
-	{#if versus}
-		<Card>
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<div class="flex min-w-0 items-center gap-2 text-sm">
-					<span class="text-muted-foreground">{m.cards_versus_active()}</span>
-					<span class="truncate font-medium">{versus.leader}</span>
-					<span class="truncate text-muted-foreground">{versus.base}</span>
-				</div>
-				<Button variant="outline" size="sm" onclick={() => (versus = null)}>
-					{m.cards_versus_clear()}
-				</Button>
-			</div>
+	<!-- Beside the filter bar, above the numbers it changes - not down beside the
+		 matchup list, which is below the table and out of sight from it. A filter
+		 set somewhere the reader cannot see from where they are reading is a filter
+		 they forget is on. -->
+	{#if played.length > 0}
+		<div class="flex w-full max-w-md flex-col gap-2">
+			<Autocomplete
+				label={m.cards_versus_label()}
+				hint={m.cards_versus_hint()}
+				placeholder={m.filters_search()}
+				single
+				selected={picked}
+				fetcher={searchOpponents}
+				getId={(row: Opponent) => row.id}
+				getLabel={(row: Opponent) => `${row.leader} — ${row.base}`}
+				onchange={pick}
+			/>
 			{#if thin}
 				<!-- Stated rather than implied by grey numbers: one matchup is a slice
 					 of a slice, and a reader who has just narrowed to it is the one most
 					 likely to over-read what comes back. -->
-				<p class="mt-3 text-sm text-warning">
+				<p class="text-sm text-warning">
 					{m.cards_versus_thin({ games: report?.baseline.games ?? 0 })}
 				</p>
 			{/if}
-		</Card>
+		</div>
 	{/if}
 
 	{#if report && report.cards.length > 0}
@@ -547,11 +568,7 @@
 							</thead>
 							<tbody class="[&>tr+tr>td]:border-t [&>tr+tr>td]:border-t-border">
 								{#each rankedMatchups as row (`${row.leader}||${row.base}`)}
-									<tr
-										class="cursor-pointer hover:bg-muted {selected(row) ? 'bg-muted' : ''}"
-										aria-selected={selected(row)}
-										onclick={() => select(row)}
-									>
+									<tr>
 										<td class="min-w-0 py-2 pr-2 sm:pr-4">
 											{@render matchupName(row, 'h-10 w-14')}
 										</td>

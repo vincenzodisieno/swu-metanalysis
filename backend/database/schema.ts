@@ -264,6 +264,31 @@ export class EntrySchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class FormatChangeSchema extends BaseModel {
+  static $columns = ['cardId', 'cardName', 'createdAt', 'effectiveOn', 'format', 'id', 'kind', 'note', 'sourceUrl', 'updatedAt'] as const
+  $columns = FormatChangeSchema.$columns
+  @column()
+  declare cardId: number | null
+  @column()
+  declare cardName: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.date()
+  declare effectiveOn: DateTime
+  @column()
+  declare format: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare kind: string
+  @column()
+  declare note: string | null
+  @column()
+  declare sourceUrl: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class JobRunSchema extends BaseModel {
   static $columns = ['attempt', 'createdAt', 'dismissedAt', 'durationMs', 'error', 'finishedAt', 'id', 'jobId', 'jobName', 'payload', 'queue', 'result', 'startedAt', 'status', 'updatedAt', 'userId'] as const
   $columns = JobRunSchema.$columns
