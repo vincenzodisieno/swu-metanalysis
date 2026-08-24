@@ -9,7 +9,12 @@
 	import Input from './Input.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { formatDate } from '$lib/utils';
-	import type { FilterDescriptor, FilterOption, ListQueryState } from '$lib/list-query.svelte';
+	import type {
+		FilterDescriptor,
+		PeriodOption,
+		FilterOption,
+		ListQueryState
+	} from '$lib/list-query.svelte';
 
 	/**
 	 * A list page's filters, rendered from what the page declares.
@@ -112,6 +117,30 @@
 		for (const descriptor of filters) query.clear(descriptor.field);
 	}
 
+	const keyOf = (descriptor: FilterDescriptor) => descriptor.key ?? descriptor.field;
+
+	/**
+	 * The period whose bounds are exactly what the date filter holds.
+	 *
+	 * Matched on the dates rather than remembered, so a range typed by hand shows
+	 * as a range and the same range picked from the list shows as the period. The
+	 * stored scope keeps dates either way, which is what makes an old saved scope
+	 * still mean the same days after a change's date is corrected.
+	 */
+	function periodOf(descriptor: FilterDescriptor & { type: 'period' }): PeriodOption[] {
+		const from = dateBound(descriptor.field, 0);
+		const to = dateBound(descriptor.field, 1);
+		if (!from || !to) return [];
+		const match = descriptor.options.find((option) => option.from === from && option.to === to);
+		return match ? [match] : [];
+	}
+
+	function commitPeriod(descriptor: FilterDescriptor & { type: 'period' }, chosen: PeriodOption[]) {
+		const one = chosen.at(-1);
+		if (!one) return query.clear(descriptor.field);
+		query.set(descriptor.field, 'between', [one.from, one.to]);
+	}
+
 	/**
 	 * What each applied filter is set to, spelled out on the folded bar.
 	 *
@@ -125,6 +154,10 @@
 	function describe(descriptor: FilterDescriptor): string | null {
 		const value = query.valueOf(descriptor.field);
 		if (value === undefined) return null;
+
+		if (descriptor.type === 'period') {
+			return periodOf(descriptor)[0]?.label ?? null;
+		}
 
 		if (descriptor.type === 'dateRange') {
 			const from = dateBound(descriptor.field, 0);
@@ -241,7 +274,7 @@
 		class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
 		class:hidden={!open}
 	>
-		{#each filters as descriptor (descriptor.field)}
+		{#each filters as descriptor (keyOf(descriptor))}
 			<div class="flex min-w-0 flex-col gap-1">
 				{#if descriptor.type === 'autocomplete'}
 					{@const selected = selectedOf(descriptor)}
@@ -254,6 +287,27 @@
 						getId={(option: FilterOption) => option.value}
 						getLabel={(option: FilterOption) => option.label}
 						onchange={(next: FilterOption[]) => commitAutocomplete(descriptor, next)}
+					/>
+				{:else if descriptor.type === 'period'}
+					<!-- The same control as any other picker: the list is short but it
+						 grows with every set and every ban, and reading a period out of a
+						 flat list of them is already work. -->
+					<Autocomplete
+						label={descriptor.label}
+						placeholder={m.filters_search()}
+						single
+						selected={periodOf(descriptor)}
+						fetcher={async (search: string) => {
+							const needle = search.trim().toLowerCase();
+							return needle === ''
+								? descriptor.options
+								: descriptor.options.filter((option) =>
+										option.label.toLowerCase().includes(needle)
+									);
+						}}
+						getId={(option: PeriodOption) => option.value}
+						getLabel={(option: PeriodOption) => option.label}
+						onchange={(next: PeriodOption[]) => commitPeriod(descriptor, next)}
 					/>
 				{:else if descriptor.type === 'dateRange'}
 					<DateRangePicker

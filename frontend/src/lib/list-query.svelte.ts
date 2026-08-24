@@ -22,7 +22,21 @@ import {
  */
 export type FilterOption = { value: string; label: string };
 
-type Common = { field: string; label: string };
+type Common = {
+	field: string;
+	label: string;
+	/**
+	 * How the bar tells two controls apart when they write the same filter.
+	 *
+	 * A period and a free date range are both a range on `date`: one underlying
+	 * filter, two ways to set it, so picking a period fills the range picker and
+	 * a hand-typed range simply matches no period. Defaults to the field.
+	 */
+	key?: string;
+};
+
+/** A stretch of time in which the legal pool did not move; see FormatPeriod. */
+export type PeriodOption = FilterOption & { from: string; to: string };
 
 export type FilterDescriptor = Common &
 	(
@@ -36,6 +50,7 @@ export type FilterDescriptor = Common &
 				/** Several values at once, sent as `in`. Default: a single `eq`. */
 				multiple?: boolean;
 		  }
+		| { type: 'period'; options: PeriodOption[] }
 		| { type: 'dateRange' }
 		| { type: 'text' }
 	);

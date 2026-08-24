@@ -198,6 +198,36 @@ const routes = {
     tokens: [{"old":"/api/v1/players/:id","type":0,"val":"api","end":""},{"old":"/api/v1/players/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/players/:id","type":0,"val":"players","end":""},{"old":"/api/v1/players/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['players.players.show']['types'],
   },
+  'format_changes.format_changes.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/format-changes',
+    tokens: [{"old":"/api/v1/format-changes","type":0,"val":"api","end":""},{"old":"/api/v1/format-changes","type":0,"val":"v1","end":""},{"old":"/api/v1/format-changes","type":0,"val":"format-changes","end":""}],
+    types: placeholder as Registry['format_changes.format_changes.index']['types'],
+  },
+  'format_changes.format_changes.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/format-changes/:id',
+    tokens: [{"old":"/api/v1/format-changes/:id","type":0,"val":"api","end":""},{"old":"/api/v1/format-changes/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/format-changes/:id","type":0,"val":"format-changes","end":""},{"old":"/api/v1/format-changes/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['format_changes.format_changes.show']['types'],
+  },
+  'format_changes.format_changes.store': {
+    methods: ["POST"],
+    pattern: '/api/v1/format-changes',
+    tokens: [{"old":"/api/v1/format-changes","type":0,"val":"api","end":""},{"old":"/api/v1/format-changes","type":0,"val":"v1","end":""},{"old":"/api/v1/format-changes","type":0,"val":"format-changes","end":""}],
+    types: placeholder as Registry['format_changes.format_changes.store']['types'],
+  },
+  'format_changes.format_changes.update': {
+    methods: ["PUT"],
+    pattern: '/api/v1/format-changes/:id',
+    tokens: [{"old":"/api/v1/format-changes/:id","type":0,"val":"api","end":""},{"old":"/api/v1/format-changes/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/format-changes/:id","type":0,"val":"format-changes","end":""},{"old":"/api/v1/format-changes/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['format_changes.format_changes.update']['types'],
+  },
+  'format_changes.format_changes.destroy': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/format-changes/:id',
+    tokens: [{"old":"/api/v1/format-changes/:id","type":0,"val":"api","end":""},{"old":"/api/v1/format-changes/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/format-changes/:id","type":0,"val":"format-changes","end":""},{"old":"/api/v1/format-changes/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['format_changes.format_changes.destroy']['types'],
+  },
   'meta.meta.deck_scores': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/meta/deck-scores',

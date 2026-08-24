@@ -5,7 +5,8 @@ import {
 	createListQuery,
 	urlListQuery,
 	type FilterDescriptor,
-	type FilterOption
+	type FilterOption,
+	type PeriodOption
 } from '$lib/list-query.svelte';
 import { scopeState } from '$lib/scope.svelte';
 import { PLACEMENT_CUTS, PLACEMENT_FIELD, STICKY_SCOPE_FIELDS } from '$shared/list_query';
@@ -25,15 +26,25 @@ import { PLACEMENT_CUTS, PLACEMENT_FIELD, STICKY_SCOPE_FIELDS } from '$shared/li
  */
 export const DEFAULT_FORMAT = 'Premier';
 
+type Period = { id: string; label: string; format: string; set: string; from: string; to: string };
+
 type Facets = {
 	formats: string[];
 	sets: string[];
 	countries: string[];
 	types: string[];
 	latestSet: string | null;
+	periods: Period[];
 };
 
-const EMPTY: Facets = { formats: [], sets: [], countries: [], types: [], latestSet: null };
+const EMPTY: Facets = {
+	formats: [],
+	sets: [],
+	countries: [],
+	types: [],
+	latestSet: null,
+	periods: []
+};
 
 function createFacetsState() {
 	let facets = $state<Facets | null>(null);
@@ -75,6 +86,22 @@ function createFacetsState() {
 		},
 		get types() {
 			return options(facets?.types ?? []);
+		},
+		/**
+		 * The format is in the label, not filtered out.
+		 *
+		 * Periods are per format - a suspension in Premier leaves Eternal whole -
+		 * and the bar builds its controls without knowing which format the reader
+		 * has picked. Saying which one a period belongs to costs a word and beats
+		 * offering two identically-named halves of two different metagames.
+		 */
+		get periods(): PeriodOption[] {
+			return (facets?.periods ?? []).map((period) => ({
+				value: period.id,
+				label: `${period.label} · ${period.format}`,
+				from: period.from,
+				to: period.to
+			}));
 		}
 	};
 }
@@ -98,6 +125,16 @@ export const facetsState = createFacetsState();
 export function tournamentFilters(): FilterDescriptor[] {
 	return [
 		{ field: 'set', label: m.filter_set(), type: 'autocomplete', options: facetsState.sets },
+		// Beside the set, because it is the set at finer grain: a set nobody
+		// touched is one period and picking it says the same thing, while a set cut
+		// by a ban is the only place the two answers differ.
+		{
+			key: 'period',
+			field: 'date',
+			label: m.filter_period(),
+			type: 'period',
+			options: facetsState.periods
+		},
 		{
 			field: 'format',
 			label: m.filter_format(),

@@ -37,14 +37,17 @@ test.group('Format changes', () => {
 
     const created = await client.post('/api/v1/format-changes').json(change()).loginAs(user)
     created.assertStatus(200)
-    assert.equal(created.body().data.cardName, 'Cad Bane')
-    assert.equal(created.body().data.kind, 'suspension')
+
+    // `data` is one row here and a list on the index below. The generated types
+    // describe both shapes at once, so each side says which of the two it reads.
+    const row = created.body().data as { cardName: string; kind: string }
+    assert.equal(row.cardName, 'Cad Bane')
+    assert.equal(row.kind, 'suspension')
 
     const listed = await client.get('/api/v1/format-changes').loginAs(user)
     listed.assertStatus(200)
-    assert.isTrue(
-      listed.body().data.some((row: { cardName: string }) => row.cardName === 'Cad Bane')
-    )
+    const rows = listed.body().data as { cardName: string }[]
+    assert.isTrue(rows.some((entry) => entry.cardName === 'Cad Bane'))
   })
 
   test('refuses a kind the game does not have', async ({ client }) => {
