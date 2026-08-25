@@ -31,7 +31,7 @@
 	const query = scoped.query;
 	const ready = $derived(scoped.ready);
 
-	const filters = $derived(deckFilters());
+	const filters = $derived(deckFilters(query));
 	const clearFilters = $derived(clearFiltersAction(filters, query, m.filters_clear()));
 
 	/**

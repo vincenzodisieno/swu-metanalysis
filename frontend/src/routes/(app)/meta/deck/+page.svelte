@@ -66,7 +66,7 @@
 	const query = scoped.query;
 	const ready = $derived(scoped.ready);
 
-	const filters = $derived(deckFilters());
+	const filters = $derived(deckFilters(query));
 
 	/**
 	 * Landing on another archetype would otherwise keep a filter naming an

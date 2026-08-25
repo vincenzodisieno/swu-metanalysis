@@ -33,6 +33,15 @@ type Common = {
 	 * a hand-typed range simply matches no period. Defaults to the field.
 	 */
 	key?: string;
+	/**
+	 * Filters this one invalidates when it changes.
+	 *
+	 * The scope filters narrow each other: sets belong to a format and periods
+	 * belong to a set, so changing the format leaves a set that may not exist
+	 * under it - a filter that quietly narrows to nothing. Declared here rather
+	 * than hard-coded in the bar, which knows nothing about what a set is.
+	 */
+	clears?: string[];
 };
 
 /** A stretch of time in which the legal pool did not move; see FormatPeriod. */

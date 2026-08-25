@@ -38,7 +38,7 @@
 	 */
 	const query = createCareerListQuery();
 
-	const filters = $derived(tournamentFilters());
+	const filters = $derived(tournamentFilters(query));
 
 	/** Wherever an archetype is named, it is a way into the page that ranks it. */
 	function archetypeHref(deck: { leader: string | null; base: string | null }): string | null {

@@ -6,6 +6,7 @@ import {
 	urlListQuery,
 	type FilterDescriptor,
 	type FilterOption,
+	type ListQueryState,
 	type PeriodOption
 } from '$lib/list-query.svelte';
 import { scopeState } from '$lib/scope.svelte';
@@ -88,17 +89,37 @@ function createFacetsState() {
 			return options(facets?.types ?? []);
 		},
 		/**
-		 * The format is in the label, not filtered out.
+		 * The sets played in one format, in release order.
 		 *
-		 * Periods are per format - a suspension in Premier leaves Eternal whole -
-		 * and the bar builds its controls without knowing which format the reader
-		 * has picked. Saying which one a period belongs to costs a word and beats
-		 * offering two identically-named halves of two different metagames.
+		 * Read off the periods rather than off the flat set list, because the
+		 * periods are the only thing that knows which format a set was played in:
+		 * Eternal did not exist for the first year, and offering its sets under it
+		 * would offer a filter that can only return nothing.
 		 */
-		get periods(): PeriodOption[] {
-			return (facets?.periods ?? []).map((period) => ({
+		setsFor(format: string): FilterOption[] {
+			if (!format) return options(facets?.sets ?? []);
+			const order = facets?.sets ?? [];
+			const own = new Set(
+				(facets?.periods ?? []).filter((period) => period.format === format).map((p) => p.set)
+			);
+			return options(order.filter((set) => own.has(set)));
+		},
+		/**
+		 * The segments one set was cut into, for one format.
+		 *
+		 * Empty until both are chosen, and empty again when the set was never cut:
+		 * a single segment is the set itself, and offering it would be offering the
+		 * filter that is already applied.
+		 */
+		periodsFor(format: string, set: string): PeriodOption[] {
+			if (!format || !set) return [];
+			const own = (facets?.periods ?? []).filter(
+				(period) => period.format === format && period.set === set
+			);
+			if (own.length < 2) return [];
+			return own.map((period) => ({
 				value: period.id,
-				label: `${period.label} · ${period.format}`,
+				label: period.label,
 				from: period.from,
 				to: period.to
 			}));
@@ -122,24 +143,40 @@ export const facetsState = createFacetsState();
  * nobody played, and the same goes for two countries: the answer is a blend of
  * two answers, and a reader cannot tell from the number which one they got.
  */
-export function tournamentFilters(): FilterDescriptor[] {
+export function tournamentFilters(query?: ListQueryState): FilterDescriptor[] {
+	const valueOf = (field: string) => String(query?.valueOf(field) ?? '');
+	const format = valueOf('format');
+	const set = valueOf('set');
+
+	/*
+	 * Format first, then set, then the stretch inside the set.
+	 *
+	 * Each one narrows what the next can offer, and changing one clears the ones
+	 * below it: a set belongs to a format and a period belongs to a set, so a
+	 * leftover choice from the previous format is a filter that returns nothing
+	 * while looking like it returns something.
+	 */
 	return [
-		{ field: 'set', label: m.filter_set(), type: 'autocomplete', options: facetsState.sets },
-		// Beside the set, because it is the set at finer grain: a set nobody
-		// touched is one period and picking it says the same thing, while a set cut
-		// by a ban is the only place the two answers differ.
+		{
+			field: 'format',
+			label: m.filter_format(),
+			type: 'autocomplete',
+			options: facetsState.formats,
+			clears: ['set', 'date']
+		},
+		{
+			field: 'set',
+			label: m.filter_set(),
+			type: 'autocomplete',
+			options: facetsState.setsFor(format),
+			clears: ['date']
+		},
 		{
 			key: 'period',
 			field: 'date',
 			label: m.filter_period(),
 			type: 'period',
-			options: facetsState.periods
-		},
-		{
-			field: 'format',
-			label: m.filter_format(),
-			type: 'autocomplete',
-			options: facetsState.formats
+			options: facetsState.periodsFor(format, set)
 		},
 		{
 			field: 'country',
@@ -161,9 +198,9 @@ export function tournamentFilters(): FilterDescriptor[] {
  * Single-valued like the rest, and for its own reason too: a cut is cumulative -
  * 16 already contains 8 - so picking several would only ever mean the widest.
  */
-export function deckFilters(): FilterDescriptor[] {
+export function deckFilters(query?: ListQueryState): FilterDescriptor[] {
 	return [
-		...tournamentFilters(),
+		...tournamentFilters(query),
 		{
 			field: PLACEMENT_FIELD,
 			label: m.filter_placement(),

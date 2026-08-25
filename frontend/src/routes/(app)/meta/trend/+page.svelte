@@ -49,7 +49,7 @@
 	const query = scoped.query;
 	const ready = $derived(scoped.ready);
 
-	const filters = $derived(deckFilters());
+	const filters = $derived(deckFilters(query));
 
 	const deckKey = (deck: Deck) => `${deck.leader}||${deck.base}`;
 

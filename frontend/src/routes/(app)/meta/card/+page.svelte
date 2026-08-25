@@ -44,7 +44,7 @@
 	const query = scoped.query;
 	const ready = $derived(scoped.ready);
 
-	const filters = $derived(deckFilters());
+	const filters = $derived(deckFilters(query));
 
 	/**
 	 * The selection is local state, and the URL only seeds it and then mirrors

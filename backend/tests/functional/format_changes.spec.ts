@@ -131,6 +131,30 @@ test.group('Format periods', () => {
     assert.equal(own[0].to, '2026-06-14')
     assert.equal(own[1].from, '2026-06-15')
     assert.equal(own[1].to, '2026-07-01')
+
+    // The set is not in the label: by the time this picker is offered, the
+    // reader has already chosen the set. What tells the two halves apart is what
+    // opened the second one.
+    assert.equal(own[0].label, '2026-06-01 → 2026-06-14')
+    assert.include(own[1].label, 'Some Card')
+  })
+
+  test('one announcement that took several cards names them all', async ({ client, assert }) => {
+    await events(['2026-06-01', '2026-07-01'])
+    for (const card of ['First Card', 'Second Card']) {
+      await FormatChange.create({
+        format: 'Premier',
+        effectiveOn: DateTime.fromISO('2026-06-15'),
+        kind: 'suspension',
+        cardName: card,
+      })
+    }
+
+    const own = await periodsOf(client)
+
+    assert.lengthOf(own, 2)
+    assert.include(own[1].label, 'First Card')
+    assert.include(own[1].label, 'Second Card')
   })
 
   test("another format's change leaves this one whole", async ({ client, assert }) => {
