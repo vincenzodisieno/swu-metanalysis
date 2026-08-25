@@ -105,7 +105,7 @@
 	const query = scoped.query;
 	const ready = $derived(scoped.ready);
 
-	const filters = $derived(deckFilters());
+	const filters = $derived(deckFilters(query));
 
 	const canSeeJobs = $derived(permissionsState.has(PERMISSION_SLUGS.JOBS_VIEW));
 	const canAuditCards = $derived(permissionsState.has(PERMISSION_SLUGS.CARDS_AUDIT));

@@ -101,27 +101,44 @@ export default class FormatChangeManager extends BaseManager<
       // Only the changes that fall strictly inside the span cut it. One landing
       // on the first day did not divide this set - it is why the set starts the
       // way it does, and a period before it would hold nothing.
-      const cuts = changes
-        .filter((change) => change.format === format)
-        .map((change) => change.effectiveOn.toISODate())
-        .filter((date): date is string => !!date && date > first && date <= last)
+      const inside = changes.filter((change) => {
+        if (change.format !== format) return false
+        const date = change.effectiveOn.toISODate()
+        return !!date && date > first && date <= last
+      })
 
-      const unique = [...new Set(cuts)].sort()
-      if (unique.length === 0) {
+      const cuts = [
+        ...new Set(inside.map((change) => change.effectiveOn.toISODate() as string)),
+      ].sort()
+
+      if (cuts.length === 0) {
         periods.push({ id: `${format}|${set}`, label: set, format, set, from: first, to: last })
         continue
       }
 
-      const bounds = [first, ...unique, null]
+      /*
+       * Named after what opened the segment, not after the set.
+       *
+       * The picker only offers these once a format and a set are already chosen,
+       * so repeating the set in every label says nothing. What the reader is
+       * actually choosing between is "before the ban" and "after it", and the
+       * ban has a name - several, when one announcement took three cards.
+       */
+      const openedBy = (day: string) =>
+        inside
+          .filter((change) => change.effectiveOn.toISODate() === day)
+          .map((change) => change.cardName)
+          .join(', ')
+
+      const bounds = [first, ...cuts, null]
       for (let index = 0; index < bounds.length - 1; index += 1) {
         const from = bounds[index]!
         const nextCut = bounds[index + 1]
         const to = nextCut ? previousDay(nextCut) : last
+        const via = index === 0 ? '' : ` · ${openedBy(from)}`
         periods.push({
           id: `${format}|${set}|${from}`,
-          // The date the segment starts, because that is the thing the reader
-          // recognises from the announcement they read.
-          label: index === 0 ? `${set} · ≤ ${to}` : `${set} · ${from} →`,
+          label: `${from} → ${to}${via}`,
           format,
           set,
           from,

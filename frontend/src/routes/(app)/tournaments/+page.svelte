@@ -26,7 +26,7 @@
 	const query = scoped.query;
 	const ready = $derived(scoped.ready);
 
-	const filters = $derived(tournamentFilters());
+	const filters = $derived(tournamentFilters(query));
 	const clearFilters = $derived(clearFiltersAction(filters, query, m.filters_clear()));
 
 	async function loadMore(startIndex: number, count: number): Promise<Tournament[]> {

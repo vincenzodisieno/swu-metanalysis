@@ -85,10 +85,16 @@
 		);
 	}
 
+	/** Everything the changed filter invalidates; see `clears`. */
+	function cascade(descriptor: FilterDescriptor) {
+		for (const field of descriptor.clears ?? []) query.clear(field);
+	}
+
 	function commitAutocomplete(
 		descriptor: FilterDescriptor & { type: 'autocomplete' },
 		selected: FilterOption[]
 	) {
+		cascade(descriptor);
 		if (descriptor.multiple) {
 			query.set(
 				descriptor.field,
@@ -136,6 +142,7 @@
 	}
 
 	function commitPeriod(descriptor: FilterDescriptor & { type: 'period' }, chosen: PeriodOption[]) {
+		cascade(descriptor);
 		const one = chosen.at(-1);
 		if (!one) return query.clear(descriptor.field);
 		query.set(descriptor.field, 'between', [one.from, one.to]);
@@ -175,6 +182,17 @@
 			.map((item) => descriptor.options?.find((option) => option.value === item)?.label ?? item)
 			.join(', ');
 	}
+
+	/**
+	 * A period picker with nothing to offer is not shown at all.
+	 *
+	 * Until a format and a set are chosen there are no segments to pick between,
+	 * and a set nobody banned anything inside has exactly one - which is the set
+	 * itself, and offering it would be offering the filter already applied.
+	 */
+	const shown = $derived(
+		filters.filter((descriptor) => descriptor.type !== 'period' || descriptor.options.length > 0)
+	);
 
 	const chips = $derived(
 		filters
@@ -274,7 +292,7 @@
 		class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
 		class:hidden={!open}
 	>
-		{#each filters as descriptor (keyOf(descriptor))}
+		{#each shown as descriptor (keyOf(descriptor))}
 			<div class="flex min-w-0 flex-col gap-1">
 				{#if descriptor.type === 'autocomplete'}
 					{@const selected = selectedOf(descriptor)}
