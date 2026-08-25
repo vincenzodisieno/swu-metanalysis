@@ -49,14 +49,34 @@
 	const selected = (value: string): Option[] => (value ? [{ value, label: value }] : []);
 	const pick = (chosen: Option[]) => chosen.at(-1)?.value ?? '';
 
+	/** The API caps a page at 100, so the whole list is read a page at a time. */
+	const PER_PAGE = 100;
+
 	async function load() {
 		loading = true;
-		const [result, error] = await api
-			.request('format_changes.format_changes.index', { query: { perPage: 200 } })
-			.safe();
+		const all: Change[] = [];
+
+		for (let page = 1; ; page += 1) {
+			const [result, error] = await api
+				.request('format_changes.format_changes.index', { query: { page, perPage: PER_PAGE } })
+				.safe();
+
+			if (error) {
+				loading = false;
+				loadError = true;
+				rows = [];
+				return;
+			}
+
+			all.push(...result.data);
+			// A short page is the last one. Asking for a count instead would trust a
+			// total the list itself already reports by running out.
+			if (result.data.length < PER_PAGE) break;
+		}
+
 		loading = false;
-		loadError = !!error;
-		rows = error ? [] : result.data;
+		loadError = false;
+		rows = all;
 	}
 
 	$effect(() => {
