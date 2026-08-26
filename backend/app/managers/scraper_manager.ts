@@ -624,6 +624,15 @@ export default class ScraperManager {
           )
         )
 
+        // The standings too, and not only the pairings: where an organizer
+        // publishes lists on one and not the other, this is the only path the
+        // cards can travel.
+        for (const entry of leaderboard) {
+          entry.decklistData = entry.decklistUrl
+            ? (scrapedDecklists[entry.decklistUrl] ?? null)
+            : null
+        }
+
         for (const round of currentTournamentRounds) {
           for (const match of round.matches) {
             match.player1.decklistData =
