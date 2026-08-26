@@ -173,6 +173,10 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     )
 
     if (context === 'get') {
+      // Who ran it, so the page can point at them: reaching an organizer from a
+      // result is the common direction, and looking one up by name is not.
+      query.preload('organizer')
+
       query
         .preload('entries', (entries) =>
           entries.preload('player').preload('leaderCard').preload('baseCard').withCount('cards')

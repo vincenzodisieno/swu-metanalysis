@@ -6,7 +6,6 @@ import OrganizerEmail from '#models/organizer_email'
 import Tournament from '#models/tournament'
 import transactionService from '#services/transaction_service'
 import JobManager from '#managers/job_manager'
-import { IMPORT_MELEE_KEY } from '#jobs/registry'
 import { MAIL_COPY, localeFor, type MailLocale, type MailOutcome } from '#constants/organizer_mail'
 
 export type MailDraft = {
@@ -119,15 +118,29 @@ export default class OrganizerMailManager {
     return null
   }
 
-  async send(organizerId: number, sentByUserId: number): Promise<OrganizerEmail> {
+  /**
+   * Sends the message, as edited or as drafted.
+   *
+   * `blocked` is still checked against the draft even when the words came from
+   * the page: what stops a send is having nobody to write to or nothing to ask
+   * about, and neither of those is something rewording can fix.
+   */
+  async send(
+    organizerId: number,
+    sentByUserId: number,
+    edited: { subject?: string; body?: string } = {}
+  ): Promise<OrganizerEmail> {
     const trx = transactionService.getTransaction()
     const organizer = await Organizer.findOrFail(organizerId, { client: trx })
     const draft = await this.draft(organizerId)
 
     if (draft.blocked) throw new Error(`Cannot write to this organizer: ${draft.blocked}`)
 
+    const subject = edited.subject?.trim() || draft.subject
+    const body = edited.body?.trim() || draft.body
+
     await mail.send((message) => {
-      message.to(draft.to!).subject(draft.subject).text(draft.body)
+      message.to(draft.to!).subject(subject).text(body)
     })
 
     /*
@@ -143,8 +156,8 @@ export default class OrganizerMailManager {
         organizerId: organizer.id,
         toAddress: draft.to!,
         locale: draft.locale,
-        subject: draft.subject,
-        body: draft.body,
+        subject,
+        body,
         tournamentIds: draft.tournamentIds,
         sentByUserId,
         sentAt: DateTime.now(),
@@ -175,20 +188,8 @@ export default class OrganizerMailManager {
     // the same days, and the button says so rather than quietly doing nothing.
     if (outcome === 'yes' && !sent.reimportJobId) {
       const events = await Tournament.query({ client: trx }).whereIn('id', sent.tournamentIds)
-
-      if (events.length > 0) {
-        const days = events.map((event) => event.date.toISODate()).filter(Boolean) as string[]
-        const { jobId } = await new JobManager().dispatch(
-          IMPORT_MELEE_KEY,
-          {
-            dateFrom: days.slice().sort()[0],
-            dateTo: days.slice().sort().at(-1),
-            targetMeleeLinks: events.map((event) => event.meleeLink).join(','),
-          },
-          userId
-        )
-        sent.reimportJobId = jobId
-      }
+      const job = await new JobManager().reimportTournaments(events, userId)
+      if (job) sent.reimportJobId = job.jobId
     }
 
     await sent.useTransaction(trx).save()

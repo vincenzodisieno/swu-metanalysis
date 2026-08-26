@@ -264,6 +264,25 @@
 					<dt class="text-muted-foreground">{m.tournaments_structure()}</dt>
 					<dd>{tournament.structure}</dd>
 				</div>
+				<!-- Beside the venue rather than below the standings: reaching whoever
+					 ran an event from its result is the common direction, and looking one
+					 up by name is not. Absent on events imported before organizers were
+					 recorded, which the backfill fills in. -->
+				<div class="flex justify-between gap-4">
+					<dt class="text-muted-foreground">{m.tournaments_organizer()}</dt>
+					<dd class="min-w-0 truncate">
+						{#if tournament.organizer}
+							<a
+								class="text-primary hover:underline"
+								href={resolve('/(app)/organizers/[id]', { id: String(tournament.organizer.id) })}
+							>
+								{tournament.organizer.name}
+							</a>
+						{:else}
+							<span class="text-muted-foreground">—</span>
+						{/if}
+					</dd>
+				</div>
 				<div class="flex justify-between gap-4 sm:col-span-2">
 					<dt class="text-muted-foreground">{m.tournaments_melee_link()}</dt>
 					<dd class="truncate">

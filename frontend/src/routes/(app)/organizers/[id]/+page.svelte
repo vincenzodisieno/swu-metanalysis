@@ -9,6 +9,7 @@
 	import { PERMISSION_SLUGS } from '$shared/permissions';
 	import Button from '$lib/components/common/Button.svelte';
 	import Card from '$lib/components/common/Card.svelte';
+	import Input from '$lib/components/common/Input.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import Stat from '$lib/components/common/Stat.svelte';
@@ -36,6 +37,17 @@
 	let draft = $state<DraftResponse | null>(null);
 	let sending = $state(false);
 	let recording = $state<number | null>(null);
+
+	/**
+	 * Il testo come sta per partire.
+	 *
+	 * Parte dalla bozza e resta modificabile: quello che il server costruisce è
+	 * un punto di partenza ragionevole, non una formula, e chi scrive a un
+	 * negozio sa cosa vuole dirgli meglio di un modello.
+	 */
+	let subject = $state('');
+	let body = $state('');
+	let edited = $state(false);
 	/** Bumped after a send, so the draft and the log are read again. */
 	let mailNonce = $state(0);
 
@@ -98,6 +110,13 @@
 			.then(([result, error]) => {
 				if (attempt !== mailNonce) return;
 				draft = error ? null : (result as DraftResponse);
+
+				// Solo finché nessuno ha toccato niente: ricaricare non deve
+				// riscrivere sopra quello che qualcuno stava componendo.
+				if (draft && !edited) {
+					subject = draft.data.subject;
+					body = draft.data.body;
+				}
 			});
 	});
 
@@ -132,6 +151,7 @@
 			return;
 		}
 		toastState.success(m.organizers_mail_sent());
+		edited = false;
 		mailNonce += 1;
 	}
 
@@ -282,12 +302,36 @@
 						<p class="text-sm text-muted-foreground">
 							{m.organizers_mail_to({ address: draft.data.to ?? '' })}
 						</p>
-						<p class="text-sm font-medium">{draft.data.subject}</p>
-						<!-- The whole message, not a summary of it: a manual send exists so
-							 that a person reads the words before a stranger does. -->
-						<pre
-							class="scrollbar-visible max-h-96 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap">{draft
-								.data.body}</pre>
+						<Input
+							label={m.organizers_mail_subject()}
+							bind:value={subject}
+							oninput={() => (edited = true)}
+						/>
+						<!-- Il messaggio per intero e modificabile: l'invio manuale esiste
+							 perché una persona legga le parole prima che le legga uno
+							 sconosciuto, e chi le legge deve poterle cambiare. -->
+						<label class="flex flex-col gap-1">
+							<span class="text-sm font-medium">{m.organizers_mail_body()}</span>
+							<textarea
+								class="scrollbar-visible min-h-72 w-full rounded-md border border-border bg-background p-3 font-mono text-xs leading-relaxed"
+								bind:value={body}
+								oninput={() => (edited = true)}></textarea>
+						</label>
+						{#if edited}
+							<div>
+								<Button
+									variant="ghost"
+									size="sm"
+									onclick={() => {
+										subject = draft?.data.subject ?? '';
+										body = draft?.data.body ?? '';
+										edited = false;
+									}}
+								>
+									{m.organizers_mail_reset()}
+								</Button>
+							</div>
+						{/if}
 					{/if}
 
 					<div class="flex flex-wrap items-center gap-2">

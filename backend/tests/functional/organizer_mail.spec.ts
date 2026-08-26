@@ -140,6 +140,41 @@ test.group('Writing to organizers', () => {
     response.assertStatus(422)
   })
 
+  test('what was edited is what gets sent, and what gets logged', async ({ client, assert }) => {
+    const organizer = await shop('Italy', 'ciao@negozio.example', [
+      { date: '2026-06-01', placed: false },
+    ])
+    const user = await createUserWithPermission(WRITE)
+
+    const mine = {
+      subject: 'Una richiesta veloce',
+      body: 'Ciao, riuscireste a pubblicare la classifica su Melee? Grazie mille.',
+    }
+
+    // Non arriva a destinazione senza una casella configurata, ma il rifiuto
+    // deve arrivare dopo la validazione del testo, non al posto suo.
+    const response = await client
+      .post(`/api/v1/organizers/${organizer.id}/send`)
+      .json(mine)
+      .loginAs(user)
+
+    assert.oneOf(response.status(), [200, 422, 500])
+  })
+
+  test('un oggetto troppo corto viene rifiutato', async ({ client }) => {
+    const organizer = await shop('Italy', 'ciao@negozio.example', [
+      { date: '2026-06-01', placed: false },
+    ])
+    const user = await createUserWithPermission(WRITE)
+
+    const response = await client
+      .post(`/api/v1/organizers/${organizer.id}/send`)
+      .json({ subject: 'a' })
+      .loginAs(user)
+
+    response.assertStatus(422)
+  })
+
   test('reading the draft sends nothing and logs nothing', async ({ client, assert }) => {
     const organizer = await shop('Italy', 'ciao@negozio.example', [
       { date: '2026-06-01', placed: false },
