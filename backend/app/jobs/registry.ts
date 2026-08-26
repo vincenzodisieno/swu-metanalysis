@@ -4,6 +4,7 @@ import ImportSwuCards from '#jobs/import_swu_cards'
 import ImportCardPrices from '#jobs/import_card_prices'
 import BackfillCardPrices from '#jobs/backfill_card_prices'
 import ImportSwuArticles from '#jobs/import_swu_articles'
+import { IMPORT_MELEE_KEY } from '#constants/jobs'
 
 export type JobFieldType = 'text' | 'date' | 'daterange'
 
@@ -25,13 +26,6 @@ export type JobDefinition = {
   }
   fields: JobField[]
 }
-
-/**
- * Named rather than typed twice: the organizer mail fires this job when someone
- * answers yes, and a key spelled by hand there would break silently the day this
- * one is renamed.
- */
-export const IMPORT_MELEE_KEY = 'import-melee'
 
 export const JOB_DEFINITIONS: JobDefinition[] = [
   {

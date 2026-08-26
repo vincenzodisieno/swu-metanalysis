@@ -14,3 +14,13 @@ export const JOB_NAMES = [
 ] as const
 
 export type JobName = (typeof JOB_NAMES)[number]
+
+/**
+ * The dispatch key of the melee import, spelled once.
+ *
+ * Here rather than in `app/jobs/registry.ts` for the same reason the list above
+ * is: the registry imports every job class, and a job imports the managers it
+ * uses - so a manager that needs the key would close a circle and leave the
+ * registry half-initialised at boot. This file imports nothing.
+ */
+export const IMPORT_MELEE_KEY = 'import-melee'

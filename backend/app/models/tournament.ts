@@ -1,8 +1,9 @@
 import { TournamentSchema } from '#database/schema'
-import { column, hasMany } from '@adonisjs/lucid/orm'
-import type { HasMany } from '@adonisjs/lucid/types/relations'
+import { belongsTo, column, hasMany } from '@adonisjs/lucid/orm'
+import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Round from '#models/round'
 import Entry from '#models/entry'
+import Organizer from '#models/organizer'
 import type { Format } from '#constants/tournaments'
 
 export default class Tournament extends TournamentSchema {
@@ -14,6 +15,9 @@ export default class Tournament extends TournamentSchema {
 
   @hasMany(() => Entry)
   declare entries: HasMany<typeof Entry>
+
+  @belongsTo(() => Organizer)
+  declare organizer: BelongsTo<typeof Organizer>
 }
 
 export const TOURNAMENT_READ_FIELDS = [

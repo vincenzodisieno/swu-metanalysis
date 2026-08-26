@@ -1,7 +1,11 @@
 import OrganizerManager from '#managers/organizer_manager'
 import OrganizerTransformer from '#transformers/organizer_transformer'
 import { ORGANIZER_CONTACT_FIELDS } from '#models/organizer'
-import { listOrganizersValidator, recordOutcomeValidator } from '#validators/organizer'
+import {
+  listOrganizersValidator,
+  recordOutcomeValidator,
+  sendOrganizerMailValidator,
+} from '#validators/organizer'
 import OrganizerMailManager from '#managers/organizer_mail_manager'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -112,9 +116,11 @@ export default class OrganizersController {
     }
   }
 
-  async send({ params, auth, response }: HttpContext) {
+  async send({ params, request, auth, response }: HttpContext) {
+    const edited = await request.validateUsing(sendOrganizerMailValidator)
+
     try {
-      const sent = await new OrganizerMailManager().send(Number(params.id), auth.user!.id)
+      const sent = await new OrganizerMailManager().send(Number(params.id), auth.user!.id, edited)
 
       return { data: { id: sent.id, sentAt: sent.sentAt.toISO(), toAddress: sent.toAddress } }
     } catch (error) {

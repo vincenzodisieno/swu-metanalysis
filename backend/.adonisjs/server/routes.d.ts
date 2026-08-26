@@ -36,6 +36,8 @@ export type ScannedRoutes = {
     'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'players.players.index': { paramsTuple?: []; params?: {} }
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'missing_data.missing_data.index': { paramsTuple?: []; params?: {} }
+    'missing_data.missing_data.repair': { paramsTuple?: []; params?: {} }
     'organizers.organizers.index': { paramsTuple?: []; params?: {} }
     'organizers.organizers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers.organizers.contact': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -91,6 +93,7 @@ export type ScannedRoutes = {
     'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'players.players.index': { paramsTuple?: []; params?: {} }
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'missing_data.missing_data.index': { paramsTuple?: []; params?: {} }
     'organizers.organizers.index': { paramsTuple?: []; params?: {} }
     'organizers.organizers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers.organizers.contact': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -136,6 +139,7 @@ export type ScannedRoutes = {
     'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'players.players.index': { paramsTuple?: []; params?: {} }
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'missing_data.missing_data.index': { paramsTuple?: []; params?: {} }
     'organizers.organizers.index': { paramsTuple?: []; params?: {} }
     'organizers.organizers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers.organizers.contact': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -174,6 +178,7 @@ export type ScannedRoutes = {
     'roles.roles.store': { paramsTuple?: []; params?: {} }
     'users.users.store': { paramsTuple?: []; params?: {} }
     'users.users.invite': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'missing_data.missing_data.repair': { paramsTuple?: []; params?: {} }
     'organizers.organizers.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers.organizers.outcome': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'emailId': ParamValue} }
     'format_changes.format_changes.store': { paramsTuple?: []; params?: {} }

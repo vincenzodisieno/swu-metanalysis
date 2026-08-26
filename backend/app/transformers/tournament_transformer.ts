@@ -31,6 +31,11 @@ export default class TournamentTransformer extends BaseTransformer<Tournament> {
       // a reader west of UTC is not shown the day before.
       date: this.resource.date.toISODate(),
       missingDecks: Number(this.resource.$extras.missingDecks ?? 0),
+      // Only on the detail, where the relation is preloaded; the list answers
+      // with its own subquery-built winner and nothing else.
+      organizer: this.resource.organizer
+        ? { id: this.resource.organizer.id, name: this.resource.organizer.name }
+        : null,
       // Null where the standings were never imported; see TournamentManager.
       winner: (this.resource.$extras.winner ?? null) as {
         playerName: string

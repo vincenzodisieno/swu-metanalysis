@@ -4,6 +4,7 @@ import { DateTime } from 'luxon'
 import { Exception } from '@adonisjs/core/exceptions'
 import { JOB_DEFINITIONS, findJobDefinition, type JobDefinition } from '#jobs/registry'
 import JobRun from '#models/job_run'
+import { IMPORT_MELEE_KEY } from '#constants/jobs'
 import jobEvents from '#services/job_events_service'
 
 export default class JobManager {
@@ -17,6 +18,41 @@ export default class JobManager {
       throw new Exception(`Unknown job "${key}"`, { status: 422, code: 'E_UNKNOWN_JOB' })
     }
     return definition
+  }
+
+  /**
+   * Reads a set of tournaments from melee again.
+   *
+   * Here rather than on TournamentManager, and that is structural: the melee
+   * import *is* a job, and a job imports the managers it uses - so a manager the
+   * job depends on cannot depend on the registry in turn without leaving it
+   * half-initialised at boot. Whatever dispatches jobs belongs with the rest of
+   * the dispatching.
+   *
+   * One job, restricted to those events: the import walks days rather than
+   * links, so the window is the span of what was asked for and the link filter
+   * narrows it back to exactly those. Anything else in those days is left alone.
+   */
+  async reimportTournaments(
+    tournaments: { date: DateTime; meleeLink: string }[],
+    userId?: number | null
+  ) {
+    if (tournaments.length === 0) return null
+
+    const days = tournaments
+      .map((tournament) => tournament.date.toISODate())
+      .filter((day): day is string => !!day)
+      .sort()
+
+    return this.dispatch(
+      IMPORT_MELEE_KEY,
+      {
+        dateFrom: days[0],
+        dateTo: days.at(-1),
+        targetMeleeLinks: tournaments.map((tournament) => tournament.meleeLink).join(','),
+      },
+      userId
+    )
   }
 
   async dispatch(key: string, payload: Record<string, unknown>, userId?: number | null) {

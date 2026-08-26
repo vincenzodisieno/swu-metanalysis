@@ -11,6 +11,7 @@ import Store from '@lucide/svelte/icons/store';
 import ScrollText from '@lucide/svelte/icons/scroll-text';
 import Search from '@lucide/svelte/icons/search';
 import SearchX from '@lucide/svelte/icons/search-x';
+import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import Shield from '@lucide/svelte/icons/shield';
 import Swords from '@lucide/svelte/icons/swords';
 import TrendingUp from '@lucide/svelte/icons/trending-up';
@@ -47,6 +48,7 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/permissions': KeyRound,
 	'/jobs': ListChecks,
 	'/unresolved-cards': SearchX,
+	'/missing-data': TriangleAlert,
 	'/format-changes': Gavel,
 	'/plans': CreditCard,
 	'/login': LogIn
