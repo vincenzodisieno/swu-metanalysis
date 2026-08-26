@@ -68,6 +68,15 @@ export interface ApiDefinition {
       show: typeof routes['players.players.show']
     }
   }
+  organizers: {
+    organizers: {
+      index: typeof routes['organizers.organizers.index']
+      show: typeof routes['organizers.organizers.show']
+      contact: typeof routes['organizers.organizers.contact']
+      draft: typeof routes['organizers.organizers.draft']
+      send: typeof routes['organizers.organizers.send']
+    }
+  }
   formatChanges: {
     formatChanges: {
       index: typeof routes['format_changes.format_changes.index']

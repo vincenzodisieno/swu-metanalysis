@@ -15,6 +15,8 @@ export const PERMISSION_SLUGS = {
   JOBS_VIEW: 'jobs.view',
   CARDS_AUDIT: 'cards.audit',
   FORMAT_CHANGES_MANAGE: 'format-changes.manage',
+  ORGANIZERS_CONTACT: 'organizers.contact',
+  ORGANIZERS_WRITE_TO: 'organizers.write-to',
 } as const
 
 export type PermissionSlug = (typeof PERMISSION_SLUGS)[keyof typeof PERMISSION_SLUGS]
@@ -26,4 +28,9 @@ export const PERMISSIONS: { slug: PermissionSlug; name: string }[] = [
   { slug: PERMISSION_SLUGS.JOBS_VIEW, name: 'View job runs' },
   { slug: PERMISSION_SLUGS.CARDS_AUDIT, name: 'Audit unresolved card names' },
   { slug: PERMISSION_SLUGS.FORMAT_CHANGES_MANAGE, name: 'Record bans and rotations' },
+  { slug: PERMISSION_SLUGS.ORGANIZERS_CONTACT, name: 'See organizer contact details' },
+  {
+    slug: PERMISSION_SLUGS.ORGANIZERS_WRITE_TO,
+    name: 'Write to organizers about missing standings',
+  },
 ]

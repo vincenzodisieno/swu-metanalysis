@@ -353,6 +353,54 @@ export class MatchSchema extends BaseModel {
   declare wins: number
 }
 
+export class OrganizerEmailSchema extends BaseModel {
+  static $columns = ['body', 'createdAt', 'id', 'locale', 'organizerId', 'sentAt', 'sentByUserId', 'subject', 'toAddress', 'tournamentIds', 'updatedAt'] as const
+  $columns = OrganizerEmailSchema.$columns
+  @column()
+  declare body: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare locale: string
+  @column()
+  declare organizerId: number
+  @column.dateTime()
+  declare sentAt: DateTime
+  @column()
+  declare sentByUserId: number | null
+  @column()
+  declare subject: string
+  @column()
+  declare toAddress: string
+  @column()
+  declare tournamentIds: any
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class OrganizerSchema extends BaseModel {
+  static $columns = ['contactedAt', 'createdAt', 'email', 'id', 'links', 'meleeId', 'name', 'updatedAt'] as const
+  $columns = OrganizerSchema.$columns
+  @column.dateTime()
+  declare contactedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare email: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare links: any
+  @column()
+  declare meleeId: number
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class PasswordResetTokenSchema extends BaseModel {
   static $columns = ['createdAt', 'expiresAt', 'id', 'tokenHash', 'type', 'updatedAt', 'usedAt', 'userId'] as const
   $columns = PasswordResetTokenSchema.$columns
@@ -519,7 +567,7 @@ export class RoundSchema extends BaseModel {
 }
 
 export class TournamentSchema extends BaseModel {
-  static $columns = ['country', 'createdAt', 'date', 'format', 'id', 'location', 'meleeLink', 'players', 'set', 'structure', 'type', 'updatedAt'] as const
+  static $columns = ['country', 'createdAt', 'date', 'format', 'id', 'location', 'meleeLink', 'organizerId', 'players', 'set', 'structure', 'type', 'updatedAt'] as const
   $columns = TournamentSchema.$columns
   @column()
   declare country: string
@@ -535,6 +583,8 @@ export class TournamentSchema extends BaseModel {
   declare location: string
   @column()
   declare meleeLink: string
+  @column()
+  declare organizerId: number | null
   @column()
   declare players: number
   @column()

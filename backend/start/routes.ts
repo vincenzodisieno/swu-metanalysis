@@ -124,6 +124,27 @@ router
 
     router
       .group(() => {
+        router.get('/', [controllers.Organizers, 'index'])
+        router.get(':id', [controllers.Organizers, 'show'])
+        // Its own route, and its own permission; see OrganizersController.
+        router
+          .get(':id/contact', [controllers.Organizers, 'contact'])
+          .use(middleware.permission({ permissions: [PERMISSION_SLUGS.ORGANIZERS_CONTACT] }))
+        // Writing is a second permission, not the same one: seeing an address
+        // and sending a stranger a message are different acts.
+        router
+          .group(() => {
+            router.get(':id/draft', [controllers.Organizers, 'draft'])
+            router.post(':id/send', [controllers.Organizers, 'send'])
+          })
+          .use(middleware.permission({ permissions: [PERMISSION_SLUGS.ORGANIZERS_WRITE_TO] }))
+      })
+      .prefix('organizers')
+      .as('organizers')
+      .use(middleware.auth())
+
+    router
+      .group(() => {
         router.get('/', [controllers.FormatChanges, 'index'])
         router.get(':id', [controllers.FormatChanges, 'show'])
         router.post('/', [controllers.FormatChanges, 'store'])

@@ -2,6 +2,7 @@ import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import Tournament from '#models/tournament'
+import Organizer from '#models/organizer'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
 import { equals } from '#managers/filters'
 import type { ModifierMap } from '#managers/modifiers'
@@ -50,6 +51,9 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
    */
   protected modifiers: ModifierMap = {
     format: { column: 'tournaments.format', operators: ['eq', 'in'], sortable: true },
+    // So the organizer page can reuse the tournament list rather than grow a
+    // list endpoint of its own.
+    organizerId: { column: 'tournaments.organizer_id', operators: ['eq'], sortable: false },
     country: {
       column: 'tournaments.country',
       operators: ['eq', 'in', 'contains'],
@@ -187,6 +191,31 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     }
     const trx = transactionService.getTransaction()
 
+    /*
+     * The organizer is upserted before the tournament so the row can point at
+     * it, and their contact block is refreshed on every sighting: a shop that
+     * changes its address publishes the new one in the same place.
+     *
+     * A tournament whose page named no organization keeps whatever it had, which
+     * matters on a re-import: melee occasionally answers a page without the link,
+     * and clearing the association over one bad read would lose a fact nobody
+     * can recover from the tournament alone.
+     */
+    const scraped = data.tournament.organizer
+    const organizer = scraped
+      ? await Organizer.updateOrCreate(
+          { meleeId: scraped.meleeId },
+          {
+            meleeId: scraped.meleeId,
+            name: scraped.name,
+            email: scraped.email ?? null,
+            links: scraped.links,
+            contactedAt: DateTime.now(),
+          },
+          { client: trx }
+        )
+      : null
+
     const tournament = await Tournament.updateOrCreate(
       { meleeLink: data.tournament.meleeLink },
       {
@@ -199,6 +228,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
         meleeLink: data.tournament.meleeLink,
         format: data.tournament.format,
         date: DateTime.fromFormat(data.tournament.date, 'yyyy-MM-dd'),
+        ...(organizer ? { organizerId: organizer.id } : {}),
       },
       { client: trx }
     )

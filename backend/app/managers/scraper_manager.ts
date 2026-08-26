@@ -4,6 +4,8 @@ import type { CardData, DecklistData } from '#constants/matches'
 import type { Format, LeaderboardEntry } from '#constants/tournaments'
 
 export type TournamentData = {
+  /** Whoever ran it, as melee publishes them. Null where the page named none. */
+  organizer?: MeleeOrganizer | null
   type?: string
   players?: number
   set?: string
@@ -157,6 +159,63 @@ export function parseMeleeFormat(html: string): Format | undefined {
     return 'Limited'
   }
   return undefined
+}
+
+/** What melee publishes about whoever ran the event. */
+export type MeleeOrganizer = {
+  meleeId: number
+  name: string
+  email?: string
+  /** Their socials block, as published. Named nothing; see the migration. */
+  links: string[]
+}
+
+/**
+ * The organization a tournament page links to.
+ *
+ * Free: the page is already in hand for the rounds and the format, and the link
+ * is in it. Only the organization's own page costs a request, and only the first
+ * time one is seen.
+ */
+export function parseMeleeOrganizerId(html: string): number | undefined {
+  const id = /\/Hub\/Organization\/(\d+)/.exec(html)?.[1]
+  return id ? Number(id) : undefined
+}
+
+/**
+ * What an organizer publishes about themselves.
+ *
+ * Two places, and only two. The address is the one `mailto:` that is not the
+ * mustache placeholder beside it - the page ships the template and the rendered
+ * values together, so the first match in the document is `{{email}}`. The links
+ * come from the socials block and nowhere else: reading them off the whole page
+ * stored Google's font CDN as a shop's website.
+ */
+export function parseMeleeOrganizer(html: string, meleeId: number): MeleeOrganizer {
+  const name = /<title>([^<]*)<\/title>/
+    .exec(html)?.[1]
+    ?.replace(/\s*\|\s*Melee\s*$/, '')
+    .trim()
+
+  const email = [...html.matchAll(/mailto:([^"'<>\s]+)/g)]
+    .map((match) => match[1])
+    .find((address) => !address.includes('{{'))
+
+  const socials = /id="org-socials"([\s\S]*?)<\/div>/.exec(html)?.[1] ?? ''
+  const links = [
+    ...new Set(
+      [...socials.matchAll(/href="(https?:\/\/[^"]+)"/g)]
+        .map((match) => match[1])
+        .filter((url) => !url.includes('{{'))
+    ),
+  ]
+
+  return {
+    meleeId,
+    name: name && name !== '' ? name : `Organization ${meleeId}`,
+    email,
+    links,
+  }
 }
 
 export default class ScraperManager {
@@ -467,8 +526,16 @@ export default class ScraperManager {
       }
 
       try {
-        const { rounds, format: meleeFormat } = await this.fetchTournamentPage(tournament.meleeLink)
+        const {
+          rounds,
+          format: meleeFormat,
+          organizerId,
+        } = await this.fetchTournamentPage(tournament.meleeLink)
         if (rounds.length === 0) throw new Error('no rounds found on the tournament page')
+
+        // One request per organization per run, and none at all for one already
+        // seen: a day of events is often several flights of the same shop.
+        if (organizerId) tournament.organizer = await this.fetchOrganizer(organizerId)
 
         // melee is the only source that states the format rather than implying
         // it, so it wins whenever it says anything at all.
@@ -617,7 +684,7 @@ export default class ScraperManager {
    */
   private async fetchTournamentPage(
     tournamentUrl: string
-  ): Promise<{ rounds: { id: string; name: string }[]; format?: Format }> {
+  ): Promise<{ rounds: { id: string; name: string }[]; format?: Format; organizerId?: number }> {
     const response = await fetch(tournamentUrl, {
       headers: { 'user-agent': MELEE_USER_AGENT, 'accept-language': 'en-US' },
       signal: AbortSignal.timeout(MELEE_TIMEOUT_MS),
@@ -631,7 +698,43 @@ export default class ScraperManager {
       const name = tag.match(/data-name="([^"]+)"/)?.[1]
       if (id && name && !rounds.some((r) => r.id === id)) rounds.push({ id, name })
     }
-    return { rounds, format: parseMeleeFormat(html) }
+    return {
+      rounds,
+      format: parseMeleeFormat(html),
+      organizerId: parseMeleeOrganizerId(html),
+    }
+  }
+
+  /**
+   * One organization's contact block, fetched once per run.
+   *
+   * A day of events is often several flights of the same shop, and the page does
+   * not change between them. The cache is per scrape rather than persisted
+   * because the caller is what decides how stale is too stale.
+   */
+  private organizers = new Map<number, MeleeOrganizer | null>()
+
+  public async fetchOrganizer(meleeId: number): Promise<MeleeOrganizer | null> {
+    const known = this.organizers.get(meleeId)
+    if (known !== undefined) return known
+
+    try {
+      const response = await fetch(`${MELEE_ORIGIN}/Hub/Organization/${meleeId}`, {
+        headers: { 'user-agent': MELEE_USER_AGENT, 'accept-language': 'en-US' },
+        signal: AbortSignal.timeout(MELEE_TIMEOUT_MS),
+      })
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+
+      const organizer = parseMeleeOrganizer(await response.text(), meleeId)
+      this.organizers.set(meleeId, organizer)
+      return organizer
+    } catch (error) {
+      // An organizer that cannot be read is a tournament that still imports:
+      // this is a name beside a result, not the result.
+      console.error(`Failed to read organization ${meleeId}: ${errorMessage(error)}`)
+      this.organizers.set(meleeId, null)
+      return null
+    }
   }
 
   private async fetchRoundMatches(roundId: string): Promise<MeleeMatchRow[]> {

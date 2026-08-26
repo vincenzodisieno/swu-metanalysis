@@ -9,6 +9,7 @@ import type ArticleTransformer from '#transformers/article_transformer'
 import type CardTransformer from '#transformers/card_transformer'
 import type FormatChangeTransformer from '#transformers/format_change_transformer'
 import type JobRunTransformer from '#transformers/job_run_transformer'
+import type OrganizerTransformer from '#transformers/organizer_transformer'
 import type PermissionTransformer from '#transformers/permission_transformer'
 import type PlayerTransformer from '#transformers/player_transformer'
 import type RoleTransformer from '#transformers/role_transformer'
@@ -31,6 +32,10 @@ export namespace Data {
   export type JobRun = InferData<JobRunTransformer>
   export namespace JobRun {
     export type Variants = InferVariants<JobRunTransformer>
+  }
+  export type Organizer = InferData<OrganizerTransformer>
+  export namespace Organizer {
+    export type Variants = InferVariants<OrganizerTransformer>
   }
   export type Permission = InferData<PermissionTransformer>
   export namespace Permission {
