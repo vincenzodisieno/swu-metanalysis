@@ -158,6 +158,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     query.select(
       db.raw(
         `(select json_build_object(
+             'playerId', p.id,
              'playerName', p.name,
              'leader', ${leaderLabelSql('lc', 'e.leader_name')},
              'base', ${baseArchetypeSql('bc', 'e.base_name')},

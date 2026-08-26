@@ -186,6 +186,12 @@
 
 	type Opponent = { id: string; leader: string; base: string };
 
+	/** Wherever an archetype is named, it is a way into the page that ranks it. */
+	function archetypeHref(deck: { leader: string; base: string }): string {
+		const params = new URLSearchParams({ leader: deck.leader, base: deck.base });
+		return `${resolve('/meta/deck')}?${params}`;
+	}
+
 	const opponentOf = (row: Matchup): Opponent => ({
 		id: `${row.leader}||${row.base}`,
 		leader: row.leader,
@@ -281,8 +287,11 @@
 	</td>
 {/snippet}
 
+<!-- Ogni archetipo nominato è una via verso la pagina che lo classifica: da qui
+	 si guarda un avversario e la domanda dopo è sempre "e lui cosa gioca". -->
 {#snippet matchupName(row: Matchup, imageClass: string)}
-	<div class="flex min-w-0 items-center gap-2">
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- archetypeHref risolve la rotta e ci appende la coppia -->
+	<a href={archetypeHref(row)} class="flex min-w-0 items-center gap-2 hover:underline">
 		<CardImage name={row.leader} type="Leader" class="{imageClass} shrink-0 bg-muted" />
 		<div class="flex min-w-0 flex-col leading-tight">
 			<span class="block truncate" title={row.leader}>{row.leader}</span>
@@ -291,7 +300,8 @@
 				<span class="truncate" title={row.base}>{row.base}</span>
 			</span>
 		</div>
-	</div>
+	</a>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}
 
 {#snippet matchupSummary(title: string, rows: Matchup[])}

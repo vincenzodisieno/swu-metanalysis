@@ -1,8 +1,11 @@
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Store from '@lucide/svelte/icons/store';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
+	import Badge from '$lib/components/common/Badge.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
@@ -36,8 +39,22 @@
 	const href = (row: Organizer) => resolve('/(app)/organizers/[id]', { id: String(row.id) });
 </script>
 
+<!-- L'insegna occupa uno slot fisso come l'avatar nella lista giocatori, così
+	 ogni nome parte dalla stessa x qualunque sia la lunghezza del precedente. -->
 {#snippet nameCell(row: Organizer)}
-	<span class="truncate font-medium" title={row.name}>{row.name}</span>
+	<div class="flex min-w-0 items-center gap-3">
+		<span
+			class="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+		>
+			<Store class="size-4" aria-hidden="true" />
+		</span>
+		<div class="flex min-w-0 flex-col leading-tight">
+			<span class="font-medium">{row.name}</span>
+			<span class="text-xs text-muted-foreground tabular-nums">
+				{m.organizers_events({ count: row.tournaments })}
+			</span>
+		</div>
+	</div>
 {/snippet}
 
 {#snippet tournamentsCell(row: Organizer)}
@@ -47,11 +64,15 @@
 <!-- The number the page is for. Coloured only when there is something to act on,
 	 so a shop that finalises everything reads as quiet rather than as a zero
 	 competing for attention with the ones that do not. -->
+<!-- Un badge e non una cifra: chi apre questa pagina cerca gli organizzatori a
+	 cui manca qualcosa, e uno zero in colonna compete per l'attenzione con i
+	 numeri che invece la meritano. Chi è in pari non mostra niente. -->
 {#snippet pendingCell(row: Organizer)}
 	{#if row.withoutStandings > 0}
-		<span class="text-warning tabular-nums">{row.withoutStandings}</span>
-	{:else}
-		<span class="text-muted-foreground tabular-nums">0</span>
+		<Badge variant="warning" class="gap-1.5">
+			<TriangleAlert class="size-3" aria-hidden="true" />
+			<span class="tabular-nums">{row.withoutStandings}</span>
+		</Badge>
 	{/if}
 {/snippet}
 
@@ -63,16 +84,23 @@
 {/snippet}
 
 {#snippet organizerCard(row: Organizer)}
-	<a href={href(row)} class="flex flex-col gap-1 p-3.5">
-		<span class="truncate text-base font-semibold">{row.name}</span>
-		<span class="flex flex-wrap items-center gap-x-4 text-sm text-muted-foreground">
-			<span class="tabular-nums">{m.organizers_events({ count: row.tournaments })}</span>
-			{#if row.withoutStandings > 0}
-				<span class="text-warning tabular-nums">
-					{m.organizers_pending({ count: row.withoutStandings })}
-				</span>
-			{/if}
+	<a href={href(row)} class="flex items-center gap-3 p-3.5">
+		<span
+			class="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+		>
+			<Store class="size-5" aria-hidden="true" />
 		</span>
+		<div class="flex min-w-0 flex-col gap-1">
+			<span class="truncate text-base font-semibold">{row.name}</span>
+			<span class="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+				<span class="tabular-nums">{m.organizers_events({ count: row.tournaments })}</span>
+				{#if row.withoutStandings > 0}
+					<span class="text-warning tabular-nums">
+						{m.organizers_pending({ count: row.withoutStandings })}
+					</span>
+				{/if}
+			</span>
+		</div>
 	</a>
 {/snippet}
 
@@ -86,7 +114,12 @@
 	<InfiniteTable
 		columns={[
 			{ key: 'name', header: m.organizers_column_name(), cell: nameCell, sortField: 'name' },
-			{ key: 'tournaments', header: m.organizers_column_events(), cell: tournamentsCell },
+			{
+				key: 'tournaments',
+				header: m.organizers_column_events(),
+				cell: tournamentsCell,
+				class: 'hidden sm:table-cell'
+			},
 			{ key: 'pending', header: m.organizers_column_pending(), cell: pendingCell },
 			{ key: 'view', header: '', cell: viewCell, class: 'text-right' }
 		]}

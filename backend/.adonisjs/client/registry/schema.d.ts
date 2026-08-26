@@ -467,12 +467,12 @@ export interface Registry {
     methods: ["POST"]
     pattern: '/api/v1/organizers/:id/send'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/organizer').sendOrganizerMailValidator)>>
       paramsTuple: [ParamValue]
       params: { id: ParamValue }
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/organizer').sendOrganizerMailValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['send']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['send']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['send']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'organizers.organizers.outcome': {

@@ -29,6 +29,12 @@
 	// copies the value, so `ready` would have been frozen at false. The table is
 	// held back until it turns true, so it never fetches the unfiltered archive
 	// first and replaces it a moment later.
+	/** Wherever an archetype is named, it is a way into the page that ranks it. */
+	function archetypeHref(deck: { leader: string; base: string }): string {
+		const params = new URLSearchParams({ leader: deck.leader, base: deck.base });
+		return `${resolve('/meta/deck')}?${params}`;
+	}
+
 	const scoped = createScopedListQuery();
 	const query = scoped.query;
 	const ready = $derived(scoped.ready);
@@ -117,18 +123,32 @@
 <!-- Empty where the standings were never imported, rather than a dash that reads
 	 as "nobody won": the two are different states and only one of them is about
 	 the tournament. -->
+<!-- Two destinations in one cell, because it names two things: the player who
+	 won and the deck they won with. Reading a result is usually the start of
+	 looking one of them up. -->
 {#snippet winnerCell(t: Tournament)}
 	{#if t.winner}
+		{@const winner = t.winner}
 		<div class="flex min-w-0 items-center gap-2">
-			<CardImage name={t.winner.leader} type="Leader" class="h-8 w-12 shrink-0 bg-muted" />
+			<CardImage name={winner.leader} type="Leader" class="h-8 w-12 shrink-0 bg-muted" />
 			<div class="flex min-w-0 flex-col leading-tight">
-				<span class="truncate" title={t.winner.playerName}>{t.winner.playerName}</span>
-				<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-					<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(t.winner.aspect)}"></span>
-					<span class="truncate" title="{t.winner.leader} - {t.winner.base}">
-						{t.winner.leader}
-					</span>
-				</span>
+				<a
+					class="truncate hover:underline"
+					title={winner.playerName}
+					href={resolve('/(app)/players/[id]', { id: String(winner.playerId) })}
+				>
+					{winner.playerName}
+				</a>
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- archetypeHref resolves the route and appends the pair -->
+				<a
+					class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground hover:underline"
+					title="{winner.leader} - {winner.base}"
+					href={archetypeHref(winner)}
+				>
+					<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(winner.aspect)}"></span>
+					<span class="truncate">{winner.leader}</span>
+				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			</div>
 		</div>
 	{/if}
