@@ -307,6 +307,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
           leader: entry.leader,
           base: entry.base,
           decklistUrl: entry.decklistUrl ?? null,
+          decklistData: entry.decklistData ?? null,
         },
         entry.rank
       )

@@ -1,3 +1,5 @@
+import type { DecklistData } from '#constants/matches'
+
 export const FORMATS = ['Limited', 'Eternal', 'Premier'] as const
 
 export type Format = (typeof FORMATS)[number]
@@ -8,6 +10,15 @@ export type LeaderboardEntry = {
   leader: string
   base: string
   decklistUrl?: string | null
+  /**
+   * The list itself, when it was fetched.
+   *
+   * The standings are the only place some tournaments publish a decklist at all:
+   * whether the pairing rows carry one is an organizer's setting, and where it is
+   * off the cards reached nobody - the URL was stored and the list never landed
+   * on an entry. Carrying it here is what closes that.
+   */
+  decklistData?: DecklistData | null
   /** melee avatar, when the player has uploaded one; see ScraperManager. */
   profileImageUrl?: string | null
 }
