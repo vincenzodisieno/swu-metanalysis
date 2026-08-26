@@ -26,9 +26,16 @@ export type JobDefinition = {
   fields: JobField[]
 }
 
+/**
+ * Named rather than typed twice: the organizer mail fires this job when someone
+ * answers yes, and a key spelled by hand there would break silently the day this
+ * one is renamed.
+ */
+export const IMPORT_MELEE_KEY = 'import-melee'
+
 export const JOB_DEFINITIONS: JobDefinition[] = [
   {
-    key: 'import-melee',
+    key: IMPORT_MELEE_KEY,
     label: 'Melee import',
     job: ImportMeleeTournaments,
     fields: [

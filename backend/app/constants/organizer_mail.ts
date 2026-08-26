@@ -39,114 +39,188 @@ export const COUNTRY_LOCALE: Record<string, MailLocale> = {
   Portugal: 'pt',
 }
 
+/**
+ * What came back, when somebody bothered to record it.
+ *
+ * Silence is not one of these: an unanswered message stays null, because most of
+ * them will never be answered and reading that as a refusal would stop anyone
+ * from ever asking again.
+ */
+export const MAIL_OUTCOMES = ['yes', 'no'] as const
+
+export type MailOutcome = (typeof MAIL_OUTCOMES)[number]
+
 export type MailCopy = {
   subject: (events: number) => string
   greeting: string
-  /** Why a stranger is writing at all. */
-  why: (site: string) => string
+  /** Thanks for the event, before asking them for anything. */
+  opener: (events: number) => string
   listIntro: (events: number) => string
-  ask: string
+  /** What the missing standings mean for whoever is writing. */
+  cannot: (events: number) => string
+  ask: (events: number) => string
+  thanks: string
   signoff: string
 }
 
 /**
  * The message itself.
  *
- * Short on purpose, and it asks rather than tells: whoever reads it owes nobody
- * anything, and the standings are theirs to publish or not. It also says where
- * the request comes from and what the data is used for, because an unsolicited
- * message that explains neither is indistinguishable from spam.
+ * A person asking about an event, not a service announcing a collection. It
+ * opens by thanking them, names the events, says plainly that the leaderboard
+ * cannot be seen, and asks whether the standings could be generated - and it
+ * does not explain what the results are used for, because that is not why anyone
+ * would want them published.
+ *
+ * Nothing here tells them anything: the standings are theirs to publish or not,
+ * and whoever reads this owes nobody a reply.
  */
 export const MAIL_COPY: Record<'en' | MailLocale, MailCopy> = {
   en: {
     subject: (events) =>
-      events === 1
-        ? 'Final standings missing for one event'
-        : `Final standings missing for ${events} events`,
+      events === 1 ? 'Final standings on Melee' : `Final standings on Melee for ${events} events`,
     greeting: 'Hello,',
-    why: (site) =>
-      `we collect Star Wars: Unlimited tournament results published on Melee and turn them into public metagame statistics at ${site}.`,
+    opener: (events) =>
+      events === 1
+        ? 'first of all, thank you for running this event.'
+        : 'first of all, thank you for running these events.',
     listIntro: (events) =>
       events === 1
-        ? 'One of the events you organised has no final standings published on Melee:'
-        : 'These events you organised have no final standings published on Melee:',
-    ask: 'If you are able to publish them, they will be picked up automatically within a day, and the players who attended will appear in the statistics. If the event was cancelled or never finished, please ignore this message.',
-    signoff: 'Thank you for organising, and for your time.',
+        ? 'I noticed that the final standings for this event have not yet been generated or published on Melee:'
+        : 'I noticed that the final standings for these events have not yet been generated or published on Melee:',
+    cannot: (events) =>
+      events === 1
+        ? 'Because it has not been finalised in the system, the final leaderboard is not visible.'
+        : 'Because they have not been finalised in the system, the final leaderboards are not visible.',
+    ask: (events) =>
+      events === 1
+        ? 'Would it be possible for the tournament organizer to log into Melee and generate the final standings for it?'
+        : 'Would it be possible for the tournament organizer to log into Melee and generate the final standings for them?',
+    thanks: 'Thank you very much for your time, and for the work you do for the game.',
+    signoff: 'Best regards,',
   },
   it: {
     subject: (events) =>
       events === 1
-        ? 'Classifica finale mancante per un evento'
-        : `Classifica finale mancante per ${events} eventi`,
+        ? 'Classifica finale su Melee'
+        : `Classifica finale su Melee per ${events} eventi`,
     greeting: 'Salve,',
-    why: (site) =>
-      `raccogliamo i risultati dei tornei di Star Wars: Unlimited pubblicati su Melee e li trasformiamo in statistiche pubbliche sul metagame su ${site}.`,
+    opener: (events) =>
+      events === 1
+        ? 'prima di tutto, grazie per aver organizzato questo evento.'
+        : 'prima di tutto, grazie per aver organizzato questi eventi.',
     listIntro: (events) =>
       events === 1
-        ? 'Uno degli eventi che avete organizzato non ha la classifica finale pubblicata su Melee:'
-        : 'Questi eventi che avete organizzato non hanno la classifica finale pubblicata su Melee:',
-    ask: "Se vi è possibile pubblicarla, verrà raccolta automaticamente entro un giorno e i giocatori presenti compariranno nelle statistiche. Se l'evento è stato annullato o non è mai stato concluso, ignorate pure questo messaggio.",
-    signoff: 'Grazie per il lavoro di organizzazione e per il tempo dedicato.',
+        ? 'Ho notato che la classifica finale di questo evento non è ancora stata generata o pubblicata su Melee:'
+        : 'Ho notato che le classifiche finali di questi eventi non sono ancora state generate o pubblicate su Melee:',
+    cannot: (events) =>
+      events === 1
+        ? 'Non essendo stata finalizzata nel sistema, la classifica non è visibile.'
+        : 'Non essendo state finalizzate nel sistema, le classifiche non sono visibili.',
+    ask: (events) =>
+      events === 1
+        ? "Sarebbe possibile per l'organizzatore accedere a Melee e generare la classifica finale?"
+        : "Sarebbe possibile per l'organizzatore accedere a Melee e generare le classifiche finali?",
+    thanks: 'Grazie mille per il tempo dedicato e per il lavoro che fate per il gioco.',
+    signoff: 'Cordiali saluti,',
   },
   fr: {
     subject: (events) =>
       events === 1
-        ? 'Classement final manquant pour un événement'
-        : `Classement final manquant pour ${events} événements`,
+        ? 'Classement final sur Melee'
+        : `Classement final sur Melee pour ${events} événements`,
     greeting: 'Bonjour,',
-    why: (site) =>
-      `nous collectons les résultats des tournois Star Wars: Unlimited publiés sur Melee et en tirons des statistiques publiques sur le métagame, sur ${site}.`,
+    opener: (events) =>
+      events === 1
+        ? "tout d'abord, merci d'avoir organisé cet événement."
+        : "tout d'abord, merci d'avoir organisé ces événements.",
     listIntro: (events) =>
       events === 1
-        ? "L'un des événements que vous avez organisés n'a pas de classement final publié sur Melee :"
-        : "Ces événements que vous avez organisés n'ont pas de classement final publié sur Melee :",
-    ask: "Si vous pouvez le publier, il sera récupéré automatiquement sous un jour et les joueurs présents apparaîtront dans les statistiques. Si l'événement a été annulé ou n'est jamais allé à son terme, merci d'ignorer ce message.",
-    signoff: "Merci pour votre travail d'organisation et pour votre temps.",
+        ? "J'ai remarqué que le classement final de cet événement n'a pas encore été généré ni publié sur Melee :"
+        : "J'ai remarqué que les classements finaux de ces événements n'ont pas encore été générés ni publiés sur Melee :",
+    cannot: (events) =>
+      events === 1
+        ? "N'ayant pas été finalisé dans le système, le classement n'est pas visible."
+        : "N'ayant pas été finalisés dans le système, les classements ne sont pas visibles.",
+    ask: (events) =>
+      events === 1
+        ? "Serait-il possible que l'organisateur se connecte à Melee et génère le classement final ?"
+        : "Serait-il possible que l'organisateur se connecte à Melee et génère les classements finaux ?",
+    thanks: 'Merci beaucoup pour votre temps et pour le travail que vous faites pour le jeu.',
+    signoff: 'Cordialement,',
   },
   es: {
     subject: (events) =>
       events === 1
-        ? 'Falta la clasificación final de un evento'
-        : `Falta la clasificación final de ${events} eventos`,
+        ? 'Clasificación final en Melee'
+        : `Clasificación final en Melee de ${events} eventos`,
     greeting: 'Hola:',
-    why: (site) =>
-      `recopilamos los resultados de los torneos de Star Wars: Unlimited publicados en Melee y los convertimos en estadísticas públicas del metajuego en ${site}.`,
+    opener: (events) =>
+      events === 1
+        ? 'antes de nada, gracias por organizar este evento.'
+        : 'antes de nada, gracias por organizar estos eventos.',
     listIntro: (events) =>
       events === 1
-        ? 'Uno de los eventos que habéis organizado no tiene la clasificación final publicada en Melee:'
-        : 'Estos eventos que habéis organizado no tienen la clasificación final publicada en Melee:',
-    ask: 'Si podéis publicarla, se recogerá automáticamente en un día y los jugadores asistentes aparecerán en las estadísticas. Si el evento se canceló o nunca llegó a terminarse, ignorad este mensaje.',
-    signoff: 'Gracias por organizar y por vuestro tiempo.',
+        ? 'He visto que la clasificación final de este evento todavía no se ha generado ni publicado en Melee:'
+        : 'He visto que las clasificaciones finales de estos eventos todavía no se han generado ni publicado en Melee:',
+    cannot: (events) =>
+      events === 1
+        ? 'Al no haberse finalizado en el sistema, la clasificación no se puede ver.'
+        : 'Al no haberse finalizado en el sistema, las clasificaciones no se pueden ver.',
+    ask: (events) =>
+      events === 1
+        ? '¿Sería posible que el organizador entrase en Melee y generase la clasificación final?'
+        : '¿Sería posible que el organizador entrase en Melee y generase las clasificaciones finales?',
+    thanks: 'Muchas gracias por vuestro tiempo y por el trabajo que hacéis por el juego.',
+    signoff: 'Un saludo,',
   },
   de: {
     subject: (events) =>
-      events === 1
-        ? 'Endstand fehlt für eine Veranstaltung'
-        : `Endstand fehlt für ${events} Veranstaltungen`,
+      events === 1 ? 'Endstand auf Melee' : `Endstand auf Melee für ${events} Veranstaltungen`,
     greeting: 'Guten Tag,',
-    why: (site) =>
-      `wir sammeln die auf Melee veröffentlichten Turnierergebnisse zu Star Wars: Unlimited und erstellen daraus öffentliche Metagame-Statistiken auf ${site}.`,
+    opener: (events) =>
+      events === 1
+        ? 'zunächst einmal vielen Dank, dass Sie diese Veranstaltung ausgerichtet haben.'
+        : 'zunächst einmal vielen Dank, dass Sie diese Veranstaltungen ausgerichtet haben.',
     listIntro: (events) =>
       events === 1
-        ? 'Für eine von Ihnen organisierte Veranstaltung ist auf Melee kein Endstand veröffentlicht:'
-        : 'Für diese von Ihnen organisierten Veranstaltungen ist auf Melee kein Endstand veröffentlicht:',
-    ask: 'Falls Sie ihn veröffentlichen können, wird er innerhalb eines Tages automatisch übernommen und die teilnehmenden Spieler erscheinen in den Statistiken. Wurde die Veranstaltung abgesagt oder nie beendet, ignorieren Sie diese Nachricht bitte.',
-    signoff: 'Vielen Dank für Ihre Organisationsarbeit und Ihre Zeit.',
+        ? 'Mir ist aufgefallen, dass der Endstand dieser Veranstaltung auf Melee noch nicht erstellt oder veröffentlicht wurde:'
+        : 'Mir ist aufgefallen, dass die Endstände dieser Veranstaltungen auf Melee noch nicht erstellt oder veröffentlicht wurden:',
+    cannot: (events) =>
+      events === 1
+        ? 'Da er im System nicht abgeschlossen wurde, ist die Endtabelle nicht einsehbar.'
+        : 'Da sie im System nicht abgeschlossen wurden, sind die Endtabellen nicht einsehbar.',
+    ask: (events) =>
+      events === 1
+        ? 'Wäre es möglich, dass sich der Turnierorganisator bei Melee anmeldet und den Endstand erstellt?'
+        : 'Wäre es möglich, dass sich der Turnierorganisator bei Melee anmeldet und die Endstände erstellt?',
+    thanks: 'Vielen Dank für Ihre Zeit und für Ihre Arbeit für das Spiel.',
+    signoff: 'Mit freundlichen Grüßen,',
   },
   pt: {
     subject: (events) =>
       events === 1
-        ? 'Falta a classificação final de um evento'
-        : `Falta a classificação final de ${events} eventos`,
+        ? 'Classificação final no Melee'
+        : `Classificação final no Melee de ${events} eventos`,
     greeting: 'Olá,',
-    why: (site) =>
-      `recolhemos os resultados dos torneios de Star Wars: Unlimited publicados no Melee e transformamo-los em estatísticas públicas do metagame em ${site}.`,
+    opener: (events) =>
+      events === 1
+        ? 'antes de mais, obrigado por terem organizado este evento.'
+        : 'antes de mais, obrigado por terem organizado estes eventos.',
     listIntro: (events) =>
       events === 1
-        ? 'Um dos eventos que organizaram não tem a classificação final publicada no Melee:'
-        : 'Estes eventos que organizaram não têm a classificação final publicada no Melee:',
-    ask: 'Se puderem publicá-la, será recolhida automaticamente no prazo de um dia e os jogadores presentes aparecerão nas estatísticas. Se o evento foi cancelado ou nunca chegou ao fim, ignorem esta mensagem.',
-    signoff: 'Obrigado pelo trabalho de organização e pelo vosso tempo.',
+        ? 'Reparei que a classificação final deste evento ainda não foi gerada nem publicada no Melee:'
+        : 'Reparei que as classificações finais destes eventos ainda não foram geradas nem publicadas no Melee:',
+    cannot: (events) =>
+      events === 1
+        ? 'Por não ter sido finalizada no sistema, a classificação não está visível.'
+        : 'Por não terem sido finalizadas no sistema, as classificações não estão visíveis.',
+    ask: (events) =>
+      events === 1
+        ? 'Seria possível o organizador entrar no Melee e gerar a classificação final?'
+        : 'Seria possível o organizador entrar no Melee e gerar as classificações finais?',
+    thanks: 'Muito obrigado pelo vosso tempo e pelo trabalho que fazem pelo jogo.',
+    signoff: 'Com os melhores cumprimentos,',
   },
 }
 

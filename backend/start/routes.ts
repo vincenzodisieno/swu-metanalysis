@@ -136,6 +136,7 @@ router
           .group(() => {
             router.get(':id/draft', [controllers.Organizers, 'draft'])
             router.post(':id/send', [controllers.Organizers, 'send'])
+            router.post(':id/emails/:emailId/outcome', [controllers.Organizers, 'outcome'])
           })
           .use(middleware.permission({ permissions: [PERMISSION_SLUGS.ORGANIZERS_WRITE_TO] }))
       })
