@@ -38,6 +38,7 @@ export default class TournamentTransformer extends BaseTransformer<Tournament> {
         : null,
       // Null where the standings were never imported; see TournamentManager.
       winner: (this.resource.$extras.winner ?? null) as {
+        playerId: number
         playerName: string
         leader: string
         base: string

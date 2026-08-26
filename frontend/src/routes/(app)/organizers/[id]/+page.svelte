@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Mail from '@lucide/svelte/icons/mail';
+	import Store from '@lucide/svelte/icons/store';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
@@ -211,7 +212,12 @@
 {/snippet}
 
 {#snippet typeCell(row: Tournament)}
-	<span class="truncate">{row.type}</span>
+	<a
+		class="truncate hover:underline"
+		href={resolve('/(app)/tournaments/[id]', { id: String(row.id) })}
+	>
+		{row.type}
+	</a>
 {/snippet}
 
 {#snippet playersCell(row: Tournament)}
@@ -221,7 +227,13 @@
 <!-- The winner doubles as the answer: an event that has one has standings. -->
 {#snippet standingsCell(row: Tournament)}
 	{#if row.winner}
-		<span class="truncate text-muted-foreground">{row.winner.playerName}</span>
+		{@const winner = row.winner}
+		<a
+			class="truncate text-muted-foreground hover:underline"
+			href={resolve('/(app)/players/[id]', { id: String(winner.playerId) })}
+		>
+			{winner.playerName}
+		</a>
 	{:else}
 		<span class="text-warning">{m.organizers_no_standings()}</span>
 	{/if}
@@ -240,6 +252,20 @@
 		<Card><Skeleton class="h-24 w-full" /></Card>
 	{:else}
 		<Card>
+			<div class="mb-4 flex items-center gap-3">
+				<span
+					class="flex size-11 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+				>
+					<Store class="size-5" aria-hidden="true" />
+				</span>
+				<div class="flex min-w-0 flex-col leading-tight">
+					<span class="truncate font-semibold">{detail.data.name}</span>
+					<span class="text-xs text-muted-foreground tabular-nums">
+						melee #{detail.data.meleeId}
+					</span>
+				</div>
+			</div>
+
 			<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
 				<Stat label={m.organizers_column_events()} value={String(detail.summary.tournaments)} />
 				<Stat label={m.organizers_stat_players()} value={String(detail.summary.players)} />

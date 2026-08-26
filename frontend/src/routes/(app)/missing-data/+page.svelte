@@ -1,5 +1,8 @@
 <script lang="ts">
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import Store from '@lucide/svelte/icons/store';
+	import UserX from '@lucide/svelte/icons/user-x';
+	import Wrench from '@lucide/svelte/icons/wrench';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
@@ -9,7 +12,7 @@
 	import Card from '$lib/components/common/Card.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
-	import Stat from '$lib/components/common/Stat.svelte';
+	import { encodeListQuery } from '$shared/list_query';
 	import type { Registry } from '$api-registry/schema';
 
 	type Report = Registry['missing_data.missing_data.index']['types']['response'];
@@ -35,6 +38,15 @@
 				report = error ? null : (result as Report);
 			});
 	});
+
+	/** La giornata è una via verso i tornei che la compongono. */
+	function tournamentsOn(date: string): string {
+		const q = encodeListQuery({
+			filters: [{ field: 'date', operator: 'between', value: [date, date] }],
+			sort: [{ field: 'date', direction: 'desc' }]
+		});
+		return `${resolve('/tournaments')}?q=${encodeURIComponent(q)}`;
+	}
 
 	async function repair(date: string) {
 		if (repairing !== null || queued.includes(date)) return;
@@ -64,25 +76,39 @@
 	{:else if loading || !report}
 		<Card><Skeleton class="h-24 w-full" /></Card>
 	{:else}
-		<!-- Three counts and not one: the remedies differ, and only the first is
-			 ours to apply. A single "missing data" number would suggest the last
-			 one is a job somebody forgot to run. -->
-		<div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-			<Card>
-				<Stat label={m.missing_broken_label()} value={String(report.data.brokenDecklists)} />
-				<p class="mt-1 text-xs text-muted-foreground">
-					{m.missing_broken_hint({ days: report.data.brokenDays })}
-				</p>
-			</Card>
-			<Card>
-				<Stat label={m.missing_standings_label()} value={String(report.data.withoutStandings)} />
-				<p class="mt-1 text-xs text-muted-foreground">{m.missing_standings_hint()}</p>
-			</Card>
-			<Card>
-				<Stat label={m.missing_never_label()} value={String(report.data.neverPublished)} />
-				<p class="mt-1 text-xs text-muted-foreground">{m.missing_never_hint()}</p>
-			</Card>
-		</div>
+		<!-- Una riga sola e tre voci, non tre schede uguali: sono lo stesso fatto
+			 visto da tre lati, e incorniciarle separatamente le farebbe leggere come
+			 tre sezioni indipendenti. Solo la prima ha un rimedio in questa pagina. -->
+		<Card>
+			<dl class="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-3">
+				<div class="flex flex-col gap-1">
+					<dt class="flex items-center gap-2 text-sm font-medium">
+						<Wrench class="size-4 shrink-0 text-warning" aria-hidden="true" />
+						{m.missing_broken_label()}
+					</dt>
+					<dd class="text-2xl font-semibold tabular-nums">{report.data.brokenDecklists}</dd>
+					<dd class="text-xs text-muted-foreground">
+						{m.missing_broken_hint({ days: report.data.brokenDays })}
+					</dd>
+				</div>
+				<div class="flex flex-col gap-1">
+					<dt class="flex items-center gap-2 text-sm font-medium">
+						<Store class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+						{m.missing_standings_label()}
+					</dt>
+					<dd class="text-2xl font-semibold tabular-nums">{report.data.withoutStandings}</dd>
+					<dd class="text-xs text-muted-foreground">{m.missing_standings_hint()}</dd>
+				</div>
+				<div class="flex flex-col gap-1">
+					<dt class="flex items-center gap-2 text-sm font-medium">
+						<UserX class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+						{m.missing_never_label()}
+					</dt>
+					<dd class="text-2xl font-semibold tabular-nums">{report.data.neverPublished}</dd>
+					<dd class="text-xs text-muted-foreground">{m.missing_never_hint()}</dd>
+				</div>
+			</dl>
+		</Card>
 
 		{#if report.data.withoutStandings > 0}
 			<Card>
@@ -118,7 +144,13 @@
 							<tbody class="[&>tr+tr>td]:border-t [&>tr+tr>td]:border-t-border">
 								{#each report.days as day (day.date)}
 									<tr>
-										<td class="py-2 pr-4 tabular-nums">{formatDate(day.date)}</td>
+										<td class="py-2 pr-4 tabular-nums">
+											<!-- eslint-disable svelte/no-navigation-without-resolve -- la rotta è risolta e la data va in query -->
+											<a class="hover:underline" href={tournamentsOn(day.date)}>
+												{formatDate(day.date)}
+											</a>
+											<!-- eslint-enable svelte/no-navigation-without-resolve -->
+										</td>
 										<td class="py-2 pr-4 tabular-nums">{day.entries}</td>
 										<td class="py-2 pr-4 text-muted-foreground tabular-nums">
 											{day.tournaments}
