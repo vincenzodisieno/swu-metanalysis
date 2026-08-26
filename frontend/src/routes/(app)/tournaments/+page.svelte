@@ -7,16 +7,23 @@
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import CardImage from '$lib/components/common/CardImage.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import { tournamentFilters, createScopedListQuery } from '$lib/facets.svelte';
 	import { clearFiltersAction } from '$lib/list-query.svelte';
+	import { aspectDot } from '$lib/aspects';
+	import { cardArtState } from '$lib/cards.svelte';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
 
 	type Tournament = Registry['tournaments.tournaments.index']['types']['response']['data'][number];
 
 	let loadError = $state(false);
+
+	$effect(() => {
+		cardArtState.load();
+	});
 
 	// Not destructured: spreading an object with a getter reads it once and
 	// copies the value, so `ready` would have been frozen at false. The table is
@@ -107,6 +114,26 @@
 	 A size up from the table's own type, not a size down: a phone is where this
 	 list is actually read, and the 12px caption a data table can carry under a
 	 heading is not a line anyone reads standing up between rounds. -->
+<!-- Empty where the standings were never imported, rather than a dash that reads
+	 as "nobody won": the two are different states and only one of them is about
+	 the tournament. -->
+{#snippet winnerCell(t: Tournament)}
+	{#if t.winner}
+		<div class="flex min-w-0 items-center gap-2">
+			<CardImage name={t.winner.leader} type="Leader" class="h-8 w-12 shrink-0 bg-muted" />
+			<div class="flex min-w-0 flex-col leading-tight">
+				<span class="truncate" title={t.winner.playerName}>{t.winner.playerName}</span>
+				<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+					<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(t.winner.aspect)}"></span>
+					<span class="truncate" title="{t.winner.leader} - {t.winner.base}">
+						{t.winner.leader}
+					</span>
+				</span>
+			</div>
+		</div>
+	{/if}
+{/snippet}
+
 {#snippet tournamentCard(t: Tournament)}
 	<a
 		href={resolve('/(app)/tournaments/[id]', { id: String(t.id) })}
@@ -123,6 +150,18 @@
 			</div>
 			<FormatBadge format={t.format} />
 		</div>
+		{#if t.winner}
+			<div class="flex min-w-0 items-center gap-2">
+				<CardImage name={t.winner.leader} type="Leader" class="h-9 w-13 shrink-0 bg-muted" />
+				<div class="flex min-w-0 flex-col leading-tight">
+					<span class="truncate text-sm font-medium">{t.winner.playerName}</span>
+					<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+						<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(t.winner.aspect)}"></span>
+						<span class="truncate">{t.winner.leader}</span>
+					</span>
+				</div>
+			</div>
+		{/if}
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
 			<span class="tabular-nums">
 				{m.tournaments_column_players()}
@@ -167,6 +206,12 @@
 				header: m.tournaments_column_players(),
 				cell: playersCell,
 				sortField: 'players'
+			},
+			{
+				key: 'winner',
+				header: m.tournaments_column_winner(),
+				cell: winnerCell,
+				class: 'hidden sm:table-cell'
 			},
 			{
 				key: 'missing',

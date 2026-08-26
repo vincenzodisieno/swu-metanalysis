@@ -26,10 +26,17 @@ test.group('parseMeleeFormat', () => {
     assert.equal(parseMeleeFormat(headline('Format: Draft')), 'Limited')
   })
 
-  test('takes the pool-defining format when an event lists several', ({ assert }) => {
-    // A sealed event that drafts on day two, which is how every Limited
-    // Regional Championship is published.
+  test('a sealed event that drafts later is still Limited', ({ assert }) => {
+    // How every Limited Regional Championship is published: no constructed
+    // format anywhere in the list.
     assert.equal(parseMeleeFormat(headline('Format: Sealed, Draft')), 'Limited')
+  })
+
+  test('a constructed format wins over the drafted rounds beside it', ({ assert }) => {
+    // The 2026 Galactic Championship. Read as Limited it filed the year's
+    // biggest Premier event away from every other Premier result.
+    assert.equal(parseMeleeFormat(headline('Format: Draft, Premier, Draft2')), 'Premier')
+    assert.equal(parseMeleeFormat(headline('Format: Draft, Eternal')), 'Eternal')
   })
 
   test('keeps the caller guess when the headline says nothing', ({ assert }) => {

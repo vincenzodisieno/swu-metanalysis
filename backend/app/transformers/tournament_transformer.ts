@@ -31,6 +31,13 @@ export default class TournamentTransformer extends BaseTransformer<Tournament> {
       // a reader west of UTC is not shown the day before.
       date: this.resource.date.toISODate(),
       missingDecks: Number(this.resource.$extras.missingDecks ?? 0),
+      // Null where the standings were never imported; see TournamentManager.
+      winner: (this.resource.$extras.winner ?? null) as {
+        playerName: string
+        leader: string
+        base: string
+        aspect: string
+      } | null,
       entries: entries.sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity)),
       rounds: (this.resource.rounds ?? []).map((round) => ({
         ...this.pick(round, ROUND_READ_FIELDS),

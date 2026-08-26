@@ -122,10 +122,15 @@ function deriveFormat(rawType: string, location: string): Format {
  * it outright.
  *
  * melee prints it in the headline as `Format: <list>`, and the list can name more
- * than one - a sealed event that drafts on day two is "Sealed, Draft". The three
- * the app knows are matched in order of how specific they are, so a mixed event
- * is filed under the format that decided its card pool rather than under whatever
- * melee happened to list first.
+ * than one. A constructed format wins whenever one is present, because that is
+ * the part these numbers are about: an archetype is a deck someone built, and the
+ * drafted rounds of an event contribute standings but no archetype anyone chose.
+ *
+ * The 2026 Galactic Championship is the case that settled it - "Draft, Premier,
+ * Draft2" - and reading it as Limited filed the year's biggest constructed event
+ * away from every other Premier result. An event is Limited only when it names no
+ * constructed format at all, which is how a sealed Regional that drafts on day
+ * two - "Sealed, Draft" - still reads as Limited.
  *
  * Returns undefined rather than a default when the headline names nothing the app
  * knows - store-level events are published as "FreeForm", which says only that
@@ -141,13 +146,16 @@ export function parseMeleeFormat(html: string): Format | undefined {
   if (!listed) return undefined
 
   const names = listed.split(',').map((name) => name.trim().toLowerCase())
+
   if (names.includes('eternal')) return 'Eternal'
-  // Sealed and draft are two ways of building a pool on the day, and the app
-  // keeps one bucket for both.
-  if (names.some((name) => name === 'sealed' || name === 'draft' || name === 'limited')) {
+  if (names.includes('premier')) return 'Premier'
+
+  // Only once no constructed format was named. Sealed and draft are two ways of
+  // building a pool on the day, and the app keeps one bucket for both; melee
+  // numbers repeated rounds, so a second draft arrives as `draft2`.
+  if (names.some((name) => name === 'sealed' || name === 'limited' || name.startsWith('draft'))) {
     return 'Limited'
   }
-  if (names.includes('premier')) return 'Premier'
   return undefined
 }
 

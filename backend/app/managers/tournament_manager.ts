@@ -7,7 +7,13 @@ import { equals } from '#managers/filters'
 import type { ModifierMap } from '#managers/modifiers'
 import type { ListSort } from '#constants/list_query'
 import { FORMATS } from '#constants/tournaments'
-import { SET_IN_ORDER, type SwuSet } from '#constants/star_wars'
+import {
+  SET_IN_ORDER,
+  aspectSql,
+  baseArchetypeSql,
+  leaderLabelSql,
+  type SwuSet,
+} from '#constants/star_wars'
 import transactionService from '#services/transaction_service'
 import FormatChangeManager from '#managers/format_change_manager'
 import Entry from '#models/entry'
@@ -126,6 +132,39 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
           where e.tournament_id = tournaments.id
             and exists (select 1 from deck_cards dc where dc.entry_id = e.id and dc.zone = 'main')
         ), 0) as "missingDecks"`
+      )
+    )
+
+    /*
+     * Who won, when the standings say so.
+     *
+     * A correlated subquery rather than a preloaded relation: the list is the
+     * page that asks for fifty tournaments at a time, and loading an entry
+     * apiece to read one row from it is fifty joins for four fields. The same
+     * shape `missingDecks` above already uses.
+     *
+     * `rank = 1` and nothing else, so an event whose standings were never
+     * imported answers null instead of guessing from the round table - which is
+     * the difference between "nobody has won yet" and "we do not know".
+     *
+     * The labels come from the same helpers every other page formats an
+     * archetype with, so the winner here reads exactly as it does on the meta
+     * table rather than nearly.
+     */
+    query.select(
+      db.raw(
+        `(select json_build_object(
+             'playerName', p.name,
+             'leader', ${leaderLabelSql('lc', 'e.leader_name')},
+             'base', ${baseArchetypeSql('bc', 'e.base_name')},
+             'aspect', ${aspectSql('bc', 'e.base_name')}
+           )
+         from entries e
+         join players p on p.id = e.player_id
+         left join cards lc on lc.id = e.leader_card_id
+         left join cards bc on bc.id = e.base_card_id
+         where e.tournament_id = tournaments.id and e."rank" = 1
+         limit 1) as "winner"`
       )
     )
 
