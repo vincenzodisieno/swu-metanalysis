@@ -451,6 +451,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['send']>>>
     }
   }
+  'organizers.organizers.outcome': {
+    methods: ["POST"]
+    pattern: '/api/v1/organizers/:id/emails/:emailId/outcome'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/organizer').recordOutcomeValidator)>>
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; emailId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/organizer').recordOutcomeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['outcome']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['outcome']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'format_changes.format_changes.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/format-changes'

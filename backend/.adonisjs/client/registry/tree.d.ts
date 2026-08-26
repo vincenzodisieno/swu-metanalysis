@@ -75,6 +75,7 @@ export interface ApiDefinition {
       contact: typeof routes['organizers.organizers.contact']
       draft: typeof routes['organizers.organizers.draft']
       send: typeof routes['organizers.organizers.send']
+      outcome: typeof routes['organizers.organizers.outcome']
     }
   }
   formatChanges: {

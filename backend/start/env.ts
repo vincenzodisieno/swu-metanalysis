@@ -80,6 +80,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   SMTP_USERNAME: Env.schema.string.optional(),
   SMTP_PASSWORD: Env.schema.string.optional(),
   MAIL_FROM_ADDRESS: Env.schema.string.optional(),
+  MAIL_SIGNATURE: Env.schema.string.optional(),
   MAIL_FROM_NAME: Env.schema.string.optional(),
 
   /** Where an invitation link points; the API and the site are not the same host. */

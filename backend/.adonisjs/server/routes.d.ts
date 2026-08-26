@@ -41,6 +41,7 @@ export type ScannedRoutes = {
     'organizers.organizers.contact': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers.organizers.draft': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers.organizers.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'organizers.organizers.outcome': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'emailId': ParamValue} }
     'format_changes.format_changes.index': { paramsTuple?: []; params?: {} }
     'format_changes.format_changes.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'format_changes.format_changes.store': { paramsTuple?: []; params?: {} }
@@ -174,6 +175,7 @@ export type ScannedRoutes = {
     'users.users.store': { paramsTuple?: []; params?: {} }
     'users.users.invite': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers.organizers.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'organizers.organizers.outcome': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'emailId': ParamValue} }
     'format_changes.format_changes.store': { paramsTuple?: []; params?: {} }
     'cards.cards.alias': { paramsTuple?: []; params?: {} }
     'jobs.jobs.dispatch': { paramsTuple?: []; params?: {} }

@@ -35,6 +35,7 @@
 
 	let draft = $state<DraftResponse | null>(null);
 	let sending = $state(false);
+	let recording = $state<number | null>(null);
 	/** Bumped after a send, so the draft and the log are read again. */
 	let mailNonce = $state(0);
 
@@ -131,6 +132,36 @@
 			return;
 		}
 		toastState.success(m.organizers_mail_sent());
+		mailNonce += 1;
+	}
+
+	/**
+	 * Segna cosa hanno risposto. Un sì fa ripartire l'import da solo.
+	 *
+	 * Nessuno può saperlo dal sistema: la risposta arriva nella casella di
+	 * qualcuno, non qui. Ed è il momento giusto per rileggere Melee, perché
+	 * chiedere a una persona di ricordarsene è chiederle di dimenticarsene.
+	 */
+	async function record(emailId: number, outcome: 'yes' | 'no') {
+		if (recording !== null) return;
+		recording = emailId;
+
+		const [result, error] = await api
+			.request('organizers.organizers.outcome', {
+				params: { id, emailId: String(emailId) },
+				body: { outcome }
+			})
+			.safe();
+
+		recording = null;
+		if (error) {
+			toastState.error(m.common_error_generic());
+			return;
+		}
+
+		toastState.success(
+			result.data.reimportJobId ? m.organizers_mail_reimport_started() : m.organizers_mail_noted()
+		);
 		mailNonce += 1;
 	}
 
@@ -263,12 +294,55 @@
 						<Button onclick={send} disabled={!!draft.data.blocked || sending}>
 							{m.organizers_mail_send()}
 						</Button>
-						{#if draft.history.length > 0}
-							<span class="text-xs text-muted-foreground">
-								{m.organizers_mail_count({ count: draft.history.length })}
-							</span>
-						{/if}
 					</div>
+
+					{#if draft.history.length > 0}
+						<div class="flex flex-col gap-2 border-t border-border pt-4">
+							<span class="text-xs font-medium text-muted-foreground">
+								{m.organizers_mail_history()}
+							</span>
+							{#each draft.history as sent (sent.id)}
+								<div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+									<span class="text-muted-foreground tabular-nums">
+										{formatDate(sent.sentAt)}
+										·
+										{m.organizers_mail_about({ count: sent.tournamentIds.length })}
+									</span>
+
+									{#if sent.outcome === 'yes'}
+										<span class="text-sm text-success">
+											{sent.reimportJobId
+												? m.organizers_mail_yes_reimported()
+												: m.organizers_mail_yes()}
+										</span>
+									{:else if sent.outcome === 'no'}
+										<span class="text-sm text-muted-foreground">{m.organizers_mail_no()}</span>
+									{:else}
+										<!-- Solo finché non c'è una risposta: registrato l'esito, i
+											 pulsanti lasciano il posto a quello che è successo. -->
+										<span class="flex flex-wrap gap-2">
+											<Button
+												variant="outline"
+												size="sm"
+												disabled={recording !== null}
+												onclick={() => record(sent.id, 'yes')}
+											>
+												{m.organizers_mail_answered_yes()}
+											</Button>
+											<Button
+												variant="ghost"
+												size="sm"
+												disabled={recording !== null}
+												onclick={() => record(sent.id, 'no')}
+											>
+												{m.organizers_mail_answered_no()}
+											</Button>
+										</span>
+									{/if}
+								</div>
+							{/each}
+						</div>
+					{/if}
 				</div>
 			</Card>
 		{/if}

@@ -1,7 +1,7 @@
 import OrganizerManager from '#managers/organizer_manager'
 import OrganizerTransformer from '#transformers/organizer_transformer'
 import { ORGANIZER_CONTACT_FIELDS } from '#models/organizer'
-import { listOrganizersValidator } from '#validators/organizer'
+import { listOrganizersValidator, recordOutcomeValidator } from '#validators/organizer'
 import OrganizerMailManager from '#managers/organizer_mail_manager'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -74,7 +74,41 @@ export default class OrganizersController {
         body: sent.body,
         tournamentIds: sent.tournamentIds,
         sentAt: sent.sentAt.toISO(),
+        outcome: sent.outcome,
+        answeredAt: sent.answeredAt?.toISO() ?? null,
+        reimportJobId: sent.reimportJobId,
       })),
+    }
+  }
+
+  /**
+   * What the organizer answered, and the re-import that a yes sets off.
+   *
+   * Recorded by hand because nothing else can know: the reply lands in somebody's
+   * inbox, not here.
+   */
+  async outcome({ params, request, auth, response }: HttpContext) {
+    const { outcome } = await request.validateUsing(recordOutcomeValidator)
+
+    try {
+      const sent = await new OrganizerMailManager().record(
+        Number(params.emailId),
+        outcome,
+        auth.user!.id
+      )
+
+      return {
+        data: {
+          id: sent.id,
+          outcome: sent.outcome,
+          answeredAt: sent.answeredAt?.toISO() ?? null,
+          reimportJobId: sent.reimportJobId,
+        },
+      }
+    } catch (error) {
+      return response.unprocessableEntity({
+        errors: [{ message: error instanceof Error ? error.message : String(error) }],
+      })
     }
   }
 

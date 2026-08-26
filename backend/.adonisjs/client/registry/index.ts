@@ -228,6 +228,12 @@ const routes = {
     tokens: [{"old":"/api/v1/organizers/:id/send","type":0,"val":"api","end":""},{"old":"/api/v1/organizers/:id/send","type":0,"val":"v1","end":""},{"old":"/api/v1/organizers/:id/send","type":0,"val":"organizers","end":""},{"old":"/api/v1/organizers/:id/send","type":1,"val":"id","end":""},{"old":"/api/v1/organizers/:id/send","type":0,"val":"send","end":""}],
     types: placeholder as Registry['organizers.organizers.send']['types'],
   },
+  'organizers.organizers.outcome': {
+    methods: ["POST"],
+    pattern: '/api/v1/organizers/:id/emails/:emailId/outcome',
+    tokens: [{"old":"/api/v1/organizers/:id/emails/:emailId/outcome","type":0,"val":"api","end":""},{"old":"/api/v1/organizers/:id/emails/:emailId/outcome","type":0,"val":"v1","end":""},{"old":"/api/v1/organizers/:id/emails/:emailId/outcome","type":0,"val":"organizers","end":""},{"old":"/api/v1/organizers/:id/emails/:emailId/outcome","type":1,"val":"id","end":""},{"old":"/api/v1/organizers/:id/emails/:emailId/outcome","type":0,"val":"emails","end":""},{"old":"/api/v1/organizers/:id/emails/:emailId/outcome","type":1,"val":"emailId","end":""},{"old":"/api/v1/organizers/:id/emails/:emailId/outcome","type":0,"val":"outcome","end":""}],
+    types: placeholder as Registry['organizers.organizers.outcome']['types'],
+  },
   'format_changes.format_changes.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/format-changes',

@@ -5,7 +5,9 @@ import Organizer from '#models/organizer'
 import OrganizerEmail from '#models/organizer_email'
 import Tournament from '#models/tournament'
 import transactionService from '#services/transaction_service'
-import { MAIL_COPY, localeFor, type MailLocale } from '#constants/organizer_mail'
+import JobManager from '#managers/job_manager'
+import { IMPORT_MELEE_KEY } from '#jobs/registry'
+import { MAIL_COPY, localeFor, type MailLocale, type MailOutcome } from '#constants/organizer_mail'
 
 export type MailDraft = {
   to: string | null
@@ -57,23 +59,34 @@ export default class OrganizerMailManager {
     const country = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''
     const locale = localeFor(country)
 
-    const site = env.get('FRONTEND_URL', 'the site')
     const lines = events.map(
       (event) => `  - ${event.date.toISODate()} — ${event.type} — ${event.meleeLink}`
     )
+
+    // Signed by a person. A request like this reads as one player asking about
+    // one event, and an unsigned one reads as a system - which is the difference
+    // between a note somebody answers and a note somebody filters.
+    const signature = env.get('MAIL_SIGNATURE', '').trim()
 
     const half = (copy: (typeof MAIL_COPY)['en']) =>
       [
         copy.greeting,
         '',
-        copy.why(site),
+        copy.opener(events.length),
         '',
         copy.listIntro(events.length),
         ...lines,
         '',
-        copy.ask,
+        copy.cannot(events.length),
+        '',
+        copy.ask(events.length),
+        '',
+        copy.thanks,
         '',
         copy.signoff,
+        // Dropped rather than left blank when nobody is configured: a sign-off
+        // followed by an empty line reads as a message someone forgot to finish.
+        ...(signature ? [signature] : []),
       ].join('\n')
 
     const english = MAIL_COPY.en
@@ -138,6 +151,48 @@ export default class OrganizerMailManager {
       },
       { client: trx }
     )
+  }
+
+  /**
+   * Records what came back, and re-imports the events when it was a yes.
+   *
+   * The import is the whole point of the yes: an organizer who publishes the
+   * standings changes nothing here until somebody goes and reads them again, and
+   * asking a person to remember that step is asking them to forget it.
+   *
+   * Restricted to the events the message was about - `targetMeleeLinks` - so a
+   * yes re-reads what was asked for and nothing else. The window is the span of
+   * those events, because the import walks days rather than links.
+   */
+  async record(emailId: number, outcome: MailOutcome, userId: number): Promise<OrganizerEmail> {
+    const trx = transactionService.getTransaction()
+    const sent = await OrganizerEmail.findOrFail(emailId, { client: trx })
+
+    sent.outcome = outcome
+    sent.answeredAt = DateTime.now()
+
+    // Only once. A second yes on the same message would start a second import of
+    // the same days, and the button says so rather than quietly doing nothing.
+    if (outcome === 'yes' && !sent.reimportJobId) {
+      const events = await Tournament.query({ client: trx }).whereIn('id', sent.tournamentIds)
+
+      if (events.length > 0) {
+        const days = events.map((event) => event.date.toISODate()).filter(Boolean) as string[]
+        const { jobId } = await new JobManager().dispatch(
+          IMPORT_MELEE_KEY,
+          {
+            dateFrom: days.slice().sort()[0],
+            dateTo: days.slice().sort().at(-1),
+            targetMeleeLinks: events.map((event) => event.meleeLink).join(','),
+          },
+          userId
+        )
+        sent.reimportJobId = jobId
+      }
+    }
+
+    await sent.useTransaction(trx).save()
+    return sent
   }
 
   async history(organizerId: number): Promise<OrganizerEmail[]> {

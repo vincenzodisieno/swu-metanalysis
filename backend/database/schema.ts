@@ -354,8 +354,10 @@ export class MatchSchema extends BaseModel {
 }
 
 export class OrganizerEmailSchema extends BaseModel {
-  static $columns = ['body', 'createdAt', 'id', 'locale', 'organizerId', 'sentAt', 'sentByUserId', 'subject', 'toAddress', 'tournamentIds', 'updatedAt'] as const
+  static $columns = ['answeredAt', 'body', 'createdAt', 'id', 'locale', 'organizerId', 'outcome', 'reimportJobId', 'sentAt', 'sentByUserId', 'subject', 'toAddress', 'tournamentIds', 'updatedAt'] as const
   $columns = OrganizerEmailSchema.$columns
+  @column.dateTime()
+  declare answeredAt: DateTime | null
   @column()
   declare body: string
   @column.dateTime({ autoCreate: true })
@@ -366,6 +368,10 @@ export class OrganizerEmailSchema extends BaseModel {
   declare locale: string
   @column()
   declare organizerId: number
+  @column()
+  declare outcome: string | null
+  @column()
+  declare reimportJobId: string | null
   @column.dateTime()
   declare sentAt: DateTime
   @column()

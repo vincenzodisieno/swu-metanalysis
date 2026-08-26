@@ -78,9 +78,15 @@ test.group('Writing to organizers', () => {
     assert.equal(draft.to, 'ciao@negozio.example')
 
     // Both halves, in that order: their language first, English under it.
-    assert.include(draft.body, 'classifica finale pubblicata su Melee')
-    assert.include(draft.body, 'final standings published on Melee')
+    assert.include(draft.body, 'pubblicata su Melee')
+    assert.include(draft.body, 'published on Melee')
     assert.isBelow(draft.body.indexOf('Salve,'), draft.body.indexOf('Hello,'))
+
+    // It asks and thanks, and says nothing about what the results are for.
+    assert.include(draft.body, 'grazie per aver organizzato')
+    assert.include(draft.body, 'Would it be possible')
+    assert.notInclude(draft.body, 'statistic')
+    assert.notInclude(draft.body, 'statistich')
 
     // The subject carries both too, or a reader filtering by language never
     // opens it.
