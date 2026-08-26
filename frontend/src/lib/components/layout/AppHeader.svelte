@@ -72,7 +72,12 @@
 						label: m.nav_tournaments(),
 						icon: SECTION_ICONS['/tournaments']
 					},
-					{ href: resolve('/players'), label: m.nav_players(), icon: SECTION_ICONS['/players'] }
+					{ href: resolve('/players'), label: m.nav_players(), icon: SECTION_ICONS['/players'] },
+					{
+						href: resolve('/organizers'),
+						label: m.nav_organizers(),
+						icon: SECTION_ICONS['/organizers']
+					}
 				]
 			},
 			{

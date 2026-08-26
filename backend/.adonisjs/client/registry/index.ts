@@ -198,6 +198,36 @@ const routes = {
     tokens: [{"old":"/api/v1/players/:id","type":0,"val":"api","end":""},{"old":"/api/v1/players/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/players/:id","type":0,"val":"players","end":""},{"old":"/api/v1/players/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['players.players.show']['types'],
   },
+  'organizers.organizers.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/organizers',
+    tokens: [{"old":"/api/v1/organizers","type":0,"val":"api","end":""},{"old":"/api/v1/organizers","type":0,"val":"v1","end":""},{"old":"/api/v1/organizers","type":0,"val":"organizers","end":""}],
+    types: placeholder as Registry['organizers.organizers.index']['types'],
+  },
+  'organizers.organizers.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/organizers/:id',
+    tokens: [{"old":"/api/v1/organizers/:id","type":0,"val":"api","end":""},{"old":"/api/v1/organizers/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/organizers/:id","type":0,"val":"organizers","end":""},{"old":"/api/v1/organizers/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['organizers.organizers.show']['types'],
+  },
+  'organizers.organizers.contact': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/organizers/:id/contact',
+    tokens: [{"old":"/api/v1/organizers/:id/contact","type":0,"val":"api","end":""},{"old":"/api/v1/organizers/:id/contact","type":0,"val":"v1","end":""},{"old":"/api/v1/organizers/:id/contact","type":0,"val":"organizers","end":""},{"old":"/api/v1/organizers/:id/contact","type":1,"val":"id","end":""},{"old":"/api/v1/organizers/:id/contact","type":0,"val":"contact","end":""}],
+    types: placeholder as Registry['organizers.organizers.contact']['types'],
+  },
+  'organizers.organizers.draft': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/organizers/:id/draft',
+    tokens: [{"old":"/api/v1/organizers/:id/draft","type":0,"val":"api","end":""},{"old":"/api/v1/organizers/:id/draft","type":0,"val":"v1","end":""},{"old":"/api/v1/organizers/:id/draft","type":0,"val":"organizers","end":""},{"old":"/api/v1/organizers/:id/draft","type":1,"val":"id","end":""},{"old":"/api/v1/organizers/:id/draft","type":0,"val":"draft","end":""}],
+    types: placeholder as Registry['organizers.organizers.draft']['types'],
+  },
+  'organizers.organizers.send': {
+    methods: ["POST"],
+    pattern: '/api/v1/organizers/:id/send',
+    tokens: [{"old":"/api/v1/organizers/:id/send","type":0,"val":"api","end":""},{"old":"/api/v1/organizers/:id/send","type":0,"val":"v1","end":""},{"old":"/api/v1/organizers/:id/send","type":0,"val":"organizers","end":""},{"old":"/api/v1/organizers/:id/send","type":1,"val":"id","end":""},{"old":"/api/v1/organizers/:id/send","type":0,"val":"send","end":""}],
+    types: placeholder as Registry['organizers.organizers.send']['types'],
+  },
   'format_changes.format_changes.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/format-changes',

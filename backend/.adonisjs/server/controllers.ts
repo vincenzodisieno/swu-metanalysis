@@ -12,6 +12,7 @@ export const controllers = {
   JobRuns: () => import('#controllers/job_runs_controller'),
   Jobs: () => import('#controllers/jobs_controller'),
   Meta: () => import('#controllers/meta_controller'),
+  Organizers: () => import('#controllers/organizers_controller'),
   Permissions: () => import('#controllers/permissions_controller'),
   Players: () => import('#controllers/players_controller'),
   Roles: () => import('#controllers/roles_controller'),

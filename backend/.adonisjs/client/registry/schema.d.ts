@@ -391,6 +391,66 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/players_controller').default['show']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'organizers.organizers.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/organizers'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/organizer').listOrganizersValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'organizers.organizers.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/organizers/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['show']>>>
+    }
+  }
+  'organizers.organizers.contact': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/organizers/:id/contact'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['contact']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['contact']>>>
+    }
+  }
+  'organizers.organizers.draft': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/organizers/:id/draft'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['draft']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['draft']>>>
+    }
+  }
+  'organizers.organizers.send': {
+    methods: ["POST"]
+    pattern: '/api/v1/organizers/:id/send'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['send']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['send']>>>
+    }
+  }
   'format_changes.format_changes.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/format-changes'

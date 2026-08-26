@@ -7,6 +7,7 @@ import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 import ListChecks from '@lucide/svelte/icons/list-checks';
 import LogIn from '@lucide/svelte/icons/log-in';
 import Newspaper from '@lucide/svelte/icons/newspaper';
+import Store from '@lucide/svelte/icons/store';
 import ScrollText from '@lucide/svelte/icons/scroll-text';
 import Search from '@lucide/svelte/icons/search';
 import SearchX from '@lucide/svelte/icons/search-x';
@@ -38,6 +39,7 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/decklists': ScrollText,
 	'/tournaments': Trophy,
 	'/players': UsersRound,
+	'/organizers': Store,
 	'/cards': Layers,
 	'/entries': ScrollText,
 	'/users': Users,
