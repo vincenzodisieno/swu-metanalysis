@@ -6,6 +6,7 @@ import OrganizerEmail from '#models/organizer_email'
 import Tournament from '#models/tournament'
 import transactionService from '#services/transaction_service'
 import JobManager from '#managers/job_manager'
+import JobRun from '#models/job_run'
 import { MAIL_COPY, localeFor, type MailLocale, type MailOutcome } from '#constants/organizer_mail'
 
 export type MailDraft = {
@@ -184,16 +185,38 @@ export default class OrganizerMailManager {
     sent.outcome = outcome
     sent.answeredAt = DateTime.now()
 
-    // Only once. A second yes on the same message would start a second import of
-    // the same days, and the button says so rather than quietly doing nothing.
-    if (outcome === 'yes' && !sent.reimportJobId) {
+    // Only once, unless the last attempt failed. A second yes on a message whose
+    // import is queued or done would be the same work twice, but one whose
+    // import never ran leaves the organizer's answer unhonoured, and this button
+    // is the only way to ask again.
+    if (outcome === 'yes' && !(await this.reimportStanding(sent))) {
       const events = await Tournament.query({ client: trx }).whereIn('id', sent.tournamentIds)
-      const job = await new JobManager().reimportTournaments(events, userId)
-      if (job) sent.reimportJobId = job.jobId
+      // One job per day of theirs, and the first is what the record points at:
+      // the field exists to say a re-import was started and to stop a second.
+      const jobs = await new JobManager().reimportTournaments(events, userId)
+      if (jobs?.length) sent.reimportJobId = jobs[0].jobId
     }
 
     await sent.useTransaction(trx).save()
     return sent
+  }
+
+  /**
+   * Whether the re-import this message already started still counts.
+   *
+   * A job that failed does not: the record would otherwise pin the message to an
+   * import that never happened, and no later yes could start another.
+   */
+  private async reimportStanding(sent: OrganizerEmail): Promise<boolean> {
+    if (!sent.reimportJobId) return false
+
+    const run = await JobRun.query({ client: transactionService.getTransaction() })
+      .where('jobId', sent.reimportJobId)
+      .first()
+
+    // No record at all is treated as standing: losing the row is not evidence
+    // the work never ran, and a second import costs more than a missed retry.
+    return !run || run.status !== 'failed'
   }
 
   async history(organizerId: number): Promise<OrganizerEmail[]> {
