@@ -547,11 +547,38 @@ export default class ScraperManager {
         }
         console.log(`[DEBUG] ${tournament.meleeLink}: ${rounds.length} rounds`)
 
-        // Standings come from the last round - that is the final table, and it
-        // also gives us a deck per player to fall back on when a pairing row
-        // carries no decklist.
-        const lastRound = rounds[rounds.length - 1]
-        const standings = await this.fetchStandings(lastRound.id)
+        /*
+         * Standings come from the last round that publishes any, not from the
+         * last round.
+         *
+         * An event with a top cut ends on `Finals`, a single match, and melee
+         * answers GetRoundStandings for it with recordsTotal 0 - while every
+         * round before it returns the whole field. Reading only the last round
+         * therefore came back empty for exactly the events that ran furthest:
+         * the tournament was filed as having no standings, and because this
+         * table is also the deck-per-player fallback, every decklist it carried
+         * went unattached. Measured on 442456 (29 players) and 455838 (493):
+         * Finals 0 rows, every earlier round the full field with a list each.
+         *
+         * Walking back costs a request per empty round, and only on events that
+         * currently yield nothing - which is where paying it is worth it.
+         */
+        let standings: MeleeStandingRow[] = []
+        let standingsRound = rounds[rounds.length - 1]
+
+        for (let position = rounds.length - 1; position >= 0; position--) {
+          standings = await this.fetchStandings(rounds[position].id)
+          if (standings.length > 0) {
+            standingsRound = rounds[position]
+            break
+          }
+        }
+
+        if (standingsRound !== rounds[rounds.length - 1]) {
+          console.log(
+            `[STANDINGS] ${tournament.meleeLink}: last round empty, read ${standingsRound.name}`
+          )
+        }
 
         const leaderboard: LeaderboardEntry[] = []
         const playerDeckMap = new Map<

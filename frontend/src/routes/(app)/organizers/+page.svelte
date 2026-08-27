@@ -18,7 +18,18 @@
 	let loadError = $state(false);
 
 	const query = createListQuery();
-	const filters: FilterDescriptor[] = [{ field: 'name', label: m.filter_name(), type: 'text' }];
+	const filters: FilterDescriptor[] = [
+		{ field: 'name', label: m.filter_name(), type: 'text' },
+		{
+			field: 'standings',
+			label: m.filter_standings(),
+			type: 'autocomplete',
+			options: [
+				{ value: 'pending', label: m.organizers_standings_pending() },
+				{ value: 'complete', label: m.organizers_standings_complete() }
+			]
+		}
+	];
 
 	async function loadMore(startIndex: number, count: number): Promise<Organizer[]> {
 		const page = Math.floor(startIndex / count) + 1;
@@ -118,9 +129,15 @@
 				key: 'tournaments',
 				header: m.organizers_column_events(),
 				cell: tournamentsCell,
+				sortField: 'tournaments',
 				class: 'hidden sm:table-cell'
 			},
-			{ key: 'pending', header: m.organizers_column_pending(), cell: pendingCell },
+			{
+				key: 'pending',
+				header: m.organizers_column_pending(),
+				cell: pendingCell,
+				sortField: 'withoutStandings'
+			},
 			{ key: 'view', header: '', cell: viewCell, class: 'text-right' }
 		]}
 		{loadMore}
