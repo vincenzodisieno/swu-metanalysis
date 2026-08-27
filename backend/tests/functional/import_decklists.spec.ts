@@ -22,7 +22,7 @@ const list = () => ({
  * a decklist URL and no cards at all. The pairing rows name the players and
  * nothing else, so the standings are the only path a list can travel.
  */
-function scraped(withListsInPairings: boolean): ScrapedTournamentData {
+function scraped(withListsInPairings: boolean, format = 'Premier'): ScrapedTournamentData {
   const url = `https://melee.gg/Decklist/View/${seq}`
 
   const player = (name: string) => ({
@@ -43,7 +43,7 @@ function scraped(withListsInPairings: boolean): ScrapedTournamentData {
       country: 'Italy',
       structure: '3 Rounds Swiss',
       meleeLink: `https://melee.gg/Tournament/View/${700000 + seq++}`,
-      format: 'Premier',
+      format,
     },
     leaderboard: [
       {
@@ -88,7 +88,7 @@ function scraped(withListsInPairings: boolean): ScrapedTournamentData {
  * here; rolling back at the end keeps the rows out of the database the rest of
  * the suite reads.
  */
-async function imported(data: ScrapedTournamentData, playerName: string) {
+async function importedEntry(data: ScrapedTournamentData, playerName: string) {
   const trx = await db.transaction()
 
   try {
@@ -100,11 +100,16 @@ async function imported(data: ScrapedTournamentData, playerName: string) {
         .preload('cards')
         .firstOrFail()
 
-      return entry.cards
+      return entry
     })
   } finally {
     await trx.rollback()
   }
+}
+
+async function imported(data: ScrapedTournamentData, playerName: string) {
+  const entry = await importedEntry(data, playerName)
+  return entry.cards
 }
 
 test.group('Decklists on import', () => {
@@ -130,5 +135,26 @@ test.group('Decklists on import', () => {
 
   test('the pairing path still works on its own', async ({ assert }) => {
     assert.isNotEmpty(await imported(scraped(true), 'Winner'))
+  })
+
+  test('a Limited event records no deck at all', async ({ assert }) => {
+    // melee publishes the pool a player opened, not a deck they chose, and it is
+    // wrong often enough to be worth less than the archetype counts it lands in.
+    const entry = await importedEntry(scraped(true, 'Limited'), 'Winner')
+
+    assert.isEmpty(entry.cards)
+    assert.isNull(entry.decklistUrl)
+    assert.isNull(entry.leaderCardId)
+    assert.isNull(entry.baseCardId)
+    // The pair every meta query reads as "no archetype"; see KNOWN.
+    assert.equal(entry.leaderName, 'Unknown')
+    assert.equal(entry.baseName, 'Unknown')
+  })
+
+  test('a Limited event still keeps its players and standings', async ({ assert }) => {
+    const entry = await importedEntry(scraped(true, 'Limited'), 'Winner')
+
+    // Only the deck goes. The event still happened and somebody still won it.
+    assert.equal(entry.rank, 1)
   })
 })
