@@ -39,20 +39,36 @@ export default class JobManager {
   ) {
     if (tournaments.length === 0) return null
 
-    const days = tournaments
-      .map((tournament) => tournament.date.toISODate())
-      .filter((day): day is string => !!day)
-      .sort()
+    /*
+     * One job per day, rather than one spanning the first event to the last.
+     *
+     * The import walks every day between its bounds, so a single job covering
+     * two events six months apart searches a hundred and eighty empty
+     * afternoons to reach them - and is refused outright past MAX_RANGE_DAYS,
+     * which is what a shop with a spring and an autumn event ran into. A day at
+     * a time each job asks for exactly the day it needs.
+     */
+    const byDay = new Map<string, string[]>()
 
-    return this.dispatch(
-      IMPORT_MELEE_KEY,
-      {
-        dateFrom: days[0],
-        dateTo: days.at(-1),
-        targetMeleeLinks: tournaments.map((tournament) => tournament.meleeLink).join(','),
-      },
-      userId
-    )
+    for (const tournament of tournaments) {
+      const day = tournament.date.toISODate()
+      if (!day) continue
+      byDay.set(day, [...(byDay.get(day) ?? []), tournament.meleeLink])
+    }
+
+    const jobs: { jobId: string }[] = []
+
+    for (const [day, links] of [...byDay].sort(([a], [b]) => a.localeCompare(b))) {
+      jobs.push(
+        await this.dispatch(
+          IMPORT_MELEE_KEY,
+          { dateFrom: day, dateTo: day, targetMeleeLinks: links.join(',') },
+          userId
+        )
+      )
+    }
+
+    return jobs.length > 0 ? jobs : null
   }
 
   async dispatch(key: string, payload: Record<string, unknown>, userId?: number | null) {
