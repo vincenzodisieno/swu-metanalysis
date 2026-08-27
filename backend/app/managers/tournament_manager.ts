@@ -332,6 +332,25 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     const drafts = [...this.collectDrafts(data).values()]
     if (drafts.length === 0) return new Map()
 
+    /*
+     * A Limited event has no list to record.
+     *
+     * What melee publishes for a sealed or drafted event is the pool a player
+     * opened, not a deck they chose, and it is wrong often enough that the few
+     * entries carrying any - three in a hundred - buy nothing and leak into
+     * every archetype count. Blanked to the 'Unknown' pair rather than skipped,
+     * because that is what the meta queries already read as "no archetype": see
+     * KNOWN in meta_manager.
+     */
+    if (data.tournament.format === 'Limited') {
+      for (const draft of drafts) {
+        draft.slots = []
+        draft.leaderName = 'Unknown'
+        draft.baseName = 'Unknown'
+        draft.decklistUrl = null
+      }
+    }
+
     // Avatars only ever come off the standings, which is also the only place a
     // melee username appears; a player seen just in the pairings keeps whatever
     // avatar a previous import already found for them.
