@@ -725,7 +725,8 @@ export default class ScraperManager {
       headers: { 'user-agent': MELEE_USER_AGENT, 'accept-language': 'en-US' },
       signal: AbortSignal.timeout(MELEE_TIMEOUT_MS),
     })
-    if (!response.ok) throw await released(response, `tournament page returned HTTP ${response.status}`)
+    if (!response.ok)
+      throw await released(response, `tournament page returned HTTP ${response.status}`)
 
     const html = await response.text()
     const rounds: { id: string; name: string }[] = []

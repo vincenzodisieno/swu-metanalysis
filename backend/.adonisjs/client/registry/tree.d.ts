@@ -68,12 +68,6 @@ export interface ApiDefinition {
       show: typeof routes['players.players.show']
     }
   }
-  missingData: {
-    missingData: {
-      index: typeof routes['missing_data.missing_data.index']
-      repair: typeof routes['missing_data.missing_data.repair']
-    }
-  }
   organizers: {
     organizers: {
       index: typeof routes['organizers.organizers.index']
