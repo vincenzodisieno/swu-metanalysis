@@ -59,6 +59,17 @@
 		return `${resolve('/meta/deck')}?${params}`;
 	}
 
+	/**
+	 * The win-rate axis always spans at least this much.
+	 *
+	 * Read as a pair: a chart whose axis moves with the data makes every week
+	 * look dramatic, and one clipped at the top hides the only decks worth
+	 * looking at. Fifty stays visible either way, because even is the line every
+	 * reading is against.
+	 */
+	const WIN_FLOOR = 47;
+	const WIN_CEILING = 60;
+
 	function seriesOf(deck: Deck, metric: Metric): (number | null)[] {
 		return deck.points.map((point) =>
 			metric === 'share' ? point.metaPercentage : point.winPercentage
@@ -73,8 +84,10 @@
 	 * Computed over all decks, not just the revealed ones: otherwise scrolling
 	 * would rescale every chart above as new decks arrived.
 	 *
-	 * Both tails are trimmed on win rate, where decks cluster within a few points
-	 * of even and one thin week would otherwise own the scale.
+	 * On win rate only the bottom tail is trimmed. Decks cluster within a few
+	 * points of even, so a symmetric trim collapsed the axis to about 47-52 and
+	 * clipped the thing anyone opens this page for: the deck actually winning at
+	 * sixty. The floor still comes from the data, the ceiling is guaranteed.
 	 *
 	 * Meta share keeps its floor at zero - a share is read against nothing, not
 	 * against the quietest deck in the grid - and is barely trimmed at the top.
@@ -88,7 +101,7 @@
 		);
 		return metric === 'share'
 			? trimmedDomain(values, 0, 0.98, [0, META_SHARE_CEILING])
-			: trimmedDomain(values, 0.1, 0.9, [50]);
+			: trimmedDomain(values, 0.1, 0.995, [WIN_FLOOR, WIN_CEILING]);
 	}
 
 	const shareDomain = $derived(domainFor('share'));

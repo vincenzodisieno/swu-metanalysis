@@ -16,12 +16,54 @@ export type OrganizerSummary = {
   withoutStandings: number
 }
 
+/*
+ * The two counts, written once.
+ *
+ * They are both selected for the row and spliced into ORDER BY and WHERE, and a
+ * select alias reaches neither: sorting by an alias works in Postgres, filtering
+ * by one does not. Keeping the SQL in one constant is what stops the column a
+ * reader sorts by from drifting away from the number the same row shows.
+ */
+const TOURNAMENT_COUNT = `(select count(*) from tournaments t where t.organizer_id = organizers.id)`
+
+const WITHOUT_STANDINGS = `(select count(*) from tournaments t
+   where t.organizer_id = organizers.id
+     and not exists (
+       select 1 from entries e where e.tournament_id = t.id and e."rank" is not null
+     ))`
+
 export default class OrganizerManager extends ReadManager<typeof Organizer> {
   protected model = Organizer
   protected filters = [search<typeof Organizer>(['name'])]
 
+  /**
+   * Both counts sort, because they are the two questions the page is opened
+   * with - who runs the most events, and who has the most left unfinalised -
+   * and a table that shows a number it will not order by makes the reader page
+   * through the whole list to answer either one.
+   *
+   * `standings` narrows rather than orders: sorting the pending count descending
+   * still buries the shops that are in the clear at the bottom of an infinite
+   * list, and "show me only the ones I have something to ask about" is the trip
+   * anyone actually makes here.
+   */
   protected modifiers: ModifierMap = {
     name: { column: 'name', operators: ['contains'], sortable: true },
+    tournaments: { column: 'id', expression: TOURNAMENT_COUNT, operators: [], sortable: true },
+    withoutStandings: {
+      column: 'id',
+      expression: WITHOUT_STANDINGS,
+      operators: [],
+      sortable: true,
+    },
+    standings: {
+      column: 'id',
+      // A word rather than a boolean: `eq` against an expression binds one
+      // value, and 'pending'/'complete' says on the wire what true and false
+      // would leave the reader of a stored query to guess.
+      expression: `(case when ${WITHOUT_STANDINGS} > 0 then 'pending' else 'complete' end)`,
+      operators: ['eq'],
+    },
   }
 
   protected defaultSort: ListSort[] = [{ field: 'name', direction: 'asc' }]
@@ -40,17 +82,13 @@ export default class OrganizerManager extends ReadManager<typeof Organizer> {
   ) {
     super.preload(query, context)
 
-    return query.select('organizers.*').select(
-      db.raw(
-        `(select count(*) from tournaments t where t.organizer_id = organizers.id)
-           as "tournamentCount",
-         (select count(*) from tournaments t
-          where t.organizer_id = organizers.id
-            and not exists (
-              select 1 from entries e where e.tournament_id = t.id and e."rank" is not null
-            )) as "withoutStandings"`
+    return query
+      .select('organizers.*')
+      .select(
+        db.raw(
+          `${TOURNAMENT_COUNT} as "tournamentCount", ${WITHOUT_STANDINGS} as "withoutStandings"`
+        )
       )
-    )
   }
 
   /**
