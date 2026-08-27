@@ -725,7 +725,7 @@ export default class ScraperManager {
       headers: { 'user-agent': MELEE_USER_AGENT, 'accept-language': 'en-US' },
       signal: AbortSignal.timeout(MELEE_TIMEOUT_MS),
     })
-    if (!response.ok) throw new Error(`tournament page returned HTTP ${response.status}`)
+    if (!response.ok) throw await released(response, `tournament page returned HTTP ${response.status}`)
 
     const html = await response.text()
     const rounds: { id: string; name: string }[] = []
@@ -759,7 +759,7 @@ export default class ScraperManager {
         headers: { 'user-agent': MELEE_USER_AGENT, 'accept-language': 'en-US' },
         signal: AbortSignal.timeout(MELEE_TIMEOUT_MS),
       })
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      if (!response.ok) throw await released(response, `HTTP ${response.status}`)
 
       const organizer = parseMeleeOrganizer(await response.text(), meleeId)
       this.organizers.set(meleeId, organizer)
@@ -833,7 +833,7 @@ export default class ScraperManager {
         body: body.toString(),
         signal: AbortSignal.timeout(MELEE_TIMEOUT_MS),
       })
-      if (!response.ok) throw new Error(`${url} returned HTTP ${response.status}`)
+      if (!response.ok) throw await released(response, `${url} returned HTTP ${response.status}`)
 
       const payload = (await response.json()) as DataTablesResponse<T>
       const page = payload.data ?? []
@@ -875,7 +875,7 @@ export default class ScraperManager {
               signal: AbortSignal.timeout(MELEE_TIMEOUT_MS),
             }
           )
-          if (!response.ok) throw new Error(`HTTP ${response.status}`)
+          if (!response.ok) throw await released(response, `HTTP ${response.status}`)
           const html = await response.text()
           const url = html.match(PROFILE_IMAGE_PATTERN)?.[0]
           if (url) images[username] = url
@@ -919,7 +919,7 @@ export default class ScraperManager {
             headers: { 'user-agent': MELEE_USER_AGENT, 'accept-language': 'en-US' },
             signal: AbortSignal.timeout(MELEE_TIMEOUT_MS),
           })
-          if (!response.ok) throw new Error(`HTTP ${response.status}`)
+          if (!response.ok) throw await released(response, `HTTP ${response.status}`)
           const text = extractDecklistText(await response.text())
           if (text === null) throw new Error('decklist-text block not found')
           decklists[url] = parseDecklist(text)
@@ -955,6 +955,23 @@ const MELEE_TIMEOUT_MS = 30_000
 const MELEE_PAGE_SIZE = 500
 const DECKLIST_CONCURRENCY = 6
 const PROFILE_CONCURRENCY = 6
+
+/**
+ * Releases the connection before the failure is reported.
+ *
+ * undici keeps a socket pinned to a response until its body is read or
+ * cancelled, and a bare `throw` on a non-ok response reads neither. Enough of
+ * those and the pool holds no free socket, so every later fetch waits on one
+ * that never comes back: the worker goes silent mid-import while still holding
+ * the job, and the queue behind it stops moving. Measured on the wedged worker:
+ * 123 open connections against a concurrency of six.
+ */
+async function released(response: Response, message: string): Promise<Error> {
+  // A body already consumed or errored rejects here, and that must not mask the
+  // HTTP failure we are actually reporting.
+  await response.body?.cancel().catch(() => {})
+  return new Error(message)
+}
 /** The one place a player's avatar URL is written out, in their profile page. */
 const PROFILE_IMAGE_PATTERN =
   /https:\/\/cdn\.melee\.gg\/userphotos\/userprofiles\/[0-9a-f-]+\.[a-z]+(?:\?v=\d+)?/i
