@@ -136,12 +136,6 @@
 						show: permissionsState.has(PERMISSION_SLUGS.CARDS_AUDIT)
 					},
 					{
-						href: resolve('/missing-data'),
-						label: m.nav_missing_data(),
-						icon: SECTION_ICONS['/missing-data'],
-						show: permissionsState.has(PERMISSION_SLUGS.JOBS_VIEW)
-					},
-					{
 						href: resolve('/format-changes'),
 						label: m.nav_format_changes(),
 						icon: SECTION_ICONS['/format-changes'],

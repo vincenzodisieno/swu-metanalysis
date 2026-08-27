@@ -391,30 +391,6 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/players_controller').default['show']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
-  'missing_data.missing_data.index': {
-    methods: ["GET","HEAD"]
-    pattern: '/api/v1/missing-data'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/missing_data_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/missing_data_controller').default['index']>>>
-    }
-  }
-  'missing_data.missing_data.repair': {
-    methods: ["POST"]
-    pattern: '/api/v1/missing-data/repair'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/missing_data').repairDayValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/missing_data').repairDayValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/missing_data_controller').default['repair']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/missing_data_controller').default['repair']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
   'organizers.organizers.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/organizers'

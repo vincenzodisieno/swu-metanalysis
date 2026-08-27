@@ -198,18 +198,6 @@ const routes = {
     tokens: [{"old":"/api/v1/players/:id","type":0,"val":"api","end":""},{"old":"/api/v1/players/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/players/:id","type":0,"val":"players","end":""},{"old":"/api/v1/players/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['players.players.show']['types'],
   },
-  'missing_data.missing_data.index': {
-    methods: ["GET","HEAD"],
-    pattern: '/api/v1/missing-data',
-    tokens: [{"old":"/api/v1/missing-data","type":0,"val":"api","end":""},{"old":"/api/v1/missing-data","type":0,"val":"v1","end":""},{"old":"/api/v1/missing-data","type":0,"val":"missing-data","end":""}],
-    types: placeholder as Registry['missing_data.missing_data.index']['types'],
-  },
-  'missing_data.missing_data.repair': {
-    methods: ["POST"],
-    pattern: '/api/v1/missing-data/repair',
-    tokens: [{"old":"/api/v1/missing-data/repair","type":0,"val":"api","end":""},{"old":"/api/v1/missing-data/repair","type":0,"val":"v1","end":""},{"old":"/api/v1/missing-data/repair","type":0,"val":"missing-data","end":""},{"old":"/api/v1/missing-data/repair","type":0,"val":"repair","end":""}],
-    types: placeholder as Registry['missing_data.missing_data.repair']['types'],
-  },
   'organizers.organizers.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/organizers',

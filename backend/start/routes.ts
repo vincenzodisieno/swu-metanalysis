@@ -124,20 +124,6 @@ router
 
     router
       .group(() => {
-        router.get('/', [controllers.MissingData, 'index'])
-        router.post('repair', [controllers.MissingData, 'repair'])
-      })
-      .prefix('missing-data')
-      .as('missing_data')
-      // The repair dispatches an import, which is the same capability the jobs
-      // page already gates - so it is that permission and not a new one.
-      .use([
-        middleware.auth(),
-        middleware.permission({ permissions: [PERMISSION_SLUGS.JOBS_VIEW] }),
-      ])
-
-    router
-      .group(() => {
         router.get('/', [controllers.Organizers, 'index'])
         router.get(':id', [controllers.Organizers, 'show'])
         // Its own route, and its own permission; see OrganizersController.
