@@ -43,11 +43,13 @@
 	}
 </script>
 
+<!-- m-auto for the reason in ReleaseDialog: Tailwind's reset zeroes the margin
+	 the browser centres a modal dialog with. -->
 <dialog
 	bind:this={dialogEl}
 	onclose={close}
 	oncancel={close}
-	class="w-full max-w-sm rounded-lg border border-border bg-card p-0 text-card-foreground backdrop:bg-black/50"
+	class="m-auto w-full max-w-sm rounded-lg border border-border bg-card p-0 text-card-foreground backdrop:bg-black/50"
 >
 	<div class="p-5">
 		<h2 class="text-base font-semibold">{title}</h2>

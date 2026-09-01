@@ -16,11 +16,15 @@
 </script>
 
 {#if releaseState.latest}
+	<!-- m-auto is what centres a modal dialog, and Tailwind's reset is what takes it
+		 away: the browser centres `<dialog>` with `margin: auto`, and preflight sets
+		 `margin: 0` on everything, which leaves the panel in the top-left corner
+		 over the header. -->
 	<dialog
 		bind:this={dialogEl}
 		onclose={() => releaseState.dismiss()}
 		oncancel={() => releaseState.dismiss()}
-		class="w-[calc(100vw-2rem)] max-w-md rounded-lg border border-border bg-card p-0 text-card-foreground backdrop:bg-black/50"
+		class="m-auto w-[calc(100vw-2rem)] max-w-md rounded-lg border border-border bg-card p-0 text-card-foreground backdrop:bg-black/50"
 	>
 		<div class="flex flex-col gap-4 p-5">
 			<div>

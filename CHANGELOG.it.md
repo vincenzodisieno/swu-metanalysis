@@ -12,6 +12,16 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.1.1] - 2026-09-02
+
+### Corretto
+
+- Il riquadro delle novità compariva nell'angolo in alto a sinistra, sopra il
+  menu, invece che al centro dello schermo. Stessa correzione per i riquadri di
+  conferma.
+- Gli annunci dei rilasci su Discord uscivano solo in italiano. Ora ogni versione
+  è pubblicata in entrambe le lingue, una sotto l'altra.
+
 ## [1.1.0] - 2026-09-01
 
 ### Aggiunto

@@ -670,8 +670,8 @@ rileggono quando vuoi. Un browser che apre il sito per la prima volta non si
 prende tutta la storia in faccia — parte da quello che c'è e ti mostrerà la
 prossima.
 
-Le stesse note vengono pubblicate nel canale Discord della comunità, così chi
-segue di là le legge senza aprire il sito.
+Le stesse note vengono pubblicate nel canale Discord della comunità, in italiano
+e in inglese, così chi segue di là le legge senza aprire il sito.
 
 I numeri di versione seguono la convenzione consueta: il numero centrale sale
 quando arriva qualcosa di nuovo, l'ultimo quando è una correzione, il primo
