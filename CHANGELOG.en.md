@@ -6,6 +6,15 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.1.1] - 2026-09-02
+
+### Fixed
+
+- The what's-new panel opened in the top-left corner, over the menu, instead of
+  in the middle of the screen. Same fix for the confirmation panels.
+- Release announcements on Discord went out in Italian only. Every version is now
+  posted in both languages, one under the other.
+
 ## [1.1.0] - 2026-09-01
 
 ### Added
