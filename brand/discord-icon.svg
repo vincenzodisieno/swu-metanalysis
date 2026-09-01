@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="512" height="512">
+	<!-- Full-bleed rather than the app's rounded square: Discord crops a server
+		 icon to a circle, and rounded corners inside that crop leave four slivers
+		 of transparency around the edge. -->
+	<rect width="32" height="32" fill="#00898A" />
+	<g fill="#F5FEFE">
+		<rect x="7" y="18" width="4" height="7" rx="2" />
+		<rect x="14" y="13" width="4" height="12" rx="2" />
+		<rect x="21" y="7" width="4" height="18" rx="2" />
+	</g>
+</svg>

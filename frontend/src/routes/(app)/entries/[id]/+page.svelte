@@ -42,6 +42,23 @@
 			});
 	});
 
+	/*
+	 * Win and loss are states, so they take the semantic tokens rather than an
+	 * aspect hue: the coloured dot beside the opponent already means "archetype"
+	 * on this row, and a second saturated colour would compete with it.
+	 */
+	const RESULT_CLASS = {
+		win: 'text-success',
+		loss: 'text-destructive',
+		draw: 'text-muted-foreground'
+	} as const;
+
+	const RESULT_LABEL = {
+		win: m.deck_run_win,
+		loss: m.deck_run_loss,
+		draw: m.deck_run_draw
+	} as const;
+
 	const cost = $derived(entry?.cost ?? null);
 	const costLabel = $derived(
 		cost === null
@@ -294,6 +311,62 @@
 				</div>
 			{/if}
 		</Card>
+
+		{#if entry.run.length > 0}
+			<Card>
+				<div class="flex items-baseline justify-between gap-3">
+					<h2 class="font-semibold">{m.deck_run()}</h2>
+					<span class="text-sm text-muted-foreground tabular-nums">
+						{m.deck_run_record({
+							wins: entry.record.wins,
+							losses: entry.record.losses,
+							draws: entry.record.draws
+						})}
+					</span>
+				</div>
+
+				<ul class="mt-1 flex flex-col divide-y divide-border">
+					{#each entry.run as match, round (round)}
+						<li class="flex items-center gap-3 py-2.5">
+							<span class="w-16 shrink-0 text-xs text-muted-foreground sm:w-24">
+								{match.round}
+							</span>
+
+							<!-- min-w-0 so a long archetype truncates instead of pushing the
+								 score off a 390px screen. -->
+							<div class="min-w-0 flex-1">
+								{#if match.opponent}
+									<a
+										class="flex items-center gap-2 hover:underline"
+										href={resolve('/(app)/entries/[id]', {
+											id: String(match.opponent.entryId)
+										})}
+									>
+										<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(match.opponent.aspect)}"
+										></span>
+										<span class="truncate text-sm font-medium">{match.opponent.playerName}</span>
+									</a>
+									<span class="block truncate pl-4 text-xs text-muted-foreground">
+										{match.opponent.leader} · {match.opponent.base}
+									</span>
+								{:else}
+									<span class="text-sm text-muted-foreground">{m.deck_run_bye()}</span>
+								{/if}
+							</div>
+
+							<div class="flex shrink-0 items-center gap-2">
+								<span class="text-xs text-muted-foreground tabular-nums">
+									{match.wins}-{match.losses}{match.draws > 0 ? `-${match.draws}` : ''}
+								</span>
+								<span class="w-6 text-center text-sm font-semibold {RESULT_CLASS[match.result]}">
+									{RESULT_LABEL[match.result]()}
+								</span>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</Card>
+		{/if}
 
 		{#if entry.mainDeck.length > 0}
 			{@render section(m.deck_main(), entry.mainDeck, entry.mainCount)}

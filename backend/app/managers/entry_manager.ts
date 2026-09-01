@@ -1,5 +1,6 @@
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import Entry from '#models/entry'
+import Match from '#models/match'
 import type Card from '#models/card'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
 import { equals } from '#managers/filters'
@@ -77,6 +78,32 @@ export type EntrySummary = {
   }
 }
 
+/**
+ * One round of this deck's tournament, from this deck's side of the table.
+ *
+ * Read off the perspective row rather than the canonical one: every match is
+ * stored twice, once per player, and the copy whose `entryId` is this entry
+ * already carries the score and the verdict the right way round. Taking the
+ * `original` row instead would mean flipping half of them by hand.
+ */
+export type EntryRunMatch = {
+  round: string
+  result: 'win' | 'loss' | 'draw'
+  wins: number
+  losses: number
+  draws: number
+  /** Null on a bye: nobody was across the table, so there is nobody to name. */
+  opponent: {
+    entryId: number
+    playerId: number
+    playerName: string
+    leader: string
+    base: string
+    aspect: string
+    rank: number | null
+  } | null
+}
+
 export type EntryDetail = {
   id: number
   playerId: number
@@ -96,6 +123,10 @@ export type EntryDetail = {
   sideboardCount: number
   /** Null until a price import has run for the sets the list is built from. */
   cost: EntryCost | null
+  /** Round by round, in the order they were played. Empty for an event whose
+   *  pairings were never published - a standings-only import has no matches. */
+  run: EntryRunMatch[]
+  record: { wins: number; losses: number; draws: number }
 }
 
 /** The archetype rule over the base joined in preload(); see baseArchetypeSql. */
@@ -255,6 +286,7 @@ export default class EntryManager extends ReadManager<typeof Entry> {
    */
   async detail(id: number | string): Promise<EntryDetail> {
     const entry = await this.get(id)
+    const run = await this.run(entry)
 
     const zone = (name: 'main' | 'side') =>
       entry.cards
@@ -289,7 +321,56 @@ export default class EntryManager extends ReadManager<typeof Entry> {
       // Converted at today's rate: a deck cost is what it would take to own the
       // list now, so the rate that matters is now's.
       cost: deckCost(entry, await new CurrencyManager().rate()),
+      run,
+      record: {
+        wins: run.filter((match) => match.result === 'win').length,
+        losses: run.filter((match) => match.result === 'loss').length,
+        draws: run.filter((match) => match.result === 'draw').length,
+      },
     }
+  }
+
+  /**
+   * Ordered by round id, which is the order the rounds were played.
+   *
+   * `rounds` carries a name and nothing to sort on, and the import deletes and
+   * rebuilds a tournament's rounds in the order it read them - so the ids are
+   * the running order, and sorting by the name would put round 10 between 1
+   * and 2.
+   */
+  private async run(entry: Entry): Promise<EntryRunMatch[]> {
+    const matches = await Match.query({ client: transactionService.getTransaction() })
+      .where('entryId', entry.id)
+      .preload('round')
+      .preload('opponentEntry', (opponent) =>
+        opponent.preload('player').preload('leaderCard').preload('baseCard')
+      )
+      .orderBy('roundId', 'asc')
+
+    return matches.map((match) => {
+      const opponent = match.opponentEntry
+
+      return {
+        round: match.round?.name ?? '',
+        result: match.winner === 'player' ? 'win' : match.winner === 'opponent' ? 'loss' : 'draw',
+        wins: match.wins,
+        losses: match.losses,
+        draws: match.draws,
+        opponent: opponent
+          ? {
+              entryId: opponent.id,
+              playerId: opponent.playerId,
+              playerName: opponent.player?.name ?? '',
+              leader: leaderLabel(opponent),
+              base: baseLabel(opponent),
+              aspect: opponent.baseCard
+                ? (opponent.baseCard.aspects[0] ?? '')
+                : opponent.baseName.split(' ')[0],
+              rank: opponent.rank,
+            }
+          : null,
+      }
+    })
   }
 }
 
