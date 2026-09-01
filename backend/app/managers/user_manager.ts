@@ -20,6 +20,7 @@ import {
 import PasswordResetManager from '#managers/password_reset_manager'
 import logger from '@adonisjs/core/services/logger'
 import { errors } from '@adonisjs/auth'
+import EmailNotVerifiedException from '#exceptions/email_not_verified_exception'
 
 export default class UserManager extends BaseManager<
   typeof User,
@@ -107,14 +108,54 @@ export default class UserManager extends BaseManager<
     return new PasswordResetManager().consume(token, password)
   }
 
+  /**
+   * Creates the account and opens no session.
+   *
+   * The form is public, so the address on it is a claim and nothing more:
+   * anyone can type someone else's. Handing back a token here would make the
+   * registration form a way to hold an account under an address you cannot
+   * read, which is what the confirmation link is there to prevent.
+   */
   async signup(payload: unknown) {
     const { fullName, email, password } = await signupValidator.validate(payload)
     const trx = transactionService.getTransaction()
 
     const user = await User.create({ fullName, email, password }, { client: trx })
-    const token = await User.accessTokens.create(user)
+    await this.sendVerification(user)
 
-    return { user, token }
+    return user
+  }
+
+  /**
+   * Answers the same way whether or not the address is on file, and whether or
+   * not it is already confirmed - the reasoning is forgotPassword's.
+   */
+  async resendVerification(payload: unknown) {
+    const { email: address } = await forgotPasswordValidator.validate(payload)
+    const trx = transactionService.getTransaction()
+    const user = await User.query({ client: trx }).where('email', address).first()
+    if (!user || user.emailVerifiedAt || !user.password) return
+
+    const resets = new PasswordResetManager()
+    if (await resets.issuedRecently(user)) return
+
+    await this.sendVerification(user)
+  }
+
+  async verifyEmail(token: string) {
+    return new PasswordResetManager().confirmEmail(token)
+  }
+
+  /** Mailed after the transaction commits, for InviteUser's reason. */
+  private async sendVerification(user: User) {
+    const resets = new PasswordResetManager()
+    const issued = await resets.issue(user, 'verify')
+
+    transactionService.getTransaction().after('commit', () => {
+      resets.sendVerification(user, issued).catch((error) => {
+        logger.error({ err: error, userId: user.id }, 'failed to send the confirmation mail')
+      })
+    })
   }
 
   async login(payload: unknown) {
@@ -133,6 +174,8 @@ export default class UserManager extends BaseManager<
     if (invited) throw new errors.E_INVALID_CREDENTIALS('Invalid user credentials')
 
     const user = await User.verifyCredentials(email, password)
+    if (!user.emailVerifiedAt) throw new EmailNotVerifiedException()
+
     const token = await User.accessTokens.create(user)
 
     return { user, token }

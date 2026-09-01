@@ -32,5 +32,10 @@ echo "PostgreSQL is up"
 set -e
 node build/bin/console.js migration:run --force
 node build/bin/console.js db:seed
+# Records what the changelog now describes and posts the new versions to the
+# community channel. Every service in the stack runs this line; the command
+# claims each announcement with a conditional update, so the three that boot
+# together post once between them.
+node build/bin/console.js release:sync
 
 exec "$@"

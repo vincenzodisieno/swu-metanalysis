@@ -6,6 +6,9 @@ import { m } from '$lib/paraglide/messages';
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
+/** What the backend answers with when the address was never confirmed. */
+const NOT_VERIFIED = 'E_EMAIL_NOT_VERIFIED';
+
 type Field = 'email' | 'password';
 type ValidationData = Partial<Record<Field, { error: boolean; message: string }>>;
 
@@ -15,6 +18,13 @@ export function createLoginForm() {
 	let touched = $state<Record<Field, boolean>>({ email: false, password: false });
 	let submitting = $state(false);
 	let formError = $state<string | null>(null);
+	/**
+	 * The password was right and the address was never confirmed, which is the
+	 * one login failure with something to offer other than "try again".
+	 */
+	let needsVerification = $state(false);
+	let resending = $state(false);
+	let resent = $state(false);
 
 	const validationData = $derived.by<ValidationData>(() => {
 		const data: ValidationData = {};
@@ -40,6 +50,8 @@ export function createLoginForm() {
 	async function submit() {
 		touched = { email: true, password: true };
 		formError = null;
+		needsVerification = false;
+		resent = false;
 		if (!isValid) return;
 
 		submitting = true;
@@ -49,7 +61,12 @@ export function createLoginForm() {
 		submitting = false;
 
 		if (error) {
-			const response = error.response as { errors?: { message: string }[] } | undefined;
+			const response = error.response as
+				{ errors?: { message: string; code?: string }[] } | undefined;
+			if (response?.errors?.[0]?.code === NOT_VERIFIED) {
+				needsVerification = true;
+				return;
+			}
 			formError = response?.errors?.[0]?.message ?? m.common_error_generic();
 			return;
 		}
@@ -59,6 +76,14 @@ export function createLoginForm() {
 			permissions: result.data.permissions
 		});
 		await goto(resolve('/dashboard'));
+	}
+
+	/** Answers the same way whatever the server did; see UserManager.resendVerification. */
+	async function resendVerification() {
+		resending = true;
+		await api.request('auth.auth.resend_verification', { body: { email } }).safe();
+		resending = false;
+		resent = true;
 	}
 
 	return {
@@ -83,6 +108,16 @@ export function createLoginForm() {
 		get formError() {
 			return formError;
 		},
+		get needsVerification() {
+			return needsVerification;
+		},
+		get resending() {
+			return resending;
+		},
+		get resent() {
+			return resent;
+		},
+		resendVerification,
 		emailError: () => fieldError('email'),
 		passwordError: () => fieldError('password'),
 		touch,

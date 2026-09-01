@@ -61,6 +61,12 @@ secrets:
   smtp_password:
     external: true
     name: ${SECRET_PREFIX}_smtp_password_${SECRET_VERSION}
+  # The channel a release announces itself in. A webhook URL is a credential -
+  # anyone holding it can post as the bot - so it arrives the same way the rest
+  # do, and has to exist in secret/<repo> before this file is deployed.
+  discord_webhook_url:
+    external: true
+    name: ${SECRET_PREFIX}_discord_webhook_url_${SECRET_VERSION}
 
 # Shared by the backend and every worker, which run the same image and need the
 # same view of the world. Written once so a new queue service cannot drift from
@@ -72,12 +78,14 @@ x-backend-env: &backend-env
   DB_PASSWORD_FILE: /run/secrets/db_password
   ADMIN_PASSWORD_FILE: /run/secrets/admin_password
   SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+  DISCORD_RELEASE_WEBHOOK_URL_FILE: /run/secrets/discord_webhook_url
 
 x-backend-secrets: &backend-secrets
   - app_key
   - db_password
   - admin_password
   - smtp_password
+  - discord_webhook_url
 
 services:
   backend:

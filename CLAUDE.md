@@ -311,8 +311,35 @@ noise.
 
 Nothing in `README.md` covers this; the guide is the only user-facing document.
 
+## Releasing
+
+`CHANGELOG.it.md` at the repository root is the version. Its topmost
+`## [x.y.z] - YYYY-MM-DD` heading is what the app publishes;
+`CHANGELOG.en.md` carries the same versions for readers on the English locale,
+and a version the Italian file does not have is not a version. Nothing derives
+the number — you write it, following semver.
+
+What happens on its own from there: a push to `master` that touches a changelog
+rebuilds the backend image (`changes.yml` lists them), the container entrypoint
+runs `node ace release:sync`, and that upserts one `releases` row per version and
+posts the new ones to Discord through `DISCORD_RELEASE_WEBHOOK_URL`. The frontend
+shows the newest one in a dialog the first time a browser sees a version it has
+not seen, and lists them all at `/releases`.
+
+`announced_at` means "this version's moment has passed", not "a message exists":
+it is claimed before the post so three containers booting together post once, and
+it stays claimed when there is no webhook. To post a version again, clear that
+one row's `announced_at` and run `release:sync`.
+
+The notes are written for the people who read the data, not for the people who
+wrote the code — the same audience `docs/guida-utente.md` has. "Registrazione
+pubblica" is an entry; "refactor user manager" is not.
+
 ## Working in this repo
 
-This is a friend's repository (`vincenzodisieno/rex`) that we have write access
-to, not ours. Ship every change on a feature branch and open a pull request
-against `master` (`gh pr create -R vincenzodisieno/rex`) — no direct pushes.
+Work directly on `master` — no feature branches, no pull requests.
+
+Leave the change in the working tree and stop there: the repository's owner
+reads the diff and commits it themselves. Do not commit, do not push, do not
+tag. A push to `master` triggers the deploy in `orchestrator.yml`, so committing
+on someone's behalf here is shipping to production on their behalf.

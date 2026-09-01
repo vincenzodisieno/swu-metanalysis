@@ -98,7 +98,14 @@
 				key: 'news',
 				label: m.news_title(),
 				icon: SECTION_ICONS['/news'],
-				links: [{ href: resolve('/news'), label: m.news_title(), icon: SECTION_ICONS['/news'] }]
+				links: [
+					{ href: resolve('/news'), label: m.news_title(), icon: SECTION_ICONS['/news'] },
+					{
+						href: resolve('/releases'),
+						label: m.releases_title(),
+						icon: SECTION_ICONS['/releases']
+					}
+				]
 			},
 			{
 				key: 'system',

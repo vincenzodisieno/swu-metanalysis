@@ -35,6 +35,9 @@ ENV NODE_ENV=production
 WORKDIR /home/node/app
 COPY --chown=node:node --from=production-dependencies /home/node/app ./
 COPY --chown=node:node --from=build /home/node/app/backend/build ./backend/build
+# What `release:sync` reads at boot. The app root of a build is backend/build,
+# so changelog_service looks two directories up - which is here.
+COPY --chown=node:node ./CHANGELOG.it.md ./CHANGELOG.en.md ./
 WORKDIR /home/node/app/backend
 
 COPY --chown=node:node --chmod=0777 ./backend/docker-entrypoint.sh ./docker-entrypoint.sh

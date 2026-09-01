@@ -12,6 +12,8 @@ export interface ApiDefinition {
       forgotPassword: typeof routes['auth.auth.forgot_password']
       checkResetToken: typeof routes['auth.auth.check_reset_token']
       resetPassword: typeof routes['auth.auth.reset_password']
+      verifyEmail: typeof routes['auth.auth.verify_email']
+      resendVerification: typeof routes['auth.auth.resend_verification']
     }
   }
   profile: {
@@ -119,6 +121,12 @@ export interface ApiDefinition {
       baseArchetypes: typeof routes['entries.entries.base_archetypes']
       index: typeof routes['entries.entries.index']
       show: typeof routes['entries.entries.show']
+    }
+  }
+  releases: {
+    releases: {
+      latest: typeof routes['releases.releases.latest']
+      index: typeof routes['releases.releases.index']
     }
   }
   jobs: {

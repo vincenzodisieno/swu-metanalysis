@@ -27,6 +27,9 @@ jobs:
           filters: |
             backend:
               - backend/**
+              # The release notes are read from these at boot and announced from
+              # there, so a commit that only writes one still has to redeploy.
+              - CHANGELOG.*.md
               - package.json
               - pnpm-lock.yaml
               - pnpm-workspace.yaml

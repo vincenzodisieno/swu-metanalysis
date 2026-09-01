@@ -25,6 +25,8 @@ router
             router.post('forgot-password', [controllers.Auth, 'forgotPassword'])
             router.get('reset-password/:token', [controllers.Auth, 'checkResetToken'])
             router.post('reset-password', [controllers.Auth, 'resetPassword'])
+            router.post('verify-email', [controllers.Auth, 'verifyEmail'])
+            router.post('resend-verification', [controllers.Auth, 'resendVerification'])
           })
           .use(throttleRecovery)
       })
@@ -214,6 +216,18 @@ router
       })
       .prefix('entries')
       .as('entries')
+      .use(middleware.auth())
+
+    // Auth like everything else, and no permission of its own: what changed in
+    // the app is for whoever uses it, and there is nobody with an account here
+    // who should be shown a different history of it.
+    router
+      .group(() => {
+        router.get('latest', [controllers.Releases, 'latest'])
+        router.get('/', [controllers.Releases, 'index'])
+      })
+      .prefix('releases')
+      .as('releases')
       .use(middleware.auth())
 
     router

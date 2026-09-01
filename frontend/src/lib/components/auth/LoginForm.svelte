@@ -31,7 +31,23 @@
 		error={form.passwordError()}
 	/>
 
-	{#if form.formError}
+	{#if form.needsVerification}
+		<div class="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+			<p>{m.auth_verify_pending()}</p>
+			{#if form.resent}
+				<p class="mt-2 text-muted-foreground">{m.auth_verify_resent()}</p>
+			{:else}
+				<button
+					type="button"
+					class="mt-2 text-primary hover:underline disabled:opacity-50"
+					disabled={form.resending}
+					onclick={() => form.resendVerification()}
+				>
+					{form.resending ? m.auth_verify_resending() : m.auth_verify_resend()}
+				</button>
+			{/if}
+		</div>
+	{:else if form.formError}
 		<p class="text-sm text-destructive">{form.formError}</p>
 	{/if}
 

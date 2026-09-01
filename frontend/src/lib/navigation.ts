@@ -9,6 +9,7 @@ import LogIn from '@lucide/svelte/icons/log-in';
 import Newspaper from '@lucide/svelte/icons/newspaper';
 import Store from '@lucide/svelte/icons/store';
 import ScrollText from '@lucide/svelte/icons/scroll-text';
+import Rocket from '@lucide/svelte/icons/rocket';
 import Search from '@lucide/svelte/icons/search';
 import SearchX from '@lucide/svelte/icons/search-x';
 import Shield from '@lucide/svelte/icons/shield';
@@ -32,6 +33,7 @@ import type { Component } from 'svelte';
 export const SECTION_ICONS: Record<string, Component> = {
 	'/dashboard': LayoutDashboard,
 	'/news': Newspaper,
+	'/releases': Rocket,
 	'/meta': ChartColumn,
 	'/meta/trend': TrendingUp,
 	'/meta/card': Search,

@@ -533,6 +533,25 @@ export class RateLimitSchema extends BaseModel {
   declare points: number
 }
 
+export class ReleaseSchema extends BaseModel {
+  static $columns = ['announcedAt', 'createdAt', 'id', 'notes', 'releasedOn', 'updatedAt', 'version'] as const
+  $columns = ReleaseSchema.$columns
+  @column.dateTime()
+  declare announcedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: any
+  @column.date()
+  declare releasedOn: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare version: string
+}
+
 export class RolePermissionSchema extends BaseModel {
   static $columns = ['permissionId', 'roleId'] as const
   $columns = RolePermissionSchema.$columns
@@ -604,12 +623,14 @@ export class TournamentSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'fullName', 'id', 'password', 'roleId', 'scopeFilters', 'updatedAt'] as const
+  static $columns = ['createdAt', 'email', 'emailVerifiedAt', 'fullName', 'id', 'password', 'roleId', 'scopeFilters', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
   declare email: string
+  @column.dateTime()
+  declare emailVerifiedAt: DateTime | null
   @column()
   declare fullName: string | null
   @column({ isPrimary: true })

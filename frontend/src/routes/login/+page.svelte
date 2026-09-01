@@ -21,10 +21,16 @@
 	<Card>
 		<LoginForm {form} />
 
-		<div class="pt-4 text-center">
+		<div class="flex flex-col gap-2 pt-4 text-center">
 			<a class="text-sm text-primary hover:underline" href={resolve('/forgot-password')}>
 				{m.auth_forgot_link()}
 			</a>
+			<p class="text-sm text-muted-foreground">
+				{m.auth_signup_prompt()}
+				<a class="text-primary hover:underline" href={resolve('/signup')}>
+					{m.auth_signup_link()}
+				</a>
+			</p>
 		</div>
 	</Card>
 </div>
