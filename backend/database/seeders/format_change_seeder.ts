@@ -14,10 +14,13 @@ const ARTICLE = 'https://starwarsunlimited.com/articles'
  * old pool. `A Leader Suspended` went up on 6 November 2024 and took effect on
  * the 8th; the April 2025 update went up on the 9th and took effect on the 11th.
  *
- * Deliberately absent: `Cad Banned` (24 August 2026). That announcement names no
- * effective date at all, and inventing one would move whichever tournaments fall
- * in the gap into the wrong metagame without anyone being able to see it happen.
- * It is the first row to add by hand.
+ * One row breaks that rule, and says so in its own note: `Cad Banned` names no
+ * effective date anywhere in the announcement, so the day it was published
+ * stands in for one. It is the only date here that is a stand-in rather than a
+ * quote, and if the publisher ever states the real one it is a one-line
+ * correction - the seeder keys on (format, effectiveOn, cardName), so changing
+ * the date here writes a second row rather than moving the first. Correct it in
+ * the app, or delete the old row.
  *
  * Also absent: `Updates and Rotations`, which explains how rotation will work
  * rather than rotating anything on a date.
@@ -90,6 +93,14 @@ const CHANGES: Seeded[] = [
     cardName: 'IG-2000',
     slug: 'eternal-format-update-april-2026',
     note: 'Jump to Lightspeed, 140.',
+  },
+  {
+    format: 'Premier',
+    effectiveOn: '2026-08-24',
+    kind: 'suspension',
+    cardName: 'Cad Bane',
+    slug: 'cad-banned',
+    note: 'Ashes of the Empire, 11 - the leader "Still Faster than You", not any of the units. The announcement states no effective date, so this is its publication date.',
   },
 ]
 

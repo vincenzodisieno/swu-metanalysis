@@ -268,6 +268,20 @@ introduce a blue accent. Aspect classes come from `$lib/aspects.ts`, which
 derives them from the backend's `BASE_COLOR_MAP`; never hardcode a Tailwind
 palette color (`bg-blue-500`) for domain data.
 
+## Reaching the production database
+
+Postgres publishes 5432 in host mode, so the port exists only on the node its
+volume pins it to - `infrastructure2`, `10.0.1.2`. The Hetzner firewall is a
+cloud-level allow-list on the public interface with no rule for 5432, and it does
+not filter the private network, so the port answers over the VPN and nowhere
+else. A client connects straight to `10.0.1.2:5432` with the VPN up: no SSH
+tunnel, no bastion.
+
+Reaching `10.0.1.2` at all depends on the `vpn_nat` role in the ansible
+repository. WireGuard runs on `infrastructure1` only, and without the masquerade
+that role installs, a peer's packets arrive on the second node with a source
+address it cannot answer.
+
 ## CI/CD
 
 `orchestrator.yml` runs on push to `master`: `changes.yml` (path filters) gates

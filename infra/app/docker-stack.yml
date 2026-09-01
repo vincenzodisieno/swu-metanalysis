@@ -224,9 +224,24 @@ services:
 
   postgres:
     image: postgres:18.1
-    # No published port. Nothing outside this overlay has any reason to reach the
-    # database, and a single firewall rule is a thin thing to stand between it and
-    # the internet.
+    # Published in host mode, which binds it on the one node the volume below pins
+    # this service to. The Hetzner firewall is cloud-level rather than a rule on
+    # the machine, so Docker's iptables cannot punch a hole through it the way they
+    # do through a local ufw: 5432 is dropped on the public interface and answers
+    # only on the private network, which a laptop reaches over the VPN.
+    #
+    # What stands in front of the database is therefore that firewall alone. It is
+    # an allow-list with no rule for 5432, and it stays attached by the swarm=true
+    # label - removing that label from a node exposes this port on it.
+    #
+    # Ingress mode would bind it on every node and hand the connection to the
+    # routing mesh, so postgres would log the mesh's address rather than the
+    # client's, on machines that do not hold the database.
+    ports:
+      - target: 5432
+        published: 5432
+        protocol: tcp
+        mode: host
     volumes:
       # A disk attached to the machine, not a Docker volume: a named volume lives
       # on whichever node created it, dies with that node's disk, and is invisible
