@@ -43,6 +43,14 @@ export const forgotPasswordValidator = vine.create({
   email: email(),
 })
 
+export const resendVerificationValidator = vine.create({
+  email: email(),
+})
+
+export const verifyEmailValidator = vine.create({
+  token: vine.string().trim().minLength(16),
+})
+
 export const resetPasswordValidator = vine.create({
   token: vine.string().trim().minLength(16),
   password: password(),

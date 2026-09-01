@@ -12,6 +12,8 @@ export type ScannedRoutes = {
     'auth.auth.forgot_password': { paramsTuple?: []; params?: {} }
     'auth.auth.check_reset_token': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'auth.auth.reset_password': { paramsTuple?: []; params?: {} }
+    'auth.auth.verify_email': { paramsTuple?: []; params?: {} }
+    'auth.auth.resend_verification': { paramsTuple?: []; params?: {} }
     'profile.auth.profile': { paramsTuple?: []; params?: {} }
     'profile.auth.logout': { paramsTuple?: []; params?: {} }
     'profile.scope.show': { paramsTuple?: []; params?: {} }
@@ -65,6 +67,8 @@ export type ScannedRoutes = {
     'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
     'entries.entries.index': { paramsTuple?: []; params?: {} }
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'releases.releases.latest': { paramsTuple?: []; params?: {} }
+    'releases.releases.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.dispatch': { paramsTuple?: []; params?: {} }
@@ -114,6 +118,8 @@ export type ScannedRoutes = {
     'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
     'entries.entries.index': { paramsTuple?: []; params?: {} }
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'releases.releases.latest': { paramsTuple?: []; params?: {} }
+    'releases.releases.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.index_schedules': { paramsTuple?: []; params?: {} }
@@ -159,6 +165,8 @@ export type ScannedRoutes = {
     'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
     'entries.entries.index': { paramsTuple?: []; params?: {} }
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'releases.releases.latest': { paramsTuple?: []; params?: {} }
+    'releases.releases.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.index_schedules': { paramsTuple?: []; params?: {} }
@@ -170,6 +178,8 @@ export type ScannedRoutes = {
     'auth.auth.login': { paramsTuple?: []; params?: {} }
     'auth.auth.forgot_password': { paramsTuple?: []; params?: {} }
     'auth.auth.reset_password': { paramsTuple?: []; params?: {} }
+    'auth.auth.verify_email': { paramsTuple?: []; params?: {} }
+    'auth.auth.resend_verification': { paramsTuple?: []; params?: {} }
     'profile.auth.logout': { paramsTuple?: []; params?: {} }
     'roles.roles.store': { paramsTuple?: []; params?: {} }
     'users.users.store': { paramsTuple?: []; params?: {} }

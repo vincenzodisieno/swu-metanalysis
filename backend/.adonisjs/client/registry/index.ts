@@ -54,6 +54,18 @@ const routes = {
     tokens: [{"old":"/api/v1/auth/reset-password","type":0,"val":"api","end":""},{"old":"/api/v1/auth/reset-password","type":0,"val":"v1","end":""},{"old":"/api/v1/auth/reset-password","type":0,"val":"auth","end":""},{"old":"/api/v1/auth/reset-password","type":0,"val":"reset-password","end":""}],
     types: placeholder as Registry['auth.auth.reset_password']['types'],
   },
+  'auth.auth.verify_email': {
+    methods: ["POST"],
+    pattern: '/api/v1/auth/verify-email',
+    tokens: [{"old":"/api/v1/auth/verify-email","type":0,"val":"api","end":""},{"old":"/api/v1/auth/verify-email","type":0,"val":"v1","end":""},{"old":"/api/v1/auth/verify-email","type":0,"val":"auth","end":""},{"old":"/api/v1/auth/verify-email","type":0,"val":"verify-email","end":""}],
+    types: placeholder as Registry['auth.auth.verify_email']['types'],
+  },
+  'auth.auth.resend_verification': {
+    methods: ["POST"],
+    pattern: '/api/v1/auth/resend-verification',
+    tokens: [{"old":"/api/v1/auth/resend-verification","type":0,"val":"api","end":""},{"old":"/api/v1/auth/resend-verification","type":0,"val":"v1","end":""},{"old":"/api/v1/auth/resend-verification","type":0,"val":"auth","end":""},{"old":"/api/v1/auth/resend-verification","type":0,"val":"resend-verification","end":""}],
+    types: placeholder as Registry['auth.auth.resend_verification']['types'],
+  },
   'profile.auth.profile': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/account/profile',
@@ -371,6 +383,18 @@ const routes = {
     pattern: '/api/v1/entries/:id',
     tokens: [{"old":"/api/v1/entries/:id","type":0,"val":"api","end":""},{"old":"/api/v1/entries/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/entries/:id","type":0,"val":"entries","end":""},{"old":"/api/v1/entries/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['entries.entries.show']['types'],
+  },
+  'releases.releases.latest': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/releases/latest',
+    tokens: [{"old":"/api/v1/releases/latest","type":0,"val":"api","end":""},{"old":"/api/v1/releases/latest","type":0,"val":"v1","end":""},{"old":"/api/v1/releases/latest","type":0,"val":"releases","end":""},{"old":"/api/v1/releases/latest","type":0,"val":"latest","end":""}],
+    types: placeholder as Registry['releases.releases.latest']['types'],
+  },
+  'releases.releases.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/releases',
+    tokens: [{"old":"/api/v1/releases","type":0,"val":"api","end":""},{"old":"/api/v1/releases","type":0,"val":"v1","end":""},{"old":"/api/v1/releases","type":0,"val":"releases","end":""}],
+    types: placeholder as Registry['releases.releases.index']['types'],
   },
   'jobs.jobs.definitions': {
     methods: ["GET","HEAD"],

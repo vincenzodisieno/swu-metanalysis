@@ -24,6 +24,26 @@ dice quali mazzi contano nel meta, quanto vincono e contro chi.
 I dati arrivano da soli: un job pianificato scarica ogni giorno i tornei del
 giorno prima. Non c'è niente da inserire a mano.
 
+## Come si entra
+
+L'account **te lo fai da solo**: nella pagina di accesso, sotto il modulo, c'è
+*Registrati*. Servono un nome, un indirizzo email e una password; non serve un
+invito e non serve che ti conosca nessuno.
+
+Subito dopo arriva una mail con un link, e finché non lo apri l'account esiste
+ma non entra: la registrazione è aperta a chiunque, quindi l'indirizzo scritto
+nel modulo è una dichiarazione, e il link è quello che la verifica. Aperto il
+link sei dentro, senza passare di nuovo dall'accesso.
+
+Se la mail non si vede, prova la posta indesiderata. Se non c'è nemmeno lì,
+riprova ad accedere: quando la password è giusta ma l'indirizzo non è ancora
+confermato la pagina lo dice e offre *Mandamelo di nuovo*. Il link di conferma
+vale un giorno; scaduto, se ne chiede un altro dallo stesso punto.
+
+Chi invece è stato **invitato** da un amministratore non passa da qui: il link
+dell'invito serve a scegliere la password ed è già la prova dell'indirizzo, e
+quell'account entra senza altre conferme.
+
 ## Cinque parole che tornano ovunque
 
 Senza queste il resto non si legge.
@@ -622,6 +642,29 @@ dice.
 Le notizie **non risentono dei filtri**: un articolo non appartiene a un set né
 a un formato.
 
+## Novità
+
+Cosa è cambiato nel sito, versione per versione, dalla più recente. Ogni voce
+porta il numero di versione, la data e l'elenco di cosa è stato aggiunto,
+cambiato o corretto.
+
+Quando esce una versione nuova le sue note **compaiono da sole** la prima volta
+che apri il sito, una volta sola: chiuso il riquadro non torna, e da qui si
+rileggono quando vuoi. Un browser che apre il sito per la prima volta non si
+prende tutta la storia in faccia — parte da quello che c'è e ti mostrerà la
+prossima.
+
+Le stesse note vengono pubblicate nel canale Discord della comunità, così chi
+segue di là le legge senza aprire il sito.
+
+I numeri di versione seguono la convenzione consueta: il numero centrale sale
+quando arriva qualcosa di nuovo, l'ultimo quando è una correzione, il primo
+quando cambia il modo stesso di leggere i dati.
+
+La versione che stai usando è scritta in fondo a ogni pagina, e cliccandola si
+arriva qui: serve a sapere se quello che vedi è già l'ultimo, e a citare la
+versione giusta quando segnali qualcosa.
+
 ## Catalogo carte
 
 Tutte le stampe, set per set, con ricerca per nome e filtro per tipo. La striscia
@@ -921,6 +964,13 @@ nell'ordine: il set, il formato, e se stai leggendo match o partite.
 **Il prezzo di una carta non è quello che paghi tu.** È il mercato americano in
 dollari, e la data accanto dice quando è stato letto. Serve a confrontare due
 liste fra loro, non a preventivare un acquisto.
+
+**La mail di conferma non arriva.** Guarda nella posta indesiderata, poi
+riprova ad accedere: se la password è giusta la pagina offre di rimandare il
+link. Il tasto risponde allo stesso modo qualunque indirizzo tu abbia scritto —
+non è un modo per scoprire chi ha un account qui — quindi se dopo il secondo
+tentativo non arriva nulla, controlla di aver scritto bene l'indirizzo
+registrandoti di nuovo.
 
 **Il link dell'invito non funziona più.** Vale tre giorni e si consuma al primo
 uso; se ne è stato mandato un altro nel frattempo, il primo è già stato

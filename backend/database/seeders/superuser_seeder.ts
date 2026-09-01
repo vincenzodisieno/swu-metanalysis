@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon'
 import env from '#start/env'
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import User from '#models/user'
@@ -34,6 +35,11 @@ export default class extends BaseSeeder {
       email,
       password: env.get('ADMIN_PASSWORD'),
       roleId: adminRole.id,
+      // Confirmed on creation: this address was written into the secret store
+      // by whoever runs the machine, and there is no inbox to send a link to
+      // before the app has ever sent a mail. Left unset, the first deploy of a
+      // new environment locks out its own superuser.
+      emailVerifiedAt: DateTime.now(),
     })
   }
 }

@@ -8,6 +8,7 @@ import transactionService from '#services/transaction_service'
 import { PASSWORD_TOKEN_TTL_HOURS, type PasswordTokenType } from '#constants/auth'
 import InviteUser from '#mails/invite_user'
 import ResetPassword from '#mails/reset_password'
+import VerifyEmail from '#mails/verify_email'
 
 /**
  * A token is 32 random bytes, and only its SHA-256 is stored.
@@ -95,6 +96,10 @@ export default class PasswordResetManager {
     await record.useTransaction(trx).save()
 
     user.password = password
+    // Opening the link is the same proof the confirmation mail asks for, so an
+    // account that reached its password through the inbox is not then told to
+    // go and confirm the inbox.
+    user.emailVerifiedAt = user.emailVerifiedAt ?? DateTime.now()
     await user.useTransaction(trx).save()
 
     await User.accessTokens
@@ -106,12 +111,39 @@ export default class PasswordResetManager {
     return user
   }
 
+  /**
+   * Spends a confirmation link and marks the address proven.
+   *
+   * Separate from `consume` because nothing is being set here: the password was
+   * chosen at signup, and a link that also accepted one would be a way to
+   * change the password of any account whose confirmation mail was intercepted.
+   */
+  async confirmEmail(token: string): Promise<User | null> {
+    const found = await this.verify(token)
+    if (!found || found.record.type !== 'verify') return null
+
+    const trx = transactionService.getTransaction()
+    const { record, user } = found
+
+    record.usedAt = DateTime.now()
+    await record.useTransaction(trx).save()
+
+    user.emailVerifiedAt = DateTime.now()
+    await user.useTransaction(trx).save()
+
+    return user
+  }
+
   async sendInvite(user: User, issued: IssuedToken, invitedBy: string | null) {
     await mail.send(new InviteUser(user, this.link('invite', issued.token), issued, invitedBy))
   }
 
   async sendReset(user: User, issued: IssuedToken) {
     await mail.send(new ResetPassword(user, this.link('reset-password', issued.token), issued))
+  }
+
+  async sendVerification(user: User, issued: IssuedToken) {
+    await mail.send(new VerifyEmail(user, this.link('verify-email', issued.token), issued))
   }
 
   /**

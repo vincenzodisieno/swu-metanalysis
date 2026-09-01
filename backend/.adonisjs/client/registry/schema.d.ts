@@ -103,6 +103,30 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/auth_controller').default['resetPassword']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'auth.auth.verify_email': {
+    methods: ["POST"]
+    pattern: '/api/v1/auth/verify-email'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').verifyEmailValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').verifyEmailValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/auth_controller').default['verifyEmail']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/auth_controller').default['verifyEmail']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'auth.auth.resend_verification': {
+    methods: ["POST"]
+    pattern: '/api/v1/auth/resend-verification'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').resendVerificationValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').resendVerificationValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/auth_controller').default['resendVerification']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/auth_controller').default['resendVerification']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'profile.auth.profile': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/account/profile'
@@ -737,6 +761,30 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/entries_controller').default['show']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/entries_controller').default['show']>>>
+    }
+  }
+  'releases.releases.latest': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/releases/latest'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/releases_controller').default['latest']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/releases_controller').default['latest']>>>
+    }
+  }
+  'releases.releases.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/releases'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/release').listReleasesValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/releases_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/releases_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'jobs.jobs.definitions': {

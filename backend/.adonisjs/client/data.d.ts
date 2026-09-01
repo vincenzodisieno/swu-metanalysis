@@ -12,6 +12,7 @@ import type JobRunTransformer from '#transformers/job_run_transformer'
 import type OrganizerTransformer from '#transformers/organizer_transformer'
 import type PermissionTransformer from '#transformers/permission_transformer'
 import type PlayerTransformer from '#transformers/player_transformer'
+import type ReleaseTransformer from '#transformers/release_transformer'
 import type RoleTransformer from '#transformers/role_transformer'
 import type TournamentTransformer from '#transformers/tournament_transformer'
 import type UserTransformer from '#transformers/user_transformer'
@@ -44,6 +45,10 @@ export namespace Data {
   export type Player = InferData<PlayerTransformer>
   export namespace Player {
     export type Variants = InferVariants<PlayerTransformer>
+  }
+  export type Release = InferData<ReleaseTransformer>
+  export namespace Release {
+    export type Variants = InferVariants<ReleaseTransformer>
   }
   export type Role = InferData<RoleTransformer>
   export namespace Role {

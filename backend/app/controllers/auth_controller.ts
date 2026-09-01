@@ -8,7 +8,9 @@ import {
   signupValidator,
   loginValidator,
   forgotPasswordValidator,
+  resendVerificationValidator,
   resetPasswordValidator,
+  verifyEmailValidator,
 } from '#validators/user'
 import { AUTH_COOKIE_NAME } from '#middleware/cookie_auth_middleware'
 
@@ -21,12 +23,27 @@ const AUTH_COOKIE_OPTIONS = {
 }
 
 export default class AuthController {
-  async signup({ request, response, serialize }: HttpContext) {
+  /** No session and no token: the address is confirmed first, see UserManager.signup. */
+  async signup({ request }: HttpContext) {
     const payload = await request.validateUsing(signupValidator)
-    const manager = new UserManager()
-    const { user, token } = await manager.signup(payload)
+    await new UserManager().signup(payload)
+
+    return { message: 'Check your inbox to confirm the address' }
+  }
+
+  /**
+   * Signs the account in on confirmation: the person has just proven they read
+   * the mailbox and chose the password minutes ago, and a login form here would
+   * verify nothing that has not already been verified.
+   */
+  async verifyEmail({ request, response, serialize }: HttpContext) {
+    const { token } = await request.validateUsing(verifyEmailValidator)
+    const user = await new UserManager().verifyEmail(token)
+    if (!user) return response.badRequest({ message: 'This link is no longer valid' })
+
+    const accessToken = await User.accessTokens.create(user)
     const permissions = await user.loadPermissions()
-    const tokenValue = token.value!.release()
+    const tokenValue = accessToken.value!.release()
 
     response.cookie(AUTH_COOKIE_NAME, tokenValue, AUTH_COOKIE_OPTIONS)
 
@@ -35,6 +52,14 @@ export default class AuthController {
       permissions: Array.from(permissions),
       token: tokenValue,
     })
+  }
+
+  /** Answers the same way for every address; see UserManager.resendVerification. */
+  async resendVerification({ request }: HttpContext) {
+    const payload = await request.validateUsing(resendVerificationValidator)
+    await new UserManager().resendVerification(payload)
+
+    return { message: 'If that address is waiting on a confirmation, a link is on its way' }
   }
 
   async login({ request, response, serialize }: HttpContext) {

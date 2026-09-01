@@ -67,6 +67,17 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   /*
   |----------------------------------------------------------
+  | Release announcements
+  |----------------------------------------------------------
+  |
+  | Optional, and the announcement is skipped when it is missing: a fork, a
+  | developer machine and the first deploy before the URL is in the store all
+  | have to publish a release without a channel to post it in.
+  */
+  DISCORD_RELEASE_WEBHOOK_URL: Env.schema.string.optional({ format: 'url', tld: false }),
+
+  /*
+  |----------------------------------------------------------
   | Outgoing mail
   |----------------------------------------------------------
   |
