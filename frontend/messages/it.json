@@ -269,6 +269,8 @@
 	"filter_job": "Job",
 	"filter_name": "Nome",
 	"filter_period": "Periodo",
+	"filter_period_after": "{from} → {to} · {cards}",
+	"filter_period_range": "{from} → {to}",
 	"filter_placement": "Piazzamento",
 	"filter_placement_cut": "Top {cut}",
 	"filter_queue": "Coda",

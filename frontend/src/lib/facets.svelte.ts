@@ -10,6 +10,7 @@ import {
 	type PeriodOption
 } from '$lib/list-query.svelte';
 import { scopeState } from '$lib/scope.svelte';
+import { formatDate } from '$lib/utils';
 import { PLACEMENT_CUTS, PLACEMENT_FIELD, STICKY_SCOPE_FIELDS } from '$shared/list_query';
 
 /**
@@ -27,7 +28,15 @@ import { PLACEMENT_CUTS, PLACEMENT_FIELD, STICKY_SCOPE_FIELDS } from '$shared/li
  */
 export const DEFAULT_FORMAT = 'Premier';
 
-type Period = { id: string; label: string; format: string; set: string; from: string; to: string };
+type Period = {
+	id: string;
+	format: string;
+	set: string;
+	from: string;
+	to: string;
+	/** The cards whose change opened this stretch; null for the first one. */
+	openedBy: string | null;
+};
 
 type Facets = {
 	formats: string[];
@@ -119,7 +128,19 @@ function createFacetsState() {
 			if (own.length < 2) return [];
 			return own.map((period) => ({
 				value: period.id,
-				label: period.label,
+				/*
+				 * Written here rather than by the API, which sent the two ISO dates
+				 * glued together: a date has to be written the way the rest of the
+				 * interface writes one, and `2025-07-13` in a filter full of
+				 * `13/07/2025` reads as a value that escaped rather than a label.
+				 */
+				label: period.openedBy
+					? m.filter_period_after({
+							from: formatDate(period.from),
+							to: formatDate(period.to),
+							cards: period.openedBy
+						})
+					: m.filter_period_range({ from: formatDate(period.from), to: formatDate(period.to) }),
 				from: period.from,
 				to: period.to
 			}));
