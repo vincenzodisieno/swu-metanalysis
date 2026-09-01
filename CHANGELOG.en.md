@@ -14,6 +14,8 @@ in one file and missing from the other is published with the text it has.
   in the middle of the screen. Same fix for the confirmation panels.
 - Release announcements on Discord went out in Italian only. Every version is now
   posted in both languages, one under the other.
+- The dates in the Period filter were written raw, `2025-07-13`, rather than the
+  way every other date on the site is written, `13/07/2025`.
 
 ## [1.1.0] - 2026-09-01
 

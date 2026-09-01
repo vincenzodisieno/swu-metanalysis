@@ -21,6 +21,8 @@ Aggiunto, Cambiato, Corretto, Rimosso.
   conferma.
 - Gli annunci dei rilasci su Discord uscivano solo in italiano. Ora ogni versione
   è pubblicata in entrambe le lingue, una sotto l'altra.
+- Le date nel filtro Periodo erano scritte in formato grezzo, `2025-07-13`,
+  invece che come ovunque nel sito, `13/07/2025`.
 
 ## [1.1.0] - 2026-09-01
 

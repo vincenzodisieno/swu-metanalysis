@@ -112,15 +112,15 @@ export default class FormatChangeManager extends BaseManager<
       ].sort()
 
       if (cuts.length === 0) {
-        periods.push({ id: `${format}|${set}`, label: set, format, set, from: first, to: last })
+        periods.push({ id: `${format}|${set}`, format, set, from: first, to: last, openedBy: null })
         continue
       }
 
       /*
-       * Named after what opened the segment, not after the set.
+       * What opened the segment, not what set it belongs to.
        *
        * The picker only offers these once a format and a set are already chosen,
-       * so repeating the set in every label says nothing. What the reader is
+       * so repeating the set in every label would say nothing. What the reader is
        * actually choosing between is "before the ban" and "after it", and the
        * ban has a name - several, when one announcement took three cards.
        */
@@ -135,14 +135,14 @@ export default class FormatChangeManager extends BaseManager<
         const from = bounds[index]!
         const nextCut = bounds[index + 1]
         const to = nextCut ? previousDay(nextCut) : last
-        const via = index === 0 ? '' : ` · ${openedBy(from)}`
         periods.push({
           id: `${format}|${set}|${from}`,
-          label: `${from} → ${to}${via}`,
           format,
           set,
           from,
           to,
+          // The first segment was opened by the set itself, not by a change.
+          openedBy: index === 0 ? null : openedBy(from),
         })
       }
     }

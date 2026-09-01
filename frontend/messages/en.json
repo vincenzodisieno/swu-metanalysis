@@ -269,6 +269,8 @@
 	"filter_job": "Job",
 	"filter_name": "Name",
 	"filter_period": "Period",
+	"filter_period_after": "{from} → {to} · {cards}",
+	"filter_period_range": "{from} → {to}",
 	"filter_placement": "Placement",
 	"filter_placement_cut": "Top {cut}",
 	"filter_queue": "Queue",
