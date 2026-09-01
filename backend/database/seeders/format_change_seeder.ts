@@ -14,13 +14,14 @@ const ARTICLE = 'https://starwarsunlimited.com/articles'
  * old pool. `A Leader Suspended` went up on 6 November 2024 and took effect on
  * the 8th; the April 2025 update went up on the 9th and took effect on the 11th.
  *
- * One row breaks that rule, and says so in its own note: `Cad Banned` names no
- * effective date anywhere in the announcement, so the day it was published
- * stands in for one. It is the only date here that is a stand-in rather than a
- * quote, and if the publisher ever states the real one it is a one-line
- * correction - the seeder keys on (format, effectiveOn, cardName), so changing
- * the date here writes a second row rather than moving the first. Correct it in
- * the app, or delete the old row.
+ * One row breaks that rule: `Cad Banned` names no effective date at all, so its
+ * date is the day play actually moved rather than a sentence anyone can quote.
+ *
+ * Correcting a date is not an edit. The seeder keys on
+ * (format, effectiveOn, cardName), so a new date writes a second row and leaves
+ * the old one still cutting the periods where it always did - which reads as a
+ * period that will not go away. Delete the superseded row, in the app or by
+ * hand, whenever one of these dates moves.
  *
  * Also absent: `Updates and Rotations`, which explains how rotation will work
  * rather than rotating anything on a date.
@@ -96,11 +97,18 @@ const CHANGES: Seeded[] = [
   },
   {
     format: 'Premier',
-    effectiveOn: '2026-08-24',
+    /*
+     * The Monday after the announcement, and the only date in this file that
+     * was not read off an article. `Cad Banned` went up on Monday 24 August
+     * 2026 and names no effective date anywhere; play moved the following
+     * Monday. Nothing here can check that, so it is the row to correct first if
+     * the periods ever look a week out.
+     */
+    effectiveOn: '2026-08-31',
     kind: 'suspension',
     cardName: 'Cad Bane',
     slug: 'cad-banned',
-    note: 'Ashes of the Empire, 11 - the leader "Still Faster than You", not any of the units. The announcement states no effective date, so this is its publication date.',
+    note: 'Ashes of the Empire, 11 - the leader "Still Faster than You", not any of the units. The announcement states no effective date; this is the Monday after it, the pattern every earlier suspension followed.',
   },
 ]
 

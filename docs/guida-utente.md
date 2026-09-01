@@ -544,6 +544,22 @@ In cima alla lista aperta c'è la stessa riga: chi l'ha portata, come ha chiuso
 sul totale dei partecipanti, a quale evento, in che formato e in che data. Una
 lista senza niente di tutto questo attaccato è un mucchio di carte anonimo.
 
+Sotto quella riga c'è il **percorso**: turno per turno, contro chi ha giocato,
+con quale mazzo, e come è finita — vinta, persa o pareggiata, con il punteggio
+delle singole partite accanto. Il nome dell'avversario apre la *sua* lista,
+quindi da un mazzo si arriva a quello che l'ha battuto in un click. In cima al
+riquadro c'è il bilancio complessivo.
+
+Serve a leggere un piazzamento per quello che è: 4-2 contro sei avversari di
+metà classifica e 4-2 contro sei mazzi da Top 8 sono lo stesso record e non la
+stessa prestazione. Un turno segnato *Bye* non è stato giocato, e nel bilancio
+conta come vittoria perché così lo conta il torneo.
+
+**Il percorso manca quando l'evento non ha pubblicato gli abbinamenti.** Alcuni
+tornei rendono note solo le classifiche: la lista c'è, il piazzamento anche, ma
+non esiste da nessuna parte chi ha incontrato chi, e il riquadro semplicemente
+non compare.
+
 ## Scontri
 
 La matrice completa: percentuale di match vinti dal mazzo in **riga** contro

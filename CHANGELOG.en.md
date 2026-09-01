@@ -6,6 +6,19 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.1.0] - 2026-09-01
+
+### Added
+
+- A decklist page now shows the run: round by round, who was across the table
+  and with what, how it ended and on what score. The opponent's name opens their
+  list.
+
+### Fixed
+
+- Cad Bane's suspension was recorded on the day it was announced rather than the
+  day it took effect, which cut the Period filter a week too early.
+
 ## [1.0.0] - 2026-09-01
 
 ### Added

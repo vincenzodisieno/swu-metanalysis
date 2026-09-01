@@ -12,6 +12,20 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.1.0] - 2026-09-01
+
+### Aggiunto
+
+- Nella pagina di una decklist ora c'è il percorso del torneo: turno per turno,
+  contro chi si è giocato e con quale mazzo, come è finita e con che punteggio.
+  Il nome dell'avversario apre la sua lista.
+
+### Corretto
+
+- La sospensione di Cad Bane era registrata al giorno dell'annuncio invece che a
+  quello in cui è entrata in vigore, e spezzava il filtro Periodo una settimana
+  troppo presto.
+
 ## [1.0.0] - 2026-09-01
 
 ### Aggiunto
