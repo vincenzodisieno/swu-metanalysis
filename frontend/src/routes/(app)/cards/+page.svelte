@@ -19,6 +19,7 @@
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import { errorOf, printingsOf, type PrintingOption } from '$lib/collection.svelte';
+	import { ownedClass, ownedState } from '$lib/owned.svelte';
 	import { toastState } from '$lib/toast.svelte';
 	import { getLocale } from '$lib/paraglide/runtime';
 
@@ -168,6 +169,10 @@
 	 * owning one `card_variants` row, so the two lists are matched on the
 	 * publisher's own label to turn the one the reader clicked into an id.
 	 */
+	$effect(() => {
+		ownedState.load();
+	});
+
 	let ownable = $state<PrintingOption[]>([]);
 	let owning = $state(false);
 
@@ -185,19 +190,28 @@
 	});
 
 	/**
-	 * One click, one copy, in the language the site is being read in.
+	 * Sets how many of this printing you have, from the picture of it.
 	 *
-	 * Deliberately not a form: the question here is "do I have this one", asked
-	 * while looking at the picture, and anything more than a button turns it
-	 * into data entry. The collection page is where a count gets corrected.
+	 * Two buttons rather than a form: the question asked while looking at a card
+	 * is "have I got this, and how many", and the answer moves by one. The
+	 * language is the one the site is being read in, which is the language of
+	 * the copies somebody reading in Italian is most likely holding; a different
+	 * language is a row of its own and is set from the collection page.
+	 *
+	 * The count is sent outright rather than as a difference: two taps racing
+	 * each other would otherwise both add one to the number each of them read.
+	 * The badge is updated from what was asked for rather than by re-reading it,
+	 * so it moves under the finger.
 	 */
-	async function own() {
-		if (!ownablePrinting) return;
+	async function setOwned(next: number) {
+		const target = ownablePrinting;
+		if (!target || next < 0) return;
 
 		owning = true;
 		const [, error] = await api
-			.request('collection.collection.store', {
-				body: { cardVariantId: ownablePrinting.id, locale: getLocale(), quantity: 1 }
+			.request('collection.collection.set_printing', {
+				params: { id: String(target.id) },
+				body: { locale: getLocale(), quantity: next }
 			})
 			.safe();
 		owning = false;
@@ -207,7 +221,7 @@
 			return;
 		}
 
-		toastState.success(m.catalog_owned_added({ printing: ownablePrinting.variantType }));
+		ownedState.set(selected!.id, target.id, next);
 	}
 
 	/*
@@ -397,17 +411,34 @@
 				class="group flex flex-col gap-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 				onclick={() => open(card)}
 			>
-				<img
-					src={art(card)}
-					alt={fullName(card)}
-					loading="lazy"
-					decoding="async"
-					class="w-full cursor-zoom-in rounded transition-transform group-hover:scale-105"
-					onmouseenter={(event) => preview(card, event)}
-					onmousemove={(event) =>
-						!pointerState.coarse && cardPreviewState.move(event.clientX, event.clientY)}
-					onmouseleave={() => !pointerState.coarse && cardPreviewState.hide()}
-				/>
+				<div class="relative">
+					<img
+						src={art(card)}
+						alt={fullName(card)}
+						loading="lazy"
+						decoding="async"
+						class="w-full cursor-zoom-in rounded transition-transform group-hover:scale-105"
+						onmouseenter={(event) => preview(card, event)}
+						onmousemove={(event) =>
+							!pointerState.coarse && cardPreviewState.move(event.clientX, event.clientY)}
+						onmouseleave={() => !pointerState.coarse && cardPreviewState.hide()}
+					/>
+
+					<!-- How many you have, without opening anything. Drawn only once the
+						 counts are in, so a tile never claims zero while still loading -
+						 which is the one wrong answer a collection badge can give. -->
+					{#if ownedState.ready}
+						{@const owned = ownedState.ofCard(card.id)}
+						<span
+							class="pointer-events-none absolute top-1 right-1 min-w-5 rounded-full border px-1.5 text-center text-[0.7rem] font-semibold tabular-nums {ownedClass(
+								owned
+							)}"
+							title={m.catalog_owned_count({ count: owned })}
+						>
+							{owned}
+						</span>
+					{/if}
+				</div>
 				<span class="truncate text-xs font-medium" title={fullName(card)}>{card.name}</span>
 				<span class="flex items-baseline justify-between gap-1.5 text-xs text-muted-foreground">
 					<span class="truncate" title={card.setName ?? card.set}>{card.set} {card.number}</span>
@@ -526,9 +557,33 @@
 							{/if}
 
 							{#if ownablePrinting}
-								<div>
-									<Button variant="outline" size="sm" onclick={own} disabled={owning}>
-										{m.catalog_own_this({ printing: ownablePrinting.variantType })}
+								{@const owned = ownedState.ofVariant(ownablePrinting.id)}
+								<div class="flex flex-wrap items-center gap-2">
+									<span class="text-xs text-muted-foreground">
+										{m.catalog_owned_of_printing({ printing: ownablePrinting.variantType })}
+									</span>
+									<span
+										class="min-w-6 rounded-full border px-2 text-center text-xs font-semibold tabular-nums {ownedClass(
+											owned
+										)}"
+									>
+										{owned}
+									</span>
+									<Button
+										variant="outline"
+										size="sm"
+										disabled={owning || owned === 0}
+										onclick={() => setOwned(owned - 1)}
+									>
+										-1
+									</Button>
+									<Button
+										variant="outline"
+										size="sm"
+										disabled={owning}
+										onclick={() => setOwned(owned + 1)}
+									>
+										+1
 									</Button>
 								</div>
 							{/if}

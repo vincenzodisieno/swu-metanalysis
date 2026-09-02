@@ -5,7 +5,11 @@ import type CardVariant from '#models/card_variant'
 import type User from '#models/user'
 import transactionService from '#services/transaction_service'
 import { serializeCard, withTranslation, type EntryCardEntry } from '#managers/entry_manager'
-import { addCollectionItemValidator, updateCollectionItemValidator } from '#validators/collection'
+import {
+  addCollectionItemValidator,
+  setPrintingValidator,
+  updateCollectionItemValidator,
+} from '#validators/collection'
 import type { CardLocale } from '#constants/cards'
 
 /** One printing somebody owns, with what is currently out of their hands. */
@@ -65,6 +69,44 @@ export default class CollectionManager {
   }
 
   /**
+   * How many of everything this person owns, in two shapes.
+   *
+   * The whole collection in one answer rather than a count per card: a catalog
+   * page draws sixty tiles and scrolls to hundreds, and asking per tile would
+   * be a query per picture. A collection is small - it is one person's cards -
+   * so the cheap thing is to hand it over once and let the client read it.
+   *
+   * By card for the tile, which asks "do I have this at all"; by printing for
+   * the panel, which asks "which of these do I have".
+   */
+  async owned(user: User): Promise<{
+    byCard: Record<number, number>
+    byVariant: Record<number, number>
+  }> {
+    const rows = await CollectionItem.query({ client: transactionService.getTransaction() })
+      .where('userId', user.id)
+      .join('card_variants as v', 'v.id', 'collection_items.card_variant_id')
+      .groupBy('v.card_id', 'collection_items.card_variant_id')
+      .select('v.card_id as card_id', 'collection_items.card_variant_id as variant_id')
+      .sum('collection_items.quantity as total')
+
+    const byCard: Record<number, number> = {}
+    const byVariant: Record<number, number> = {}
+
+    for (const row of rows) {
+      const extras = (row as unknown as { $extras: Record<string, string> }).$extras
+      const cardId = Number(extras.card_id)
+      const variantId = Number(extras.variant_id)
+      const total = Number(extras.total)
+
+      byCard[cardId] = (byCard[cardId] ?? 0) + total
+      byVariant[variantId] = total
+    }
+
+    return { byCard, byVariant }
+  }
+
+  /**
    * Adds copies, or raises the count of a printing already there.
    *
    * `updateOrCreate` on the natural key rather than an insert: owning three of
@@ -101,6 +143,50 @@ export default class CollectionManager {
         )
 
     return this.detail(user, item.id)
+  }
+
+  /**
+   * Sets how many of one printing this person has, creating or removing the row.
+   *
+   * Addressed by printing and language rather than by row id, because the
+   * catalog knows what it is looking at and not what the collection calls it.
+   * Zero deletes: a row saying you own none of something is not a fact about
+   * your collection, it is a leftover.
+   */
+  async setPrinting(user: User, cardVariantId: number | string, payload: unknown) {
+    const data = await setPrintingValidator.validate(payload)
+    const trx = transactionService.getTransaction()
+
+    const existing = await CollectionItem.query({ client: trx })
+      .where('userId', user.id)
+      .where('cardVariantId', Number(cardVariantId))
+      .where('locale', data.locale)
+      .first()
+
+    if (data.quantity === 0) {
+      if (existing) await this.remove(user, existing.id)
+      return { quantity: 0 }
+    }
+
+    if (!existing) {
+      await CollectionItem.create(
+        {
+          userId: user.id,
+          cardVariantId: Number(cardVariantId),
+          locale: data.locale,
+          quantity: data.quantity,
+          note: null,
+        },
+        { client: trx }
+      )
+
+      return { quantity: data.quantity }
+    }
+
+    // Through update() so the "not below what is lent" rule is stated once.
+    await this.update(user, existing.id, { quantity: data.quantity, note: existing.note })
+
+    return { quantity: data.quantity }
   }
 
   /**

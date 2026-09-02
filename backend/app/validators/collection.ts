@@ -17,6 +17,18 @@ export const addCollectionItemValidator = vine.create({
   note: vine.string().trim().maxLength(500).nullable().optional(),
 })
 
+/**
+ * How many of one printing you have, set outright rather than added to.
+ *
+ * What the catalog asks is "have I got this, and how many", and the answer
+ * moves by one in either direction. Zero is a legitimate answer and means the
+ * row goes away.
+ */
+export const setPrintingValidator = vine.create({
+  locale: vine.enum(CARD_LOCALES),
+  quantity: vine.number().min(0).withoutDecimals().max(9999),
+})
+
 /** The printing itself never moves: a copy that turned out to be the foil is a
  *  different object, so it is removed and the right one added. */
 export const updateCollectionItemValidator = vine.create({

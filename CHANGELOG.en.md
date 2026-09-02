@@ -10,14 +10,21 @@ in one file and missing from the other is published with the text it has.
 
 ### Added
 
+- Guest access: come in from the login page without signing up and see
+  everything. Saving anything needs an account, and the app says so rather than
+  simply not working.
+- A Sign-ins section for administrators: how many people come in each day and
+  through which door. All that is kept is when and how - no IP address.
+
 - Cards are shown in the language you picked: subtitle, traits, arenas, rarity,
   set name and artwork, in English, Italian, French, German and Spanish. A first
   visit takes the language from the browser and falls back to English. A card
   nobody has translated yet stays English on its own.
-- Collection: your cards counted by **printing** and language. The printing is
-  the one the catalog knows - Standard, Hyperspace Foil, Showcase, Weekly Play -
-  so a tournament promo is told apart from the copy out of a booster. Opening a
-  card in the Catalog gives you *I own this*: one click and that printing is in.
+- The collection lives in the Catalog: every card shows **how many you have**
+  without opening anything, and opening it picks the printing - Standard,
+  Hyperspace Foil, Showcase, Weekly Play - and sets the count with `+1` and
+  `-1`. The colour runs from red at none to a filled green playset. The
+  Collection page stays as the ledger of everything you own.
 - Loans: who has which copies of yours and how many, and when they come back.
   Lend to a member - picked by name, so it shows on their page too - or to
   anyone else by writing their name, because not everyone wants an account.
@@ -26,6 +33,9 @@ in one file and missing from the other is published with the text it has.
   landing on the unresolved page to be named by hand.
 
 ### Fixed
+
+- The version list ordered by date and then by insertion order, so two releases
+  on the same day came out back to front.
 
 - Card names read from tournaments were never re-attached to the catalog after
   an import: the comparison put a normalised key against a raw name, which can

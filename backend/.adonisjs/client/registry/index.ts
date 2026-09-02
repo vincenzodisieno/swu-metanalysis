@@ -36,6 +36,12 @@ const routes = {
     tokens: [{"old":"/api/v1/auth/login","type":0,"val":"api","end":""},{"old":"/api/v1/auth/login","type":0,"val":"v1","end":""},{"old":"/api/v1/auth/login","type":0,"val":"auth","end":""},{"old":"/api/v1/auth/login","type":0,"val":"login","end":""}],
     types: placeholder as Registry['auth.auth.login']['types'],
   },
+  'auth.auth.guest': {
+    methods: ["POST"],
+    pattern: '/api/v1/auth/guest',
+    tokens: [{"old":"/api/v1/auth/guest","type":0,"val":"api","end":""},{"old":"/api/v1/auth/guest","type":0,"val":"v1","end":""},{"old":"/api/v1/auth/guest","type":0,"val":"auth","end":""},{"old":"/api/v1/auth/guest","type":0,"val":"guest","end":""}],
+    types: placeholder as Registry['auth.auth.guest']['types'],
+  },
   'auth.auth.forgot_password': {
     methods: ["POST"],
     pattern: '/api/v1/auth/forgot-password',
@@ -408,11 +414,23 @@ const routes = {
     tokens: [{"old":"/api/v1/collection","type":0,"val":"api","end":""},{"old":"/api/v1/collection","type":0,"val":"v1","end":""},{"old":"/api/v1/collection","type":0,"val":"collection","end":""}],
     types: placeholder as Registry['collection.collection.index']['types'],
   },
+  'collection.collection.owned': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/collection/owned',
+    tokens: [{"old":"/api/v1/collection/owned","type":0,"val":"api","end":""},{"old":"/api/v1/collection/owned","type":0,"val":"v1","end":""},{"old":"/api/v1/collection/owned","type":0,"val":"collection","end":""},{"old":"/api/v1/collection/owned","type":0,"val":"owned","end":""}],
+    types: placeholder as Registry['collection.collection.owned']['types'],
+  },
   'collection.collection.store': {
     methods: ["POST"],
     pattern: '/api/v1/collection',
     tokens: [{"old":"/api/v1/collection","type":0,"val":"api","end":""},{"old":"/api/v1/collection","type":0,"val":"v1","end":""},{"old":"/api/v1/collection","type":0,"val":"collection","end":""}],
     types: placeholder as Registry['collection.collection.store']['types'],
+  },
+  'collection.collection.set_printing': {
+    methods: ["PUT"],
+    pattern: '/api/v1/collection/printings/:id',
+    tokens: [{"old":"/api/v1/collection/printings/:id","type":0,"val":"api","end":""},{"old":"/api/v1/collection/printings/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/collection/printings/:id","type":0,"val":"collection","end":""},{"old":"/api/v1/collection/printings/:id","type":0,"val":"printings","end":""},{"old":"/api/v1/collection/printings/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['collection.collection.set_printing']['types'],
   },
   'collection.collection.update': {
     methods: ["PUT"],
@@ -449,6 +467,12 @@ const routes = {
     pattern: '/api/v1/loans/:id/returned',
     tokens: [{"old":"/api/v1/loans/:id/returned","type":0,"val":"api","end":""},{"old":"/api/v1/loans/:id/returned","type":0,"val":"v1","end":""},{"old":"/api/v1/loans/:id/returned","type":0,"val":"loans","end":""},{"old":"/api/v1/loans/:id/returned","type":1,"val":"id","end":""},{"old":"/api/v1/loans/:id/returned","type":0,"val":"returned","end":""}],
     types: placeholder as Registry['loans.loans.returned']['types'],
+  },
+  'sign_ins.sign_ins.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/sign-ins',
+    tokens: [{"old":"/api/v1/sign-ins","type":0,"val":"api","end":""},{"old":"/api/v1/sign-ins","type":0,"val":"v1","end":""},{"old":"/api/v1/sign-ins","type":0,"val":"sign-ins","end":""}],
+    types: placeholder as Registry['sign_ins.sign_ins.index']['types'],
   },
   'jobs.jobs.definitions': {
     methods: ["GET","HEAD"],

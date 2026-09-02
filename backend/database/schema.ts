@@ -676,6 +676,21 @@ export class RoundSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class SignInSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'kind', 'updatedAt', 'userId'] as const
+  $columns = SignInSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare kind: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number
+}
+
 export class TournamentSchema extends BaseModel {
   static $columns = ['country', 'createdAt', 'date', 'format', 'id', 'location', 'meleeLink', 'organizerId', 'players', 'set', 'structure', 'type', 'updatedAt'] as const
   $columns = TournamentSchema.$columns
@@ -708,7 +723,7 @@ export class TournamentSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'emailVerifiedAt', 'fullName', 'id', 'password', 'roleId', 'scopeFilters', 'updatedAt'] as const
+  static $columns = ['createdAt', 'email', 'emailVerifiedAt', 'fullName', 'id', 'isGuest', 'password', 'roleId', 'scopeFilters', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -720,6 +735,8 @@ export class UserSchema extends BaseModel {
   declare fullName: string | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare isGuest: boolean
   @column({ serializeAs: null })
   declare password: string | null
   @column()

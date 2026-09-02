@@ -1,4 +1,5 @@
 import { api } from '$lib/services/client';
+import { authState } from '$lib/auth.svelte';
 import { encodeListQuery, type ListFilter } from '$shared/list_query';
 
 /**
@@ -60,6 +61,17 @@ function createScopeState() {
 			if (q === lastSaved) return;
 			lastSaved = q;
 			stored = next;
+
+			/*
+			 * A guest keeps their scope for the visit and writes none of it down.
+			 *
+			 * The account is shared, so a stored scope would be one visitor's
+			 * filters shown to the next - and the write is refused anyway, which
+			 * would raise "you need an account" at somebody who only moved a
+			 * filter. The scope still works: it lives in this state either way.
+			 */
+			if (authState.user?.isGuest) return;
+
 			void api.request('profile.scope.update', { body: { q } }).safe();
 		}
 	};

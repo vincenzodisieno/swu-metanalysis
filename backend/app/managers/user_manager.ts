@@ -21,6 +21,8 @@ import PasswordResetManager from '#managers/password_reset_manager'
 import logger from '@adonisjs/core/services/logger'
 import { errors } from '@adonisjs/auth'
 import EmailNotVerifiedException from '#exceptions/email_not_verified_exception'
+import SignIn from '#models/sign_in'
+import { GUEST_EMAIL, type SignInKind } from '#constants/sign_ins'
 
 export default class UserManager extends BaseManager<
   typeof User,
@@ -177,8 +179,40 @@ export default class UserManager extends BaseManager<
     if (!user.emailVerifiedAt) throw new EmailNotVerifiedException()
 
     const token = await User.accessTokens.create(user)
+    await this.recordSignIn(user, 'password')
 
     return { user, token }
+  }
+
+  /**
+   * Lets somebody in to look around, on the account everybody shares.
+   *
+   * No credential is asked for and none exists, so there is nothing here to
+   * guess at: the account is reachable only through this method, and what it
+   * can do is decided by GuestMiddleware rather than by anything it holds.
+   */
+  async guest() {
+    const user = await User.query({ client: transactionService.getTransaction() })
+      .where('email', GUEST_EMAIL)
+      .where('isGuest', true)
+      .firstOrFail()
+
+    const token = await User.accessTokens.create(user)
+    await this.recordSignIn(user, 'guest')
+
+    return { user, token }
+  }
+
+  /**
+   * That somebody got in, and how. Nothing else, on purpose.
+   *
+   * No address and no agent string: the question this answers is whether the
+   * guest door is used at all, and an address answers "who" instead - a
+   * different question, with a duty of care attached that a counter does not
+   * need to take on.
+   */
+  async recordSignIn(user: User, kind: SignInKind) {
+    await SignIn.create({ userId: user.id, kind }, { client: transactionService.getTransaction() })
   }
 
   async logout(user: User) {

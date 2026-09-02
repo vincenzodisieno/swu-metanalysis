@@ -127,6 +127,12 @@
 						show: permissionsState.has(PERMISSION_SLUGS.USERS_VIEW)
 					},
 					{
+						href: resolve('/sign-ins'),
+						label: m.nav_sign_ins(),
+						icon: SECTION_ICONS['/sign-ins'],
+						show: permissionsState.has(PERMISSION_SLUGS.USERS_VIEW)
+					},
+					{
 						href: resolve('/roles'),
 						label: m.nav_roles(),
 						icon: SECTION_ICONS['/roles'],

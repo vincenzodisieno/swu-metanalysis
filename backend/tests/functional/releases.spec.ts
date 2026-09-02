@@ -31,6 +31,33 @@ test.group('Releases', () => {
     response.assertBodyContains({ data: { version: '99.1.0' } })
   })
 
+  test('two versions on one day are ordered by number, not by when they were recorded', async ({
+    client,
+    assert,
+  }) => {
+    const user = await User.create({
+      fullName: 'Rex Base',
+      email: `releases-order-${Date.now()}@example.com`,
+      password: 'password123',
+      emailVerifiedAt: DateTime.now(),
+    })
+
+    /*
+     * Written newest-first, the way `sync` walks the changelog - so the higher
+     * version carries the lower id and any ordering by id gets it backwards.
+     */
+    await seedRelease('98.10.0', '2099-03-01')
+    await seedRelease('98.9.0', '2099-03-01')
+
+    const response = await client.get('/api/v1/releases').qs({ perPage: 100 }).loginAs(user)
+    const versions = (response.body() as unknown as { data: { version: string }[] }).data
+      .map((row) => row.version)
+      .filter((version) => version.startsWith('98.'))
+
+    // And 10 after 9, which a string comparison would not give either.
+    assert.deepEqual(versions, ['98.10.0', '98.9.0'])
+  })
+
   test('the list is closed to anyone without a session', async ({ client }) => {
     const response = await client.get('/api/v1/releases')
 

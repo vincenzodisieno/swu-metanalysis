@@ -1,7 +1,8 @@
 import { DateTime } from 'luxon'
 import logger from '@adonisjs/core/services/logger'
 import Release from '#models/release'
-import ReadManager from '#managers/read_manager'
+import ReadManager, { type QueryContext } from '#managers/read_manager'
+import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import type { ListSort } from '#constants/list_query'
 import type { ModifierMap } from '#managers/modifiers'
 import transactionService from '#services/transaction_service'
@@ -23,14 +24,20 @@ export default class ReleaseManager extends ReadManager<typeof Release> {
   }
 
   /**
-   * Newest first, by date and then by id: two versions released on the same day
-   * are ordered by the one that was recorded last, which is the one the
-   * changelog put on top.
+   * By version number, which is the only order a list of versions has.
+   *
+   * Not by date, and not by id. Two releases go out on the same day often
+   * enough, and then the date says nothing while the id says the wrong thing:
+   * `sync` walks the changelog newest-first, so the newer version is inserted
+   * first and carries the *lower* id. Ordering by it put 1.1.0 above 1.1.1
+   * inside a day while the days themselves ran the other way.
+   *
+   * Postgres compares `int[]` element by element, so splitting the version on
+   * its dots sorts 1.10.0 after 1.9.0 - which a string never would.
    */
-  protected defaultSort: ListSort[] = [
-    { field: 'releasedOn', direction: 'desc' },
-    { field: 'id', direction: 'desc' },
-  ]
+  protected defaultSort: ListSort[] = []
+
+  private static readonly VERSION_ORDER = `string_to_array(releases.version, '.')::int[]`
 
   /**
    * Fails rather than answering null on an empty table, so the route has one
@@ -41,8 +48,7 @@ export default class ReleaseManager extends ReadManager<typeof Release> {
     const trx = transactionService.getTransaction()
 
     return Release.query({ client: trx })
-      .orderBy('released_on', 'desc')
-      .orderBy('id', 'desc')
+      .orderByRaw(`${ReleaseManager.VERSION_ORDER} desc`)
       .firstOrFail()
   }
 
@@ -53,6 +59,16 @@ export default class ReleaseManager extends ReadManager<typeof Release> {
    * again: the text of a version already published is refreshed in place, and
    * the announcement is claimed rather than decided - see below.
    */
+  protected preload(
+    query: ModelQueryBuilderContract<typeof Release, Release>,
+    context: QueryContext
+  ) {
+    super.preload(query, context)
+    if (context === 'list') query.orderByRaw(`${ReleaseManager.VERSION_ORDER} desc`)
+
+    return query
+  }
+
   async sync(): Promise<ReleaseSyncResult> {
     const trx = transactionService.getTransaction()
     const result: ReleaseSyncResult = { created: [], updated: [], announced: [] }

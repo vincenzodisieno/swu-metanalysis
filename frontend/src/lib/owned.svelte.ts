@@ -1,0 +1,74 @@
+import { api } from '$lib/services/client';
+
+/**
+ * How many copies of everything the reader owns, fetched once and kept.
+ *
+ * The catalog draws hundreds of tiles and each one wants to say whether it is
+ * owned, so this is loaded like the card art index: one request for the whole
+ * answer, shared by every component that asks. A collection is one person's
+ * cards, so the whole answer is small.
+ *
+ * Written through rather than refetched: adding a copy from a tile has to
+ * change the badge on that tile immediately, and a round trip to find out what
+ * we just did is a round trip to draw a number we already know.
+ */
+function createOwnedState() {
+	let byCard = $state<Record<number, number>>({});
+	let byVariant = $state<Record<number, number>>({});
+	let loaded = $state(false);
+	let inFlight: Promise<void> | null = null;
+
+	async function load(): Promise<void> {
+		if (loaded || inFlight) return inFlight ?? undefined;
+
+		inFlight = api
+			.request('collection.collection.owned', {})
+			.safe()
+			.then(([result, error]) => {
+				if (!error) {
+					byCard = result.data.byCard;
+					byVariant = result.data.byVariant;
+				}
+				loaded = true;
+				inFlight = null;
+			});
+
+		return inFlight;
+	}
+
+	return {
+		load,
+		get ready() {
+			return loaded;
+		},
+		ofCard: (cardId: number) => byCard[cardId] ?? 0,
+		ofVariant: (variantId: number) => byVariant[variantId] ?? 0,
+		/** After a change the API accepted, so the tiles do not wait for a reload. */
+		set(cardId: number, variantId: number, quantity: number) {
+			const previous = byVariant[variantId] ?? 0;
+			byVariant = { ...byVariant, [variantId]: quantity };
+			byCard = { ...byCard, [cardId]: Math.max(0, (byCard[cardId] ?? 0) + quantity - previous) };
+		}
+	};
+}
+
+export const ownedState = createOwnedState();
+
+/**
+ * What a count looks like at a glance.
+ *
+ * The semantic scale, not the aspect hues: red, green, blue and yellow mean the
+ * four SWU aspects everywhere else on this site, and a coloured mark on a card
+ * in the catalog would be read as one. Magnitude gets destructive-to-success,
+ * which is the same encoding a win rate gets - and the number stays written
+ * inside, so one copy still reads apart from two.
+ *
+ * Four is a playset and gets the filled treatment rather than a fifth colour:
+ * it is the only count that means "done".
+ */
+export function ownedClass(count: number): string {
+	if (count === 0) return 'border-destructive/40 bg-destructive/10 text-destructive';
+	if (count >= 4) return 'border-success bg-success text-success-foreground';
+	if (count >= 3) return 'border-success/40 bg-success/10 text-success';
+	return 'border-warning/40 bg-warning/10 text-warning';
+}

@@ -44,6 +44,21 @@ Chi invece è stato **invitato** da un amministratore non passa da qui: il link
 dell'invito serve a scegliere la password ed è già la prova dell'indirizzo, e
 quell'account entra senza altre conferme.
 
+### Dare un'occhiata senza registrarsi
+
+Sotto il modulo di accesso c'è *Entra come ospite*. Si entra subito, senza
+account e senza email, e si vede **tutto**: meta, tornei, decklist, scontri,
+carte, collezione, prestiti.
+
+Quello che non si può fare è **cambiare qualcosa**: aggiungere una carta alla
+collezione, registrare un prestito, salvare un ruolo. Provandoci compare un
+invito a registrarsi, e in cima a ogni pagina c'è una striscia che lo ricorda
+prima ancora di provarci.
+
+I filtri funzionano lo stesso; semplicemente non vengono ricordati alla visita
+dopo, perché l'account dell'ospite è **uno solo condiviso da tutti** e le
+preferenze di uno sarebbero quelle del prossimo.
+
 ## Cinque parole che tornano ovunque
 
 Senza queste il resto non si legge.
@@ -721,16 +736,25 @@ Quello che possiedi, contato per **stampa**: una carta in italiano hyperspace e
 la stessa in inglese standard sono due cose diverse da possedere, e la
 collezione le tiene separate.
 
-Si aggiunge scrivendo il nome della carta, scegliendo **quale stampa** e in che
-lingua. La stampa è quella che il catalogo conosce — *Standard*, *Hyperspace
-Foil*, *Showcase*, *Weekly Play* (il promo dei tornei) — con set e numero
-accanto, così un promo non si confonde con la copia uscita da una busta.
-Aggiungere qualcosa che hai già **alza il numero**, non crea una seconda riga.
+**Si aggiunge dal Catalogo, non da qui.** Ogni carta nel catalogo porta in alto
+a destra **quante ne hai**, senza aprire niente: rosso se non ne hai nessuna,
+ambra mentre te ne mancano, verde da tre, e pieno a quattro — che è il playset,
+l'unico numero che vuol dire "a posto". Il numero è scritto dentro, quindi una
+copia si distingue da due anche a colpo d'occhio.
 
-C'è anche una scorciatoia: aprendo una carta dal **Catalogo**, sotto le stampe
-c'è *Ho questa*. Un clic aggiunge una copia di quella stampa nella lingua in cui
-stai leggendo il sito. Serve a dire in fretta cosa hai mentre guardi le
-immagini; il conteggio si corregge dalla pagina Collezione.
+I colori sono quelli che il sito usa per le quantità, non quelli degli aspetti:
+rosso, verde, giallo e blu qui significano Comando, Aggressività, Astuzia e
+Vigilanza, e un pallino di quei colori su una carta si leggerebbe come l'aspetto
+invece che come "quante ne ho".
+
+Aprendo la carta si sceglie **quale stampa** — *Standard*, *Hyperspace Foil*,
+*Showcase*, *Weekly Play* (il promo dei tornei) — e con `+1` e `-1` si dice
+quante se ne hanno di quella. La lingua è quella in cui stai leggendo il sito;
+per una copia in un'altra lingua la riga si aggiunge lo stesso, e si gestisce
+da questa pagina.
+
+Questa pagina resta il **registro**: tutto quello che possiedi, quanto è in
+prestito, e da dove si presta.
 
 Ogni riga dice quante ne hai in casa e quante sono in prestito. Non puoi
 cancellare una riga né abbassarne il conteggio sotto quelle che hai prestato:
@@ -1023,6 +1047,18 @@ Due cose che questa scelta fa, e che vale la pena sapere:
 
 Il messaggio di conferma dice quante righe sono state corrette subito: sono le
 iscrizioni e le carte già in archivio che portavano quel nome.
+
+**Accessi.** Quante persone entrano ogni giorno e da quale porta: con la
+password, come ospite, o aprendo il link di conferma. Serve a una domanda sola —
+la porta degli ospiti la usa qualcuno? — e per rispondere non serve sapere chi.
+
+Di ogni accesso è registrato **solo quando è avvenuto e da quale porta**. Nessun
+indirizzo IP, nessun browser. Un elenco di indirizzi risponderebbe a "chi", che
+è un'altra domanda, e che comporta un dovere di custodia che un contatore non ha
+motivo di prendersi.
+
+Il conteggio degli account distinti esclude gli ospiti: condividono un account
+solo, quindi contarli direbbe soltanto che quell'account è uno.
 
 **Utenti, Ruoli, Permessi.** Un utente ha un ruolo, un ruolo porta con sé una
 lista di permessi. Per dare un accesso in più si modifica il ruolo, non l'utente.

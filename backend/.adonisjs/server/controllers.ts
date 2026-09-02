@@ -20,6 +20,7 @@ export const controllers = {
   Releases: () => import('#controllers/releases_controller'),
   Roles: () => import('#controllers/roles_controller'),
   Scope: () => import('#controllers/scope_controller'),
+  SignIns: () => import('#controllers/sign_ins_controller'),
   Tournaments: () => import('#controllers/tournaments_controller'),
   Users: () => import('#controllers/users_controller'),
 }

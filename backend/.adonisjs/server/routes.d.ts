@@ -9,6 +9,7 @@ export type ScannedRoutes = {
     'unsubscribe': { paramsTuple?: []; params?: {} }
     'auth.auth.signup': { paramsTuple?: []; params?: {} }
     'auth.auth.login': { paramsTuple?: []; params?: {} }
+    'auth.auth.guest': { paramsTuple?: []; params?: {} }
     'auth.auth.forgot_password': { paramsTuple?: []; params?: {} }
     'auth.auth.check_reset_token': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'auth.auth.reset_password': { paramsTuple?: []; params?: {} }
@@ -71,13 +72,16 @@ export type ScannedRoutes = {
     'releases.releases.latest': { paramsTuple?: []; params?: {} }
     'releases.releases.index': { paramsTuple?: []; params?: {} }
     'collection.collection.index': { paramsTuple?: []; params?: {} }
+    'collection.collection.owned': { paramsTuple?: []; params?: {} }
     'collection.collection.store': { paramsTuple?: []; params?: {} }
+    'collection.collection.set_printing': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'collection.collection.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'collection.collection.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
     'loans.loans.people': { paramsTuple?: []; params?: {} }
     'loans.loans.store': { paramsTuple?: []; params?: {} }
     'loans.loans.returned': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sign_ins.sign_ins.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.dispatch': { paramsTuple?: []; params?: {} }
@@ -131,8 +135,10 @@ export type ScannedRoutes = {
     'releases.releases.latest': { paramsTuple?: []; params?: {} }
     'releases.releases.index': { paramsTuple?: []; params?: {} }
     'collection.collection.index': { paramsTuple?: []; params?: {} }
+    'collection.collection.owned': { paramsTuple?: []; params?: {} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
     'loans.loans.people': { paramsTuple?: []; params?: {} }
+    'sign_ins.sign_ins.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.index_schedules': { paramsTuple?: []; params?: {} }
@@ -182,8 +188,10 @@ export type ScannedRoutes = {
     'releases.releases.latest': { paramsTuple?: []; params?: {} }
     'releases.releases.index': { paramsTuple?: []; params?: {} }
     'collection.collection.index': { paramsTuple?: []; params?: {} }
+    'collection.collection.owned': { paramsTuple?: []; params?: {} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
     'loans.loans.people': { paramsTuple?: []; params?: {} }
+    'sign_ins.sign_ins.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.index_schedules': { paramsTuple?: []; params?: {} }
@@ -193,6 +201,7 @@ export type ScannedRoutes = {
     'unsubscribe': { paramsTuple?: []; params?: {} }
     'auth.auth.signup': { paramsTuple?: []; params?: {} }
     'auth.auth.login': { paramsTuple?: []; params?: {} }
+    'auth.auth.guest': { paramsTuple?: []; params?: {} }
     'auth.auth.forgot_password': { paramsTuple?: []; params?: {} }
     'auth.auth.reset_password': { paramsTuple?: []; params?: {} }
     'auth.auth.verify_email': { paramsTuple?: []; params?: {} }
@@ -217,6 +226,7 @@ export type ScannedRoutes = {
     'roles.roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'format_changes.format_changes.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'collection.collection.set_printing': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'collection.collection.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {

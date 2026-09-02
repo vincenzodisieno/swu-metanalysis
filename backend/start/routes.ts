@@ -16,6 +16,7 @@ router
           .group(() => {
             router.post('signup', [controllers.Auth, 'signup'])
             router.post('login', [controllers.Auth, 'login'])
+            router.post('guest', [controllers.Auth, 'guest'])
           })
           .use(throttleAuth)
 
@@ -239,7 +240,9 @@ router
     router
       .group(() => {
         router.get('/', [controllers.Collection, 'index'])
+        router.get('owned', [controllers.Collection, 'owned'])
         router.post('/', [controllers.Collection, 'store'])
+        router.put('printings/:id', [controllers.Collection, 'setPrinting'])
         router.put(':id', [controllers.Collection, 'update'])
         router.delete(':id', [controllers.Collection, 'destroy'])
       })
@@ -257,6 +260,22 @@ router
       .prefix('loans')
       .as('loans')
       .use(middleware.auth())
+
+    /*
+     * Behind the permission that already means "you may look at the membership":
+     * a count of sign-ins says nothing a user list does not, and inventing a
+     * permission of its own would be a second thing to grant for the same trust.
+     */
+    router
+      .group(() => {
+        router.get('/', [controllers.SignIns, 'index'])
+      })
+      .prefix('sign-ins')
+      .as('sign_ins')
+      .use([
+        middleware.auth(),
+        middleware.permission({ permissions: [PERMISSION_SLUGS.USERS_VIEW] }),
+      ])
 
     router
       .group(() => {

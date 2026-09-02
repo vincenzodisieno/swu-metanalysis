@@ -52,6 +52,7 @@ export default class User extends compose(UserSchema, withAuthFinder(hash)) {
 }
 
 export const USER_READ_FIELDS = [
+  'isGuest',
   'id',
   'fullName',
   'email',
