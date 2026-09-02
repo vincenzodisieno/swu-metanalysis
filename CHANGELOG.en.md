@@ -35,7 +35,10 @@ in one file and missing from the other is published with the text it has.
   deck, produced an entry with an arbitrary leader and no cards. They are now
   read as no list at all.
 - Names carrying a collector number (`135/257 Dark Maul, Se Venge Enfin`)
-  reached nothing in the catalog.
+  reached nothing in the catalog. The same for a full citation
+  (`SOR•FR - 072/252 - U - Retranché`).
+- The page that dispatches a job showed the job's name, its fields and their
+  explanations in English whatever language the site was being read in.
 
 ## [1.1.1] - 2026-09-02
 

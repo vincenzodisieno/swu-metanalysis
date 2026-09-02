@@ -35,17 +35,23 @@ export const isCardLocale = (value: unknown): value is CardLocale =>
  *   collide two cards whose names differ by nothing but O and 0.
  */
 /**
- * A collector number some sources glue to the front of the name.
+ * What some exports print in front of the name.
  *
- * French and Spanish lists come through as `135/257 Dark Maul, Se Venge Enfin`:
- * the printing's number, then the card. It is not part of any name - no card is
- * called that - so it is dropped before the key is built, which is what lets the
- * rest of the label reach the catalog.
+ * Two shapes, both seen in the archive and neither part of any card's name:
+ *
+ *   135/257 Dark Maul, Se Venge Enfin
+ *   SOR•FR - 072/252 - U - Retranché
+ *
+ * The second is a full citation - set, language, collector number, rarity - and
+ * is matched on that whole shape rather than by cutting at the last dash, which
+ * would eat half of every name that contains one.
  */
+const CITATION_PREFIX =
+  /^\s*[A-Z]{2,4}\s*[•·]\s*[A-Z]{2}\s*-\s*\d{1,4}\s*\/\s*\d{1,4}\s*-\s*[A-Z]{1,2}\s*-\s*/i
 const COLLECTOR_PREFIX = /^\s*\d{1,4}\s*\/\s*\d{1,4}\s+/
 
 export function cardKey(name: string, subtitle?: string | null): string {
-  const front = name.replace(COLLECTOR_PREFIX, '').split('//')[0]
+  const front = name.replace(CITATION_PREFIX, '').replace(COLLECTOR_PREFIX, '').split('//')[0]
   const full = subtitle ? `${front} ${subtitle}` : front
   return full
     .toLowerCase()

@@ -4,6 +4,7 @@
 	import { browser } from '$app/environment';
 	import { resolve } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
+	import { jobDefinitionLabel, jobFieldHint, jobFieldLabel } from '$lib/job-definitions';
 	import { api } from '$lib/services/client';
 	import { toastState } from '$lib/toast.svelte';
 	import { trackJob } from '$lib/jobs.svelte';
@@ -77,7 +78,9 @@
 
 	async function searchDefinitions(search: string): Promise<JobDefinition[]> {
 		const needle = search.trim().toLowerCase();
-		return definitions.filter((definition) => definition.label.toLowerCase().includes(needle));
+		return definitions.filter((definition) =>
+			jobDefinitionLabel(definition.key, definition.label).toLowerCase().includes(needle)
+		);
 	}
 
 	async function loadSchedules() {
@@ -132,7 +135,9 @@
 		}
 		// The stream would say the same thing a moment later, but only if it is
 		// connected - see trackJob.
-		if (result.jobId) trackJob(result.jobId, selected?.label ?? '');
+		if (result.jobId) {
+			trackJob(result.jobId, selected ? jobDefinitionLabel(selected.key, selected.label) : '');
+		}
 	}
 
 	async function createSchedule() {
@@ -177,7 +182,7 @@
 				bind:selected={selectedDefinitions}
 				fetcher={searchDefinitions}
 				getId={(definition) => definition.key}
-				getLabel={(definition) => definition.label}
+				getLabel={(definition) => jobDefinitionLabel(definition.key, definition.label)}
 				placeholder={m.jobs_select()}
 				single
 			/>
@@ -187,25 +192,25 @@
 					{#each selected.fields as field (field.name)}
 						{#if field.type === 'daterange'}
 							<DateRangePicker
-								label={field.label}
+								label={jobFieldLabel(field.name, field.label)}
 								placeholder={field.placeholder}
-								hint={field.hint}
+								hint={jobFieldHint(selected.key, field.name, field.hint)}
 								bind:from={values.dateFrom}
 								bind:to={values.dateTo}
 							/>
 						{:else if field.type === 'date'}
 							<DatePicker
-								label={field.label}
+								label={jobFieldLabel(field.name, field.label)}
 								placeholder={field.placeholder}
-								hint={field.hint}
+								hint={jobFieldHint(selected.key, field.name, field.hint)}
 								bind:value={values[field.name]}
 							/>
 						{:else}
 							<Input
-								label={field.label}
+								label={jobFieldLabel(field.name, field.label)}
 								type="text"
 								placeholder={field.placeholder}
-								hint={field.hint}
+								hint={jobFieldHint(selected.key, field.name, field.hint)}
 								bind:value={values[field.name]}
 							/>
 						{/if}

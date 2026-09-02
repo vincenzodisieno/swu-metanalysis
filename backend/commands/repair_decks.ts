@@ -92,13 +92,23 @@ export default class RepairDecks extends BaseCommand {
 
   /** Distinct names carrying no card, whichever column they sit in. */
   private async unresolvedCount(trx: Awaited<ReturnType<typeof db.transaction>>): Promise<number> {
+    /*
+     * `Unknown` is excluded, and it is the whole reason this is a method.
+     *
+     * It is the marker for "there was no deck", written by the import and by
+     * this command, and it is attached to no card by definition. Counted as a
+     * name it swamps the figure - fifty-six thousand rows of it - and makes the
+     * before/after read as if nothing had been fixed.
+     */
     const rows = await trx.rawQuery(
       `select count(*)::int as total from (
-         select distinct name from deck_cards where card_id is null
+         select distinct name from deck_cards where card_id is null and name <> 'Unknown'
          union
-         select distinct leader_name from entries where leader_card_id is null
+         select distinct leader_name from entries
+           where leader_card_id is null and leader_name <> 'Unknown'
          union
-         select distinct base_name from entries where base_card_id is null
+         select distinct base_name from entries
+           where base_card_id is null and base_name <> 'Unknown'
        ) as unresolved`
     )
 

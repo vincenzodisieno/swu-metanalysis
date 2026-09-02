@@ -42,7 +42,10 @@ Aggiunto, Cambiato, Corretto, Rimosso.
   mazzo — producevano un'iscrizione con un leader a caso e nessuna carta. Ora
   vengono lette come lista assente.
 - I nomi preceduti dal numero di collezione (`135/257 Dark Maul, Se Venge
-  Enfin`) non trovavano nulla in catalogo.
+  Enfin`) non trovavano nulla in catalogo. Lo stesso per la citazione
+  completa (`SOR•FR - 072/252 - U - Retranché`).
+- La pagina che lancia un job mostrava nome del job, campi e spiegazioni sempre
+  in inglese, anche leggendo il sito in italiano.
 
 ## [1.1.1] - 2026-09-02
 
