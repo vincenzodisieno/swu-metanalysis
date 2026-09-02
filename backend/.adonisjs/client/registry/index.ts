@@ -420,6 +420,12 @@ const routes = {
     tokens: [{"old":"/api/v1/collection/owned","type":0,"val":"api","end":""},{"old":"/api/v1/collection/owned","type":0,"val":"v1","end":""},{"old":"/api/v1/collection/owned","type":0,"val":"collection","end":""},{"old":"/api/v1/collection/owned","type":0,"val":"owned","end":""}],
     types: placeholder as Registry['collection.collection.owned']['types'],
   },
+  'collection.collection.for_card': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/collection/cards/:id',
+    tokens: [{"old":"/api/v1/collection/cards/:id","type":0,"val":"api","end":""},{"old":"/api/v1/collection/cards/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/collection/cards/:id","type":0,"val":"collection","end":""},{"old":"/api/v1/collection/cards/:id","type":0,"val":"cards","end":""},{"old":"/api/v1/collection/cards/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['collection.collection.for_card']['types'],
+  },
   'collection.collection.store': {
     methods: ["POST"],
     pattern: '/api/v1/collection',

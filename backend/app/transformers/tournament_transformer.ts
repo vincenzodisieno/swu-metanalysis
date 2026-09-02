@@ -3,7 +3,7 @@ import { TOURNAMENT_READ_FIELDS } from '#models/tournament'
 import { ROUND_READ_FIELDS } from '#models/round'
 import { MATCH_READ_FIELDS } from '#models/match'
 import { ENTRY_READ_FIELDS } from '#models/entry'
-import { baseLabel, leaderLabel } from '#managers/entry_manager'
+import { aspectOf, baseLabel, leaderLabel } from '#managers/entry_manager'
 import { BaseTransformer } from '@adonisjs/core/transformers'
 
 export default class TournamentTransformer extends BaseTransformer<Tournament> {
@@ -19,7 +19,7 @@ export default class TournamentTransformer extends BaseTransformer<Tournament> {
       playerName: entry.player?.name ?? '',
       leader: leaderLabel(entry),
       base: baseLabel(entry),
-      aspect: entry.baseCard ? (entry.baseCard.aspects[0] ?? '') : entry.baseName.split(' ')[0],
+      aspect: aspectOf(entry),
       // Zero means the player registered an archetype but never published the
       // list, which is what the round table greys out.
       cardCount: Number(entry.$extras.cards_count ?? 0),

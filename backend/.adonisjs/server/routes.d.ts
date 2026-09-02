@@ -73,6 +73,7 @@ export type ScannedRoutes = {
     'releases.releases.index': { paramsTuple?: []; params?: {} }
     'collection.collection.index': { paramsTuple?: []; params?: {} }
     'collection.collection.owned': { paramsTuple?: []; params?: {} }
+    'collection.collection.for_card': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'collection.collection.store': { paramsTuple?: []; params?: {} }
     'collection.collection.set_printing': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'collection.collection.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -136,6 +137,7 @@ export type ScannedRoutes = {
     'releases.releases.index': { paramsTuple?: []; params?: {} }
     'collection.collection.index': { paramsTuple?: []; params?: {} }
     'collection.collection.owned': { paramsTuple?: []; params?: {} }
+    'collection.collection.for_card': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
     'loans.loans.people': { paramsTuple?: []; params?: {} }
     'sign_ins.sign_ins.index': { paramsTuple?: []; params?: {} }
@@ -189,6 +191,7 @@ export type ScannedRoutes = {
     'releases.releases.index': { paramsTuple?: []; params?: {} }
     'collection.collection.index': { paramsTuple?: []; params?: {} }
     'collection.collection.owned': { paramsTuple?: []; params?: {} }
+    'collection.collection.for_card': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
     'loans.loans.people': { paramsTuple?: []; params?: {} }
     'sign_ins.sign_ins.index': { paramsTuple?: []; params?: {} }

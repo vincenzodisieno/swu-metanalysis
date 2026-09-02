@@ -452,6 +452,13 @@ test.group('Owned counts', () => {
 
     // The card is what a deck needs four of, whichever printing they are.
     assert.equal(counts.byCard[plain.cardId], 4)
+    // And by family, which is what one catalog tile stands for.
+    assert.equal(
+      (counts as unknown as { byFamily: Record<string, number> }).byFamily[
+        `${plain.cardId}:Weekly Play`
+      ],
+      1
+    )
     assert.equal(counts.byVariant[plain.id], 3)
     assert.equal(counts.byVariant[promo.id], 1)
   })
@@ -523,5 +530,111 @@ test.group('Setting a count from the catalog', () => {
       .loginAs(owner)
 
     response.assertStatus(422)
+  })
+})
+
+test.group('What I have of one card', () => {
+  test('every printing, the total, and who is holding some', async ({ client, assert }) => {
+    const owner = await person('holder')
+    const friend = await person('borrower-of-promo')
+    const plain = await printing('Sabine Wren')
+    const promo = await CardVariant.create({
+      cardId: plain.cardId,
+      cardUid: `${plain.cardUid}-wp2`,
+      set: 'PRM',
+      setName: 'Weekly Play Promos',
+      number: '3',
+      variantType: 'Weekly Play',
+      frontArt: 'https://example.org/wp2.png',
+      backArt: null,
+      rarity: 'Rare',
+    })
+
+    await client
+      .post('/api/v1/collection')
+      .json({ cardVariantId: plain.id, locale: 'en', quantity: 3 })
+      .loginAs(owner)
+    const promoRow = await client
+      .post('/api/v1/collection')
+      .json({ cardVariantId: promo.id, locale: 'it', quantity: 2 })
+      .loginAs(owner)
+
+    await client
+      .post('/api/v1/loans')
+      .json({
+        collectionItemId: dataOf<{ id: number }>(promoRow.body()).id,
+        borrowerId: friend.id,
+        quantity: 1,
+      })
+      .loginAs(owner)
+
+    const response = await client.get(`/api/v1/collection/cards/${plain.cardId}`).loginAs(owner)
+    const holding = dataOf<{
+      total: number
+      lent: number
+      available: number
+      rows: { variantType: string; quantity: number; lent: number; loans: { borrower: string }[] }[]
+    }>(response.body())
+
+    assert.equal(holding.total, 5)
+    assert.equal(holding.lent, 1)
+    assert.equal(holding.available, 4)
+    assert.lengthOf(holding.rows, 2)
+
+    const wp = holding.rows.find((row) => row.variantType === 'Weekly Play')!
+    assert.equal(wp.quantity, 2)
+    assert.equal(wp.lent, 1)
+    assert.equal(wp.loans[0].borrower, friend.fullName)
+  })
+
+  test('a card you have none of answers with nothing rather than an error', async ({
+    client,
+    assert,
+  }) => {
+    const reader = await person('empty-handed')
+    const copy = await printing('Waylay')
+
+    const response = await client.get(`/api/v1/collection/cards/${copy.cardId}`).loginAs(reader)
+
+    response.assertStatus(200)
+    const holding = dataOf<{ total: number; rows: unknown[] }>(response.body())
+    assert.equal(holding.total, 0)
+    assert.isEmpty(holding.rows)
+  })
+})
+
+test.group('Counting by what a tile stands for', () => {
+  test('a foil inside the Standard family is counted by the Standard tile', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await person('foiler')
+    const plain = await printing('Ezra Bridger')
+    const foil = await CardVariant.create({
+      cardId: plain.cardId,
+      cardUid: `${plain.cardUid}-foil`,
+      set: 'ZZZ',
+      setName: 'Zed Set',
+      number: plain.number,
+      variantType: 'Standard Foil',
+      frontArt: 'https://example.org/foil.png',
+      backArt: null,
+      rarity: 'Common',
+    })
+
+    await client
+      .post('/api/v1/collection')
+      .json({ cardVariantId: plain.id, locale: 'en', quantity: 2 })
+      .loginAs(owner)
+    await client
+      .post('/api/v1/collection')
+      .json({ cardVariantId: foil.id, locale: 'en', quantity: 1 })
+      .loginAs(owner)
+
+    const response = await client.get('/api/v1/collection/owned').loginAs(owner)
+    const counts = dataOf<{ byFamily: Record<string, number> }>(response.body())
+
+    // The grid shows one Standard tile; three copies sit behind it.
+    assert.equal(counts.byFamily[`${plain.cardId}:Standard`], 3)
   })
 })

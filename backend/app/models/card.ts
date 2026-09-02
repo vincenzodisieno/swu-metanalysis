@@ -108,6 +108,15 @@ export default class Card extends CardSchema {
   get printingUid(): string | null {
     return extra(this.$extras.printing_uid) ?? this.cardUid
   }
+
+  /**
+   * The `card_variants` row this catalog tile is, which is what a collection
+   * counts: owning a Weekly Play promo is owning that row and not the card.
+   */
+  get printingId(): number | null {
+    const value = this.$extras.printing_id
+    return value === null || value === undefined ? null : Number(value)
+  }
 }
 
 const extra = (value: unknown) => (value === null || value === undefined ? null : String(value))
@@ -135,4 +144,5 @@ export const CARD_READ_FIELDS = [
   'section',
   'tier',
   'printingUid',
+  'printingId',
 ] as const

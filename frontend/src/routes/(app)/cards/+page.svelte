@@ -20,6 +20,7 @@
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import { errorOf, printingsOf, type PrintingOption } from '$lib/collection.svelte';
 	import { ownedClass, ownedState } from '$lib/owned.svelte';
+	import CardHolding from '$lib/components/cards/CardHolding.svelte';
 	import { toastState } from '$lib/toast.svelte';
 	import { getLocale } from '$lib/paraglide/runtime';
 
@@ -175,6 +176,8 @@
 
 	let ownable = $state<PrintingOption[]>([]);
 	let owning = $state(false);
+	/** Bumped after a count changes, so the holdings panel below reloads. */
+	let holdingVersion = $state(0);
 
 	const ownablePrinting = $derived(
 		shown ? (ownable.find((row) => row.variantType === shown.variant) ?? null) : null
@@ -221,7 +224,8 @@
 			return;
 		}
 
-		ownedState.set(selected!.id, target.id, next);
+		ownedState.set(selected!.id, target.id, target.variantType, next);
+		holdingVersion += 1;
 	}
 
 	/*
@@ -411,40 +415,44 @@
 				class="group flex flex-col gap-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 				onclick={() => open(card)}
 			>
-				<div class="relative">
-					<img
-						src={art(card)}
-						alt={fullName(card)}
-						loading="lazy"
-						decoding="async"
-						class="w-full cursor-zoom-in rounded transition-transform group-hover:scale-105"
-						onmouseenter={(event) => preview(card, event)}
-						onmousemove={(event) =>
-							!pointerState.coarse && cardPreviewState.move(event.clientX, event.clientY)}
-						onmouseleave={() => !pointerState.coarse && cardPreviewState.hide()}
-					/>
-
-					<!-- How many you have, without opening anything. Drawn only once the
-						 counts are in, so a tile never claims zero while still loading -
-						 which is the one wrong answer a collection badge can give. -->
-					{#if ownedState.ready}
-						{@const owned = ownedState.ofCard(card.id)}
-						<span
-							class="pointer-events-none absolute top-1 right-1 min-w-5 rounded-full border px-1.5 text-center text-[0.7rem] font-semibold tabular-nums {ownedClass(
-								owned
-							)}"
-							title={m.catalog_owned_count({ count: owned })}
-						>
-							{owned}
-						</span>
-					{/if}
-				</div>
+				<img
+					src={art(card)}
+					alt={fullName(card)}
+					loading="lazy"
+					decoding="async"
+					class="w-full cursor-zoom-in rounded transition-transform group-hover:scale-105"
+					onmouseenter={(event) => preview(card, event)}
+					onmousemove={(event) =>
+						!pointerState.coarse && cardPreviewState.move(event.clientX, event.clientY)}
+					onmouseleave={() => !pointerState.coarse && cardPreviewState.hide()}
+				/>
 				<span class="truncate text-xs font-medium" title={fullName(card)}>{card.name}</span>
+				<!-- The count sits in the text row, not over the art: a badge on the
+					 picture lands on whatever the illustration happens to be there and
+					 is unreadable half the time. This row already has a plain
+					 background, and it is where the eye goes for the set and the price.
+					 It counts *this* printing - the tile is a printing, so a Weekly Play
+					 tile answers for the promo and not for the card. -->
 				<span class="flex items-baseline justify-between gap-1.5 text-xs text-muted-foreground">
 					<span class="truncate" title={card.setName ?? card.set}>{card.set} {card.number}</span>
-					{#if card.price}
-						<span class="shrink-0 tabular-nums">{money(card.price)}</span>
-					{/if}
+					<span class="flex shrink-0 items-baseline gap-1.5">
+						{#if card.price}
+							<span class="tabular-nums">{money(card.price)}</span>
+						{/if}
+						<!-- Drawn only once the counts are in: a tile claiming zero while
+							 still loading is the one wrong answer a collection can give. -->
+						{#if ownedState.ready}
+							{@const owned = ownedState.ofFamily(card.id, card.variantType)}
+							<span
+								class="rounded border px-1 text-[0.7rem] font-semibold tabular-nums {ownedClass(
+									owned
+								)}"
+								title={m.catalog_owned_count({ count: owned })}
+							>
+								{owned}
+							</span>
+						{/if}
+					</span>
 				</span>
 				{#if card.variantType && card.variantType !== 'Standard'}
 					<!-- Which version this entry is, which is the only thing telling it
@@ -525,6 +533,10 @@
 						{@render stat(m.catalog_arenas(), selected.arenas.join(', '))}
 						{@render stat(m.catalog_traits(), selected.traits.join(', '))}
 					</dl>
+
+					{#if selected}
+						<CardHolding cardId={selected.id} refresh={holdingVersion} />
+					{/if}
 
 					{#if printings.length > 0}
 						<div class="flex flex-col gap-3 border-t border-border pt-3 sm:col-span-2">

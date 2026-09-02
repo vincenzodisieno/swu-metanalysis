@@ -6,6 +6,32 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.3.0] - 2026-09-02
+
+### Added
+
+- The collection lives in the Catalog and no longer has pages of its own. Every
+  card shows how many of that version you have - the promo tile answers for the
+  promo, the plain one for the plain copy - and opening it gives you *Your
+  copies*: every version you hold, how many are out on loan, who has them, and
+  the place to lend them and mark them back.
+- A decklist's run now shows each opponent's leader card, not only its name.
+
+### Fixed
+
+- Reading the site in a language other than English, special printings -
+  Prestige, Showcase, Hyperspace - showed the plain copy's artwork and rarity.
+  Artwork and rarity belong to the printing, not to the card.
+- The count on a card counted one printing rather than the version, so somebody
+  holding two foils was told they had none.
+- The number of copies was written over the artwork, where it was often
+  unreadable; it now sits in the row with the set and the price.
+- A base with no aspect - Lake Country is the only one printed - was read as
+  unresolved by the standings, which grouped it under the name the tournament
+  wrote rather than the catalog's. One deck appeared under two names depending
+  on the page, and in a non-English list as two different archetypes.
+- Leader and base were separated by three different marks depending on the page.
+
 ## [1.2.0] - 2026-09-02
 
 ### Added

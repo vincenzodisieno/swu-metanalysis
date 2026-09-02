@@ -274,7 +274,7 @@ export default class EntryManager extends ReadManager<typeof Entry> {
       rank: entry.rank,
       leader: leaderLabel(entry),
       base: baseLabel(entry),
-      aspect: entry.baseCard ? (entry.baseCard.aspects[0] ?? '') : entry.baseName.split(' ')[0],
+      aspect: aspectOf(entry),
       cardCount: Number(entry.$extras.cards_count ?? 0),
       decklistUrl: entry.decklistUrl,
       tournament: eventOf(entry),
@@ -312,7 +312,7 @@ export default class EntryManager extends ReadManager<typeof Entry> {
       tournament: eventOf(entry),
       leader: leaderLabel(entry),
       base: baseLabel(entry),
-      aspect: entry.baseCard ? (entry.baseCard.aspects[0] ?? '') : entry.baseName.split(' ')[0],
+      aspect: aspectOf(entry),
       leaderCard: serializeCard(entry.leaderCard ?? null),
       baseCard: serializeCard(entry.baseCard ?? null),
       mainDeck,
@@ -364,9 +364,7 @@ export default class EntryManager extends ReadManager<typeof Entry> {
               playerName: opponent.player?.name ?? '',
               leader: leaderLabel(opponent),
               base: baseLabel(opponent),
-              aspect: opponent.baseCard
-                ? (opponent.baseCard.aspects[0] ?? '')
-                : opponent.baseName.split(' ')[0],
+              aspect: aspectOf(opponent),
               rank: opponent.rank,
             }
           : null,
@@ -457,6 +455,19 @@ export function leaderLabel(entry: Entry): string {
 
 export function baseLabel(entry: Entry): string {
   return entry.baseCard ? baseArchetype(entry.baseCard) : entry.baseName
+}
+
+/**
+ * The aspect an archetype is coloured by - the TypeScript twin of aspectSql().
+ *
+ * Written once because it was written four times, and a rule spelled four times
+ * is a rule that will be corrected in three of them. The first word of the
+ * scraped name is only guessed at when the base matched no printing: a base
+ * that resolved and still has no aspect (Lake Country) genuinely has none, and
+ * reading its name would colour it by the word "Lake".
+ */
+export function aspectOf(entry: Pick<Entry, 'baseCard' | 'baseName'>): string {
+  return entry.baseCard ? (entry.baseCard.aspects[0] ?? '') : entry.baseName.split(' ')[0]
 }
 
 /**

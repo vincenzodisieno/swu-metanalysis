@@ -135,6 +135,7 @@ export interface ApiDefinition {
     collection: {
       index: typeof routes['collection.collection.index']
       owned: typeof routes['collection.collection.owned']
+      forCard: typeof routes['collection.collection.for_card']
       store: typeof routes['collection.collection.store']
       setPrinting: typeof routes['collection.collection.set_printing']
       update: typeof routes['collection.collection.update']

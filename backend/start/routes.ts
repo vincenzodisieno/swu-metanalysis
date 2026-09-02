@@ -241,6 +241,7 @@ router
       .group(() => {
         router.get('/', [controllers.Collection, 'index'])
         router.get('owned', [controllers.Collection, 'owned'])
+        router.get('cards/:id', [controllers.Collection, 'forCard'])
         router.post('/', [controllers.Collection, 'store'])
         router.put('printings/:id', [controllers.Collection, 'setPrinting'])
         router.put(':id', [controllers.Collection, 'update'])

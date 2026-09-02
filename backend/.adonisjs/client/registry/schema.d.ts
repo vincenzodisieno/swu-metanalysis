@@ -835,6 +835,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['owned']>>>
     }
   }
+  'collection.collection.for_card': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/collection/cards/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['forCard']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['forCard']>>>
+    }
+  }
   'collection.collection.store': {
     methods: ["POST"]
     pattern: '/api/v1/collection'
