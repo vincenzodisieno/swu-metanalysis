@@ -4,10 +4,8 @@ import Loan from '#models/loan'
 import User from '#models/user'
 import transactionService from '#services/transaction_service'
 import CollectionManager, { NotYoursException } from '#managers/collection_manager'
-import { serializeCard, type EntryCardEntry } from '#managers/entry_manager'
+import { serializeCard, withTranslation, type EntryCardEntry } from '#managers/entry_manager'
 import { createLoanValidator } from '#validators/loan'
-import localeService from '#services/locale_service'
-import type { CardFinish } from '#constants/collection'
 import type { CardLocale } from '#constants/cards'
 
 export type LoanEntry = {
@@ -20,9 +18,12 @@ export type LoanEntry = {
   /** Which way this loan runs for the person reading it. */
   direction: 'out' | 'in'
   lender: { id: number; name: string }
-  borrower: { id: number; name: string }
+  /** `id` is null for a borrower who has no account here; the name still stands. */
+  borrower: { id: number | null; name: string }
   locale: CardLocale
-  finish: CardFinish
+  variantType: string
+  set: string
+  number: string
   card: EntryCardEntry['card']
 }
 
@@ -39,15 +40,10 @@ export default class LoanManager {
     const loans = await Loan.query({ client: trx })
       .where((query) => query.where('lenderId', user.id).orWhere('borrowerId', user.id))
       .preload('lender')
+      // Left off for an outsider, who has no row to preload.
       .preload('borrower')
       .preload('collectionItem', (item) =>
-        item.preload('card', (card) =>
-          localeService.isBase()
-            ? card
-            : card.preload('translations', (translations) =>
-                translations.where('locale', localeService.get())
-              )
-        )
+        item.preload('cardVariant', (variant) => variant.preload('card', withTranslation))
       )
       // Open first, then by when they went out: a returned loan is history, and
       // history belongs under the thing that is still true.
@@ -55,6 +51,21 @@ export default class LoanManager {
       .orderBy('lentAt', 'desc')
 
     return loans.map((loan) => this.serialize(loan, user))
+  }
+
+  /** Everyone but the reader, by name, for the borrower picker. */
+  async people(user: User): Promise<{ id: number; name: string }[]> {
+    const users = await User.query({ client: transactionService.getTransaction() })
+      .whereNot('id', user.id)
+      .orderBy('fullName', 'asc')
+      .select('id', 'fullName', 'email')
+
+    return users.map((row) => ({
+      id: row.id,
+      // The address is the fallback and never the label: it is the one thing
+      // here nobody agreed to show the rest of the site.
+      name: row.fullName ?? row.email.split('@')[0],
+    }))
   }
 
   /**
@@ -71,20 +82,17 @@ export default class LoanManager {
     const collection = new CollectionManager()
     const item = await collection.own(user, data.collectionItemId)
 
-    const borrower = await User.query({ client: trx })
-      .whereRaw('lower(email) = ?', [data.borrowerEmail.toLowerCase()])
-      .first()
-
-    /*
-     * The same answer for an address that has no account and one that is your
-     * own. Distinguishing them would turn the form into a way to ask "does this
-     * person have an account here", which is the thing the address was chosen
-     * over a picker to avoid.
-     */
-    if (!borrower || borrower.id === user.id) {
-      throw new Exception('Nobody else here uses that address', {
+    if (!data.borrowerId === !data.borrowerName) {
+      throw new Exception('Name a member or somebody else, not both and not neither', {
         status: 422,
-        code: 'E_NO_BORROWER',
+        code: 'E_BORROWER_UNCLEAR',
+      })
+    }
+
+    if (data.borrowerId === user.id) {
+      throw new Exception('You cannot lend cards to yourself', {
+        status: 422,
+        code: 'E_SELF_LOAN',
       })
     }
 
@@ -100,7 +108,8 @@ export default class LoanManager {
       {
         collectionItemId: item.id,
         lenderId: user.id,
-        borrowerId: borrower.id,
+        borrowerId: data.borrowerId ?? null,
+        borrowerName: data.borrowerName ?? null,
         quantity: data.quantity,
         note: data.note ?? null,
         lentAt: DateTime.now(),
@@ -142,13 +151,7 @@ export default class LoanManager {
       .preload('lender')
       .preload('borrower')
       .preload('collectionItem', (item) =>
-        item.preload('card', (card) =>
-          localeService.isBase()
-            ? card
-            : card.preload('translations', (translations) =>
-                translations.where('locale', localeService.get())
-              )
-        )
+        item.preload('cardVariant', (variant) => variant.preload('card', withTranslation))
       )
       .firstOrFail()
 
@@ -169,11 +172,22 @@ export default class LoanManager {
       lender: { id: loan.lenderId, name: loan.lender?.fullName ?? loan.lender?.email ?? '' },
       borrower: {
         id: loan.borrowerId,
-        name: loan.borrower?.fullName ?? loan.borrower?.email ?? '',
+        name: loan.borrowerName ?? loan.borrower?.fullName ?? loan.borrower?.email ?? '',
       },
       locale: item?.locale,
-      finish: item?.finish,
-      card: serializeCard(item?.card ?? null),
+      /* The publisher's own word for the printing: `Weekly Play`, `Hyperspace
+         Foil`. It is what tells a promo from an expansion copy, which is the
+         thing a borrower needs to hand back. */
+      variantType: item?.cardVariant?.variantType ?? 'Standard',
+      set: item?.cardVariant?.set ?? '',
+      number: item?.cardVariant?.number ?? '',
+      card: item?.cardVariant?.card
+        ? {
+            ...serializeCard(item.cardVariant.card)!,
+            frontArt: item.cardVariant.frontArt,
+            backArt: item.cardVariant.backArt,
+          }
+        : null,
     }
   }
 }

@@ -703,6 +703,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['prices']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'cards.cards.printings': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/cards/:id/printings'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['printings']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['printings']>>>
+    }
+  }
   'cards.cards.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/cards'
@@ -845,6 +857,18 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['index']>>>
+    }
+  }
+  'loans.loans.people': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/loans/people'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['people']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['people']>>>
     }
   }
   'loans.loans.store': {

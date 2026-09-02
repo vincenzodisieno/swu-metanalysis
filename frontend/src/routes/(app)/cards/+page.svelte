@@ -18,6 +18,9 @@
 	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import { errorOf, printingsOf, type PrintingOption } from '$lib/collection.svelte';
+	import { toastState } from '$lib/toast.svelte';
+	import { getLocale } from '$lib/paraglide/runtime';
 
 	type CatalogCard = Registry['cards.cards.index']['types']['response']['data'][number];
 	type TypeOption = { id: CardType; label: string };
@@ -156,6 +159,56 @@
 	const shown = $derived(
 		printings.find((entry) => entry.variant === printing) ?? printings[0] ?? null
 	);
+
+	/*
+	 * The same printings, by row id rather than by the shop's word for a finish.
+	 *
+	 * The strip above is priced, and prices are filed under the finish a shop
+	 * sells - which is not what a collection counts. Owning something means
+	 * owning one `card_variants` row, so the two lists are matched on the
+	 * publisher's own label to turn the one the reader clicked into an id.
+	 */
+	let ownable = $state<PrintingOption[]>([]);
+	let owning = $state(false);
+
+	const ownablePrinting = $derived(
+		shown ? (ownable.find((row) => row.variantType === shown.variant) ?? null) : null
+	);
+
+	$effect(() => {
+		const card = selected;
+		if (!card) {
+			ownable = [];
+			return;
+		}
+		printingsOf(card.id).then((rows) => (ownable = rows));
+	});
+
+	/**
+	 * One click, one copy, in the language the site is being read in.
+	 *
+	 * Deliberately not a form: the question here is "do I have this one", asked
+	 * while looking at the picture, and anything more than a button turns it
+	 * into data entry. The collection page is where a count gets corrected.
+	 */
+	async function own() {
+		if (!ownablePrinting) return;
+
+		owning = true;
+		const [, error] = await api
+			.request('collection.collection.store', {
+				body: { cardVariantId: ownablePrinting.id, locale: getLocale(), quantity: 1 }
+			})
+			.safe();
+		owning = false;
+
+		if (error) {
+			toastState.error(errorOf(error) ?? m.common_error_generic());
+			return;
+		}
+
+		toastState.success(m.catalog_owned_added({ printing: ownablePrinting.variantType }));
+	}
 
 	/*
 	 * The publisher's own names for its printings, so nothing has to be
@@ -469,6 +522,14 @@
 											</span>
 										</button>
 									{/each}
+								</div>
+							{/if}
+
+							{#if ownablePrinting}
+								<div>
+									<Button variant="outline" size="sm" onclick={own} disabled={owning}>
+										{m.catalog_own_this({ printing: ownablePrinting.variantType })}
+									</Button>
 								</div>
 							{/if}
 

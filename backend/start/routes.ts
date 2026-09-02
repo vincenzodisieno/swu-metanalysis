@@ -190,6 +190,7 @@ router
           .post('aliases', [controllers.Cards, 'alias'])
           .use(middleware.permission({ permissions: [PERMISSION_SLUGS.CARDS_AUDIT] }))
         router.get(':id/prices', [controllers.Cards, 'prices'])
+        router.get(':id/printings', [controllers.Cards, 'printings'])
         router.get('/', [controllers.Cards, 'index'])
       })
       .prefix('cards')
@@ -249,6 +250,7 @@ router
     router
       .group(() => {
         router.get('/', [controllers.Loans, 'index'])
+        router.get('people', [controllers.Loans, 'people'])
         router.post('/', [controllers.Loans, 'store'])
         router.post(':id/returned', [controllers.Loans, 'returned'])
       })

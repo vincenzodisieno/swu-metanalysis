@@ -1,21 +1,24 @@
 import { Exception } from '@adonisjs/core/exceptions'
 import CollectionItem from '#models/collection_item'
 import Loan from '#models/loan'
-import type Card from '#models/card'
+import type CardVariant from '#models/card_variant'
 import type User from '#models/user'
 import transactionService from '#services/transaction_service'
-import localeService from '#services/locale_service'
-import { serializeCard, type EntryCardEntry } from '#managers/entry_manager'
+import { serializeCard, withTranslation, type EntryCardEntry } from '#managers/entry_manager'
 import { addCollectionItemValidator, updateCollectionItemValidator } from '#validators/collection'
-import type { CardFinish } from '#constants/collection'
 import type { CardLocale } from '#constants/cards'
 
 /** One printing somebody owns, with what is currently out of their hands. */
 export type CollectionEntry = {
   id: number
-  cardId: number
+  cardVariantId: number
   locale: CardLocale
-  finish: CardFinish
+  /** `Standard`, `Hyperspace Foil`, `Weekly Play` - the publisher's own word. */
+  variantType: string
+  /** The set and number this printing carries, which a promo does not share with the card. */
+  set: string
+  setName: string | null
+  number: string
   quantity: number
   /** Copies out on loan right now. Never above `quantity`; see lend(). */
   lent: number
@@ -53,13 +56,7 @@ export default class CollectionManager {
     const trx = transactionService.getTransaction()
     const items = await CollectionItem.query({ client: trx })
       .where('userId', user.id)
-      .preload('card', (card) =>
-        localeService.isBase()
-          ? card
-          : card.preload('translations', (translations) =>
-              translations.where('locale', localeService.get())
-            )
-      )
+      .preload('cardVariant', (variant) => variant.preload('card', withTranslation))
       .orderBy('createdAt', 'desc')
 
     const lentByItem = await this.openLoanCounts(items.map((item) => item.id))
@@ -80,9 +77,8 @@ export default class CollectionManager {
 
     const existing = await CollectionItem.query({ client: trx })
       .where('userId', user.id)
-      .where('cardId', data.cardId)
+      .where('cardVariantId', data.cardVariantId)
       .where('locale', data.locale)
-      .where('finish', data.finish)
       .first()
 
     const item = existing
@@ -96,9 +92,8 @@ export default class CollectionManager {
       : await CollectionItem.create(
           {
             userId: user.id,
-            cardId: data.cardId,
+            cardVariantId: data.cardVariantId,
             locale: data.locale,
-            finish: data.finish,
             quantity: data.quantity,
             note: data.note ?? null,
           },
@@ -151,13 +146,7 @@ export default class CollectionManager {
 
   async detail(user: User, id: number | string): Promise<CollectionEntry> {
     const item = await this.own(user, id)
-    await item.load('card', (card) =>
-      localeService.isBase()
-        ? card
-        : card.preload('translations', (translations) =>
-            translations.where('locale', localeService.get())
-          )
-    )
+    await item.load('cardVariant', (variant) => variant.preload('card', withTranslation))
 
     return this.serialize(item, await this.openLoanQuantity(item.id))
   }
@@ -200,16 +189,29 @@ export default class CollectionManager {
   }
 
   private serialize(item: CollectionItem, lent: number): CollectionEntry {
+    const variant = item.cardVariant as CardVariant | undefined
+
     return {
       id: item.id,
-      cardId: item.cardId,
+      cardVariantId: item.cardVariantId,
       locale: item.locale,
-      finish: item.finish,
+      variantType: variant?.variantType ?? 'Standard',
+      set: variant?.set ?? '',
+      setName: variant?.setName ?? null,
+      number: variant?.number ?? '',
       quantity: item.quantity,
       lent,
       available: item.quantity - lent,
       note: item.note,
-      card: serializeCard((item.card as Card | undefined) ?? null),
+      /*
+       * The card for its name and its type, the printing for its picture: a
+       * promo is the same card with different art, and showing the expansion
+       * art beside "Weekly Play" would deny the very distinction the row exists
+       * to make.
+       */
+      card: variant?.card
+        ? { ...serializeCard(variant.card)!, frontArt: variant.frontArt, backArt: variant.backArt }
+        : null,
     }
   }
 }

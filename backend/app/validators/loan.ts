@@ -7,16 +7,21 @@ export const listLoansValidator = vine.create({
 })
 
 /**
- * The borrower is named by their address, not picked from a list.
+ * A borrower is a member, picked by id, or anyone else, written down by name.
  *
- * Registration is open, so an endpoint that lists everyone who has an account
- * would hand the whole membership to anybody who signs up. An address is
- * something you already know about a person you are handing cards to, and it
- * cannot be used to enumerate the ones you do not.
+ * A member is picked from a list rather than typed as an address, because the
+ * point of naming the account is that the borrower can open their own page and
+ * see what they are holding. What the list exposes is a name, which is what a
+ * member already shows on every deck they register.
+ *
+ * The name is for the people who will not sign up, and there are always some.
  */
 export const createLoanValidator = vine.create({
   collectionItemId: vine.number().exists({ table: 'collection_items', column: 'id' }),
-  borrowerEmail: vine.string().trim().email().maxLength(254),
+  /** One of the two, checked in the manager: see LoanManager.create. */
+  borrowerId: vine.number().exists({ table: 'users', column: 'id' }).optional(),
+  /** Somebody with no account here, written down as they are known. */
+  borrowerName: vine.string().trim().minLength(2).maxLength(120).optional(),
   quantity: vine.number().positive().withoutDecimals().max(9999),
   note: vine.string().trim().maxLength(500).nullable().optional(),
 })

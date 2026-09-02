@@ -108,6 +108,7 @@ export interface ApiDefinition {
       unresolved: typeof routes['cards.cards.unresolved']
       alias: typeof routes['cards.cards.alias']
       prices: typeof routes['cards.cards.prices']
+      printings: typeof routes['cards.cards.printings']
       index: typeof routes['cards.cards.index']
     }
   }
@@ -140,6 +141,7 @@ export interface ApiDefinition {
   loans: {
     loans: {
       index: typeof routes['loans.loans.index']
+      people: typeof routes['loans.loans.people']
       store: typeof routes['loans.loans.store']
       returned: typeof routes['loans.loans.returned']
     }
