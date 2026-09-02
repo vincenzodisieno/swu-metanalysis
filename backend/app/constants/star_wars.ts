@@ -75,9 +75,20 @@ export function baseArchetypeSql(alias: string, fallback: string): string {
     .map(([set, text]) => `when '${set}' then (${alias}.aspects->>0) || '${text}'`)
     .join(' ')
 
+  /*
+   * The branches mirror baseArchetype() one for one, and the order matters.
+   *
+   * Only an unresolved base falls back to the scraped name. A base that
+   * resolved and has no aspect at all - Lake Country is the one in print - is
+   * still a card with a name, and reading it as unresolved put the raw name
+   * from the standings in the meta table while the decklist page showed the
+   * catalog's. Two spellings of one archetype, and in a language other than
+   * English two different archetypes.
+   */
   return `case
-    when ${alias}.id is null or ${alias}.aspects->>0 is null then ${fallback}
-    when ${alias}.rarity = 'Common' then (case ${alias}.set ${suffix} else ${alias}.aspects->>0 end)
+    when ${alias}.id is null then ${fallback}
+    when ${alias}.rarity = 'Common' and ${alias}.aspects->>0 is not null
+      then (case ${alias}.set ${suffix} else ${alias}.aspects->>0 end)
     else ${alias}.name
   end`
 }

@@ -230,6 +230,8 @@ function catalogSource(): string {
              c.cost, c.power, c.hp, c.main_set, c.set_name, c.parent_set, c.set_sort,
              c.key, c.name_key, c.card_uid,
              v.card_uid as printing_uid,
+             -- The row id of the printing, which is what a collection counts.
+             v.id as printing_id,
              v.number, v.variant_type, v.front_art, v.back_art, v.rarity,
              -- Whether this is the version the card row itself is, which is
              -- what its prices are filed against; see familyPriceVariants.
@@ -432,13 +434,30 @@ export default class CardManager extends ReadManager<typeof Card> {
       const translation = card.translations?.[0]
       if (!translation) continue
 
+      // Words about the card, which every printing of it shares.
       card.subtitle = translation.subtitle ?? card.subtitle
-      card.rarity = translation.rarity ?? card.rarity
       card.setName = translation.setName ?? card.setName
-      card.frontArt = translation.frontArt ?? card.frontArt
-      card.backArt = translation.backArt ?? card.backArt
       if (translation.traits?.length) card.traits = translation.traits
       if (translation.arenas?.length) card.arenas = translation.arenas
+
+      /*
+       * The picture belongs to the printing, not to the card.
+       *
+       * A catalog row is one printing - Prestige, Showcase, Hyperspace - and
+       * carries its own art, its own collector number and its own rarity.
+       * Overwriting the art with the translation's put the plain picture on
+       * every special printing, so a whole tab of Prestige cards looked like
+       * ordinary ones. The rarity is left alone for the same reason: it is the
+       * printing's, and the card's would be a different card's answer.
+       *
+       * `anchor` is the row that *is* the version the card row describes, which
+       * is the one the translation's art actually shows.
+       */
+      const anchor = (card as unknown as { $extras?: { anchor?: boolean } }).$extras?.anchor
+      if (anchor !== false) {
+        card.frontArt = translation.frontArt ?? card.frontArt
+        card.backArt = translation.backArt ?? card.backArt
+      }
     }
 
     return cards

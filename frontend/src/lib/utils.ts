@@ -51,3 +51,16 @@ export function formatDateTime(value: string | Date | null | undefined, locale?:
 		minute: '2-digit'
 	});
 }
+
+/**
+ * An archetype written out: the leader, then the base it is played on.
+ *
+ * One separator, declared once, because there were three - an em dash in the
+ * meta picker, a pipe in the matchups picker, a middle dot in a decklist run -
+ * for the same pair of names. A reader comparing two pages had no way to tell
+ * whether they were looking at the same thing written differently or at two
+ * different things.
+ */
+export function deckLabel(leader: string, base: string): string {
+	return `${leader} \u00b7 ${base}`;
+}

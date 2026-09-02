@@ -12,6 +12,34 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.3.0] - 2026-09-02
+
+### Aggiunto
+
+- La collezione vive nel Catalogo e non ha più pagine sue. Ogni carta mostra
+  quante ne hai di quella versione — la tile del promo risponde per il promo,
+  quella normale per la normale — e aprendola c'è *Le tue copie*: tutte le
+  versioni che possiedi, quante sono in prestito, chi le ha, e da lì si presta e
+  si segna la restituzione.
+- Nel percorso di una decklist ogni turno mostra la carta del leader
+  dell'avversario, non solo il nome.
+
+### Corretto
+
+- Leggendo il sito in una lingua diversa dall'inglese, le stampe speciali —
+  Prestige, Showcase, Hyperspace — mostravano l'immagine e la rarità della copia
+  normale. Immagine e rarità appartengono alla stampa, non alla carta.
+- Il conteggio sulla carta contava una singola stampa invece della versione, e
+  chi aveva due copie foil se le vedeva date per zero.
+- Il numero di copie era scritto sopra l'illustrazione, dove spesso era
+  illeggibile; ora sta nella riga con set e prezzo.
+- Una base senza aspetto — l'unica stampata è Lake Country — veniva letta come
+  non riconosciuta nelle classifiche, che la raggruppavano sotto il nome scritto
+  dal torneo invece che sotto quello di catalogo. Lo stesso mazzo compariva con
+  due nomi diversi a seconda della pagina, e in una lista non inglese come due
+  archetipi distinti.
+- Leader e base erano separati da tre segni diversi a seconda della pagina.
+
 ## [1.2.0] - 2026-09-02
 
 ### Aggiunto

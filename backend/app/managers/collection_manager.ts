@@ -11,6 +11,7 @@ import {
   updateCollectionItemValidator,
 } from '#validators/collection'
 import type { CardLocale } from '#constants/cards'
+import { printingFamily } from '#constants/star_wars'
 
 /** One printing somebody owns, with what is currently out of their hands. */
 export type CollectionEntry = {
@@ -30,6 +31,25 @@ export type CollectionEntry = {
   available: number
   note: string | null
   card: EntryCardEntry['card']
+}
+
+/** What one person has of one card, printing by printing, with who holds what. */
+export type CardHolding = {
+  total: number
+  lent: number
+  available: number
+  rows: {
+    itemId: number
+    cardVariantId: number
+    variantType: string
+    set: string
+    number: string
+    locale: CardLocale
+    quantity: number
+    lent: number
+    available: number
+    loans: { id: number; quantity: number; borrower: string; lentAt: string }[]
+  }[]
 }
 
 export class NotYoursException extends Exception {
@@ -69,6 +89,61 @@ export default class CollectionManager {
   }
 
   /**
+   * Everything this person has of one card: the printings, and who holds them.
+   *
+   * The card detail is the only place any of this is asked from now, so it is
+   * one request rather than three - the counts, the rows and the open loans are
+   * read together because they are drawn together, and a panel that fetched
+   * them separately would draw itself twice.
+   */
+  async forCard(user: User, cardId: number | string): Promise<CardHolding> {
+    const trx = transactionService.getTransaction()
+    const items = await CollectionItem.query({ client: trx })
+      .where('collection_items.user_id', user.id)
+      .join('card_variants as v', 'v.id', 'collection_items.card_variant_id')
+      .where('v.card_id', Number(cardId))
+      .select('collection_items.*')
+      .preload('cardVariant')
+      .orderBy('v.variant_type', 'asc')
+
+    const loans = await Loan.query({ client: trx })
+      .whereIn(
+        'collectionItemId',
+        items.map((item) => item.id)
+      )
+      .whereNull('returnedAt')
+      .preload('borrower')
+
+    const rows = items.map((item) => {
+      const open = loans.filter((loan) => loan.collectionItemId === item.id)
+      const lent = open.reduce((total, loan) => total + loan.quantity, 0)
+
+      return {
+        itemId: item.id,
+        cardVariantId: item.cardVariantId,
+        variantType: item.cardVariant?.variantType ?? 'Standard',
+        set: item.cardVariant?.set ?? '',
+        number: item.cardVariant?.number ?? '',
+        locale: item.locale,
+        quantity: item.quantity,
+        lent,
+        available: item.quantity - lent,
+        loans: open.map((loan) => ({
+          id: loan.id,
+          quantity: loan.quantity,
+          borrower: loan.borrowerName ?? loan.borrower?.fullName ?? loan.borrower?.email ?? '',
+          lentAt: loan.lentAt.toISO()!,
+        })),
+      }
+    })
+
+    const total = rows.reduce((sum, row) => sum + row.quantity, 0)
+    const lent = rows.reduce((sum, row) => sum + row.lent, 0)
+
+    return { total, lent, available: total - lent, rows }
+  }
+
+  /**
    * How many of everything this person owns, in two shapes.
    *
    * The whole collection in one answer rather than a count per card: a catalog
@@ -82,16 +157,22 @@ export default class CollectionManager {
   async owned(user: User): Promise<{
     byCard: Record<number, number>
     byVariant: Record<number, number>
+    byFamily: Record<string, number>
   }> {
     const rows = await CollectionItem.query({ client: transactionService.getTransaction() })
       .where('userId', user.id)
       .join('card_variants as v', 'v.id', 'collection_items.card_variant_id')
-      .groupBy('v.card_id', 'collection_items.card_variant_id')
-      .select('v.card_id as card_id', 'collection_items.card_variant_id as variant_id')
+      .groupBy('v.card_id', 'collection_items.card_variant_id', 'v.variant_type')
+      .select(
+        'v.card_id as card_id',
+        'collection_items.card_variant_id as variant_id',
+        'v.variant_type as variant_type'
+      )
       .sum('collection_items.quantity as total')
 
     const byCard: Record<number, number> = {}
     const byVariant: Record<number, number> = {}
+    const byFamily: Record<string, number> = {}
 
     for (const row of rows) {
       const extras = (row as unknown as { $extras: Record<string, string> }).$extras
@@ -101,9 +182,21 @@ export default class CollectionManager {
 
       byCard[cardId] = (byCard[cardId] ?? 0) + total
       byVariant[variantId] = total
+
+      /*
+       * By family as well, because a catalog tile is a family and not a row.
+       *
+       * The grid shows one tile per version - Standard, Prestige, Weekly Play -
+       * and the foil and hyperspace printings sit inside the Standard one. A
+       * tile that counted only its own row said "you have none" to somebody
+       * holding two Standard Foils, and the totals across tiles did not add up
+       * to what the collection actually held.
+       */
+      const key = `${cardId}:${printingFamily(extras.variant_type)}`
+      byFamily[key] = (byFamily[key] ?? 0) + total
     }
 
-    return { byCard, byVariant }
+    return { byCard, byVariant, byFamily }
   }
 
   /**

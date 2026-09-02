@@ -11,7 +11,7 @@
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
-	import { formatDate } from '$lib/utils';
+	import { formatDate, deckLabel } from '$lib/utils';
 	import { PRICE_SOURCE_LABELS } from '$shared/prices';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
@@ -334,6 +334,16 @@
 
 							<!-- min-w-0 so a long archetype truncates instead of pushing the
 								 score off a 390px screen. -->
+							<!-- The leader's picture, not only its name: a round is read at a
+								 glance, and a card is recognised faster than it is spelled. -->
+							{#if match.opponent}
+								<CardImage
+									name={match.opponent.leader}
+									type="Leader"
+									class="h-10 w-15 shrink-0 rounded bg-muted"
+								/>
+							{/if}
+
 							<div class="min-w-0 flex-1">
 								{#if match.opponent}
 									<a
@@ -346,8 +356,8 @@
 										></span>
 										<span class="truncate text-sm font-medium">{match.opponent.playerName}</span>
 									</a>
-									<span class="block truncate pl-4 text-xs text-muted-foreground">
-										{match.opponent.leader} · {match.opponent.base}
+									<span class="block truncate text-xs text-muted-foreground">
+										{deckLabel(match.opponent.leader, match.opponent.base)}
 									</span>
 								{:else}
 									<span class="text-sm text-muted-foreground">{m.deck_run_bye()}</span>

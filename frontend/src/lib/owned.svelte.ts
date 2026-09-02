@@ -1,4 +1,5 @@
 import { api } from '$lib/services/client';
+import { printingFamily } from '$shared/star_wars';
 
 /**
  * How many copies of everything the reader owns, fetched once and kept.
@@ -15,6 +16,7 @@ import { api } from '$lib/services/client';
 function createOwnedState() {
 	let byCard = $state<Record<number, number>>({});
 	let byVariant = $state<Record<number, number>>({});
+	let byFamily = $state<Record<string, number>>({});
 	let loaded = $state(false);
 	let inFlight: Promise<void> | null = null;
 
@@ -28,6 +30,7 @@ function createOwnedState() {
 				if (!error) {
 					byCard = result.data.byCard;
 					byVariant = result.data.byVariant;
+					byFamily = result.data.byFamily;
 				}
 				loaded = true;
 				inFlight = null;
@@ -43,11 +46,24 @@ function createOwnedState() {
 		},
 		ofCard: (cardId: number) => byCard[cardId] ?? 0,
 		ofVariant: (variantId: number) => byVariant[variantId] ?? 0,
+		/**
+		 * What one catalog tile stands for: a version, not a row.
+		 *
+		 * The grid collapses the foil and hyperspace printings into the Standard
+		 * tile, so counting the row behind it told somebody holding two Standard
+		 * Foils that they had none.
+		 */
+		ofFamily: (cardId: number, variantType: string | null | undefined) =>
+			byFamily[`${cardId}:${printingFamily(variantType ?? 'Standard')}`] ?? 0,
 		/** After a change the API accepted, so the tiles do not wait for a reload. */
-		set(cardId: number, variantId: number, quantity: number) {
+		set(cardId: number, variantId: number, variantType: string, quantity: number) {
 			const previous = byVariant[variantId] ?? 0;
+			const delta = quantity - previous;
+			const key = `${cardId}:${printingFamily(variantType)}`;
+
 			byVariant = { ...byVariant, [variantId]: quantity };
-			byCard = { ...byCard, [cardId]: Math.max(0, (byCard[cardId] ?? 0) + quantity - previous) };
+			byCard = { ...byCard, [cardId]: Math.max(0, (byCard[cardId] ?? 0) + delta) };
+			byFamily = { ...byFamily, [key]: Math.max(0, (byFamily[key] ?? 0) + delta) };
 		}
 	};
 }

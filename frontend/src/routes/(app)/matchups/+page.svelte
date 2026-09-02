@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { deckLabel } from '$lib/utils';
 	import { get } from 'svelte/store';
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
 	import { resolve } from '$app/paths';
@@ -187,7 +188,7 @@
 	const archetypeOptions = $derived(
 		(report?.archetypes ?? []).map((archetype, index) => ({
 			index,
-			label: `${archetype.leader} | ${archetype.base}`
+			label: deckLabel(archetype.leader, archetype.base)
 		}))
 	);
 

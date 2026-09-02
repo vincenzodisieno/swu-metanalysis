@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { deckLabel } from '$lib/utils';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { untrack } from 'svelte';
@@ -398,7 +399,7 @@
 				selected={picked}
 				fetcher={searchOpponents}
 				getId={(row: Opponent) => row.id}
-				getLabel={(row: Opponent) => `${row.leader} — ${row.base}`}
+				getLabel={(row: Opponent) => deckLabel(row.leader, row.base)}
 				onchange={pick}
 			/>
 			{#if thin}

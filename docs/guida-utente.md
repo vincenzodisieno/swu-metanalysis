@@ -732,55 +732,54 @@ dato e non se ne accorge nessuno.
 
 ## La tua collezione
 
-Quello che possiedi, contato per **stampa**: una carta in italiano hyperspace e
-la stessa in inglese standard sono due cose diverse da possedere, e la
-collezione le tiene separate.
-
-**Si aggiunge dal Catalogo, non da qui.** Ogni carta nel catalogo porta in alto
-a destra **quante ne hai**, senza aprire niente: rosso se non ne hai nessuna,
-ambra mentre te ne mancano, verde da tre, e pieno a quattro — che è il playset,
-l'unico numero che vuol dire "a posto". Il numero è scritto dentro, quindi una
-copia si distingue da due anche a colpo d'occhio.
+**Non ha una pagina sua: vive dentro il Catalogo.** Ogni carta porta, nella riga
+sotto l'immagine insieme al set e al prezzo, **quante ne hai**. Il colore dice a
+colpo d'occhio come stai: rosso se non ne hai nessuna, ambra mentre te ne
+mancano, verde da tre, e pieno a quattro — il playset, l'unico numero che vuol
+dire "a posto".
 
 I colori sono quelli che il sito usa per le quantità, non quelli degli aspetti:
 rosso, verde, giallo e blu qui significano Comando, Aggressività, Astuzia e
-Vigilanza, e un pallino di quei colori su una carta si leggerebbe come l'aspetto
+Vigilanza, e un segno di quei colori su una carta si leggerebbe come l'aspetto
 invece che come "quante ne ho".
 
-Aprendo la carta si sceglie **quale stampa** — *Standard*, *Hyperspace Foil*,
-*Showcase*, *Weekly Play* (il promo dei tornei) — e con `+1` e `-1` si dice
-quante se ne hanno di quella. La lingua è quella in cui stai leggendo il sito;
-per una copia in un'altra lingua la riga si aggiunge lo stesso, e si gestisce
-da questa pagina.
+Il numero è quello **di quella versione**, non della carta intera. La griglia
+mostra una piastrella per versione — Standard, Prestige, Weekly Play (il promo
+dei tornei) — e ognuna risponde per sé. Le stampe foil e hyperspace stanno
+dentro la Standard, perché è lì che il catalogo le raccoglie.
 
-Questa pagina resta il **registro**: tutto quello che possiedi, quanto è in
-prestito, e da dove si presta.
+Aprendo la carta, sotto le stampe, c'è **Le tue copie**:
 
-Ogni riga dice quante ne hai in casa e quante sono in prestito. Non puoi
-cancellare una riga né abbassarne il conteggio sotto quelle che hai prestato:
-finché le carte sono in mano a qualcun altro esistono, e una collezione che dice
-due mentre tre sono nel raccoglitore di un altro ha smesso di essere un
-registro.
+- ogni versione che possiedi, con set, numero e lingua
+- la riga di riepilogo: quante in tutto, quante in prestito, quante disponibili
+- chi ha le tue copie, e il pulsante per segnarle tornate
+- `+1` e `-1` per dire quante ne hai della stampa selezionata
+
+Si aggiunge guardando l'immagine, che è il momento in cui uno sa se ce l'ha. La
+lingua è quella in cui stai leggendo il sito; una copia in un'altra lingua è una
+riga a sé e si aggiunge cambiando lingua al sito.
 
 ## Prestiti
 
-Dalla collezione, *Presta*: quante copie e a chi. Due possibilità.
+Dalla carta, accanto alla versione che vuoi prestare: *Presta*. Quante copie e a
+chi, in due modi.
 
 **A un iscritto**, scelto per nome da un elenco: è l'unico modo perché la carta
-compaia anche nella *sua* pagina Prestiti. Chi presta e chi riceve vedono la
-stessa riga, e nessuno deve ricordarsi niente a voce.
+compaia anche a lui, aprendo quella stessa carta. Chi presta e chi riceve vedono
+la stessa riga.
 
 **A qualcun altro**, scrivendo un nome: non tutti vogliono un account, e
 rifiutare di registrare un prestito perché la persona non si iscrive rende
-sbagliato il registro, non iscritta la persona. Quel nome serve solo a te; chi
-non ha un account qui non vede nulla.
+sbagliato il registro, non iscritta la persona. Quel nome serve solo a te.
 
-La pagina *Prestiti* tiene le due direzioni insieme: cosa hai prestato e cosa
-stai tenendo tu, con la freccia che dice da che parte va. **Solo chi ha prestato
-può segnare la restituzione**, perché il registro dice dove sono le carte del
-proprietario e solo lui sa che sono tornate. Un prestito chiuso non sparisce:
-"chi aveva questa carta a giugno" è esattamente la domanda per cui un registro
-esiste.
+Le copie prestate restano contate fra quelle che possiedi ma non fra quelle
+disponibili, e non puoi cancellare una riga né scendere sotto il numero che hai
+prestato: finché le carte sono in mano a qualcun altro esistono, e un registro
+che dice due mentre tre sono nel raccoglitore di un altro ha smesso di essere un
+registro.
+
+**Solo chi ha prestato può segnare la restituzione**, perché il registro dice
+dove sono le sue carte e solo lui sa che sono tornate.
 
 ## Catalogo carte
 
