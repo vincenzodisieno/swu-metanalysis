@@ -67,6 +67,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/auth_controller').default['login']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'auth.auth.guest': {
+    methods: ["POST"]
+    pattern: '/api/v1/auth/guest'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/auth_controller').default['guest']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/auth_controller').default['guest']>>>
+    }
+  }
   'auth.auth.forgot_password': {
     methods: ["POST"]
     pattern: '/api/v1/auth/forgot-password'
@@ -811,6 +823,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['index']>>>
     }
   }
+  'collection.collection.owned': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/collection/owned'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['owned']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['owned']>>>
+    }
+  }
   'collection.collection.store': {
     methods: ["POST"]
     pattern: '/api/v1/collection'
@@ -821,6 +845,18 @@ export interface Registry {
       query: ExtractQuery<InferInput<(typeof import('#validators/collection').addCollectionItemValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['store']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'collection.collection.set_printing': {
+    methods: ["PUT"]
+    pattern: '/api/v1/collection/printings/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/collection').setPrintingValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/collection').setPrintingValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['setPrinting']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['setPrinting']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'collection.collection.update': {
@@ -893,6 +929,18 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['returned']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['returned']>>>
+    }
+  }
+  'sign_ins.sign_ins.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/sign-ins'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/sign_ins_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/sign_ins_controller').default['index']>>>
     }
   }
   'jobs.jobs.definitions': {

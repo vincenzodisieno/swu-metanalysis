@@ -16,15 +16,22 @@ Aggiunto, Cambiato, Corretto, Rimosso.
 
 ### Aggiunto
 
+- Accesso come ospite: dalla pagina di accesso si entra senza registrarsi e si
+  vede tutto. Salvare qualcosa richiede un account, e l'app lo dice invece di
+  limitarsi a non funzionare.
+- Sezione Accessi, per chi amministra: quante persone entrano ogni giorno e da
+  quale porta. Di ogni accesso è registrato solo quando e come — nessun
+  indirizzo IP.
+
 - Le carte si vedono nella lingua scelta: sottotitolo, tratti, arene, rarità,
   nome del set e immagine, in inglese, italiano, francese, tedesco e spagnolo.
   Alla prima visita la lingua viene presa dal browser, con l'inglese come
   ricaduta. Una carta non ancora tradotta resta in inglese da sola.
-- Collezione: le tue carte contate per **stampa** e lingua. La stampa è quella
-  che il catalogo conosce — Standard, Hyperspace Foil, Showcase, Weekly Play —
-  quindi il promo dei tornei si distingue dalla copia uscita da una busta.
-  Dal Catalogo, aprendo una carta, c'è *Ho questa*: un clic e la stampa
-  scelta entra in collezione.
+- Collezione dentro il Catalogo: ogni carta mostra **quante ne hai** senza
+  aprire niente, e aprendola si sceglie la stampa — Standard, Hyperspace Foil,
+  Showcase, Weekly Play (il promo dei tornei) — e si dice quante con `+1` e
+  `-1`. Il colore va dal rosso di quando non ne hai al verde pieno del playset.
+  La pagina Collezione resta il registro di tutto quello che possiedi.
 - Prestiti: a chi hai dato quali copie e quante, e quando tornano. Si presta a
   un iscritto — scelto per nome, così la vede anche lui nella sua pagina — o a
   chiunque altro scrivendone il nome, perché non tutti vogliono un account.
@@ -33,6 +40,9 @@ Aggiunto, Cambiato, Corretto, Rimosso.
   finiscono più fra le irrisolte da sistemare a mano.
 
 ### Corretto
+
+- L'elenco delle versioni ordinava per data e poi per ordine di inserimento,
+  quindi due rilasci nello stesso giorno comparivano al contrario.
 
 - Le carte lette dai tornei non venivano mai ricollegate al catalogo dopo un
   import: il confronto avveniva fra la forma normalizzata di un nome e il nome

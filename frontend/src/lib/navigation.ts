@@ -3,6 +3,7 @@ import CreditCard from '@lucide/svelte/icons/credit-card';
 import Gavel from '@lucide/svelte/icons/gavel';
 import KeyRound from '@lucide/svelte/icons/key-round';
 import HandCoins from '@lucide/svelte/icons/hand-coins';
+import DoorOpen from '@lucide/svelte/icons/door-open';
 import Layers from '@lucide/svelte/icons/layers';
 import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 import ListChecks from '@lucide/svelte/icons/list-checks';
@@ -47,6 +48,7 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/cards': Layers,
 	'/collection': Library,
 	'/loans': HandCoins,
+	'/sign-ins': DoorOpen,
 	'/entries': ScrollText,
 	'/users': Users,
 	'/roles': Shield,

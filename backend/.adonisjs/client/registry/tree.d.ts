@@ -9,6 +9,7 @@ export interface ApiDefinition {
     auth: {
       signup: typeof routes['auth.auth.signup']
       login: typeof routes['auth.auth.login']
+      guest: typeof routes['auth.auth.guest']
       forgotPassword: typeof routes['auth.auth.forgot_password']
       checkResetToken: typeof routes['auth.auth.check_reset_token']
       resetPassword: typeof routes['auth.auth.reset_password']
@@ -133,7 +134,9 @@ export interface ApiDefinition {
   collection: {
     collection: {
       index: typeof routes['collection.collection.index']
+      owned: typeof routes['collection.collection.owned']
       store: typeof routes['collection.collection.store']
+      setPrinting: typeof routes['collection.collection.set_printing']
       update: typeof routes['collection.collection.update']
       destroy: typeof routes['collection.collection.destroy']
     }
@@ -144,6 +147,11 @@ export interface ApiDefinition {
       people: typeof routes['loans.loans.people']
       store: typeof routes['loans.loans.store']
       returned: typeof routes['loans.loans.returned']
+    }
+  }
+  signIns: {
+    signIns: {
+      index: typeof routes['sign_ins.sign_ins.index']
     }
   }
   jobs: {

@@ -19,6 +19,8 @@ router.use([
   () => import('@adonisjs/auth/initialize_auth_middleware'),
   () => import('#middleware/silent_auth_middleware'),
   () => import('#middleware/user_middleware'),
+  // After the auth middlewares, which is what puts a user on the context.
+  () => import('#middleware/guest_middleware'),
 ])
 
 export const middleware = router.named({

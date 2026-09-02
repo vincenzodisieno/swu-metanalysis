@@ -415,3 +415,113 @@ test.group('Lending to someone with no account', () => {
     response.assertStatus(422)
   })
 })
+
+test.group('Owned counts', () => {
+  test('the catalog is told how many of each card and each printing you have', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await person('counter')
+    const plain = await printing('Vanquish')
+    const promo = await CardVariant.create({
+      cardId: plain.cardId,
+      cardUid: `${plain.cardUid}-wp`,
+      set: 'PRM',
+      setName: 'Weekly Play Promos',
+      number: '9',
+      variantType: 'Weekly Play',
+      frontArt: 'https://example.org/wp.png',
+      backArt: null,
+      rarity: 'Rare',
+    })
+
+    await client
+      .post('/api/v1/collection')
+      .json({ cardVariantId: plain.id, locale: 'en', quantity: 3 })
+      .loginAs(owner)
+    await client
+      .post('/api/v1/collection')
+      .json({ cardVariantId: promo.id, locale: 'it', quantity: 1 })
+      .loginAs(owner)
+
+    const response = await client.get('/api/v1/collection/owned').loginAs(owner)
+    const counts = dataOf<{
+      byCard: Record<string, number>
+      byVariant: Record<string, number>
+    }>(response.body())
+
+    // The card is what a deck needs four of, whichever printing they are.
+    assert.equal(counts.byCard[plain.cardId], 4)
+    assert.equal(counts.byVariant[plain.id], 3)
+    assert.equal(counts.byVariant[promo.id], 1)
+  })
+
+  test('somebody else counts nothing of yours', async ({ client, assert }) => {
+    const owner = await person('has-cards')
+    const stranger = await person('has-none')
+    const copy = await printing('Waylay')
+
+    await client
+      .post('/api/v1/collection')
+      .json({ cardVariantId: copy.id, locale: 'en', quantity: 2 })
+      .loginAs(owner)
+
+    const response = await client.get('/api/v1/collection/owned').loginAs(stranger)
+    const counts = dataOf<{ byCard: Record<string, number> }>(response.body())
+
+    assert.isEmpty(counts.byCard)
+  })
+})
+
+test.group('Setting a count from the catalog', () => {
+  test('a printing goes up, down and away', async ({ client, assert }) => {
+    const owner = await person('tally')
+    const copy = await printing('Restock')
+    const at = (quantity: number) =>
+      client
+        .put(`/api/v1/collection/printings/${copy.id}`)
+        .json({ locale: 'en', quantity })
+        .loginAs(owner)
+
+    const held = async () => {
+      const response = await client.get('/api/v1/collection/owned').loginAs(owner)
+      return dataOf<{ byVariant: Record<string, number> }>(response.body()).byVariant[copy.id]
+    }
+
+    await at(2)
+    assert.equal(await held(), 2)
+
+    await at(1)
+    assert.equal(await held(), 1)
+
+    // Zero is an answer, and the row it would leave behind is not one.
+    await at(0)
+    assert.isUndefined(await held())
+  })
+
+  test('it cannot go below what is out on loan', async ({ client }) => {
+    const owner = await person('lent-out')
+    const friend = await person('holding')
+    const copy = await printing('Traitorous')
+
+    const added = await client
+      .post('/api/v1/collection')
+      .json({ cardVariantId: copy.id, locale: 'en', quantity: 2 })
+      .loginAs(owner)
+    await client
+      .post('/api/v1/loans')
+      .json({
+        collectionItemId: dataOf<{ id: number }>(added.body()).id,
+        borrowerId: friend.id,
+        quantity: 2,
+      })
+      .loginAs(owner)
+
+    const response = await client
+      .put(`/api/v1/collection/printings/${copy.id}`)
+      .json({ locale: 'en', quantity: 1 })
+      .loginAs(owner)
+
+    response.assertStatus(422)
+  })
+})

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import Plus from '@lucide/svelte/icons/plus';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import HandCoins from '@lucide/svelte/icons/hand-coins';
+	import { resolve } from '$app/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Card from '$lib/components/common/Card.svelte';
@@ -14,39 +14,17 @@
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import type { CardType } from '$lib/cards.svelte';
 	import {
-		CARD_LOCALES,
 		LOCALE_LABELS,
 		errorOf,
 		people,
-		printingLabel,
-		printingsOf,
-		searchCards,
-		type CardLocale,
-		type CardOption,
 		type CollectionEntry,
-		type PersonOption,
-		type PrintingOption
+		type PersonOption
 	} from '$lib/collection.svelte';
 	import { toastState } from '$lib/toast.svelte';
 
 	let items = $state<CollectionEntry[]>([]);
 	let loading = $state(true);
 	let loadError = $state(false);
-
-	type Option = { value: string; label: string };
-
-	const localeOptions: Option[] = CARD_LOCALES.map((value) => ({
-		value,
-		label: LOCALE_LABELS[value] ?? value
-	}));
-
-	let picked = $state<CardOption[]>([]);
-	let printings = $state<PrintingOption[]>([]);
-	let pickedPrinting = $state<PrintingOption[]>([]);
-	let locale = $state<CardLocale>('en');
-	let quantity = $state(1);
-	let adding = $state(false);
-	let formError = $state<string | null>(null);
 
 	let removing = $state<CollectionEntry | null>(null);
 	let lending = $state<CollectionEntry | null>(null);
@@ -68,41 +46,6 @@
 	$effect(() => {
 		load();
 	});
-
-	/*
-	 * The printings arrive only once a card is chosen, and the first one is
-	 * preselected: most people own the plain copy, and the ones who own the
-	 * promo are exactly the ones who will look at this list.
-	 */
-	async function loadPrintings() {
-		const card = picked[0];
-		printings = card ? await printingsOf(card.id) : [];
-		pickedPrinting = printings.length > 0 ? [printings[0]] : [];
-	}
-
-	async function add() {
-		formError = null;
-		if (pickedPrinting.length === 0) return;
-
-		adding = true;
-		const [, error] = await api
-			.request('collection.collection.store', {
-				body: { cardVariantId: pickedPrinting[0].id, locale, quantity }
-			})
-			.safe();
-		adding = false;
-
-		if (error) {
-			formError = errorOf(error) ?? m.common_error_generic();
-			return;
-		}
-
-		picked = [];
-		printings = [];
-		pickedPrinting = [];
-		quantity = 1;
-		await load();
-	}
 
 	async function remove(entry: CollectionEntry) {
 		const [, error] = await api
@@ -145,63 +88,13 @@
 <div class="flex flex-col gap-6">
 	<PageTitle title={m.collection_title()} subtitle={m.collection_subtitle()} />
 
+	<!-- No form here any more: a card is added while looking at its picture, in
+		 the catalog, and a second way in was a second thing to keep in step. -->
 	<Card>
-		<h2 class="font-semibold">{m.collection_add_title()}</h2>
-		<!-- One column on a phone, three where there is room: four controls in a
-			 row is what pushes a form off a 390px screen. -->
-		<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-			<div class="sm:col-span-2 lg:col-span-2">
-				<Autocomplete
-					label={m.collection_card()}
-					single
-					bind:selected={picked}
-					fetcher={searchCards}
-					getId={(card) => card.id}
-					getLabel={(card) => (card.subtitle ? `${card.name} — ${card.subtitle}` : card.name)}
-					onchange={() => loadPrintings()}
-				/>
-			</div>
-
-			<!-- Autocomplete rather than a native select, the way every other fixed
-				 list in the app is offered: two kinds of picker for the same job is
-				 two things to learn. -->
-			<Autocomplete
-				label={m.collection_language()}
-				single
-				selected={[{ value: locale, label: LOCALE_LABELS[locale] ?? locale }]}
-				fetcher={async () => localeOptions}
-				getId={(option: Option) => option.value}
-				getLabel={(option: Option) => option.label}
-				onchange={(chosen: Option[]) => (locale = (chosen.at(-1)?.value ?? 'en') as CardLocale)}
-			/>
-
-			<!-- The printing, not a finish: `Weekly Play` is the tournament promo and
-				 the catalog already knows it exists, which a four-word enum did not. -->
-			<Autocomplete
-				label={m.collection_printing()}
-				single
-				hint={picked.length === 0 ? m.collection_printing_hint() : undefined}
-				bind:selected={pickedPrinting}
-				fetcher={async () => printings}
-				getId={(printing: PrintingOption) => printing.id}
-				getLabel={printingLabel}
-			/>
-
-			<Input label={m.collection_quantity()} type="number" min="1" bind:value={quantity} />
-
-			<div class="flex items-end">
-				<Button fullWidth onclick={add} disabled={adding || pickedPrinting.length === 0}>
-					{#snippet leadingIcon()}
-						<Plus class="size-4" aria-hidden="true" />
-					{/snippet}
-					{m.collection_add()}
-				</Button>
-			</div>
-		</div>
-
-		{#if formError}
-			<p class="mt-2 text-sm text-destructive">{formError}</p>
-		{/if}
+		<p class="text-sm text-muted-foreground">
+			{m.collection_add_from_catalog()}
+			<a class="text-primary hover:underline" href={resolve('/cards')}>{m.nav_catalog()}</a>.
+		</p>
 	</Card>
 
 	{#if loading}

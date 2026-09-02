@@ -42,6 +42,7 @@ export default class AuthController {
     if (!user) return response.badRequest({ message: 'This link is no longer valid' })
 
     const accessToken = await User.accessTokens.create(user)
+    await new UserManager().recordSignIn(user, 'verify')
     const permissions = await user.loadPermissions()
     const tokenValue = accessToken.value!.release()
 
@@ -60,6 +61,21 @@ export default class AuthController {
     await new UserManager().resendVerification(payload)
 
     return { message: 'If that address is waiting on a confirmation, a link is on its way' }
+  }
+
+  /** No credential, no registration: see UserManager.guest. */
+  async guest({ response, serialize }: HttpContext) {
+    const { user, token } = await new UserManager().guest()
+    const permissions = await user.loadPermissions()
+    const tokenValue = token.value!.release()
+
+    response.cookie(AUTH_COOKIE_NAME, tokenValue, AUTH_COOKIE_OPTIONS)
+
+    return serialize({
+      user: UserTransformer.transform(user),
+      permissions: Array.from(permissions),
+      token: tokenValue,
+    })
   }
 
   async login({ request, response, serialize }: HttpContext) {

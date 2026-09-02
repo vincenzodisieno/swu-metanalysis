@@ -1,5 +1,9 @@
 import CollectionManager from '#managers/collection_manager'
-import { addCollectionItemValidator, updateCollectionItemValidator } from '#validators/collection'
+import {
+  addCollectionItemValidator,
+  setPrintingValidator,
+  updateCollectionItemValidator,
+} from '#validators/collection'
 import type { HttpContext } from '@adonisjs/core/http'
 
 /**
@@ -12,10 +16,23 @@ export default class CollectionController {
     return { data: await new CollectionManager().list(auth.getUserOrFail()) }
   }
 
+  /** Counts only, for the catalog to draw on every tile; see CollectionManager.owned. */
+  async owned({ auth }: HttpContext) {
+    return { data: await new CollectionManager().owned(auth.getUserOrFail()) }
+  }
+
   async store({ auth, request }: HttpContext) {
     const payload = await request.validateUsing(addCollectionItemValidator)
 
     return { data: await new CollectionManager().add(auth.getUserOrFail(), payload) }
+  }
+
+  /** "Of this printing I have N", asked from the catalog; see setPrinting. */
+  async setPrinting({ auth, params, request }: HttpContext) {
+    const payload = await request.validateUsing(setPrintingValidator)
+    const manager = new CollectionManager()
+
+    return { data: await manager.setPrinting(auth.getUserOrFail(), params.id, payload) }
   }
 
   async update({ auth, params, request }: HttpContext) {
