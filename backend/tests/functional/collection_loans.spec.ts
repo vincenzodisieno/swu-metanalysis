@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import User from '#models/user'
 import Card from '#models/card'
+import CardVariant from '#models/card_variant'
 import { cardKey } from '#constants/cards'
 
 let seq = 0
@@ -18,8 +19,9 @@ async function person(label: string) {
   })
 }
 
-async function card(name: string) {
-  return Card.create({
+/** A card and one printing of it, which is what a collection counts. */
+async function printing(name: string, variantType = 'Standard') {
+  const card = await Card.create({
     cardUid: `col-${Date.now()}-${seq++}`,
     set: 'ZZZ',
     number: String(seq),
@@ -35,13 +37,25 @@ async function card(name: string) {
     backArt: null,
     mainSet: true,
   })
+
+  return CardVariant.create({
+    cardId: card.id,
+    cardUid: card.cardUid!,
+    set: 'ZZZ',
+    setName: 'Zed Set',
+    number: card.number,
+    variantType,
+    frontArt: 'https://example.org/front.png',
+    backArt: null,
+    rarity: 'Common',
+  })
 }
 
 test.group('Collection', () => {
   test('adding a printing already owned raises the count', async ({ client, assert }) => {
     const owner = await person('owner')
-    const printing = await card('Vanquish')
-    const body = { cardId: printing.id, locale: 'it', finish: 'hyperspace' }
+    const copy = await printing('Vanquish', 'Hyperspace')
+    const body = { cardVariantId: copy.id, locale: 'it' }
 
     await client
       .post('/api/v1/collection')
@@ -53,8 +67,8 @@ test.group('Collection', () => {
       .loginAs(owner)
 
     const list = await client.get('/api/v1/collection').loginAs(owner)
-    const mine = dataOf<{ cardId: number; quantity: number }[]>(list.body()).filter(
-      (row) => row.cardId === printing.id
+    const mine = dataOf<{ cardVariantId: number; quantity: number }[]>(list.body()).filter(
+      (row) => row.cardVariantId === copy.id
     )
 
     assert.lengthOf(mine, 1)
@@ -66,20 +80,22 @@ test.group('Collection', () => {
     assert,
   }) => {
     const owner = await person('two-tongues')
-    const printing = await card('Waylay')
+    const copy = await printing('Waylay')
 
     await client
       .post('/api/v1/collection')
-      .json({ cardId: printing.id, locale: 'it', finish: 'standard', quantity: 1 })
+      .json({ cardVariantId: copy.id, locale: 'it', quantity: 1 })
       .loginAs(owner)
     await client
       .post('/api/v1/collection')
-      .json({ cardId: printing.id, locale: 'en', finish: 'standard', quantity: 1 })
+      .json({ cardVariantId: copy.id, locale: 'en', quantity: 1 })
       .loginAs(owner)
 
     const list = await client.get('/api/v1/collection').loginAs(owner)
     assert.lengthOf(
-      dataOf<{ cardId: number }[]>(list.body()).filter((row) => row.cardId === printing.id),
+      dataOf<{ cardVariantId: number }[]>(list.body()).filter(
+        (row) => row.cardVariantId === copy.id
+      ),
       2
     )
   })
@@ -87,11 +103,11 @@ test.group('Collection', () => {
   test("somebody else's row cannot be read, changed or deleted", async ({ client, assert }) => {
     const owner = await person('mine')
     const stranger = await person('stranger')
-    const printing = await card('Restock')
+    const copy = await printing('Restock')
 
     const added = await client
       .post('/api/v1/collection')
-      .json({ cardId: printing.id, locale: 'en', finish: 'standard', quantity: 1 })
+      .json({ cardVariantId: copy.id, locale: 'en', quantity: 1 })
       .loginAs(owner)
     const id = dataOf<{ id: number }>(added.body()).id
 
@@ -116,10 +132,10 @@ test.group('Loans', () => {
     owner: User,
     quantity: number
   ) {
-    const printing = await card('Traitorous')
+    const copy = await printing('Traitorous', 'Weekly Play')
     const added = await client
       .post('/api/v1/collection')
-      .json({ cardId: printing.id, locale: 'it', finish: 'foil', quantity })
+      .json({ cardVariantId: copy.id, locale: 'it', quantity })
       .loginAs(owner)
 
     return dataOf<{ id: number }>(added.body()).id
@@ -132,7 +148,7 @@ test.group('Loans', () => {
 
     const loan = await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: itemId, borrowerEmail: friend.email, quantity: 3 })
+      .json({ collectionItemId: itemId, borrowerId: friend.id, quantity: 3 })
       .loginAs(owner)
     loan.assertStatus(200)
 
@@ -153,30 +169,28 @@ test.group('Loans', () => {
 
     const response = await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: itemId, borrowerEmail: friend.email, quantity: 3 })
+      .json({ collectionItemId: itemId, borrowerId: friend.id, quantity: 3 })
       .loginAs(owner)
 
     response.assertStatus(422)
   })
 
-  test('lending to yourself, or to nobody, is refused the same way', async ({ client, assert }) => {
+  test('lending to yourself, or to nobody, is refused', async ({ client }) => {
     const owner = await person('lonely')
     const itemId = await owned(client, owner, 1)
 
     const toSelf = await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: itemId, borrowerEmail: owner.email, quantity: 1 })
+      .json({ collectionItemId: itemId, borrowerId: owner.id, quantity: 1 })
       .loginAs(owner)
     const toNobody = await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: itemId, borrowerEmail: 'nobody@example.com', quantity: 1 })
+      .json({ collectionItemId: itemId, borrowerId: 999_999_999, quantity: 1 })
       .loginAs(owner)
 
     toSelf.assertStatus(422)
+    // An id nobody holds is refused by the validator rather than by the manager.
     toNobody.assertStatus(422)
-    // Indistinguishable on purpose; see LoanManager.create.
-    const errorsOf = (body: unknown) => (body as { errors: unknown }).errors
-    assert.deepEqual(errorsOf(toSelf.body()), errorsOf(toNobody.body()))
   })
 
   test('copies in someone else hands cannot be deleted or counted away', async ({ client }) => {
@@ -186,7 +200,7 @@ test.group('Loans', () => {
 
     await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: itemId, borrowerEmail: friend.email, quantity: 2 })
+      .json({ collectionItemId: itemId, borrowerId: friend.id, quantity: 2 })
       .loginAs(owner)
 
     const lowered = await client
@@ -206,7 +220,7 @@ test.group('Loans', () => {
 
     const loan = await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: itemId, borrowerEmail: friend.email, quantity: 1 })
+      .json({ collectionItemId: itemId, borrowerId: friend.id, quantity: 1 })
       .loginAs(owner)
     const loanId = dataOf<{ id: number }>(loan.body()).id
 
@@ -232,7 +246,7 @@ test.group('Loans', () => {
 
     const loan = await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: itemId, borrowerEmail: friend.email, quantity: 1 })
+      .json({ collectionItemId: itemId, borrowerId: friend.id, quantity: 1 })
       .loginAs(owner)
 
     const response = await client
@@ -249,7 +263,7 @@ test.group('Loans', () => {
 
     await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: itemId, borrowerEmail: friend.email, quantity: 1 })
+      .json({ collectionItemId: itemId, borrowerId: friend.id, quantity: 1 })
       .loginAs(owner)
 
     const mine = await client.get('/api/v1/loans').loginAs(owner)
@@ -259,5 +273,145 @@ test.group('Loans', () => {
 
     assert.equal(first(mine.body()), 'out')
     assert.equal(first(theirs.body()), 'in')
+  })
+})
+
+test.group('Printings', () => {
+  test('a promo and an expansion copy are two things to own', async ({ client, assert }) => {
+    const owner = await person('collector')
+    const plain = await printing('HK-47')
+    // The tournament promo: same card, its own printing, its own art.
+    const promo = await CardVariant.create({
+      cardId: plain.cardId,
+      cardUid: `${plain.cardUid}-promo`,
+      set: 'PRM',
+      setName: 'Weekly Play Promos',
+      number: '1',
+      variantType: 'Weekly Play',
+      frontArt: 'https://example.org/promo.png',
+      backArt: null,
+      rarity: 'Rare',
+    })
+
+    await client
+      .post('/api/v1/collection')
+      .json({ cardVariantId: plain.id, locale: 'en', quantity: 1 })
+      .loginAs(owner)
+    await client
+      .post('/api/v1/collection')
+      .json({ cardVariantId: promo.id, locale: 'en', quantity: 1 })
+      .loginAs(owner)
+
+    const list = await client.get('/api/v1/collection').loginAs(owner)
+    const rows = dataOf<{ variantType: string; card: { frontArt: string } }[]>(list.body())
+
+    assert.lengthOf(rows, 2)
+    assert.includeMembers(
+      rows.map((row) => row.variantType),
+      ['Standard', 'Weekly Play']
+    )
+    // The promo shows the promo's art, not the expansion's.
+    const shown = rows.find((row) => row.variantType === 'Weekly Play')!
+    assert.equal(shown.card.frontArt, 'https://example.org/promo.png')
+  })
+
+  test('the printings of a card are offered to pick from', async ({ client, assert }) => {
+    const reader = await person('picker')
+    const plain = await printing('Vanquish')
+    await CardVariant.create({
+      cardId: plain.cardId,
+      cardUid: `${plain.cardUid}-hs`,
+      set: 'ZZZ',
+      setName: 'Zed Set',
+      number: plain.number,
+      variantType: 'Hyperspace Foil',
+      frontArt: 'https://example.org/hs.png',
+      backArt: null,
+      rarity: 'Common',
+    })
+
+    const response = await client.get(`/api/v1/cards/${plain.cardId}/printings`).loginAs(reader)
+
+    response.assertStatus(200)
+    assert.includeMembers(
+      dataOf<{ variantType: string }[]>(response.body()).map((row) => row.variantType),
+      ['Standard', 'Hyperspace Foil']
+    )
+  })
+
+  test('the people a card can be lent to are everyone but you', async ({ client, assert }) => {
+    const reader = await person('lender-list')
+    const other = await person('someone-else')
+
+    const response = await client.get('/api/v1/loans/people').loginAs(reader)
+    const people = dataOf<{ id: number; name: string }[]>(response.body())
+
+    assert.isTrue(people.some((row) => row.id === other.id))
+    assert.isFalse(people.some((row) => row.id === reader.id))
+    // Names only: nobody agreed to show their address to the rest of the site.
+    assert.notProperty(people[0], 'email')
+  })
+})
+
+test.group('Lending to someone with no account', () => {
+  async function ownedCopy(client: import('@japa/api-client').ApiClient, owner: User) {
+    const copy = await printing('Sabine Wren')
+    const added = await client
+      .post('/api/v1/collection')
+      .json({ cardVariantId: copy.id, locale: 'en', quantity: 2 })
+      .loginAs(owner)
+
+    return dataOf<{ id: number }>(added.body()).id
+  }
+
+  test('a name is enough to record where the cards went', async ({ client, assert }) => {
+    const owner = await person('outsider-lender')
+    const itemId = await ownedCopy(client, owner)
+
+    const loan = await client
+      .post('/api/v1/loans')
+      .json({ collectionItemId: itemId, borrowerName: 'Marco al negozio', quantity: 1 })
+      .loginAs(owner)
+
+    loan.assertStatus(200)
+    const body = dataOf<{ borrower: { id: number | null; name: string } }>(loan.body())
+    assert.isNull(body.borrower.id)
+    assert.equal(body.borrower.name, 'Marco al negozio')
+
+    const list = await client.get('/api/v1/collection').loginAs(owner)
+    const row = dataOf<{ id: number; available: number }[]>(list.body()).find(
+      (entry) => entry.id === itemId
+    )!
+    assert.equal(row.available, 1)
+  })
+
+  test('naming both a member and an outsider is refused', async ({ client }) => {
+    const owner = await person('confused')
+    const friend = await person('member')
+    const itemId = await ownedCopy(client, owner)
+
+    const response = await client
+      .post('/api/v1/loans')
+      .json({
+        collectionItemId: itemId,
+        borrowerId: friend.id,
+        borrowerName: 'Also this person',
+        quantity: 1,
+      })
+      .loginAs(owner)
+
+    response.assertStatus(422)
+  })
+
+  test('naming nobody at all is refused', async ({ client }) => {
+    const owner = await person('vague')
+    const itemId = await ownedCopy(client, owner)
+
+    const response = await client
+      .post('/api/v1/loans')
+      .json({ collectionItemId: itemId, quantity: 1 })
+      .loginAs(owner)
+
+    response.assertStatus(422)
   })
 })

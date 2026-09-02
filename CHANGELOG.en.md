@@ -14,10 +14,13 @@ in one file and missing from the other is published with the text it has.
   set name and artwork, in English, Italian, French, German and Spanish. A first
   visit takes the language from the browser and falls back to English. A card
   nobody has translated yet stays English on its own.
-- Collection: your cards counted by language and finish (standard, foil,
-  hyperspace, hyperspace foil).
-- Loans: record who has which copies of yours and how many, and mark them back.
-  The page also lists what you are holding for other people.
+- Collection: your cards counted by **printing** and language. The printing is
+  the one the catalog knows - Standard, Hyperspace Foil, Showcase, Weekly Play -
+  so a tournament promo is told apart from the copy out of a booster. Opening a
+  card in the Catalog gives you *I own this*: one click and that printing is in.
+- Loans: who has which copies of yours and how many, and when they come back.
+  Lend to a member - picked by name, so it shows on their page too - or to
+  anyone else by writing their name, because not everyone wants an account.
 - Decklists registered in a language other than English now attach themselves
   to the catalog: the translated spelling is recognised, so those cards stop
   landing on the unresolved page to be named by hand.

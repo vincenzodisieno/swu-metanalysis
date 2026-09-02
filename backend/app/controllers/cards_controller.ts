@@ -11,6 +11,11 @@ import {
 import type { HttpContext } from '@adonisjs/core/http'
 
 export default class CardsController {
+  /** The printings of one card, for anything that has to name a copy. */
+  async printings({ params }: HttpContext) {
+    return { data: await new CardManager().printingsOf(params.id) }
+  }
+
   async index({ request, serialize }: HttpContext) {
     const params = await request.validateUsing(listCardsValidator)
     const manager = new CardManager()

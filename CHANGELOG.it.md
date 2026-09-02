@@ -20,10 +20,14 @@ Aggiunto, Cambiato, Corretto, Rimosso.
   nome del set e immagine, in inglese, italiano, francese, tedesco e spagnolo.
   Alla prima visita la lingua viene presa dal browser, con l'inglese come
   ricaduta. Una carta non ancora tradotta resta in inglese da sola.
-- Collezione: le tue carte contate per lingua e finitura (standard, foil,
-  hyperspace, hyperspace foil).
-- Prestiti: registri a chi hai dato quali copie e quante, e le segni tornate.
-  La pagina mostra anche quelle che stai tenendo tu.
+- Collezione: le tue carte contate per **stampa** e lingua. La stampa è quella
+  che il catalogo conosce — Standard, Hyperspace Foil, Showcase, Weekly Play —
+  quindi il promo dei tornei si distingue dalla copia uscita da una busta.
+  Dal Catalogo, aprendo una carta, c'è *Ho questa*: un clic e la stampa
+  scelta entra in collezione.
+- Prestiti: a chi hai dato quali copie e quante, e quando tornano. Si presta a
+  un iscritto — scelto per nome, così la vede anche lui nella sua pagina — o a
+  chiunque altro scrivendone il nome, perché non tutti vogliono un account.
 - Le decklist registrate in una lingua diversa dall'inglese ora si agganciano
   al catalogo da sole: la grafia tradotta viene riconosciuta, e quelle carte non
   finiscono più fra le irrisolte da sistemare a mano.

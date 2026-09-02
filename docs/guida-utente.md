@@ -721,9 +721,16 @@ Quello che possiedi, contato per **stampa**: una carta in italiano hyperspace e
 la stessa in inglese standard sono due cose diverse da possedere, e la
 collezione le tiene separate.
 
-Si aggiunge scrivendo il nome della carta, scegliendo lingua e finitura
-(standard, foil, hyperspace, hyperspace foil) e la quantità. Aggiungere qualcosa
-che hai già **alza il numero**, non crea una seconda riga.
+Si aggiunge scrivendo il nome della carta, scegliendo **quale stampa** e in che
+lingua. La stampa è quella che il catalogo conosce — *Standard*, *Hyperspace
+Foil*, *Showcase*, *Weekly Play* (il promo dei tornei) — con set e numero
+accanto, così un promo non si confonde con la copia uscita da una busta.
+Aggiungere qualcosa che hai già **alza il numero**, non crea una seconda riga.
+
+C'è anche una scorciatoia: aprendo una carta dal **Catalogo**, sotto le stampe
+c'è *Ho questa*. Un clic aggiunge una copia di quella stampa nella lingua in cui
+stai leggendo il sito. Serve a dire in fretta cosa hai mentre guardi le
+immagini; il conteggio si corregge dalla pagina Collezione.
 
 Ogni riga dice quante ne hai in casa e quante sono in prestito. Non puoi
 cancellare una riga né abbassarne il conteggio sotto quelle che hai prestato:
@@ -733,14 +740,16 @@ registro.
 
 ## Prestiti
 
-Dalla collezione, *Presta*: scegli quante copie e l'**email** di chi le riceve.
-Deve avere un account qui.
+Dalla collezione, *Presta*: quante copie e a chi. Due possibilità.
 
-L'email e non un elenco di utenti, di proposito: la registrazione è aperta, e un
-menù con tutti gli iscritti consegnerebbe l'intera lista a chiunque si registri.
-Un indirizzo è una cosa che sai già di una persona a cui stai consegnando delle
-carte a mano. Se l'indirizzo non ha un account, la risposta è la stessa che dà
-se hai scritto il tuo — non è un modo per scoprire chi è iscritto.
+**A un iscritto**, scelto per nome da un elenco: è l'unico modo perché la carta
+compaia anche nella *sua* pagina Prestiti. Chi presta e chi riceve vedono la
+stessa riga, e nessuno deve ricordarsi niente a voce.
+
+**A qualcun altro**, scrivendo un nome: non tutti vogliono un account, e
+rifiutare di registrare un prestito perché la persona non si iscrive rende
+sbagliato il registro, non iscritta la persona. Quel nome serve solo a te; chi
+non ha un account qui non vede nulla.
 
 La pagina *Prestiti* tiene le due direzioni insieme: cosa hai prestato e cosa
 stai tenendo tu, con la freccia che dice da che parte va. **Solo chi ha prestato

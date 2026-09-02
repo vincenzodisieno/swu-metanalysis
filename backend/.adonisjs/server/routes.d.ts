@@ -62,6 +62,7 @@ export type ScannedRoutes = {
     'cards.cards.unresolved': { paramsTuple?: []; params?: {} }
     'cards.cards.alias': { paramsTuple?: []; params?: {} }
     'cards.cards.prices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'cards.cards.printings': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
     'articles.articles.index': { paramsTuple?: []; params?: {} }
     'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
@@ -74,6 +75,7 @@ export type ScannedRoutes = {
     'collection.collection.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'collection.collection.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
+    'loans.loans.people': { paramsTuple?: []; params?: {} }
     'loans.loans.store': { paramsTuple?: []; params?: {} }
     'loans.loans.returned': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
@@ -120,6 +122,7 @@ export type ScannedRoutes = {
     'cards.cards.search': { paramsTuple?: []; params?: {} }
     'cards.cards.unresolved': { paramsTuple?: []; params?: {} }
     'cards.cards.prices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'cards.cards.printings': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
     'articles.articles.index': { paramsTuple?: []; params?: {} }
     'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
@@ -129,6 +132,7 @@ export type ScannedRoutes = {
     'releases.releases.index': { paramsTuple?: []; params?: {} }
     'collection.collection.index': { paramsTuple?: []; params?: {} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
+    'loans.loans.people': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.index_schedules': { paramsTuple?: []; params?: {} }
@@ -169,6 +173,7 @@ export type ScannedRoutes = {
     'cards.cards.search': { paramsTuple?: []; params?: {} }
     'cards.cards.unresolved': { paramsTuple?: []; params?: {} }
     'cards.cards.prices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'cards.cards.printings': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
     'articles.articles.index': { paramsTuple?: []; params?: {} }
     'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
@@ -178,6 +183,7 @@ export type ScannedRoutes = {
     'releases.releases.index': { paramsTuple?: []; params?: {} }
     'collection.collection.index': { paramsTuple?: []; params?: {} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
+    'loans.loans.people': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.index_schedules': { paramsTuple?: []; params?: {} }

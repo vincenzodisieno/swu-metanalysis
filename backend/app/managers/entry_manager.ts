@@ -392,7 +392,7 @@ function eventOf(entry: Entry): EntrySummary['tournament'] {
  * The one language the reader asked for, or nothing at all when that language
  * is the catalog's own - see serializeCard, which falls back per field.
  */
-const withTranslation = (query: ModelQueryBuilderContract<typeof Card, Card>) =>
+export const withTranslation = (query: ModelQueryBuilderContract<typeof Card, Card>) =>
   localeService.isBase()
     ? query
     : query.preload('translations', (translations) =>

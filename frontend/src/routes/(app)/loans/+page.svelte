@@ -8,12 +8,7 @@
 	import Button from '$lib/components/common/Button.svelte';
 	import Badge from '$lib/components/common/Badge.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
-	import {
-		CARD_FINISH_LABELS,
-		LOCALE_LABELS,
-		errorOf,
-		type LoanEntry
-	} from '$lib/collection.svelte';
+	import { LOCALE_LABELS, errorOf, type LoanEntry } from '$lib/collection.svelte';
 	import { toastState } from '$lib/toast.svelte';
 	import { formatDate } from '$lib/utils';
 
@@ -77,7 +72,8 @@
 									{/if}
 								</p>
 								<p class="text-xs text-muted-foreground">
-									{LOCALE_LABELS[loan.locale] ?? loan.locale} · {CARD_FINISH_LABELS[loan.finish]}
+									{LOCALE_LABELS[loan.locale] ?? loan.locale} · {loan.variantType} · {loan.set}
+									{loan.number}
 								</p>
 								<p class="text-sm">
 									{loan.direction === 'out'

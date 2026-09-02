@@ -14,16 +14,18 @@
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import type { CardType } from '$lib/cards.svelte';
 	import {
-		CARD_FINISHES,
-		CARD_FINISH_LABELS,
 		CARD_LOCALES,
 		LOCALE_LABELS,
 		errorOf,
+		people,
+		printingLabel,
+		printingsOf,
 		searchCards,
-		type CardFinish,
 		type CardLocale,
 		type CardOption,
-		type CollectionEntry
+		type CollectionEntry,
+		type PersonOption,
+		type PrintingOption
 	} from '$lib/collection.svelte';
 	import { toastState } from '$lib/toast.svelte';
 
@@ -38,21 +40,20 @@
 		label: LOCALE_LABELS[value] ?? value
 	}));
 
-	const finishOptions: Option[] = CARD_FINISHES.map((value) => ({
-		value,
-		label: CARD_FINISH_LABELS[value]
-	}));
-
 	let picked = $state<CardOption[]>([]);
+	let printings = $state<PrintingOption[]>([]);
+	let pickedPrinting = $state<PrintingOption[]>([]);
 	let locale = $state<CardLocale>('en');
-	let finish = $state<CardFinish>('standard');
 	let quantity = $state(1);
 	let adding = $state(false);
 	let formError = $state<string | null>(null);
 
 	let removing = $state<CollectionEntry | null>(null);
 	let lending = $state<CollectionEntry | null>(null);
-	let borrowerEmail = $state('');
+	let borrowerMember = $state<PersonOption[]>([]);
+	let borrowerName = $state('');
+	/** A member of the site, or somebody who never wanted an account. */
+	let borrowerIsMember = $state(true);
 	let lendQuantity = $state(1);
 	let lendError = $state<string | null>(null);
 	let sending = $state(false);
@@ -68,14 +69,25 @@
 		load();
 	});
 
+	/*
+	 * The printings arrive only once a card is chosen, and the first one is
+	 * preselected: most people own the plain copy, and the ones who own the
+	 * promo are exactly the ones who will look at this list.
+	 */
+	async function loadPrintings() {
+		const card = picked[0];
+		printings = card ? await printingsOf(card.id) : [];
+		pickedPrinting = printings.length > 0 ? [printings[0]] : [];
+	}
+
 	async function add() {
 		formError = null;
-		if (picked.length === 0) return;
+		if (pickedPrinting.length === 0) return;
 
 		adding = true;
 		const [, error] = await api
 			.request('collection.collection.store', {
-				body: { cardId: picked[0].id, locale, finish, quantity }
+				body: { cardVariantId: pickedPrinting[0].id, locale, quantity }
 			})
 			.safe();
 		adding = false;
@@ -86,6 +98,8 @@
 		}
 
 		picked = [];
+		printings = [];
+		pickedPrinting = [];
 		quantity = 1;
 		await load();
 	}
@@ -106,7 +120,9 @@
 			.request('loans.loans.store', {
 				body: {
 					collectionItemId: lending.id,
-					borrowerEmail,
+					...(borrowerIsMember
+						? { borrowerId: borrowerMember[0]?.id }
+						: { borrowerName: borrowerName.trim() }),
 					quantity: lendQuantity
 				}
 			})
@@ -119,7 +135,8 @@
 		}
 
 		lending = null;
-		borrowerEmail = '';
+		borrowerMember = [];
+		borrowerName = '';
 		lendQuantity = 1;
 		await load();
 	}
@@ -141,6 +158,7 @@
 					fetcher={searchCards}
 					getId={(card) => card.id}
 					getLabel={(card) => (card.subtitle ? `${card.name} — ${card.subtitle}` : card.name)}
+					onchange={() => loadPrintings()}
 				/>
 			</div>
 
@@ -157,21 +175,22 @@
 				onchange={(chosen: Option[]) => (locale = (chosen.at(-1)?.value ?? 'en') as CardLocale)}
 			/>
 
+			<!-- The printing, not a finish: `Weekly Play` is the tournament promo and
+				 the catalog already knows it exists, which a four-word enum did not. -->
 			<Autocomplete
-				label={m.collection_finish()}
+				label={m.collection_printing()}
 				single
-				selected={[{ value: finish, label: CARD_FINISH_LABELS[finish] }]}
-				fetcher={async () => finishOptions}
-				getId={(option: Option) => option.value}
-				getLabel={(option: Option) => option.label}
-				onchange={(chosen: Option[]) =>
-					(finish = (chosen.at(-1)?.value ?? 'standard') as CardFinish)}
+				hint={picked.length === 0 ? m.collection_printing_hint() : undefined}
+				bind:selected={pickedPrinting}
+				fetcher={async () => printings}
+				getId={(printing: PrintingOption) => printing.id}
+				getLabel={printingLabel}
 			/>
 
 			<Input label={m.collection_quantity()} type="number" min="1" bind:value={quantity} />
 
 			<div class="flex items-end">
-				<Button fullWidth onclick={add} disabled={adding || picked.length === 0}>
+				<Button fullWidth onclick={add} disabled={adding || pickedPrinting.length === 0}>
 					{#snippet leadingIcon()}
 						<Plus class="size-4" aria-hidden="true" />
 					{/snippet}
@@ -215,8 +234,9 @@
 									{/if}
 								</p>
 								<p class="text-xs text-muted-foreground">
-									{LOCALE_LABELS[entry.locale] ?? entry.locale} ·
-									{CARD_FINISH_LABELS[entry.finish]}
+									{LOCALE_LABELS[entry.locale] ?? entry.locale} · {entry.variantType} ·
+									{entry.set}
+									{entry.number}
 								</p>
 								<p class="text-xs tabular-nums">
 									{#if entry.lent > 0}
@@ -290,12 +310,46 @@
 				{lending.card?.name} · {m.collection_all_available({ quantity: lending.available })}
 			</p>
 
-			<Input
-				label={m.collection_lend_email()}
-				type="email"
-				hint={m.collection_lend_email_hint()}
-				bind:value={borrowerEmail}
-			/>
+			<!-- Two ways, because not everyone who borrows cards wants a login. A
+				 member gets the loan on their own page; a name is just written down. -->
+			<div class="flex gap-2">
+				<Button
+					variant={borrowerIsMember ? 'primary' : 'outline'}
+					size="sm"
+					onclick={() => (borrowerIsMember = true)}
+				>
+					{m.collection_lend_member()}
+				</Button>
+				<Button
+					variant={borrowerIsMember ? 'outline' : 'primary'}
+					size="sm"
+					onclick={() => (borrowerIsMember = false)}
+				>
+					{m.collection_lend_outsider()}
+				</Button>
+			</div>
+
+			{#if borrowerIsMember}
+				<Autocomplete
+					label={m.collection_lend_who()}
+					single
+					hint={m.collection_lend_member_hint()}
+					bind:selected={borrowerMember}
+					fetcher={async (search) => {
+						const rows = await people();
+						const needle = search.trim().toLowerCase();
+						return rows.filter((row) => row.name.toLowerCase().includes(needle));
+					}}
+					getId={(row: PersonOption) => row.id}
+					getLabel={(row: PersonOption) => row.name}
+				/>
+			{:else}
+				<Input
+					label={m.collection_lend_who()}
+					hint={m.collection_lend_outsider_hint()}
+					bind:value={borrowerName}
+				/>
+			{/if}
 			<Input
 				label={m.collection_quantity()}
 				type="number"
@@ -310,7 +364,11 @@
 
 			<div class="flex justify-end gap-2">
 				<Button variant="outline" onclick={() => (lending = null)}>{m.common_cancel()}</Button>
-				<Button onclick={lend} disabled={sending || borrowerEmail === ''}>
+				<Button
+					onclick={lend}
+					disabled={sending ||
+						(borrowerIsMember ? borrowerMember.length === 0 : borrowerName.trim() === '')}
+				>
 					{m.collection_lend_submit()}
 				</Button>
 			</div>

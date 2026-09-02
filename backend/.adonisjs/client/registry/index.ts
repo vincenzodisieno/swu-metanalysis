@@ -354,6 +354,12 @@ const routes = {
     tokens: [{"old":"/api/v1/cards/:id/prices","type":0,"val":"api","end":""},{"old":"/api/v1/cards/:id/prices","type":0,"val":"v1","end":""},{"old":"/api/v1/cards/:id/prices","type":0,"val":"cards","end":""},{"old":"/api/v1/cards/:id/prices","type":1,"val":"id","end":""},{"old":"/api/v1/cards/:id/prices","type":0,"val":"prices","end":""}],
     types: placeholder as Registry['cards.cards.prices']['types'],
   },
+  'cards.cards.printings': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/cards/:id/printings',
+    tokens: [{"old":"/api/v1/cards/:id/printings","type":0,"val":"api","end":""},{"old":"/api/v1/cards/:id/printings","type":0,"val":"v1","end":""},{"old":"/api/v1/cards/:id/printings","type":0,"val":"cards","end":""},{"old":"/api/v1/cards/:id/printings","type":1,"val":"id","end":""},{"old":"/api/v1/cards/:id/printings","type":0,"val":"printings","end":""}],
+    types: placeholder as Registry['cards.cards.printings']['types'],
+  },
   'cards.cards.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/cards',
@@ -425,6 +431,12 @@ const routes = {
     pattern: '/api/v1/loans',
     tokens: [{"old":"/api/v1/loans","type":0,"val":"api","end":""},{"old":"/api/v1/loans","type":0,"val":"v1","end":""},{"old":"/api/v1/loans","type":0,"val":"loans","end":""}],
     types: placeholder as Registry['loans.loans.index']['types'],
+  },
+  'loans.loans.people': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/loans/people',
+    tokens: [{"old":"/api/v1/loans/people","type":0,"val":"api","end":""},{"old":"/api/v1/loans/people","type":0,"val":"v1","end":""},{"old":"/api/v1/loans/people","type":0,"val":"loans","end":""},{"old":"/api/v1/loans/people","type":0,"val":"people","end":""}],
+    types: placeholder as Registry['loans.loans.people']['types'],
   },
   'loans.loans.store': {
     methods: ["POST"],

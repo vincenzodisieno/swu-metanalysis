@@ -254,14 +254,12 @@ export class CardSchema extends BaseModel {
 }
 
 export class CollectionItemSchema extends BaseModel {
-  static $columns = ['cardId', 'createdAt', 'finish', 'id', 'locale', 'note', 'quantity', 'updatedAt', 'userId'] as const
+  static $columns = ['cardVariantId', 'createdAt', 'id', 'locale', 'note', 'quantity', 'updatedAt', 'userId'] as const
   $columns = CollectionItemSchema.$columns
   @column()
-  declare cardId: number
+  declare cardVariantId: number
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
-  @column()
-  declare finish: string
   @column({ isPrimary: true })
   declare id: number
   @column()
@@ -387,10 +385,12 @@ export class JobRunSchema extends BaseModel {
 }
 
 export class LoanSchema extends BaseModel {
-  static $columns = ['borrowerId', 'collectionItemId', 'createdAt', 'id', 'lenderId', 'lentAt', 'note', 'quantity', 'returnedAt', 'updatedAt'] as const
+  static $columns = ['borrowerId', 'borrowerName', 'collectionItemId', 'createdAt', 'id', 'lenderId', 'lentAt', 'note', 'quantity', 'returnedAt', 'updatedAt'] as const
   $columns = LoanSchema.$columns
   @column()
-  declare borrowerId: number
+  declare borrowerId: number | null
+  @column()
+  declare borrowerName: string | null
   @column()
   declare collectionItemId: number
   @column.dateTime({ autoCreate: true })

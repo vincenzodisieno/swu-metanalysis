@@ -1,5 +1,4 @@
 import { api } from '$lib/services/client';
-import { CARD_FINISHES, CARD_FINISH_LABELS, type CardFinish } from '$shared/collection';
 import { CARD_LOCALES, type CardLocale } from '$shared/cards';
 import type { Registry } from '$api-registry/schema';
 
@@ -7,9 +6,11 @@ export type CollectionEntry =
 	Registry['collection.collection.index']['types']['response']['data'][number];
 export type LoanEntry = Registry['loans.loans.index']['types']['response']['data'][number];
 export type CardOption = Registry['cards.cards.search']['types']['response']['data'][number];
+export type PrintingOption = Registry['cards.cards.printings']['types']['response']['data'][number];
+export type PersonOption = Registry['loans.loans.people']['types']['response']['data'][number];
 
-export { CARD_FINISHES, CARD_FINISH_LABELS, CARD_LOCALES };
-export type { CardFinish, CardLocale };
+export { CARD_LOCALES };
+export type { CardLocale };
 
 /**
  * The language a printing is in, written out.
@@ -32,6 +33,30 @@ export async function searchCards(search: string): Promise<CardOption[]> {
 		.request('cards.cards.search', { query: { q: search.trim() } })
 		.safe();
 	return error ? [] : result.data;
+}
+
+export async function printingsOf(cardId: number): Promise<PrintingOption[]> {
+	const [result, error] = await api
+		.request('cards.cards.printings', { params: { id: String(cardId) } })
+		.safe();
+	return error ? [] : result.data;
+}
+
+export async function people(): Promise<PersonOption[]> {
+	const [result, error] = await api.request('loans.loans.people', {}).safe();
+	return error ? [] : result.data;
+}
+
+/**
+ * What tells one printing from another, in one line.
+ *
+ * The publisher's own word for the finish, then where it came from: `Weekly
+ * Play · PRM 1` is a tournament promo and `Standard · SOR 42` is the copy out
+ * of a booster, and a collector who owns one and not the other needs to see
+ * which is which before they click.
+ */
+export function printingLabel(printing: PrintingOption): string {
+	return `${printing.variantType} · ${printing.set} ${printing.number}`;
 }
 
 /** The first error message an endpoint sent back, or null if it succeeded. */

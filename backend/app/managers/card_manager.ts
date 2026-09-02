@@ -300,6 +300,17 @@ export type CardPriceSeries = {
  */
 export type CardPrices = { variants: CardPriceSeries[] }
 
+/** One printing, as something to be owned rather than priced; see printingsOf. */
+export type CardPrintingOption = {
+  id: number
+  variantType: string
+  set: string
+  setName: string | null
+  number: string
+  rarity: string | null
+  frontArt: string
+}
+
 /** One deck a name went unresolved in, as evidence rather than as a list. */
 export type UnresolvedDeck = {
   entryId: number
@@ -1327,6 +1338,34 @@ export default class CardManager extends ReadManager<typeof Card> {
    * caller says which type it wants; picking the first match here would show
    * the unit where the leader belongs.
    */
+  /**
+   * Every printing of one card, as things a collector can own.
+   *
+   * Distinct from `pricesFor`, which answers the same question for money and is
+   * keyed by the shop's word for a finish. This is keyed by the row id, because
+   * what goes in a collection is one printing and the id is what names it.
+   */
+  async printingsOf(cardId: number | string): Promise<CardPrintingOption[]> {
+    const trx = transactionService.getTransaction()
+    const variants = await CardVariant.query({ client: trx })
+      .where('cardId', Number(cardId))
+      // Expansion printings first, then the promos, each in collector order -
+      // the plain copy is what most people are looking for.
+      .orderBy('setSort', 'asc')
+      .orderBy('variantType', 'asc')
+      .orderBy('number', 'asc')
+
+    return variants.map((variant) => ({
+      id: variant.id,
+      variantType: variant.variantType,
+      set: variant.set,
+      setName: variant.setName,
+      number: variant.number,
+      rarity: variant.rarity,
+      frontArt: variant.frontArt,
+    }))
+  }
+
   async artIndex(): Promise<CardArtEntry[]> {
     // Expansions only, for the same reason resolveByName is: the art index is
     // keyed by name, and a promo would answer for a card it merely reprints.
