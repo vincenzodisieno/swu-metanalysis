@@ -2,6 +2,7 @@ import { CardSchema } from '#database/schema'
 import { column, hasMany } from '@adonisjs/lucid/orm'
 import type { HasMany } from '@adonisjs/lucid/types/relations'
 import CardPrice from '#models/card_price'
+import CardTranslation from '#models/card_translation'
 import CardVariant from '#models/card_variant'
 import { DISPLAY_CURRENCY, headlinePrice, type PriceSource } from '#constants/prices'
 import { familyPriceVariants, printingFamily } from '#constants/star_wars'
@@ -23,6 +24,13 @@ export default class Card extends CardSchema {
 
   @hasMany(() => CardPrice)
   declare prices: HasMany<typeof CardPrice>
+
+  /**
+   * Preloaded filtered to one language, so there is never more than one - the
+   * reader asked for a language, not for all of them.
+   */
+  @hasMany(() => CardTranslation)
+  declare translations: HasMany<typeof CardTranslation>
 
   /** Every printing of this card, the plain one included. */
   @hasMany(() => CardVariant)

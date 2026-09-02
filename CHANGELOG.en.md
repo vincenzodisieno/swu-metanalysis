@@ -6,6 +6,37 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.2.0] - 2026-09-02
+
+### Added
+
+- Cards are shown in the language you picked: subtitle, traits, arenas, rarity,
+  set name and artwork, in English, Italian, French, German and Spanish. A first
+  visit takes the language from the browser and falls back to English. A card
+  nobody has translated yet stays English on its own.
+- Collection: your cards counted by language and finish (standard, foil,
+  hyperspace, hyperspace foil).
+- Loans: record who has which copies of yours and how many, and mark them back.
+  The page also lists what you are holding for other people.
+- Decklists registered in a language other than English now attach themselves
+  to the catalog: the translated spelling is recognised, so those cards stop
+  landing on the unresolved page to be named by hand.
+
+### Fixed
+
+- Card names read from tournaments were never re-attached to the catalog after
+  an import: the comparison put a normalised key against a raw name, which can
+  never match. It is why the unresolved list only ever grew.
+- A list registered without a name arrives from melee as the word "Decklist",
+  and that word was read as a leader - it was the most played leader on the
+  site, across hundreds of decks that do not exist. It now counts as a missing
+  deck, which is what it is.
+- Lists broken at the source, where melee does not separate leader, base and
+  deck, produced an entry with an arbitrary leader and no cards. They are now
+  read as no list at all.
+- Names carrying a collector number (`135/257 Dark Maul, Se Venge Enfin`)
+  reached nothing in the catalog.
+
 ## [1.1.1] - 2026-09-02
 
 ### Fixed

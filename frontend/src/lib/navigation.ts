@@ -2,6 +2,7 @@ import ChartColumn from '@lucide/svelte/icons/chart-column';
 import CreditCard from '@lucide/svelte/icons/credit-card';
 import Gavel from '@lucide/svelte/icons/gavel';
 import KeyRound from '@lucide/svelte/icons/key-round';
+import HandCoins from '@lucide/svelte/icons/hand-coins';
 import Layers from '@lucide/svelte/icons/layers';
 import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 import ListChecks from '@lucide/svelte/icons/list-checks';
@@ -10,6 +11,7 @@ import Newspaper from '@lucide/svelte/icons/newspaper';
 import Store from '@lucide/svelte/icons/store';
 import ScrollText from '@lucide/svelte/icons/scroll-text';
 import Rocket from '@lucide/svelte/icons/rocket';
+import Library from '@lucide/svelte/icons/library';
 import Search from '@lucide/svelte/icons/search';
 import SearchX from '@lucide/svelte/icons/search-x';
 import Shield from '@lucide/svelte/icons/shield';
@@ -43,6 +45,8 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/players': UsersRound,
 	'/organizers': Store,
 	'/cards': Layers,
+	'/collection': Library,
+	'/loans': HandCoins,
 	'/entries': ScrollText,
 	'/users': Users,
 	'/roles': Shield,

@@ -129,6 +129,21 @@ export interface ApiDefinition {
       index: typeof routes['releases.releases.index']
     }
   }
+  collection: {
+    collection: {
+      index: typeof routes['collection.collection.index']
+      store: typeof routes['collection.collection.store']
+      update: typeof routes['collection.collection.update']
+      destroy: typeof routes['collection.collection.destroy']
+    }
+  }
+  loans: {
+    loans: {
+      index: typeof routes['loans.loans.index']
+      store: typeof routes['loans.loans.store']
+      returned: typeof routes['loans.loans.returned']
+    }
+  }
   jobs: {
     jobs: {
       definitions: typeof routes['jobs.jobs.definitions']

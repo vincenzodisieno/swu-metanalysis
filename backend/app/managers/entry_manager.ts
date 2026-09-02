@@ -15,6 +15,7 @@ import {
 } from '#constants/prices'
 import CurrencyManager from '#managers/currency_manager'
 import transactionService from '#services/transaction_service'
+import localeService from '#services/locale_service'
 
 export type EntryCardEntry = {
   name: string
@@ -218,7 +219,7 @@ export default class EntryManager extends ReadManager<typeof Entry> {
         .preload('baseCard', withPrices)
         .preload('cards', (cards) => cards.preload('card', withPrices))
     } else {
-      query.preload('leaderCard').preload('baseCard')
+      query.preload('leaderCard', withTranslation).preload('baseCard', withTranslation)
     }
     return query
   }
@@ -387,8 +388,19 @@ function eventOf(entry: Entry): EntrySummary['tournament'] {
   }
 }
 
+/**
+ * The one language the reader asked for, or nothing at all when that language
+ * is the catalog's own - see serializeCard, which falls back per field.
+ */
+const withTranslation = (query: ModelQueryBuilderContract<typeof Card, Card>) =>
+  localeService.isBase()
+    ? query
+    : query.preload('translations', (translations) =>
+        translations.where('locale', localeService.get())
+      )
+
 const withPrices = (query: ModelQueryBuilderContract<typeof Card, Card>) =>
-  query.preload('prices', (prices) => prices.where('variant', DEFAULT_VARIANT))
+  withTranslation(query).preload('prices', (prices) => prices.where('variant', DEFAULT_VARIANT))
 
 /**
  * The list's price at the cheapest finish, leader and base included.
@@ -447,23 +459,39 @@ export function baseLabel(entry: Entry): string {
   return entry.baseCard ? baseArchetype(entry.baseCard) : entry.baseName
 }
 
+/**
+ * The card as the reader asked to see it, field by field.
+ *
+ * Field by field and not row by row: a language is given cards one set at a
+ * time and a set one card at a time, so a translation that exists may still be
+ * missing a subtitle. Falling back per field leaves an Italian card with an
+ * English subtitle, which is the truth; falling back per row would throw away
+ * the translated art and traits along with it.
+ *
+ * The name and the type are never translated. The name is the same in every
+ * language - it is a proper noun - and the type is what the interface groups,
+ * filters and looks art up by, so translating it would break every lookup that
+ * asks for `Leader`.
+ */
 export function serializeCard(card: Card | null): EntryCardEntry['card'] {
   if (!card) return null
+
+  const translation = card.translations?.[0]
 
   return {
     set: card.set,
     number: card.number,
     name: card.name,
-    subtitle: card.subtitle,
+    subtitle: translation?.subtitle ?? card.subtitle,
     type: card.type,
     aspects: card.aspects,
-    arenas: card.arenas,
-    traits: card.traits,
+    arenas: translation?.arenas?.length ? translation.arenas : card.arenas,
+    traits: translation?.traits?.length ? translation.traits : card.traits,
     cost: card.cost,
     power: card.power,
     hp: card.hp,
-    rarity: card.rarity,
-    frontArt: card.frontArt,
-    backArt: card.backArt,
+    rarity: translation?.rarity ?? card.rarity,
+    frontArt: translation?.frontArt ?? card.frontArt,
+    backArt: translation?.backArt ?? card.backArt,
   }
 }

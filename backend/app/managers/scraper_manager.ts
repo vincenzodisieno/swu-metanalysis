@@ -1070,9 +1070,21 @@ function playerName(players?: MeleePlayer[] | null): string {
  * contain a hyphen (Obi-Wan), so the split is on the last one - same rule the
  * DOM version used.
  */
-function parseDeckName(input: string): { leader: string; base: string } {
+/**
+ * What melee calls a list nobody named.
+ *
+ * A player who registers without typing a name gets the literal word, and it
+ * arrives in the standings where a leader belongs. Read as one it became the
+ * single most played "leader" on the site - 371 decks across 182 events, all of
+ * them decks nobody published. It is the absence of a list, so it is recorded
+ * as one.
+ */
+const UNNAMED_DECK = new Set(['decklist', 'deck', 'deck list', 'untitled', 'n/a', 'none'])
+
+export function parseDeckName(input: string): { leader: string; base: string } {
   const raw = decodeEntities(input)
   if (!raw || raw === '-') return { leader: 'Unknown', base: 'Unknown' }
+  if (UNNAMED_DECK.has(raw.trim().toLowerCase())) return { leader: 'Unknown', base: 'Unknown' }
   const lastDash = raw.lastIndexOf('-')
   if (lastDash === -1) return { leader: raw.trim(), base: 'Unknown' }
   return { leader: raw.slice(0, lastDash).trim(), base: raw.slice(lastDash + 1).trim() }
@@ -1152,12 +1164,13 @@ function extractDecklistText(html: string): string | null {
 }
 
 /** Same shape the browser path produced, so nothing downstream changes. */
-function parseDecklist(raw: string): DecklistData {
+export function parseDecklist(raw: string): DecklistData {
   let leader = 'Unknown'
   let base = 'Unknown'
   const mainDeck: CardData[] = []
   const sideboard: CardData[] = []
   let currentSection = ''
+  let sawMainDeck = false
 
   for (const line of raw.split('\n')) {
     const trimmed = line.trim()
@@ -1165,6 +1178,7 @@ function parseDecklist(raw: string): DecklistData {
 
     if (['MainDeck', 'Leader', 'Base', 'Sideboard'].includes(trimmed)) {
       currentSection = trimmed
+      if (trimmed === 'MainDeck') sawMainDeck = true
       continue
     }
 
@@ -1179,6 +1193,18 @@ function parseDecklist(raw: string): DecklistData {
     else if (currentSection === 'Leader') leader = name
     else if (currentSection === 'Base') base = name
   }
+
+  /*
+   * A list with no MainDeck heading is not a list.
+   *
+   * melee exports one of these when a registration is broken - every card falls
+   * under `Leader`, so the loop above assigns the leader once per line and the
+   * last card of the deck wins. What came out was an entry whose leader was
+   * whatever happened to be printed last and whose deck was empty, recorded as
+   * fact. Reading it as no list at all is the truth, and it is already a state
+   * the rest of the app handles: it counts as a missing deck.
+   */
+  if (!sawMainDeck) return { leader: 'Unknown', base: 'Unknown', mainDeck: [], sideboard: [] }
 
   return { leader, base, mainDeck, sideboard }
 }

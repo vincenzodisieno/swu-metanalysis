@@ -69,6 +69,13 @@ export type ScannedRoutes = {
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'releases.releases.latest': { paramsTuple?: []; params?: {} }
     'releases.releases.index': { paramsTuple?: []; params?: {} }
+    'collection.collection.index': { paramsTuple?: []; params?: {} }
+    'collection.collection.store': { paramsTuple?: []; params?: {} }
+    'collection.collection.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'collection.collection.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'loans.loans.index': { paramsTuple?: []; params?: {} }
+    'loans.loans.store': { paramsTuple?: []; params?: {} }
+    'loans.loans.returned': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.dispatch': { paramsTuple?: []; params?: {} }
@@ -120,6 +127,8 @@ export type ScannedRoutes = {
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'releases.releases.latest': { paramsTuple?: []; params?: {} }
     'releases.releases.index': { paramsTuple?: []; params?: {} }
+    'collection.collection.index': { paramsTuple?: []; params?: {} }
+    'loans.loans.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.index_schedules': { paramsTuple?: []; params?: {} }
@@ -167,6 +176,8 @@ export type ScannedRoutes = {
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'releases.releases.latest': { paramsTuple?: []; params?: {} }
     'releases.releases.index': { paramsTuple?: []; params?: {} }
+    'collection.collection.index': { paramsTuple?: []; params?: {} }
+    'loans.loans.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
     'jobs.jobs.index_schedules': { paramsTuple?: []; params?: {} }
@@ -188,6 +199,9 @@ export type ScannedRoutes = {
     'organizers.organizers.outcome': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'emailId': ParamValue} }
     'format_changes.format_changes.store': { paramsTuple?: []; params?: {} }
     'cards.cards.alias': { paramsTuple?: []; params?: {} }
+    'collection.collection.store': { paramsTuple?: []; params?: {} }
+    'loans.loans.store': { paramsTuple?: []; params?: {} }
+    'loans.loans.returned': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.dispatch': { paramsTuple?: []; params?: {} }
     'jobs.jobs.dismiss': { paramsTuple: [ParamValue]; params: {'jobId': ParamValue} }
     'jobs.jobs.store_schedule': { paramsTuple?: []; params?: {} }
@@ -197,11 +211,13 @@ export type ScannedRoutes = {
     'roles.roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'format_changes.format_changes.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'collection.collection.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
     'roles.roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'format_changes.format_changes.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'collection.collection.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.destroy_schedule': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }

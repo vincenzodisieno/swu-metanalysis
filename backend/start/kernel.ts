@@ -11,6 +11,7 @@ server.use([
 
 router.use([
   () => import('#middleware/transaction_middleware'),
+  () => import('#middleware/locale_middleware'),
   () => import('@adonisjs/core/bodyparser_middleware'),
   () => import('@adonisjs/session/session_middleware'),
   () => import('@adonisjs/shield/shield_middleware'),
