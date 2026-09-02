@@ -396,6 +396,48 @@ const routes = {
     tokens: [{"old":"/api/v1/releases","type":0,"val":"api","end":""},{"old":"/api/v1/releases","type":0,"val":"v1","end":""},{"old":"/api/v1/releases","type":0,"val":"releases","end":""}],
     types: placeholder as Registry['releases.releases.index']['types'],
   },
+  'collection.collection.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/collection',
+    tokens: [{"old":"/api/v1/collection","type":0,"val":"api","end":""},{"old":"/api/v1/collection","type":0,"val":"v1","end":""},{"old":"/api/v1/collection","type":0,"val":"collection","end":""}],
+    types: placeholder as Registry['collection.collection.index']['types'],
+  },
+  'collection.collection.store': {
+    methods: ["POST"],
+    pattern: '/api/v1/collection',
+    tokens: [{"old":"/api/v1/collection","type":0,"val":"api","end":""},{"old":"/api/v1/collection","type":0,"val":"v1","end":""},{"old":"/api/v1/collection","type":0,"val":"collection","end":""}],
+    types: placeholder as Registry['collection.collection.store']['types'],
+  },
+  'collection.collection.update': {
+    methods: ["PUT"],
+    pattern: '/api/v1/collection/:id',
+    tokens: [{"old":"/api/v1/collection/:id","type":0,"val":"api","end":""},{"old":"/api/v1/collection/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/collection/:id","type":0,"val":"collection","end":""},{"old":"/api/v1/collection/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['collection.collection.update']['types'],
+  },
+  'collection.collection.destroy': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/collection/:id',
+    tokens: [{"old":"/api/v1/collection/:id","type":0,"val":"api","end":""},{"old":"/api/v1/collection/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/collection/:id","type":0,"val":"collection","end":""},{"old":"/api/v1/collection/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['collection.collection.destroy']['types'],
+  },
+  'loans.loans.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/loans',
+    tokens: [{"old":"/api/v1/loans","type":0,"val":"api","end":""},{"old":"/api/v1/loans","type":0,"val":"v1","end":""},{"old":"/api/v1/loans","type":0,"val":"loans","end":""}],
+    types: placeholder as Registry['loans.loans.index']['types'],
+  },
+  'loans.loans.store': {
+    methods: ["POST"],
+    pattern: '/api/v1/loans',
+    tokens: [{"old":"/api/v1/loans","type":0,"val":"api","end":""},{"old":"/api/v1/loans","type":0,"val":"v1","end":""},{"old":"/api/v1/loans","type":0,"val":"loans","end":""}],
+    types: placeholder as Registry['loans.loans.store']['types'],
+  },
+  'loans.loans.returned': {
+    methods: ["POST"],
+    pattern: '/api/v1/loans/:id/returned',
+    tokens: [{"old":"/api/v1/loans/:id/returned","type":0,"val":"api","end":""},{"old":"/api/v1/loans/:id/returned","type":0,"val":"v1","end":""},{"old":"/api/v1/loans/:id/returned","type":0,"val":"loans","end":""},{"old":"/api/v1/loans/:id/returned","type":1,"val":"id","end":""},{"old":"/api/v1/loans/:id/returned","type":0,"val":"returned","end":""}],
+    types: placeholder as Registry['loans.loans.returned']['types'],
+  },
   'jobs.jobs.definitions': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/jobs/definitions',

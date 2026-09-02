@@ -64,6 +64,12 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         type: 'text',
         hint: 'Optional. Comma-separated set codes (SOR, SHD, ...). Defaults to all.',
       },
+      {
+        name: 'locales',
+        label: 'Languages',
+        type: 'text',
+        hint: 'Optional. Comma-separated card languages (it, fr, de, es). Defaults to all of them; en is the catalog itself and is always skipped.',
+      },
     ],
   },
   {

@@ -1,4 +1,22 @@
 /**
+ * The languages the publisher prints cards in, and the one everything else is
+ * keyed to.
+ *
+ * English is the catalog: names arrive from melee in English, every decklist is
+ * resolved against it, and `cards` holds it. The rest are translations laid over
+ * it for display, per card - a language that has not been given a card yet falls
+ * back to English for that card alone, not for the whole language.
+ */
+export const CARD_BASE_LOCALE = 'en'
+
+export const CARD_LOCALES = ['en', 'it', 'fr', 'de', 'es'] as const
+
+export type CardLocale = (typeof CARD_LOCALES)[number]
+
+export const isCardLocale = (value: unknown): value is CardLocale =>
+  typeof value === 'string' && (CARD_LOCALES as readonly string[]).includes(value)
+
+/**
  * Decklists and standings spell a card two different ways:
  *   standings  "Luke Skywalker, I Can Save Him - Data Vault"
  *   decklists  "Luke Skywalker | I Can Save Him"
@@ -16,8 +34,18 @@
  *   Both sides go through this function, so the fold is symmetric and can only
  *   collide two cards whose names differ by nothing but O and 0.
  */
+/**
+ * A collector number some sources glue to the front of the name.
+ *
+ * French and Spanish lists come through as `135/257 Dark Maul, Se Venge Enfin`:
+ * the printing's number, then the card. It is not part of any name - no card is
+ * called that - so it is dropped before the key is built, which is what lets the
+ * rest of the label reach the catalog.
+ */
+const COLLECTOR_PREFIX = /^\s*\d{1,4}\s*\/\s*\d{1,4}\s+/
+
 export function cardKey(name: string, subtitle?: string | null): string {
-  const front = name.split('//')[0]
+  const front = name.replace(COLLECTOR_PREFIX, '').split('//')[0]
   const full = subtitle ? `${front} ${subtitle}` : front
   return full
     .toLowerCase()

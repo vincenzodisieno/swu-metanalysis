@@ -39,7 +39,17 @@ export default defineConfig({
 		paraglideVitePlugin({
 			project: './project.inlang',
 			outdir: './src/lib/paraglide',
-			emitTsDeclarations: true
+			emitTsDeclarations: true,
+			/*
+			 * `preferredLanguage` between the cookie and the fallback: a reader who
+			 * has chosen a language keeps it, and one who never has lands in the one
+			 * their browser asks for instead of always in English.
+			 *
+			 * Below the cookie, never above it. Above, a German laptop would drag an
+			 * Italian reader back to German on every visit and the toggle would look
+			 * broken.
+			 */
+			strategy: ['cookie', 'globalVariable', 'preferredLanguage', 'baseLocale']
 		})
 	]
 });

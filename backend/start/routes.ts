@@ -230,6 +230,32 @@ router
       .as('releases')
       .use(middleware.auth())
 
+    /*
+     * A collection and its loans are one person's own data, so there is no
+     * permission to hold: the session is the authorisation, and every query in
+     * the managers is scoped to it rather than to anything in the request.
+     */
+    router
+      .group(() => {
+        router.get('/', [controllers.Collection, 'index'])
+        router.post('/', [controllers.Collection, 'store'])
+        router.put(':id', [controllers.Collection, 'update'])
+        router.delete(':id', [controllers.Collection, 'destroy'])
+      })
+      .prefix('collection')
+      .as('collection')
+      .use(middleware.auth())
+
+    router
+      .group(() => {
+        router.get('/', [controllers.Loans, 'index'])
+        router.post('/', [controllers.Loans, 'store'])
+        router.post(':id/returned', [controllers.Loans, 'returned'])
+      })
+      .prefix('loans')
+      .as('loans')
+      .use(middleware.auth())
+
     router
       .group(() => {
         router.get('definitions', [controllers.Jobs, 'definitions'])

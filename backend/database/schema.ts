@@ -128,6 +128,43 @@ export class CardPriceSchema extends BaseModel {
   declare variant: string
 }
 
+export class CardTranslationSchema extends BaseModel {
+  static $columns = ['arenas', 'backArt', 'cardId', 'createdAt', 'frontArt', 'id', 'key', 'locale', 'name', 'nameKey', 'rarity', 'setName', 'subtitle', 'traits', 'type', 'updatedAt'] as const
+  $columns = CardTranslationSchema.$columns
+  @column()
+  declare arenas: any | null
+  @column()
+  declare backArt: string | null
+  @column()
+  declare cardId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare frontArt: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare key: string | null
+  @column()
+  declare locale: string
+  @column()
+  declare name: string | null
+  @column()
+  declare nameKey: string | null
+  @column()
+  declare rarity: string | null
+  @column()
+  declare setName: string | null
+  @column()
+  declare subtitle: string | null
+  @column()
+  declare traits: any | null
+  @column()
+  declare type: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class CardVariantSchema extends BaseModel {
   static $columns = ['backArt', 'cardId', 'cardUid', 'createdAt', 'frontArt', 'id', 'number', 'rarity', 'set', 'setName', 'setSort', 'updatedAt', 'variantType'] as const
   $columns = CardVariantSchema.$columns
@@ -214,6 +251,29 @@ export class CardSchema extends BaseModel {
   declare variantOfUid: string | null
   @column()
   declare variantType: string | null
+}
+
+export class CollectionItemSchema extends BaseModel {
+  static $columns = ['cardId', 'createdAt', 'finish', 'id', 'locale', 'note', 'quantity', 'updatedAt', 'userId'] as const
+  $columns = CollectionItemSchema.$columns
+  @column()
+  declare cardId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare finish: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare locale: string
+  @column()
+  declare note: string | null
+  @column()
+  declare quantity: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number
 }
 
 export class DeckCardSchema extends BaseModel {
@@ -324,6 +384,31 @@ export class JobRunSchema extends BaseModel {
   declare updatedAt: DateTime | null
   @column()
   declare userId: number | null
+}
+
+export class LoanSchema extends BaseModel {
+  static $columns = ['borrowerId', 'collectionItemId', 'createdAt', 'id', 'lenderId', 'lentAt', 'note', 'quantity', 'returnedAt', 'updatedAt'] as const
+  $columns = LoanSchema.$columns
+  @column()
+  declare borrowerId: number
+  @column()
+  declare collectionItemId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare lenderId: number
+  @column.dateTime()
+  declare lentAt: DateTime
+  @column()
+  declare note: string | null
+  @column()
+  declare quantity: number
+  @column.dateTime()
+  declare returnedAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class MatchSchema extends BaseModel {

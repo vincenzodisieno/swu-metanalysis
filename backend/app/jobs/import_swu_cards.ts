@@ -4,10 +4,16 @@ import type { JobOptions } from '@adonisjs/queue/types'
 import db from '@adonisjs/lucid/services/db'
 import CardManager, { type VariantRow } from '#managers/card_manager'
 import transactionService from '#services/transaction_service'
+import { CARD_BASE_LOCALE, CARD_LOCALES, isCardLocale, type CardLocale } from '#constants/cards'
 
 type ImportSwuCardsPayload = {
   /** Comma-separated set codes; defaults to every set swu-db publishes. */
   sets?: string
+  /**
+   * Comma-separated languages to lay over the catalog; defaults to all of them.
+   * `en` is the catalog itself and is skipped wherever it appears.
+   */
+  locales?: string
 }
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error))
@@ -46,6 +52,9 @@ export default class ImportSwuCards extends BaseJob<ImportSwuCardsPayload> {
      */
     const deferred: VariantRow[] = []
     const failed: { set: string; reason: string; mainSet: boolean }[] = []
+    const failedTranslations: { set: string; locale: string; reason: string }[] = []
+    const locales = this.resolveLocales()
+    let translated = 0
     const bySet: { set: string; imported: number; skipped: number; cards: string[] }[] = []
 
     for (const [index, target] of targets.entries()) {
@@ -92,6 +101,29 @@ export default class ImportSwuCards extends BaseJob<ImportSwuCardsPayload> {
       if (lastError) {
         failed.push({ set, reason: errorMessage(lastError), mainSet: target.mainSet })
         console.error(`Failed to import set ${set}: ${errorMessage(lastError)}`)
+        // No point translating a set whose cards are not in: every row would
+        // find no card to attach to.
+        continue
+      }
+
+      /*
+       * The translations, after the cards of that set are committed.
+       *
+       * A language that fails is a set that reads in English, which is what it
+       * did before this ran - so it is counted and stepped over rather than
+       * failing the set, which would also throw away the cards just imported.
+       */
+      for (const locale of locales) {
+        const trx = await db.transaction()
+        try {
+          translated += await transactionService.runWithTrx(trx, () =>
+            manager.importSetTranslations(set, locale, target.name ?? null)
+          )
+          await trx.commit()
+        } catch (error) {
+          await trx.rollback()
+          failedTranslations.push({ set, locale, reason: errorMessage(error) })
+        }
       }
     }
 
@@ -112,6 +144,10 @@ export default class ImportSwuCards extends BaseJob<ImportSwuCardsPayload> {
       relinked,
       /** Cards dropped because their set turned out to be a duplicate listing. */
       pruned,
+      /** Rows written into card_translations across every language and set. */
+      translated,
+      locales,
+      failedTranslations,
       /*
        * Kept apart because the two are not the same news. An expansion that did
        * not import leaves every decklist naming its cards unresolved; a token
@@ -146,5 +182,20 @@ export default class ImportSwuCards extends BaseJob<ImportSwuCardsPayload> {
       .filter(Boolean)
 
     return requested?.length ? requested : null
+  }
+
+  /**
+   * Which languages to lay over the catalog. English is never one of them: it is
+   * the catalog, so asking for it would write every card's own values into a
+   * translation row.
+   */
+  private resolveLocales(): CardLocale[] {
+    const requested = this.payload.locales
+      ?.split(',')
+      .map((locale) => locale.trim().toLowerCase())
+      .filter(isCardLocale)
+
+    const chosen = requested?.length ? requested : CARD_LOCALES
+    return chosen.filter((locale) => locale !== CARD_BASE_LOCALE)
   }
 }

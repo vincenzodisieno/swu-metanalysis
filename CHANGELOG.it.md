@@ -12,6 +12,38 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.2.0] - 2026-09-02
+
+### Aggiunto
+
+- Le carte si vedono nella lingua scelta: sottotitolo, tratti, arene, rarità,
+  nome del set e immagine, in inglese, italiano, francese, tedesco e spagnolo.
+  Alla prima visita la lingua viene presa dal browser, con l'inglese come
+  ricaduta. Una carta non ancora tradotta resta in inglese da sola.
+- Collezione: le tue carte contate per lingua e finitura (standard, foil,
+  hyperspace, hyperspace foil).
+- Prestiti: registri a chi hai dato quali copie e quante, e le segni tornate.
+  La pagina mostra anche quelle che stai tenendo tu.
+- Le decklist registrate in una lingua diversa dall'inglese ora si agganciano
+  al catalogo da sole: la grafia tradotta viene riconosciuta, e quelle carte non
+  finiscono più fra le irrisolte da sistemare a mano.
+
+### Corretto
+
+- Le carte lette dai tornei non venivano mai ricollegate al catalogo dopo un
+  import: il confronto avveniva fra la forma normalizzata di un nome e il nome
+  grezzo, che non possono combaciare. È il motivo per cui l'elenco delle carte
+  non risolte cresceva senza svuotarsi mai.
+- Le liste registrate senza dare un nome arrivavano da melee con scritto
+  "Decklist", e quella parola veniva letta come il nome di un leader: era il
+  leader più giocato del sito, su centinaia di mazzi che in realtà non
+  esistono. Ora conta come mazzo mancante, che è quello che è.
+- Le liste rotte all'origine — quelle in cui melee non separa leader, base e
+  mazzo — producevano un'iscrizione con un leader a caso e nessuna carta. Ora
+  vengono lette come lista assente.
+- I nomi preceduti dal numero di collezione (`135/257 Dark Maul, Se Venge
+  Enfin`) non trovavano nulla in catalogo.
+
 ## [1.1.1] - 2026-09-02
 
 ### Corretto

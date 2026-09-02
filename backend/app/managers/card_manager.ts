@@ -2,13 +2,15 @@ import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import { Exception } from '@adonisjs/core/exceptions'
 import Card from '#models/card'
 import CardNameAlias from '#models/card_name_alias'
+import CardTranslation from '#models/card_translation'
 import CardVariant from '#models/card_variant'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
 import type { ModifierMap } from '#managers/modifiers'
 import { equals, type Filter } from '#managers/filters'
 import db from '@adonisjs/lucid/services/db'
 import transactionService from '#services/transaction_service'
-import { cardKey, cardNameKey } from '#constants/cards'
+import localeService from '#services/locale_service'
+import { CARD_BASE_LOCALE, cardKey, cardNameKey, type CardLocale } from '#constants/cards'
 import { DISPLAY_CURRENCY, headlinePrice } from '#constants/prices'
 import CurrencyManager from '#managers/currency_manager'
 import {
@@ -153,13 +155,14 @@ const artUrl = (art?: OfficialArt): string | null => {
  */
 async function fetchOfficial<T>(
   collection: string,
-  filters: Record<string, string> = {}
+  filters: Record<string, string> = {},
+  locale: CardLocale = CARD_BASE_LOCALE
 ): Promise<OfficialEntry<T>[]> {
   const rows: OfficialEntry<T>[] = []
 
   for (let page = 1; ; page += 1) {
     const query = new URLSearchParams({
-      'locale': 'en',
+      locale,
       // A stable order, or paging drifts: without one the feed is free to
       // answer two pages from different orderings, which returns some rows
       // twice and skips others.
@@ -394,11 +397,60 @@ export default class CardManager extends ReadManager<typeof Card> {
 
   async list(params: Parameters<ReadManager<typeof Card>['list']>[0] = {}) {
     this.tab = typeof params.set === 'string' && params.set !== '' ? params.set : null
-    return super.list(params)
+    const page = await super.list(params)
+    this.localise(page.all())
+
+    return page
+  }
+
+  /**
+   * Overwrites what the reader's language has an answer for, in place.
+   *
+   * Field by field, for the reason in serializeCard: a set is translated a card
+   * at a time and a card a field at a time, so a row that exists can still be
+   * missing its subtitle.
+   *
+   * `name` and `type` are never touched. The name is a proper noun and the same
+   * everywhere; the type is what the catalog is filtered, grouped and sectioned
+   * by, and a translated key matches nothing.
+   */
+  private localise(cards: Card[]): Card[] {
+    if (localeService.isBase()) return cards
+
+    for (const card of cards) {
+      const translation = card.translations?.[0]
+      if (!translation) continue
+
+      card.subtitle = translation.subtitle ?? card.subtitle
+      card.rarity = translation.rarity ?? card.rarity
+      card.setName = translation.setName ?? card.setName
+      card.frontArt = translation.frontArt ?? card.frontArt
+      card.backArt = translation.backArt ?? card.backArt
+      if (translation.traits?.length) card.traits = translation.traits
+      if (translation.arenas?.length) card.arenas = translation.arenas
+    }
+
+    return cards
+  }
+
+  async get(id: number | string) {
+    const [card] = this.localise([await super.get(id)])
+
+    return card
   }
 
   protected preload(query: ModelQueryBuilderContract<typeof Card, Card>, context: QueryContext) {
     super.preload(query, context)
+
+    // The reader's language, laid over the catalog after the rows are read; see
+    // localise(). Preloaded rather than joined because the list already reads
+    // from a subquery of its own, and a second join into it would have to be
+    // written inside that raw SQL.
+    if (!localeService.isBase()) {
+      query.preload('translations', (translations) =>
+        translations.where('locale', localeService.get())
+      )
+    }
 
     if (context === 'list') {
       query
@@ -516,6 +568,66 @@ export default class CardManager extends ReadManager<typeof Card> {
    * are handed back for the job to flush once every expansion is in; see
    * importVariants.
    */
+  /**
+   * One set in one language, laid over the cards already imported.
+   *
+   * Runs after the English pass and joins on `cardUid`, which the publisher
+   * keeps identical across languages - the title does too, being a proper noun,
+   * but a title is not an identifier and two leaders share one often enough.
+   *
+   * A card the language has no row for is simply not written: the reader falls
+   * back to English for that card alone, which is what a partly translated set
+   * actually looks like.
+   */
+  async importSetTranslations(
+    set: string,
+    locale: CardLocale,
+    setName: string | null
+  ): Promise<number> {
+    if (locale === CARD_BASE_LOCALE) return 0
+
+    const entries = await fetchOfficial<OfficialCard>(
+      'cards',
+      { 'filters[expansion][code][$eq]': set.toUpperCase() },
+      locale
+    )
+
+    const trx = transactionService.getTransaction()
+    const existing = await Card.query({ client: trx })
+      .where('set', set.toUpperCase())
+      .select('id', 'cardUid')
+    const byUid = new Map(existing.map((card) => [card.cardUid, card.id]))
+
+    const rows = entries
+      .map((entry) => entry.attributes)
+      .filter((card) => card.cardUid && byUid.has(card.cardUid))
+      .map((card) => ({
+        cardId: byUid.get(card.cardUid!)!,
+        locale,
+        subtitle: card.subtitle || null,
+        // The name in this language too: `Admiral Ackbar` is `Almirante Ackbar`
+        // in Spanish, so the title is not a constant across the five.
+        name: card.title!,
+        // What a decklist written in this language spells the card as, with and
+        // without the subtitle - sources write it both ways.
+        key: cardKey(card.title!, card.subtitle || undefined),
+        nameKey: cardKey(card.title!),
+        type: named(card.type),
+        traits: namedList(card.traits),
+        arenas: namedList(card.arenas),
+        rarity: named(card.rarity),
+        setName,
+        frontArt: artUrl(card.artFront),
+        backArt: artUrl(card.artBack),
+      }))
+
+    if (rows.length > 0) {
+      await CardTranslation.updateOrCreateMany(['cardId', 'locale'], rows, { client: trx })
+    }
+
+    return rows.length
+  }
+
   async importSet(
     set: string,
     info?: SwuSetInfo
@@ -662,7 +774,21 @@ export default class CardManager extends ReadManager<typeof Card> {
     let deckCards = 0
     let leaders = 0
     let bases = 0
-    for (const [name, card] of resolved) {
+
+    /*
+     * Walked by raw name, not by the map's own keys.
+     *
+     * `resolveByName` answers keyed by the normalised form - lowercased, with
+     * the punctuation folded away - while the columns below hold the label as
+     * the source wrote it. Iterating the map put "luke skywalker faithful
+     * friend" into a `where name = ...` that could only ever match a row
+     * spelled that way, so this pass linked nothing at all and every name it
+     * was meant to rescue stayed on the unresolved page.
+     */
+    for (const name of names) {
+      const card = resolved.get(cardKey(name)) ?? resolved.get(cardNameKey(name))
+      if (!card) continue
+
       const slots = await trx.rawQuery(
         `update deck_cards set card_id = :id where card_id is null and name = :name`,
         { id: card.id, name }
@@ -1038,6 +1164,73 @@ export default class CardManager extends ReadManager<typeof Card> {
     }
 
     /*
+     * Then the other languages, for the labels English could not place.
+     *
+     * A list registered in French arrives as `Luke Skywalker | Ami Fidèle`, and
+     * sometimes as `Amiral Ackbar | Brillant Stratége` - the subtitle is always
+     * translated and the name is too whenever it contains a word rather than
+     * only a name. Either way it reaches nothing under the English key.
+     * The translations already hold that spelling, and looking there turns a
+     * whole language of decklists from unresolved into resolved without anyone
+     * writing an alias by hand.
+     *
+     * Only where the key reaches one card, and only after English has had its
+     * turn. Five languages in one index is five chances for two different cards
+     * to normalise to the same string, and a resolution that picks one of them
+     * at random is worse than none: an unresolved name shows up on the audit
+     * page, a wrongly resolved one becomes a fact.
+     */
+    const missing = keys.filter((key) => !byKey.has(key))
+    if (missing.length > 0) {
+      const translated = await CardTranslation.query({ client: trx })
+        .whereIn('key', missing)
+        .preload('card')
+
+      const cardsPerKey = new Map<string, Set<number>>()
+      for (const row of translated) {
+        if (!row.card?.mainSet) continue
+        const found = cardsPerKey.get(row.key!) ?? new Set<number>()
+        found.add(row.cardId)
+        cardsPerKey.set(row.key!, found)
+      }
+
+      for (const row of translated) {
+        if (!row.card?.mainSet || byKey.has(row.key!)) continue
+        if (cardsPerKey.get(row.key!)?.size !== 1) continue
+        byKey.set(row.key!, row.card)
+      }
+    }
+
+    /*
+     * And the translated name on its own, for the sources that write one.
+     *
+     * Same rule as the English name-only pass: only where the name reaches a
+     * single printing. `Almirante Ackbar` is one card; `Ahsoka Tano` is a leader
+     * and a unit in every language, and answering with either would be a coin
+     * toss recorded as a fact.
+     */
+    const stillMissing = keys.filter((key) => !byKey.has(key))
+    if (stillMissing.length > 0) {
+      const byName = await CardTranslation.query({ client: trx })
+        .whereIn('nameKey', stillMissing)
+        .preload('card')
+
+      const cardsPerNameKey = new Map<string, Set<number>>()
+      for (const row of byName) {
+        if (!row.card?.mainSet) continue
+        const found = cardsPerNameKey.get(row.nameKey!) ?? new Set<number>()
+        found.add(row.cardId)
+        cardsPerNameKey.set(row.nameKey!, found)
+      }
+
+      for (const row of byName) {
+        if (!row.card?.mainSet || byKey.has(row.nameKey!)) continue
+        if (cardsPerNameKey.get(row.nameKey!)?.size !== 1) continue
+        byKey.set(row.nameKey!, row.card)
+      }
+    }
+
+    /*
      * Last, so a hand-made answer beats every rule above it. It is the only
      * evidence here that somebody looked at the name and said what it is; the
      * rest is inference, and the alias exists precisely for the names inference
@@ -1140,7 +1333,38 @@ export default class CardManager extends ReadManager<typeof Card> {
     const trx = transactionService.getTransaction()
     const cards = await Card.query({ client: trx })
       .where('mainSet', true)
-      .select('set', 'number', 'key', 'nameKey', 'type', 'frontArt', 'backArt')
+      .select('id', 'set', 'number', 'key', 'nameKey', 'type', 'frontArt', 'backArt')
+
+    /*
+     * The art swaps with the language, the type does not.
+     *
+     * A translated card is a different picture - the file is SWH01it_005 - so
+     * the two art columns are replaced wherever the language has them. The type
+     * stays English on purpose: this index is keyed by it and the client looks a
+     * card up by asking for `Leader` or `Base`, so a translated key would turn
+     * every lookup into a miss.
+     *
+     * Swapped here rather than joined in SQL because the entries below are built
+     * from these rows twice over, and a second source of truth for the same two
+     * columns is how one of them ends up stale.
+     */
+    if (!localeService.isBase()) {
+      const translations = await CardTranslation.query({ client: trx })
+        .where('locale', localeService.get())
+        .whereIn(
+          'cardId',
+          cards.map((card) => card.id)
+        )
+        .select('cardId', 'frontArt', 'backArt')
+
+      const byCard = new Map(translations.map((row) => [row.cardId, row]))
+      for (const card of cards) {
+        const translation = byCard.get(card.id)
+        if (!translation) continue
+        card.frontArt = translation.frontArt ?? card.frontArt
+        card.backArt = translation.backArt ?? card.backArt
+      }
+    }
 
     /*
      * A name without its subtitle is only usable where it reaches one card.

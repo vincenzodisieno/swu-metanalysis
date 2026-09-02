@@ -681,6 +681,74 @@ La versione che stai usando è scritta in fondo a ogni pagina, e cliccandola si
 arriva qui: serve a sapere se quello che vedi è già l'ultimo, e a citare la
 versione giusta quando segnali qualcosa.
 
+## La lingua delle carte
+
+Il sito segue la lingua che scegli in alto, e **le carte pure**: nome della
+sottotitolatura, tratti, arene, rarità, nome del set e **anche l'immagine**, che
+l'editore stampa in ogni lingua.
+
+Alla prima visita la lingua non te la sceglie a caso: prende quella del browser
+se è una di quelle in cui il gioco è pubblicato, altrimenti l'inglese. Da lì in
+poi decide il pulsante in alto, e la tua scelta vince sempre su quello che dice
+il browser.
+
+Le carte esistono in inglese, italiano, francese, tedesco e spagnolo. Una carta
+che l'editore non ha ancora tradotto resta in inglese **da sola**: non ti
+ributta l'intera pagina in inglese, perché la ricaduta è per singola carta e per
+singolo campo. Quindi può capitare una carta italiana con il sottotitolo ancora
+inglese — è la verità di come sta la traduzione, non un errore.
+
+Due cose non cambiano mai lingua, ed è voluto: **il nome** della carta, che è un
+nome proprio e uguale ovunque, e il **tipo** (Leader, Base, Unit), che è la
+chiave con cui il sito cerca le carte — tradurla vorrebbe dire non trovarne più
+nessuna.
+
+Che il nome non cambi e il sottotitolo sì è anche quello che **risolve le liste
+registrate in un'altra lingua**. Una lista francese arriva scritta
+*Luke Skywalker | Ami Fidèle*, e sotto il nome inglese non trovava niente:
+finiva fra le carte irrisolte e qualcuno doveva dirle a mano cos'era. Ora quella
+grafia è nel catalogo tradotto, e la carta si aggancia da sola.
+
+Con due cautele, entrambe volute. L'inglese prova per primo, quindi una lista
+inglese non può essere dirottata da una traduzione. E se la stessa grafia
+raggiunge due carte diverse la risposta è **nessuna**: un nome irrisolto si vede
+nella pagina apposita e qualcuno lo sistema, un nome risolto male diventa un
+dato e non se ne accorge nessuno.
+
+## La tua collezione
+
+Quello che possiedi, contato per **stampa**: una carta in italiano hyperspace e
+la stessa in inglese standard sono due cose diverse da possedere, e la
+collezione le tiene separate.
+
+Si aggiunge scrivendo il nome della carta, scegliendo lingua e finitura
+(standard, foil, hyperspace, hyperspace foil) e la quantità. Aggiungere qualcosa
+che hai già **alza il numero**, non crea una seconda riga.
+
+Ogni riga dice quante ne hai in casa e quante sono in prestito. Non puoi
+cancellare una riga né abbassarne il conteggio sotto quelle che hai prestato:
+finché le carte sono in mano a qualcun altro esistono, e una collezione che dice
+due mentre tre sono nel raccoglitore di un altro ha smesso di essere un
+registro.
+
+## Prestiti
+
+Dalla collezione, *Presta*: scegli quante copie e l'**email** di chi le riceve.
+Deve avere un account qui.
+
+L'email e non un elenco di utenti, di proposito: la registrazione è aperta, e un
+menù con tutti gli iscritti consegnerebbe l'intera lista a chiunque si registri.
+Un indirizzo è una cosa che sai già di una persona a cui stai consegnando delle
+carte a mano. Se l'indirizzo non ha un account, la risposta è la stessa che dà
+se hai scritto il tuo — non è un modo per scoprire chi è iscritto.
+
+La pagina *Prestiti* tiene le due direzioni insieme: cosa hai prestato e cosa
+stai tenendo tu, con la freccia che dice da che parte va. **Solo chi ha prestato
+può segnare la restituzione**, perché il registro dice dove sono le carte del
+proprietario e solo lui sa che sono tornate. Un prestito chiuso non sparisce:
+"chi aveva questa carta a giugno" è esattamente la domanda per cui un registro
+esiste.
+
 ## Catalogo carte
 
 Tutte le stampe, set per set, con ricerca per nome e filtro per tipo. La striscia
@@ -965,6 +1033,12 @@ link vale un'ora e, una volta usato, chiude tutte le sessioni aperte.
 
 **Un mazzo compare due volte con basi diverse.** Non è un doppione: leader + base
 sono l'archetipo, e lo stesso leader su due basi è due mazzi.
+
+**Un mazzo senza leader né base, in un torneo a cui qualcuno ha partecipato.**
+Non è un errore di lettura: quella persona si è iscritta senza registrare una
+lista, oppure la lista che ha registrato è rotta all'origine e melee stessa la
+dà per non valida. Il risultato del torneo resta, il mazzo no — ed è contato
+fra i *Mazzi mancanti*.
 
 **Un leader o una carta senza immagine.** Il nome non ha trovato riscontro nel
 catalogo — di solito perché la fonte lo scrive diversamente. Rilanciare *Import

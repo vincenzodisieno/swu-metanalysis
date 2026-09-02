@@ -92,7 +92,15 @@
 				key: 'cards',
 				label: m.nav_catalog(),
 				icon: SECTION_ICONS['/cards'],
-				links: [{ href: resolve('/cards'), label: m.nav_catalog(), icon: SECTION_ICONS['/cards'] }]
+				links: [
+					{ href: resolve('/cards'), label: m.nav_catalog(), icon: SECTION_ICONS['/cards'] },
+					{
+						href: resolve('/collection'),
+						label: m.nav_collection(),
+						icon: SECTION_ICONS['/collection']
+					},
+					{ href: resolve('/loans'), label: m.nav_loans(), icon: SECTION_ICONS['/loans'] }
+				]
 			},
 			{
 				key: 'news',

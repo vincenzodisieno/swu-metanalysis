@@ -787,6 +787,90 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/releases_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'collection.collection.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/collection'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['index']>>>
+    }
+  }
+  'collection.collection.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/collection'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/collection').addCollectionItemValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/collection').addCollectionItemValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'collection.collection.update': {
+    methods: ["PUT"]
+    pattern: '/api/v1/collection/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/collection').updateCollectionItemValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/collection').updateCollectionItemValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'collection.collection.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/collection/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['destroy']>>>
+    }
+  }
+  'loans.loans.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/loans'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['index']>>>
+    }
+  }
+  'loans.loans.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/loans'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/loan').createLoanValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/loan').createLoanValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'loans.loans.returned': {
+    methods: ["POST"]
+    pattern: '/api/v1/loans/:id/returned'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['returned']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['returned']>>>
+    }
+  }
   'jobs.jobs.definitions': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/jobs/definitions'
