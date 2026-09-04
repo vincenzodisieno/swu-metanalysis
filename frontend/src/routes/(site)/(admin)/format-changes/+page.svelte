@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { toastState } from '$lib/toast.svelte';

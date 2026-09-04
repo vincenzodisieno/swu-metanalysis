@@ -1,5 +1,5 @@
 import { goto } from '$app/navigation';
-import { resolve } from '$app/paths';
+import { resolve } from '$lib/paths';
 import { api } from '$lib/services/client';
 import { authState } from '$lib/auth.svelte';
 import { m } from '$lib/paraglide/messages';

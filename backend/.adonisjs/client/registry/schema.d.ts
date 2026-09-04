@@ -739,6 +739,30 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'sitemap.sitemap.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/sitemap'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/sitemap_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/sitemap_controller').default['index']>>>
+    }
+  }
+  'sitemap.sitemap.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/sitemap/:resource'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { resource: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/sitemap_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/sitemap_controller').default['show']>>>
+    }
+  }
   'articles.articles.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/articles'

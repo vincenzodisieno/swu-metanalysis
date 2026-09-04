@@ -1,0 +1,56 @@
+import type { RequestHandler } from './$types';
+
+/**
+ * What this site is for is public; who uses it is not.
+ *
+ * A route rather than a file in `static/`, for one reason: the `Sitemap:` line
+ * has to be an absolute address, and the origin is not known when the image is
+ * built - the same artifact is served from a dev machine and from its own
+ * domain.
+ *
+ * The paths below either need an account or belong to one person, so a crawler
+ * that follows them indexes a sign-in form. Everything else - the meta, the
+ * tournaments, the decklists, the players, the catalog - is open on purpose and
+ * is what the site exists to show.
+ */
+const CLOSED = [
+	'/login',
+	'/signup',
+	'/forgot-password',
+	'/reset-password/',
+	'/verify-email/',
+	'/invite/',
+	'/dashboard',
+	'/users',
+	'/roles',
+	'/permissions',
+	'/sign-ins',
+	'/jobs',
+	'/organizers',
+	'/unresolved-cards',
+	'/format-changes',
+	'/plans'
+];
+
+export const GET: RequestHandler = ({ url }) => {
+	const body = [
+		'User-agent: *',
+		'Allow: /',
+		'',
+		...CLOSED.map((path) => `Disallow: ${path}`),
+		'',
+		'# A view of a page, not a page: every combination of filters is the same',
+		'# content under another address, and the canonical link says which one counts.',
+		'Disallow: /*?q=',
+		'',
+		`Sitemap: ${url.origin}/sitemap.xml`,
+		''
+	].join('\n');
+
+	return new Response(body, {
+		headers: {
+			'content-type': 'text/plain; charset=utf-8',
+			'cache-control': 'public, max-age=3600'
+		}
+	});
+};

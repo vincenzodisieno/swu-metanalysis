@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Layers from '@lucide/svelte/icons/layers';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import Button from '$lib/components/common/Button.svelte';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
@@ -18,12 +18,31 @@
 	import { deckFilters, createScopedListQuery } from '$lib/facets.svelte';
 	import { clearFiltersAction } from '$lib/list-query.svelte';
 	import { createReveal } from '$lib/viewport.svelte';
+	import { untrack } from 'svelte';
+	import { createServerSeed } from '$lib/ssr';
+	import type { PageProps } from './$types';
 
 	type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][number];
 
-	let decks = $state<DeckScore[]>([]);
-	let loading = $state(true);
+	let { data }: PageProps = $props();
+
+	/*
+	 * Seeded from the server, which answered the address's own question before
+	 * the page was sent. Null means that answer did not arrive - the API was
+	 * unreachable for a moment - and the effect below fetches it as it always
+	 * did, so a hiccup costs the first paint rather than the page.
+	 *
+	 * `untrack` because the initial value is exactly what is wanted here: from
+	 * this point on the table belongs to the reader's filters, and re-seeding it
+	 * from the server's answer would undo whatever they had just changed.
+	 */
+	const server = untrack(() => data);
+
+	let decks = $state<DeckScore[]>(server.decks ?? []);
+	let loading = $state(server.decks === null);
 	let loadError = $state(false);
+
+	const seed = createServerSeed(server.decks === null ? null : server.q);
 
 	// Not destructured: spreading an object with a getter reads it once and
 	// copies the value, so `ready` would have been frozen at false.
@@ -145,6 +164,10 @@
 		// Held until the default scope is in place, so the table is never drawn
 		// once over every set and then again over one.
 		if (!ready) return;
+		// ...and skipped entirely when the reader's scope is the one the server
+		// already answered, which is the common case for anybody arriving on a
+		// link.
+		if (seed.covers(query.param)) return;
 		load(query.param);
 	});
 </script>

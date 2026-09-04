@@ -4,7 +4,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot, aspectSurface } from '$lib/aspects';

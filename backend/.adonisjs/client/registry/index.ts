@@ -372,6 +372,18 @@ const routes = {
     tokens: [{"old":"/api/v1/cards","type":0,"val":"api","end":""},{"old":"/api/v1/cards","type":0,"val":"v1","end":""},{"old":"/api/v1/cards","type":0,"val":"cards","end":""}],
     types: placeholder as Registry['cards.cards.index']['types'],
   },
+  'sitemap.sitemap.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/sitemap',
+    tokens: [{"old":"/api/v1/sitemap","type":0,"val":"api","end":""},{"old":"/api/v1/sitemap","type":0,"val":"v1","end":""},{"old":"/api/v1/sitemap","type":0,"val":"sitemap","end":""}],
+    types: placeholder as Registry['sitemap.sitemap.index']['types'],
+  },
+  'sitemap.sitemap.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/sitemap/:resource',
+    tokens: [{"old":"/api/v1/sitemap/:resource","type":0,"val":"api","end":""},{"old":"/api/v1/sitemap/:resource","type":0,"val":"v1","end":""},{"old":"/api/v1/sitemap/:resource","type":0,"val":"sitemap","end":""},{"old":"/api/v1/sitemap/:resource","type":1,"val":"resource","end":""}],
+    types: placeholder as Registry['sitemap.sitemap.show']['types'],
+  },
   'articles.articles.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/articles',

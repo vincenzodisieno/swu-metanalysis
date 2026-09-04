@@ -3,7 +3,7 @@
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
@@ -15,7 +15,10 @@
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
+	import { untrack } from 'svelte';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
+	import { createServerSeed } from '$lib/ssr';
+	import type { PageProps } from './$types';
 	import { permissionsState } from '$lib/permissions.svelte';
 	import { jobLabel } from '$lib/job-name';
 	import { PERMISSION_SLUGS } from '$shared/permissions';
@@ -55,6 +58,8 @@
 	 * a two-line row, so any difference between them is empty card on one side.
 	 */
 	const TOP_DECKS = 9;
+	let { data }: PageProps = $props();
+
 	const RECENT_TOURNAMENTS = 7;
 	const LATEST_ARTICLES = 7;
 	const MOVERS = 4;
@@ -90,14 +95,21 @@
 	const TILE_LINK_CLASS =
 		'inline-flex min-h-9 items-center gap-1 py-1.5 text-sm text-primary hover:underline';
 
-	let decks = $state<DeckScore[]>([]);
-	let trend = $state<Trend | null>(null);
-	let highlights = $state<Highlights | null>(null);
-	let tournaments = $state<Tournament[]>([]);
-	let articles = $state<Article[] | null>(null);
+	/* Seeded from the server; see the meta page for why the read is untracked. */
+	const server = untrack(() => data);
+
+	let decks = $state<DeckScore[]>(server.decks ?? []);
+	let trend = $state<Trend | null>(server.trend);
+	let highlights = $state<Highlights | null>(server.highlights);
+	let tournaments = $state<Tournament[]>(server.tournaments ?? []);
+	let articles = $state<Article[] | null>(server.articles);
+
+	const seed = createServerSeed(server.decks === null ? null : server.q);
+	/** The language the server fetched the news in; see the news page. */
+	let servedLocale: string | null = server.articles === null ? null : server.locale;
 	let runs = $state<JobRun[]>([]);
 	let unresolved = $state<Unresolved[] | null>(null);
-	let loading = $state(true);
+	let loading = $state(server.decks === null);
 
 	// Not destructured: spreading an object with a getter reads it once and
 	// copies the value, so `ready` would have been frozen at false.
@@ -206,6 +218,11 @@
 	/** News is not scoped by set or format, so it is fetched once rather than per filter change. */
 	$effect(() => {
 		const locale = getLocale();
+		if (locale === servedLocale) {
+			servedLocale = null;
+			return;
+		}
+		servedLocale = null;
 		api
 			.request('articles.articles.index', {
 				query: {
@@ -245,6 +262,8 @@
 	$effect(() => {
 		cardArtState.load();
 		if (!ready) return;
+		// Skipped while the server's answer still stands; see createServerSeed.
+		if (seed.covers(query.param)) return;
 		load(query.param);
 	});
 </script>

@@ -21,6 +21,7 @@ export const controllers = {
   Roles: () => import('#controllers/roles_controller'),
   Scope: () => import('#controllers/scope_controller'),
   SignIns: () => import('#controllers/sign_ins_controller'),
+  Sitemap: () => import('#controllers/sitemap_controller'),
   Tournaments: () => import('#controllers/tournaments_controller'),
   Users: () => import('#controllers/users_controller'),
 }

@@ -12,6 +12,43 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.6.0] - 2026-09-04
+
+### Aggiunto
+
+- **La lingua è nell'indirizzo.** `/meta` è la pagina in inglese, `/it/meta` la
+  stessa in italiano. Un link mandato a qualcuno arriva nella lingua in cui è
+  stato copiato, e ogni pagina esiste in entrambe invece che in quella scelta
+  dal browser di chi guarda.
+- I link condivisi mostrano un riquadro con il nome, i numeri principali e chi
+  ha giocato cosa, non solo una riga di testo.
+
+### Cambiato
+
+- Le risposte pubbliche del sito si possono ora tenere in cache per un minuto:
+  a parità di dati il sito regge molto più traffico, e quello che cambia
+  quando arriva un import continua ad aggiornarsi.
+
+## [1.5.0] - 2026-09-04
+
+### Cambiato
+
+- **Le pagine arrivano già scritte.** Meta, scontri, tornei, liste, giocatori,
+  catalogo, notizie e novità non si riempiono più dopo essere comparse: il
+  contenuto è nella pagina fin dal primo istante. Su una connessione lenta la
+  differenza è fra vedere i dati e vedere una cornice vuota.
+- **Un link condiviso mostra di cosa parla.** Incollando l'indirizzo di un
+  torneo, di una lista o di un giocatore in una chat compare il nome, la data e
+  una riga che dice cosa c'è dentro.
+- Ogni pagina ha un titolo suo, che dice cosa contiene invece di ripetere il
+  nome della sezione: la pagina di un torneo si chiama con il torneo, quella di
+  una lista con il mazzo e chi lo ha giocato.
+
+### Aggiunto
+
+- In fondo a ogni pagina c'è l'elenco di tutte le sezioni pubbliche, per non
+  dover risalire in cima a una lista lunga.
+
 ## [1.4.0] - 2026-09-04
 
 ### Cambiato

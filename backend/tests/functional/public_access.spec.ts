@@ -21,6 +21,7 @@ const PUBLIC_ROUTES = [
   '/api/v1/articles',
   '/api/v1/releases',
   '/api/v1/format-changes',
+  '/api/v1/sitemap',
 ]
 
 const CLOSED_ROUTES = [

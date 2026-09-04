@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { api } from '$lib/services/client';
 	import { JOB_STATUS_ICON, JOB_STATUS_ICON_CLASS, JOB_STATUS_VARIANT } from '$lib/job-status';

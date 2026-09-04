@@ -1,11 +1,12 @@
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Trophy from '@lucide/svelte/icons/trophy';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Button from '$lib/components/common/Button.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
+	import type { PageProps } from './$types';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import PlayerAvatar from '$lib/components/common/PlayerAvatar.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
@@ -17,6 +18,8 @@
 	import type { Registry } from '$api-registry/schema';
 
 	type Player = Registry['players.players.index']['types']['response']['data'][number];
+
+	let { data }: PageProps = $props();
 
 	let loadError = $state(false);
 
@@ -236,6 +239,8 @@
 		]}
 		{loadMore}
 		error={loadError}
+		initial={data.players ?? undefined}
+		initialKey={data.q}
 		resetKey={query.param}
 		card={playerCard}
 		cardHeight={132}

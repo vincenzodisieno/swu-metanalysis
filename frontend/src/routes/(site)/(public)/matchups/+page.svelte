@@ -2,7 +2,7 @@
 	import { deckLabel } from '$lib/utils';
 	import { get } from 'svelte/store';
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot } from '$lib/aspects';
@@ -17,7 +17,10 @@
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import { untrack } from 'svelte';
 	import { deckFilters, createScopedListQuery } from '$lib/facets.svelte';
+	import { createServerSeed } from '$lib/ssr';
+	import type { PageProps } from './$types';
 
 	type Report = Registry['meta.meta.matchups']['types']['response']['data'];
 
@@ -50,9 +53,16 @@
 	const DESKTOP_GRID = { row: 70, col: 76, overall: 92, header: 94 };
 	const COMPACT_GRID = { row: 88, col: 92, overall: 68, header: 96 };
 
-	let report = $state<Report | null>(null);
-	let loading = $state(true);
+	let { data }: PageProps = $props();
+
+	/* Seeded from the server; see the meta page for why the read is untracked. */
+	const server = untrack(() => data);
+
+	let report = $state<Report | null>(server.report);
+	let loading = $state(server.report === null);
 	let loadError = $state(false);
+
+	const seed = createServerSeed(server.report === null ? null : server.q);
 
 	/**
 	 * A phone gets one deck's row, not the grid.
@@ -113,6 +123,8 @@
 	$effect(() => {
 		cardArtState.load();
 		if (!ready) return;
+		// Skipped while the server's answer still stands; see createServerSeed.
+		if (seed.covers(query.param)) return;
 		loading = true;
 		api
 			.request('meta.meta.matchups', { query: { q: query.param } })

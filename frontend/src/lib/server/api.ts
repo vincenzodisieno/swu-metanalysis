@@ -1,0 +1,117 @@
+import { env } from '$env/dynamic/private';
+import { env as publicEnv } from '$env/dynamic/public';
+import { DEFAULT_FORMAT } from '$lib/facets.svelte';
+import { cookieName } from '$lib/paraglide/runtime';
+import { encodeListQuery, LIST_QUERY_PARAM } from '$shared/list_query';
+
+/**
+ * Reading the API from a `load`, so a page arrives with its content already in
+ * it.
+ *
+ * The Tuyau client cannot do this job: it is built against
+ * `window.location.origin`, which does not exist on the server, and it carries
+ * the browser's cookie jar rather than this request's. What is lost is the
+ * typing, so every caller states the shape it expects and the page component
+ * keeps the registry types as the real definition.
+ *
+ * This exists for one reason: a page whose content is fetched after it mounts
+ * is a page a crawler sees empty, and a link somebody shares that previews as a
+ * blank shell. Everything the reader can then filter still happens in the
+ * browser - the server's job is only to make the first answer arrive with the
+ * document.
+ */
+
+type LoadFetch = typeof globalThis.fetch;
+
+/**
+ * The backend's address on the overlay network, falling back to the public one
+ * where nothing sets it. Read per call rather than at module scope: both
+ * `$env/dynamic/*` modules resolve at runtime, and touching them while building
+ * is what makes them empty.
+ */
+const base = () => env.INTERNAL_API_URL || publicEnv.PUBLIC_API_URL;
+
+export type ApiOptions = {
+	fetch: LoadFetch;
+	/** Forwarded so a signed-in reader is served their own view, not a stranger's. */
+	cookie?: string | null;
+	/** Which language the API should answer card names in. */
+	locale?: string;
+	query?: Record<string, string | undefined>;
+};
+
+/**
+ * One GET, parsed, or null.
+ *
+ * Null rather than a thrown error on purpose: this runs in front of every
+ * public page, and an API hiccup should cost the reader the server-rendered
+ * copy of the content, not the page. The component falls back to fetching it
+ * itself, which is what it did before any of this existed.
+ */
+export async function apiGet<T>(path: string, options: ApiOptions): Promise<T | null> {
+	const url = new URL(`${base()}/api/v1/${path}`);
+	for (const [key, value] of Object.entries(options.query ?? {})) {
+		if (value !== undefined) url.searchParams.set(key, value);
+	}
+
+	const headers: Record<string, string> = {};
+	if (options.cookie) headers.cookie = options.cookie;
+	if (options.locale) headers['x-locale'] = options.locale;
+
+	try {
+		const response = await options.fetch(url.toString(), { headers });
+		if (!response.ok) return null;
+		const body = (await response.json()) as { data: T };
+		return body.data;
+	} catch {
+		return null;
+	}
+}
+
+type Facets = { latestSet: string | null };
+
+/**
+ * The `q` the first answer is computed for.
+ *
+ * A link carries its own view, and that one wins - it is the whole point of
+ * putting the filters in the URL. Without one, the server has to reproduce what
+ * the filter bar seeds itself with, which is the newest set in Premier: a table
+ * averaged over every set that ever existed describes no format anyone is
+ * playing.
+ *
+ * The stored scope of a signed-in reader is deliberately not consulted. It
+ * would mean a second round trip in front of every page to serve a first paint
+ * the browser is about to replace anyway, and the readers this exists for -
+ * crawlers, and anyone opening a shared link - have no stored scope at all.
+ */
+export async function defaultQuery(url: URL, options: ApiOptions): Promise<string> {
+	const asked = url.searchParams.get(LIST_QUERY_PARAM);
+	if (asked) return asked;
+
+	const facets = await apiGet<Facets>('tournaments/facets', options);
+	const filters = [{ field: 'format', operator: 'eq' as const, value: DEFAULT_FORMAT }];
+	if (facets?.latestSet) {
+		filters.unshift({ field: 'set', operator: 'eq' as const, value: facets.latestSet });
+	}
+
+	return encodeListQuery({ filters, sort: [] });
+}
+
+/**
+ * The three things every public `load` needs from its event, in one call.
+ *
+ * The locale is read from the cookie Paraglide writes rather than from
+ * `x-locale`: that header is set by the browser's own API client and does not
+ * exist on a document request. Same source, one step earlier.
+ */
+export function optionsFrom(event: {
+	fetch: LoadFetch;
+	request: Request;
+	cookies: { get(name: string): string | undefined };
+}): Omit<ApiOptions, 'query'> {
+	return {
+		fetch: event.fetch,
+		cookie: event.request.headers.get('cookie'),
+		locale: event.cookies.get(cookieName)
+	};
+}

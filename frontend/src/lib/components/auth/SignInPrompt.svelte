@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { guestState } from '$lib/guest.svelte';
 	import Button from '$lib/components/common/Button.svelte';

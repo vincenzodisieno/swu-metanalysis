@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot } from '$lib/aspects';
@@ -10,6 +10,7 @@
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
+	import type { PageProps } from './$types';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
 	import { clearFiltersAction } from '$lib/list-query.svelte';
@@ -19,6 +20,8 @@
 	type Entry = Registry['entries.entries.index']['types']['response']['data'][number];
 	type CardOption = { id: number; name: string; subtitle: string | null; set: string };
 	type ArchetypeOption = { id: string; name: string };
+
+	let { data }: PageProps = $props();
 
 	let loadError = $state(false);
 
@@ -80,7 +83,9 @@
 		query.set('baseArchetype', 'eq', selected[0]?.id ?? null);
 	}
 
-	const resetKey = $derived(ready ? query.param : null);
+	// See the tournaments list: until the reader's own scope is known the table
+	// still shows the server's answer, so the key it was fetched under stands in.
+	const resetKey = $derived(ready ? query.param : data.q);
 
 	async function loadMore(startIndex: number, count: number): Promise<Entry[]> {
 		const page = Math.floor(startIndex / count) + 1;
@@ -273,6 +278,8 @@
 			]}
 			{loadMore}
 			{resetKey}
+			initial={data.entries ?? undefined}
+			initialKey={data.q}
 			error={loadError}
 			rowHeight={64}
 			card={entryCard}

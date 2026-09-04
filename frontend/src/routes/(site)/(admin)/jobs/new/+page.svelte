@@ -2,7 +2,7 @@
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { untrack } from 'svelte';
 	import { browser } from '$app/environment';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { jobDefinitionLabel, jobFieldHint, jobFieldLabel } from '$lib/job-definitions';
 	import { api } from '$lib/services/client';

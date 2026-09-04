@@ -6,6 +6,44 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.6.0] - 2026-09-04
+
+### Added
+
+- **The language is in the address.** `/meta` is the English page, `/it/meta`
+  the same one in Italian. A link sent to somebody arrives in the language it
+  was copied in, and every page exists in both rather than in whichever one the
+  reader's browser asked for.
+- Shared links now show a card with the name, the leading figures and who
+  played what, not just a line of text.
+
+### Changed
+
+- Public responses may now be cached for a minute: the site carries far more
+  traffic for the same data, and what changes when an import lands keeps
+  updating.
+
+## [1.5.0] - 2026-09-04
+
+### Changed
+
+- **Pages arrive already written.** Meta, matchups, tournaments, decklists,
+  players, the catalog, news and release notes no longer fill themselves in
+  after appearing: the content is in the page from the first moment. On a slow
+  connection that is the difference between seeing the data and seeing an empty
+  frame.
+- **A shared link says what it is about.** Pasting the address of a tournament,
+  a decklist or a player into a chat now shows the name, the date and a line
+  saying what is inside.
+- Every page has a title of its own that says what it holds rather than
+  repeating the section name: a tournament's page is named after the tournament,
+  a decklist's after the deck and who played it.
+
+### Added
+
+- The bottom of every page lists every public section, so there is no need to
+  scroll back to the top of a long list to go elsewhere.
+
 ## [1.4.0] - 2026-09-04
 
 ### Changed

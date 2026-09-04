@@ -1,5 +1,5 @@
 <script lang="ts" generics="T">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
@@ -50,6 +50,20 @@
 		card?: Snippet<[T]>;
 		/** The virtualiser's starting guess for a card; it measures the real ones. */
 		cardHeight?: number;
+		/**
+		 * The first page, already fetched by the server load.
+		 *
+		 * Without it the table is empty in the document and fills itself once the
+		 * browser has run: a crawler sees no rows, a shared link previews none, and
+		 * a phone on event wifi watches an empty box. With it the rows are in the
+		 * HTML and the first round trip is the one that was already made.
+		 *
+		 * Trusted only while `resetKey` still matches `initialKey` - the moment the
+		 * reader moves a filter it is a different list, and the seed is stale.
+		 */
+		initial?: T[];
+		/** The `resetKey` the `initial` rows were fetched for. */
+		initialKey?: unknown;
 	}
 
 	let {
@@ -66,7 +80,9 @@
 		scrollKey = '',
 		emptyAction,
 		card,
-		cardHeight = 112
+		cardHeight = 112,
+		initial = undefined,
+		initialKey = undefined
 	}: Props = $props();
 
 	const compact = createCompact();
@@ -86,8 +102,14 @@
 
 	const memory = createScrollMemory(() => scrollKey);
 
-	let items = $state<T[]>([]);
-	let exhausted = $state(false);
+	/*
+	 * Seeded straight into the initial value rather than in an effect: effects do
+	 * not run while the server renders, and the whole point of the seed is to be
+	 * in the document that leaves the server.
+	 */
+	const seeded = untrack(() => initial);
+	let items = $state<T[]>(seeded ?? []);
+	let exhausted = $state(untrack(() => (seeded?.length ?? pageSize) < pageSize));
 	let fetching = $state(false);
 	let scrollEl = $state<HTMLDivElement>();
 
@@ -220,7 +242,13 @@
 		fetching = false;
 	}
 
-	let lastResetKey: unknown;
+	/*
+	 * Primed with the key the seed was fetched for, so the first run of the
+	 * effect below leaves those rows alone. Without this the reset fires once on
+	 * mount - `lastResetKey` starts unset, so any key differs from it - and threw
+	 * away the rows the server had just sent.
+	 */
+	let lastResetKey: unknown = seeded === undefined ? undefined : untrack(() => initialKey);
 	$effect(() => {
 		if (resetKey === lastResetKey) return;
 		lastResetKey = resetKey;

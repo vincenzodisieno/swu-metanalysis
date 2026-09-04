@@ -147,6 +147,7 @@ router
       })
       .prefix('tournaments')
       .as('tournaments')
+      .use(middleware.publicCache())
 
     router
       .group(() => {
@@ -155,6 +156,7 @@ router
       })
       .prefix('players')
       .as('players')
+      .use(middleware.publicCache())
 
     // Administrative as a whole, though the list itself is not: the prefix also
     // carries contact addresses and the outbound mailbox, so it stays behind a
@@ -204,6 +206,7 @@ router
       })
       .prefix('format-changes')
       .as('format_changes')
+      .use(middleware.publicCache())
 
     router
       .group(() => {
@@ -217,6 +220,7 @@ router
       })
       .prefix('meta')
       .as('meta')
+      .use(middleware.publicCache())
 
     router
       .group(() => {
@@ -245,6 +249,19 @@ router
       })
       .prefix('cards')
       .as('cards')
+      .use(middleware.publicCache())
+
+    // Two columns per row for every row there is, so the frontend can write a
+    // sitemap without paging through the list endpoints a hundred rows at a
+    // time. Public like everything it describes.
+    router
+      .group(() => {
+        router.get('/', [controllers.Sitemap, 'index'])
+        router.get(':resource', [controllers.Sitemap, 'show'])
+      })
+      .prefix('sitemap')
+      .as('sitemap')
+      .use(middleware.publicCache())
 
     // The publisher's own announcements, republished. Nothing here says
     // anything about anyone's data, so there is nothing to gate.
@@ -254,6 +271,7 @@ router
       })
       .prefix('articles')
       .as('articles')
+      .use(middleware.publicCache())
 
     router
       .group(() => {
@@ -263,6 +281,7 @@ router
       })
       .prefix('entries')
       .as('entries')
+      .use(middleware.publicCache())
 
     // No permission of its own, and no session either: what changed in the app
     // is for whoever uses it, and there is nobody who should be shown a
@@ -274,6 +293,7 @@ router
       })
       .prefix('releases')
       .as('releases')
+      .use(middleware.publicCache())
 
     /*
      * A collection and its loans are one person's own data, so there is no

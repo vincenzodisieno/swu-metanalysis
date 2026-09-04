@@ -1,0 +1,103 @@
+import { error } from '@sveltejs/kit';
+import { apiGet, optionsFrom } from '$lib/server/api';
+import { cached, png, renderOgImage, store, type OgCard } from '$lib/server/og';
+import { m } from '$lib/paraglide/messages';
+import { deckLabel, formatDate } from '$lib/utils';
+import type { Registry } from '$api-registry/schema';
+import type { RequestHandler } from './$types';
+
+type Tournament = Registry['tournaments.tournaments.show']['types']['response']['data'];
+type Entry = Registry['entries.entries.show']['types']['response']['data'];
+type Player = Registry['players.players.show']['types']['response']['data'];
+
+/**
+ * The picture a chat window shows under a shared link.
+ *
+ * One address per thing rather than one per page, because the picture describes
+ * the thing: `/it/tournaments/12` and `/tournaments/12` are two pages of one
+ * event, and the only difference between their cards is which language the
+ * labels are in - which is what the `lang` parameter carries.
+ */
+const KINDS = ['tournament', 'entry', 'player'] as const;
+type Kind = (typeof KINDS)[number];
+
+const isKind = (value: string): value is Kind => (KINDS as readonly string[]).includes(value);
+
+export const GET: RequestHandler = async (event) => {
+	const { kind, id } = event.params;
+	if (!isKind(kind)) error(404, 'Not found');
+
+	const key = `${kind}/${id}/${event.url.searchParams.get('lang') ?? ''}`;
+	const hit = cached(key);
+	if (hit) return png(hit);
+
+	const options = optionsFrom(event);
+	const siteName = m.app_name();
+	let card: OgCard | null = null;
+
+	if (kind === 'tournament') {
+		const row = await apiGet<Tournament>(`tournaments/${id}`, options);
+		if (row) {
+			const place = [row.location, row.country]
+				.filter(Boolean)
+				.filter((value, index, all) => index === 0 || !all[0]?.endsWith(value!))
+				.join(', ');
+			card = {
+				eyebrow: row.type,
+				title: place || row.type,
+				subtitle: row.date ? formatDate(row.date) : null,
+				stats: [
+					{ label: m.tournaments_column_players(), value: String(row.players ?? '—') },
+					{ label: m.filter_format(), value: row.format ?? '—' },
+					{ label: m.filter_set(), value: row.set ?? '—' }
+				],
+				siteName
+			};
+		}
+	} else if (kind === 'entry') {
+		const row = await apiGet<Entry>(`entries/${id}`, options);
+		if (row) {
+			card = {
+				eyebrow: m.deck_title(),
+				title: deckLabel(row.leader, row.base),
+				subtitle: `${row.playerName} · ${row.tournament.name}`,
+				stats: [
+					{ label: m.decklists_column_rank(), value: row.rank ? `#${row.rank}` : '—' },
+					{
+						label: m.players_record(),
+						value: row.record
+							? m.matchups_record({
+									wins: row.record.wins,
+									losses: row.record.losses,
+									draws: row.record.draws
+								})
+							: '—'
+					}
+				],
+				siteName
+			};
+		}
+	} else {
+		const row = await apiGet<Player>(`players/${id}`, options);
+		if (row) {
+			card = {
+				eyebrow: m.players_detail_title(),
+				title: row.name,
+				subtitle: null,
+				stats: [
+					{ label: m.players_stat_tournaments(), value: String(row.stats?.tournaments ?? '—') },
+					{ label: m.players_stat_top8(), value: String(row.stats?.top8 ?? '—') },
+					{
+						label: m.players_stat_best(),
+						value: row.stats?.bestPlacement ? `#${row.stats.bestPlacement}` : '—'
+					}
+				],
+				siteName
+			};
+		}
+	}
+
+	if (!card) error(404, 'Not found');
+
+	return png(store(key, await renderOgImage(card)));
+};

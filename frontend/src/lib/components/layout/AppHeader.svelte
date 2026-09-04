@@ -3,7 +3,7 @@
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import MenuIcon from '@lucide/svelte/icons/menu';
 	import Settings from '@lucide/svelte/icons/settings';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { page } from '$app/state';
 	import { deLocalizeUrl } from '$lib/paraglide/runtime';
 	import { activeHref, isBottomNavPath, SECTION_ICONS } from '$lib/navigation';

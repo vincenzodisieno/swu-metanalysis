@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot } from '$lib/aspects';
@@ -15,14 +15,25 @@
 	import { createCareerListQuery, tournamentFilters } from '$lib/facets.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import { untrack } from 'svelte';
+	import { createServerSeed } from '$lib/ssr';
+	import type { PageProps } from './$types';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 
 	type Player = Registry['players.players.show']['types']['response']['data'];
 
+	let { data }: PageProps = $props();
+
 	const id = Number(page.params.id);
 
-	let player = $state<Player | null>(null);
+	/* See the meta page: the server answered the address's own question, and the
+	 * initial value is exactly what is wanted from `data` here. */
+	const server = untrack(() => data);
+
+	let player = $state<Player | null>(server.player);
 	let loadError = $state(false);
+
+	const seed = createServerSeed(server.player === null ? null : server.q);
 
 	/** Below this a set's win rate is a coin flip with a decimal point. */
 	const MIN_GAMES = 10;
@@ -100,6 +111,8 @@
 
 	$effect(() => {
 		cardArtState.load();
+		// Skipped while the server's answer still stands; see createServerSeed.
+		if (seed.covers(query.param)) return;
 		api
 			.request('players.players.show', { params: { id }, query: { q: query.param } })
 			.safe()

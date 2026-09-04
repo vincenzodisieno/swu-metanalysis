@@ -1,6 +1,6 @@
 <script lang="ts">
 	import UserPlus from '@lucide/svelte/icons/user-plus';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { authState } from '$lib/auth.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import Button from '$lib/components/common/Button.svelte';

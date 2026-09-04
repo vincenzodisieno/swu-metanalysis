@@ -19,6 +19,7 @@ import TrendingUp from '@lucide/svelte/icons/trending-up';
 import Trophy from '@lucide/svelte/icons/trophy';
 import Users from '@lucide/svelte/icons/users';
 import UsersRound from '@lucide/svelte/icons/users-round';
+import { deLocalizeUrl } from '$lib/paraglide/runtime';
 import type { Component } from 'svelte';
 
 /**
@@ -74,15 +75,34 @@ export const BOTTOM_NAV_PATHS = ['/', '/meta', '/matchups', '/decklists', '/tour
  * the app's base path, and hard-coding the empty base here would break the moment
  * the app is served from a subdirectory.
  *
+ * De-localized first, because every href in the app now carries the reader's
+ * language - `/it/meta`, not `/meta` - and these are the routes, which do not.
+ *
  * The home page is the exception and has to be compared whole: every path ends
  * with `/`'s single character somewhere, and a suffix test would report all five
  * destinations as the home one - emptying the burger menu of the entries it is
  * there to carry.
  */
-export const isBottomNavPath = (href: string): boolean =>
-	BOTTOM_NAV_PATHS.some((path) =>
-		path === '/' ? href === '/' || href.endsWith('/') : href === path || href.endsWith(path)
+export const isBottomNavPath = (href: string): boolean => {
+	const path = plainPath(href);
+	return BOTTOM_NAV_PATHS.some((entry) =>
+		entry === '/' ? path === '/' : path === entry || path.endsWith(entry)
 	);
+};
+
+/**
+ * An href as a route: without the locale prefix, and without the origin.
+ *
+ * `deLocalizeUrl` wants something it can parse as a URL, and an href is usually
+ * a bare path - so it is resolved against a base that is thrown away again.
+ */
+function plainPath(href: string): string {
+	try {
+		return deLocalizeUrl(new URL(href, 'http://x')).pathname;
+	} catch {
+		return href;
+	}
+}
 
 /**
  * Longest prefix wins, so a detail route (`/tournaments/12`) and a nested one
@@ -105,9 +125,17 @@ export const isBottomNavPath = (href: string): boolean =>
  */
 export function activeHref(pathname: string, hrefs: string[]): string | null {
 	let best: string | null = null;
+	let bestLength = 0;
 	for (const href of hrefs) {
-		if (pathname !== href && !pathname.startsWith(`${href}/`)) continue;
-		if (!best || href.length > best.length) best = href;
+		// The href carries the locale and the pathname handed in does not, so the
+		// two are compared as routes; the href itself is what comes back, because
+		// that is what the caller marks.
+		const route = plainPath(href);
+		if (pathname !== route && !pathname.startsWith(`${route}/`)) continue;
+		if (!best || route.length > bestLength) {
+			best = href;
+			bestLength = route.length;
+		}
 	}
 	return best;
 }

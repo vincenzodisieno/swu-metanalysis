@@ -40,11 +40,14 @@
 		"@adonisjs/http-server": "^9.1.0",
 		"@adonisjs/transmit-client": "^1.1.0",
 		"@floating-ui/dom": "^1.8.0",
+		"@fontsource/inter": "^5.3.0",
 		"@lucide/svelte": "^1.28.0",
+		"@resvg/resvg-js": "^2.6.2",
 		"@tanstack/svelte-virtual": "^3.13.33",
 		"@tuyau/core": "^1.2.2",
 		"clsx": "^2.1.1",
 		"country-flag-icons": "^1.6.20",
+		"satori": "^0.33.4",
 		"tailwind-merge": "^3.6.0"
 	}
 }
