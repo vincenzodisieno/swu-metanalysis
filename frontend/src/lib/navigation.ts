@@ -32,7 +32,7 @@ import type { Component } from 'svelte';
  * through here.
  */
 export const SECTION_ICONS: Record<string, Component> = {
-	'/dashboard': LayoutDashboard,
+	'/': LayoutDashboard,
 	'/news': Newspaper,
 	'/releases': Rocket,
 	'/meta': ChartColumn,
@@ -67,21 +67,22 @@ export const SECTION_ICONS: Record<string, Component> = {
  * Kept as raw paths, not `resolve()` calls, so this stays a plain module: the
  * two components resolve them where they use them.
  */
-export const BOTTOM_NAV_PATHS = [
-	'/dashboard',
-	'/meta',
-	'/matchups',
-	'/decklists',
-	'/tournaments'
-] as const;
+export const BOTTOM_NAV_PATHS = ['/', '/meta', '/matchups', '/decklists', '/tournaments'] as const;
 
 /**
  * Matched on the end of the href rather than on equality: `resolve()` prepends
  * the app's base path, and hard-coding the empty base here would break the moment
  * the app is served from a subdirectory.
+ *
+ * The home page is the exception and has to be compared whole: every path ends
+ * with `/`'s single character somewhere, and a suffix test would report all five
+ * destinations as the home one - emptying the burger menu of the entries it is
+ * there to carry.
  */
 export const isBottomNavPath = (href: string): boolean =>
-	BOTTOM_NAV_PATHS.some((path) => href === path || href.endsWith(path));
+	BOTTOM_NAV_PATHS.some((path) =>
+		path === '/' ? href === '/' || href.endsWith('/') : href === path || href.endsWith(path)
+	);
 
 /**
  * Longest prefix wins, so a detail route (`/tournaments/12`) and a nested one

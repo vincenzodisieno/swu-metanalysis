@@ -12,7 +12,12 @@ const NOT_VERIFIED = 'E_EMAIL_NOT_VERIFIED';
 type Field = 'email' | 'password';
 type ValidationData = Partial<Record<Field, { error: boolean; message: string }>>;
 
-export function createLoginForm() {
+/**
+ * `next` is where the reader was going when a guard sent them here; null when
+ * they simply came to sign in. Home rather than the old dashboard address,
+ * which is now the home page itself.
+ */
+export function createLoginForm(next: string | null = null) {
 	let email = $state('');
 	let password = $state('');
 	let touched = $state<Record<Field, boolean>>({ email: false, password: false });
@@ -75,7 +80,8 @@ export function createLoginForm() {
 			...result.data.user,
 			permissions: result.data.permissions
 		});
-		await goto(resolve('/dashboard'));
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- `next` is a path read back off the URL, not a route this app declares, so there is nothing for resolve() to look up; the login page accepts only same-origin paths into it
+		await goto(next ?? resolve('/'));
 	}
 
 	/** Answers the same way whatever the server did; see UserManager.resendVerification. */

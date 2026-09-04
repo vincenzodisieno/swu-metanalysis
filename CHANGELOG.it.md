@@ -12,6 +12,29 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.4.0] - 2026-09-04
+
+### Cambiato
+
+- **Il sito si legge senza account.** Meta, classifica, andamento nel tempo,
+  rendimento delle carte, scontri, decklist, tornei, giocatori, catalogo,
+  notizie e novità si aprono senza registrarsi e senza schermata di accesso in
+  mezzo. Un link condiviso porta alla pagina, non al modulo di accesso.
+- **La home è la dashboard.** L'indirizzo del sito, senza niente dopo, apre i
+  numeri del periodo, i primi archetipi, gli ultimi tornei e le carte del
+  momento. Il vecchio indirizzo `/dashboard` porta lì.
+- L'account resta necessario per le cose che il sito deve scriversi da qualche
+  parte — il conteggio delle proprie copie, i prestiti, i filtri ricordati fra
+  una visita e l'altra — e per le pagine di amministrazione, che non compaiono
+  più nel menu di chi non ha un account.
+- *Prova come ospite* non è più in fondo alla pagina di accesso: compare nel
+  Catalogo, al posto del conteggio delle copie, cioè nel punto in cui un account
+  comincia davvero a servire. Chi lo usa resta sulla carta che stava guardando.
+- Uscendo si torna alla home invece che al modulo di accesso: quello che si
+  stava leggendo è leggibile lo stesso.
+- Una pagina riservata raggiunta senza essere entrati riporta all'accesso e, una
+  volta entrati, alla pagina che si voleva.
+
 ## [1.3.0] - 2026-09-02
 
 ### Aggiunto

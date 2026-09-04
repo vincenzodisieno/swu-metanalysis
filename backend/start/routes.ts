@@ -4,6 +4,39 @@ import { controllers } from '#generated/controllers'
 import { PERMISSION_SLUGS } from '#constants/permissions'
 import { throttleAuth, throttleRecovery } from '#start/limiter'
 
+/**
+ * Every group below is in exactly one of three tiers, and which one it is
+ * decides its middleware. The rule, so that a group added later lands in the
+ * right one without anybody having to guess:
+ *
+ * - **Public** — describes the game, not a person. Tournaments, players,
+ *   entries, meta, the card catalog, articles, releases, and the record of what
+ *   changed about the format. No middleware at all: these are the pages the app
+ *   exists to show, and a reader who has to sign in to see them is a reader who
+ *   leaves. They are also the only ones a search engine can ever index.
+ *
+ * - **Private** — one person's own data. The profile, the stored scope, the
+ *   collection, the loans. `middleware.auth()` and no permission: the session
+ *   *is* the authorisation, and every query in those managers is scoped to it
+ *   rather than to anything in the request.
+ *
+ * - **Administrative** — describes the app or its members. Users, roles,
+ *   permissions, sign-ins, jobs, job runs, the unresolved-card audit, writing to
+ *   organizers, and editing the format record. `middleware.auth()` plus the
+ *   permission that names the act.
+ *
+ * Two consequences worth stating, because they are what makes the split safe:
+ * a public route may never read `userService.getUser()`, which throws without a
+ * session; and where one prefix carries both tiers - `cards`, `format-changes` -
+ * the gate goes on the individual route rather than on the group, so adding a
+ * sibling route does not silently inherit or lose it.
+ *
+ * `organizers` is the one deliberate exception: the list itself says nothing
+ * private, but the group also carries contact addresses and the outbound
+ * mailbox, so the whole prefix stays administrative until the public half is
+ * split out.
+ */
+
 router.get('/', () => {
   return { hello: 'world' }
 })
@@ -114,7 +147,6 @@ router
       })
       .prefix('tournaments')
       .as('tournaments')
-      .use(middleware.auth())
 
     router
       .group(() => {
@@ -123,8 +155,10 @@ router
       })
       .prefix('players')
       .as('players')
-      .use(middleware.auth())
 
+    // Administrative as a whole, though the list itself is not: the prefix also
+    // carries contact addresses and the outbound mailbox, so it stays behind a
+    // session until the public half is split out.
     router
       .group(() => {
         router.get('/', [controllers.Organizers, 'index'])
@@ -147,20 +181,29 @@ router
       .as('organizers')
       .use(middleware.auth())
 
+    /*
+     * Reading is public and writing is not, so the gate is on the routes rather
+     * than on the group: when a ban takes effect is a fact about the format,
+     * and it is what cuts a set into the periods every meta page filters by.
+     */
     router
       .group(() => {
         router.get('/', [controllers.FormatChanges, 'index'])
         router.get(':id', [controllers.FormatChanges, 'show'])
-        router.post('/', [controllers.FormatChanges, 'store'])
-        router.put(':id', [controllers.FormatChanges, 'update'])
-        router.delete(':id', [controllers.FormatChanges, 'destroy'])
+
+        router
+          .group(() => {
+            router.post('/', [controllers.FormatChanges, 'store'])
+            router.put(':id', [controllers.FormatChanges, 'update'])
+            router.delete(':id', [controllers.FormatChanges, 'destroy'])
+          })
+          .use([
+            middleware.auth(),
+            middleware.permission({ permissions: [PERMISSION_SLUGS.FORMAT_CHANGES_MANAGE] }),
+          ])
       })
       .prefix('format-changes')
       .as('format_changes')
-      .use([
-        middleware.auth(),
-        middleware.permission({ permissions: [PERMISSION_SLUGS.FORMAT_CHANGES_MANAGE] }),
-      ])
 
     router
       .group(() => {
@@ -174,7 +217,6 @@ router
       })
       .prefix('meta')
       .as('meta')
-      .use(middleware.auth())
 
     router
       .group(() => {
@@ -182,33 +224,36 @@ router
         router.get('sets', [controllers.Cards, 'sets'])
         router.get('search', [controllers.Cards, 'search'])
         // Gated on its own: the catalog is for everyone, what failed to import
-        // is for whoever can do something about it.
+        // is for whoever can do something about it. Both carry `auth()` here
+        // rather than inheriting it, because the group no longer has one.
         router
           .get('unresolved', [controllers.Cards, 'unresolved'])
-          .use(middleware.permission({ permissions: [PERMISSION_SLUGS.CARDS_AUDIT] }))
+          .use([
+            middleware.auth(),
+            middleware.permission({ permissions: [PERMISSION_SLUGS.CARDS_AUDIT] }),
+          ])
         // Whoever can see what failed to resolve is who can say what it was.
         router
           .post('aliases', [controllers.Cards, 'alias'])
-          .use(middleware.permission({ permissions: [PERMISSION_SLUGS.CARDS_AUDIT] }))
+          .use([
+            middleware.auth(),
+            middleware.permission({ permissions: [PERMISSION_SLUGS.CARDS_AUDIT] }),
+          ])
         router.get(':id/prices', [controllers.Cards, 'prices'])
         router.get(':id/printings', [controllers.Cards, 'printings'])
         router.get('/', [controllers.Cards, 'index'])
       })
       .prefix('cards')
       .as('cards')
-      .use(middleware.auth())
 
-    // No permission of its own: the news is the one page here that says nothing
-    // about anyone's data, and gating it would only mean a section of the app
-    // that exists for some accounts and not others for no reason anyone could
-    // name.
+    // The publisher's own announcements, republished. Nothing here says
+    // anything about anyone's data, so there is nothing to gate.
     router
       .group(() => {
         router.get('/', [controllers.Articles, 'index'])
       })
       .prefix('articles')
       .as('articles')
-      .use(middleware.auth())
 
     router
       .group(() => {
@@ -218,11 +263,10 @@ router
       })
       .prefix('entries')
       .as('entries')
-      .use(middleware.auth())
 
-    // Auth like everything else, and no permission of its own: what changed in
-    // the app is for whoever uses it, and there is nobody with an account here
-    // who should be shown a different history of it.
+    // No permission of its own, and no session either: what changed in the app
+    // is for whoever uses it, and there is nobody who should be shown a
+    // different history of it.
     router
       .group(() => {
         router.get('latest', [controllers.Releases, 'latest'])
@@ -230,7 +274,6 @@ router
       })
       .prefix('releases')
       .as('releases')
-      .use(middleware.auth())
 
     /*
      * A collection and its loans are one person's own data, so there is no

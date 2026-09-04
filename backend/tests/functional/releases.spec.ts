@@ -58,10 +58,10 @@ test.group('Releases', () => {
     assert.deepEqual(versions, ['98.10.0', '98.9.0'])
   })
 
-  test('the list is closed to anyone without a session', async ({ client }) => {
+  test('the list is open to anyone', async ({ client }) => {
     const response = await client.get('/api/v1/releases')
 
-    response.assertStatus(401)
+    response.assertStatus(200)
   })
 
   test('syncing twice records each version once', async ({ assert }) => {

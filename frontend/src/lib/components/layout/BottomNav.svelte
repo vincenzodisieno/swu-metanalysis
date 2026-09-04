@@ -23,9 +23,9 @@
 	 */
 	const tabs = $derived([
 		{
-			href: resolve('/dashboard'),
+			href: resolve('/'),
 			label: m.dashboard_title(),
-			icon: SECTION_ICONS['/dashboard']
+			icon: SECTION_ICONS['/']
 		},
 		{ href: resolve('/meta'), label: m.nav_meta_standings(), icon: SECTION_ICONS['/meta'] },
 		{ href: resolve('/matchups'), label: m.nav_matchups(), icon: SECTION_ICONS['/matchups'] },

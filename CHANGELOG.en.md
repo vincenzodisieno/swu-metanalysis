@@ -6,6 +6,29 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.4.0] - 2026-09-04
+
+### Changed
+
+- **The site reads without an account.** Meta, standings, trends over time, card
+  performance, matchups, decklists, tournaments, players, the catalog, news and
+  release notes all open without signing up and without a login screen in the
+  way. A shared link now leads to the page, not to the sign-in form.
+- **The home page is the dashboard.** The site's address on its own opens the
+  period's figures, the leading archetypes, the latest tournaments and the cards
+  of the moment. The old `/dashboard` address leads there.
+- An account is still needed for the things the site has to write down — your
+  own copy counts, loans, and filters remembered between visits — and for the
+  administrative pages, which no longer appear in the menu for anyone without
+  one.
+- *Try it as a guest* has left the bottom of the sign-in page: it now appears in
+  the catalog, in place of the copy count, which is where an account starts to
+  be worth having. Whoever uses it stays on the card they were looking at.
+- Signing out returns to the home page rather than the sign-in form: what you
+  were reading is readable either way.
+- A restricted page reached without signing in leads to the sign-in form and,
+  once in, back to the page you wanted.
+
 ## [1.3.0] - 2026-09-02
 
 ### Added

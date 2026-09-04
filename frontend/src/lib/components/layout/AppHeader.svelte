@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LogIn from '@lucide/svelte/icons/log-in';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import MenuIcon from '@lucide/svelte/icons/menu';
 	import Settings from '@lucide/svelte/icons/settings';
@@ -40,12 +41,12 @@
 			{
 				key: 'dashboard',
 				label: m.dashboard_title(),
-				icon: SECTION_ICONS['/dashboard'],
+				icon: SECTION_ICONS['/'],
 				links: [
 					{
-						href: resolve('/dashboard'),
+						href: resolve('/'),
 						label: m.dashboard_title(),
-						icon: SECTION_ICONS['/dashboard']
+						icon: SECTION_ICONS['/']
 					}
 				]
 			},
@@ -76,9 +77,14 @@
 					{
 						href: resolve('/organizers'),
 						label: m.nav_organizers(),
-						icon: SECTION_ICONS['/organizers']
+						icon: SECTION_ICONS['/organizers'],
+						// The only entry in this group that is not public: the page
+						// carries contact addresses, so it stays behind a session. Hidden
+						// rather than shown-and-refused, because a nav entry that answers
+						// with a login form is a nav entry that lied.
+						show: authState.isAuthenticated
 					}
-				]
+				].filter((link) => !('show' in link) || link.show)
 			},
 			{
 				key: 'matchups',
@@ -164,6 +170,16 @@
 			}
 		].filter((group) => group.links.length > 0)
 	);
+
+	/*
+	 * The last entry in the nav is about the account, and there are two of them:
+	 * leaving, and arriving. Signing in is a destination like any other now that
+	 * the pages behind it are not - so it sits where the log-out sits, in the
+	 * same row, rather than replacing the whole nav with a single button.
+	 */
+	const signedIn = $derived(authState.isAuthenticated);
+	const accountLabel = $derived(signedIn ? m.nav_log_out() : m.nav_log_in());
+	const AccountIcon = $derived(signedIn ? LogOut : LogIn);
 
 	/*
 	 * De-localized so /it/tournaments matches the unlocalized href, the same
@@ -274,8 +290,7 @@
 		</a>
 		<div class="flex items-center gap-2">
 			{#if !authState.initializing}
-				{#if authState.isAuthenticated}
-					<!--
+				<!--
 						Hidden clone of the inline nav, used only to measure whether it
 						would fit. The wrapper is fixed + zero-size + overflow-hidden so
 						it can never extend the page's scrollable area (a fixed element
@@ -283,108 +298,64 @@
 						overflow); the nav inside stays unconstrained so its own
 						offsetWidth reports the natural, unclipped width.
 					-->
-					<div
-						aria-hidden="true"
-						class="pointer-events-none invisible fixed top-0 left-0 h-0 w-0 overflow-hidden"
-					>
-						<!-- w-max: the wrapper is 0-wide, so without it this flex row would
+				<div
+					aria-hidden="true"
+					class="pointer-events-none invisible fixed top-0 left-0 h-0 w-0 overflow-hidden"
+				>
+					<!-- w-max: the wrapper is 0-wide, so without it this flex row would
 						     collapse and report a needed width of ~0, and the nav would never compact -->
-						<nav bind:this={navMeasureEl} class="flex w-max items-center gap-2 whitespace-nowrap">
-							{#each navGroups as group (group.key)}
-								<Button variant="ghost" size="sm">
-									{#snippet leadingIcon()}
-										<group.icon class="size-4" aria-hidden="true" />
-									{/snippet}
-									{group.label}
-								</Button>
-							{/each}
-							<Button variant="outline" size="sm">
-								{#snippet leadingIcon()}
-									<LogOut class="size-4" aria-hidden="true" />
-								{/snippet}
-								{m.nav_log_out()}
-							</Button>
-						</nav>
-					</div>
-
-					<!-- Desktop: inline links -->
-					<nav class={compactNav ? 'hidden' : 'hidden items-center gap-2 sm:flex'}>
+					<nav bind:this={navMeasureEl} class="flex w-max items-center gap-2 whitespace-nowrap">
 						{#each navGroups as group (group.key)}
-							{@const active = groupActive(group)}
-							{#if group.links.length === 1}
-								<Button
-									variant="ghost"
-									size="sm"
-									href={group.links[0].href}
-									aria-current={active ? 'page' : undefined}
-									class={active ? 'text-primary hover:text-primary' : undefined}
-								>
-									{#snippet leadingIcon()}
-										<group.icon class="size-4" aria-hidden="true" />
-									{/snippet}
-									{group.label}
-								</Button>
-							{:else}
-								<Menu>
-									{#snippet trigger({ toggle })}
-										<Button
-											variant="ghost"
-											size="sm"
-											onclick={toggle}
-											aria-current={active ? 'page' : undefined}
-											class={active ? 'text-primary hover:text-primary' : undefined}
-										>
-											{#snippet leadingIcon()}
-												<group.icon class="size-4" aria-hidden="true" />
-											{/snippet}
-											{group.label}
-										</Button>
-									{/snippet}
-									{#snippet children({ close })}
-										{#each group.links as link (link.href)}
-											<MenuItem href={link.href} onclick={close}>
-												<link.icon class="size-4 shrink-0" aria-hidden="true" />
-												<span class={isActive(link.href) ? 'text-primary' : undefined}>
-													{link.label}
-												</span>
-											</MenuItem>
-										{/each}
-									{/snippet}
-								</Menu>
-							{/if}
+							<Button variant="ghost" size="sm">
+								{#snippet leadingIcon()}
+									<group.icon class="size-4" aria-hidden="true" />
+								{/snippet}
+								{group.label}
+							</Button>
 						{/each}
-						<Button variant="outline" size="sm" onclick={() => authState.logout()}>
+						<Button variant="outline" size="sm">
 							{#snippet leadingIcon()}
-								<LogOut class="size-4" aria-hidden="true" />
+								<AccountIcon class="size-4" aria-hidden="true" />
 							{/snippet}
-							{m.nav_log_out()}
+							{accountLabel}
 						</Button>
 					</nav>
+				</div>
 
-					<!-- Mobile, or desktop when the inline nav wouldn't fit: collapse into a menu -->
-					<div class={compactNav ? 'block' : 'sm:hidden'}>
-						<Menu>
-							{#snippet trigger({ toggle })}
-								<Button variant="ghost" size="icon" aria-label={m.nav_menu()} onclick={toggle}>
-									<MenuIcon class="size-5" aria-hidden="true" />
-								</Button>
-							{/snippet}
-							{#snippet children({ close })}
-								{#each menuGroups as group, index (group.key)}
-									<!-- The group's name as a heading rather than a nested menu:
-										 a phone has the room to list everything, and a submenu
-										 would hide the same links behind a second tap. -->
-									{#if group.links.length > 1}
-										<div
-											class="px-3 pt-2 pb-1 text-[0.7rem] font-medium tracking-wide text-muted-foreground uppercase"
-										>
-											{group.label}
-										</div>
-									{:else if index > 0}
-										<!-- A group of one has no heading to separate it, so without
-											 a rule it reads as the last item of the group above. -->
-										<div class="my-1 border-t border-border"></div>
-									{/if}
+				<!-- Desktop: inline links -->
+				<nav class={compactNav ? 'hidden' : 'hidden items-center gap-2 sm:flex'}>
+					{#each navGroups as group (group.key)}
+						{@const active = groupActive(group)}
+						{#if group.links.length === 1}
+							<Button
+								variant="ghost"
+								size="sm"
+								href={group.links[0].href}
+								aria-current={active ? 'page' : undefined}
+								class={active ? 'text-primary hover:text-primary' : undefined}
+							>
+								{#snippet leadingIcon()}
+									<group.icon class="size-4" aria-hidden="true" />
+								{/snippet}
+								{group.label}
+							</Button>
+						{:else}
+							<Menu>
+								{#snippet trigger({ toggle })}
+									<Button
+										variant="ghost"
+										size="sm"
+										onclick={toggle}
+										aria-current={active ? 'page' : undefined}
+										class={active ? 'text-primary hover:text-primary' : undefined}
+									>
+										{#snippet leadingIcon()}
+											<group.icon class="size-4" aria-hidden="true" />
+										{/snippet}
+										{group.label}
+									</Button>
+								{/snippet}
+								{#snippet children({ close })}
 									{#each group.links as link (link.href)}
 										<MenuItem href={link.href} onclick={close}>
 											<link.icon class="size-4 shrink-0" aria-hidden="true" />
@@ -393,7 +364,57 @@
 											</span>
 										</MenuItem>
 									{/each}
+								{/snippet}
+							</Menu>
+						{/if}
+					{/each}
+					<Button
+						variant="outline"
+						size="sm"
+						href={signedIn ? undefined : resolve('/login')}
+						onclick={signedIn ? () => authState.logout() : undefined}
+					>
+						{#snippet leadingIcon()}
+							<AccountIcon class="size-4" aria-hidden="true" />
+						{/snippet}
+						{accountLabel}
+					</Button>
+				</nav>
+
+				<!-- Mobile, or desktop when the inline nav wouldn't fit: collapse into a menu -->
+				<div class={compactNav ? 'block' : 'sm:hidden'}>
+					<Menu>
+						{#snippet trigger({ toggle })}
+							<Button variant="ghost" size="icon" aria-label={m.nav_menu()} onclick={toggle}>
+								<MenuIcon class="size-5" aria-hidden="true" />
+							</Button>
+						{/snippet}
+						{#snippet children({ close })}
+							{#each menuGroups as group, index (group.key)}
+								<!-- The group's name as a heading rather than a nested menu:
+										 a phone has the room to list everything, and a submenu
+										 would hide the same links behind a second tap. -->
+								{#if group.links.length > 1}
+									<div
+										class="px-3 pt-2 pb-1 text-[0.7rem] font-medium tracking-wide text-muted-foreground uppercase"
+									>
+										{group.label}
+									</div>
+								{:else if index > 0}
+									<!-- A group of one has no heading to separate it, so without
+											 a rule it reads as the last item of the group above. -->
+									<div class="my-1 border-t border-border"></div>
+								{/if}
+								{#each group.links as link (link.href)}
+									<MenuItem href={link.href} onclick={close}>
+										<link.icon class="size-4 shrink-0" aria-hidden="true" />
+										<span class={isActive(link.href) ? 'text-primary' : undefined}>
+											{link.label}
+										</span>
+									</MenuItem>
 								{/each}
+							{/each}
+							{#if signedIn}
 								<MenuItem
 									destructive
 									onclick={() => {
@@ -404,12 +425,15 @@
 									<LogOut class="size-4 shrink-0" aria-hidden="true" />
 									{m.nav_log_out()}
 								</MenuItem>
-							{/snippet}
-						</Menu>
-					</div>
-				{:else}
-					<Button variant="outline" size="sm" href={resolve('/login')}>{m.nav_log_in()}</Button>
-				{/if}
+							{:else}
+								<MenuItem href={resolve('/login')} onclick={close}>
+									<LogIn class="size-4 shrink-0" aria-hidden="true" />
+									{m.nav_log_in()}
+								</MenuItem>
+							{/if}
+						{/snippet}
+					</Menu>
+				</div>
 			{/if}
 			<div bind:this={togglesEl} class="flex items-center gap-2">
 				<LocaleToggle />

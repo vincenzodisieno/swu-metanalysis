@@ -26,6 +26,25 @@ function createScopeState() {
 
 	function load(): Promise<void> {
 		if (inFlight) return inFlight;
+
+		// Nothing is known yet about who is reading, so neither branch below can be
+		// chosen. Left unloaded on purpose: the caller's effect reads
+		// `authState.initializing` through this call and runs again when it flips.
+		if (authState.initializing) return Promise.resolve();
+
+		/*
+		 * An anonymous reader has no stored scope, and asking for one is a request
+		 * that can only answer 401 - in front of every public page, which is most
+		 * of them. They still get a scope: the defaults seed it and the URL carries
+		 * whatever they change, which is also what makes a filtered view
+		 * shareable.
+		 */
+		if (!authState.isAuthenticated) {
+			stored = null;
+			loaded = true;
+			return Promise.resolve();
+		}
+
 		inFlight = api
 			.request('profile.scope.show', {})
 			.safe()
@@ -69,8 +88,11 @@ function createScopeState() {
 			 * filters shown to the next - and the write is refused anyway, which
 			 * would raise "you need an account" at somebody who only moved a
 			 * filter. The scope still works: it lives in this state either way.
+			 *
+			 * The same goes, for the same reason, for a reader with no account at
+			 * all: there is nowhere to write it and nothing to write it to.
 			 */
-			if (authState.user?.isGuest) return;
+			if (!authState.isAuthenticated || authState.user?.isGuest) return;
 
 			void api.request('profile.scope.update', { body: { q } }).safe();
 		}

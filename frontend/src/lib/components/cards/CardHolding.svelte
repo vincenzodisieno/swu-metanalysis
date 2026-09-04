@@ -7,6 +7,7 @@
 	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
 	import { errorOf, people, LOCALE_LABELS, type PersonOption } from '$lib/collection.svelte';
 	import { ownedClass } from '$lib/owned.svelte';
+	import { authState } from '$lib/auth.svelte';
 	import { toastState } from '$lib/toast.svelte';
 	import type { Registry } from '$api-registry/schema';
 
@@ -36,9 +37,18 @@
 		holding = error ? null : result.data;
 	}
 
+	/*
+	 * Nothing to ask for without an account: "your copies" describes a person,
+	 * and the panel renders nothing at all rather than an empty one. The ask
+	 * itself is made once, next to the control that counts them.
+	 */
 	$effect(() => {
 		void cardId;
 		void refresh;
+		if (!authState.isAuthenticated) {
+			holding = null;
+			return;
+		}
 		load();
 	});
 

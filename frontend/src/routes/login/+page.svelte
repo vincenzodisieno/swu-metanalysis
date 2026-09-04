@@ -5,25 +5,23 @@
 	import { createLoginForm } from '$lib/components/auth/login-form.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { resolve } from '$app/paths';
-	import { goto } from '$app/navigation';
-	import { api } from '$lib/services/client';
-	import { authState } from '$lib/auth.svelte';
-	import Button from '$lib/components/common/Button.svelte';
+	import { page } from '$app/state';
 
-	let entering = $state(false);
+	/*
+	 * Where to land afterwards. A guard that turned somebody away puts the page
+	 * they wanted in `redirect`, and sending them back to it is the difference
+	 * between a guard and a dead end. Only a path of our own is accepted - never
+	 * an absolute URL, and never `//host`, which a browser reads as one - so the
+	 * parameter cannot be used to bounce somebody off the site.
+	 *
+	 * Read once, at setup: the form holds the half-typed password, and rebuilding
+	 * it because something else on the page changed would clear the field under
+	 * the reader's hands.
+	 */
+	const asked = page.url.searchParams.get('redirect');
+	const next = asked && asked.startsWith('/') && !asked.startsWith('//') ? asked : null;
 
-	/** No credential and no account; what a guest may do is decided by the API. */
-	async function enterAsGuest() {
-		entering = true;
-		const [result, error] = await api.request('auth.auth.guest', {}).safe();
-		entering = false;
-		if (error) return;
-
-		authState.setSession({ ...result.data.user, permissions: result.data.permissions });
-		await goto(resolve('/meta'));
-	}
-
-	const form = createLoginForm();
+	const form = createLoginForm(next);
 </script>
 
 <div class="mx-auto flex max-w-sm flex-col gap-6 pt-8">
@@ -48,15 +46,6 @@
 					{m.auth_signup_link()}
 				</a>
 			</p>
-		</div>
-
-		<!-- Below the two real ways in, and quieter than both: looking around is
-			 the third-best outcome after signing in and signing up. -->
-		<div class="mt-4 border-t border-border pt-4">
-			<Button variant="outline" fullWidth onclick={enterAsGuest} disabled={entering}>
-				{m.auth_guest_enter()}
-			</Button>
-			<p class="mt-2 text-center text-xs text-muted-foreground">{m.auth_guest_hint()}</p>
 		</div>
 	</Card>
 </div>

@@ -117,10 +117,10 @@ const q = (extra: Record<string, string> = {}) => ({
 })
 
 test.group('Deck cards by matchup', () => {
-  test('requires authentication', async ({ client }) => {
+  test('is open to anyone', async ({ client }) => {
     const response = await client.get('/api/v1/meta/deck-cards').qs(q())
 
-    response.assertStatus(401)
+    response.assertStatus(200)
   })
 
   test('over the whole field the card is level with its archetype', async ({ client, assert }) => {
