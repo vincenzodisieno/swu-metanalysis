@@ -8,15 +8,29 @@
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import { encodeListQuery } from '$shared/list_query';
 	import { formatDate } from '$lib/utils';
+	import { untrack } from 'svelte';
 	import type { Registry } from '$api-registry/schema';
+	import type { PageProps } from './$types';
 
 	type Article = Registry['articles.articles.index']['types']['response']['data'][number];
 
-	let articles = $state<Article[]>([]);
-	let loading = $state(true);
+	let { data }: PageProps = $props();
+
+	/* Seeded from the server; see the meta page for why the read is untracked. */
+	const server = untrack(() => data);
+
+	let articles = $state<Article[]>(server.articles ?? []);
+	let loading = $state(server.articles === null);
 	let loadError = $state(false);
 	/** True once the reader's own language came back with nothing to show. */
-	let fellBack = $state(false);
+	let fellBack = $state(server.fellBack);
+
+	/**
+	 * The language the server answered for. The effect below re-runs when the
+	 * reader changes it with the toggle, which is the one thing that can happen
+	 * without a navigation - and the only reason this page still fetches at all.
+	 */
+	let servedLocale: string | null = server.articles === null ? null : server.locale;
 
 	const PER_PAGE = 30;
 
@@ -49,6 +63,11 @@
 	 */
 	$effect(() => {
 		const locale = getLocale();
+		if (locale === servedLocale) {
+			servedLocale = null;
+			return;
+		}
+		servedLocale = null;
 		loading = true;
 		loadError = false;
 		fellBack = false;

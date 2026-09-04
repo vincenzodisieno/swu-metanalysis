@@ -113,6 +113,12 @@ export interface ApiDefinition {
       index: typeof routes['cards.cards.index']
     }
   }
+  sitemap: {
+    sitemap: {
+      index: typeof routes['sitemap.sitemap.index']
+      show: typeof routes['sitemap.sitemap.show']
+    }
+  }
   articles: {
     articles: {
       index: typeof routes['articles.articles.index']

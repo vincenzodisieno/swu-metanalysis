@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import Card from '$lib/components/common/Card.svelte';
 	import UserForm from '$lib/components/users/UserForm.svelte';

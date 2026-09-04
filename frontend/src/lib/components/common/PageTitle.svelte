@@ -9,8 +9,15 @@
 	import { cn } from '$lib/utils';
 
 	/**
-	 * The page's heading and its document title in one place, so the two can
-	 * never disagree, with the section's own nav icon beside it.
+	 * The page's heading, with the section's own nav icon beside it - and, for a
+	 * page that declares nothing better, its document title too.
+	 *
+	 * A public page states its own title through `meta` on its load, because what
+	 * a heading should say and what a search result should say are not the same
+	 * sentence: the heading over the standings reads *Meta*, which is right above
+	 * a table and useless as the only words in a search result. Where that exists
+	 * it wins, and this stays out of the head entirely - two `<title>` elements
+	 * in one document is a choice nobody made.
 	 *
 	 * The icon is derived from the route rather than passed in: every page in a
 	 * section shares one, and a per-page prop would be one more thing to keep in
@@ -43,6 +50,9 @@
 
 	let { title, icon, subtitle, back, backLabel, class: className }: Props = $props();
 
+	/** True where the page's own load already said what the document is called. */
+	const declared = $derived(Boolean((page.data.meta as { title?: string } | undefined)?.title));
+
 	const Icon = $derived(icon ?? sectionIcon(deLocalizeUrl(page.url).pathname));
 
 	// min-h-9 rather than the bare line of text it used to be: at 20px tall it
@@ -67,7 +77,9 @@
 </script>
 
 <svelte:head>
-	<title>{title} · {m.app_name()}</title>
+	{#if !declared}
+		<title>{title} · {m.app_name()}</title>
+	{/if}
 </svelte:head>
 
 {#snippet backContent()}

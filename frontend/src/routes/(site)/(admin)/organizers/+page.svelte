@@ -2,7 +2,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Store from '@lucide/svelte/icons/store';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Badge from '$lib/components/common/Badge.svelte';

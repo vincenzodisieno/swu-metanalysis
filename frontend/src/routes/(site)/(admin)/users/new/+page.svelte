@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import Card from '$lib/components/common/Card.svelte';
 	import UserForm from '$lib/components/users/UserForm.svelte';
 	import { createUserForm } from '$lib/components/users/user-form.svelte';

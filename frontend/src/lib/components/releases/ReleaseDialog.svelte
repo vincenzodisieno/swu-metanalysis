@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import Button from '$lib/components/common/Button.svelte';
 	import ReleaseNotes from './ReleaseNotes.svelte';
 	import { releaseState, sectionsFor } from '$lib/releases.svelte';

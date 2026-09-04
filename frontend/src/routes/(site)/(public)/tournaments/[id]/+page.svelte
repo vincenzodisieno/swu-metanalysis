@@ -1,14 +1,12 @@
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
-	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { aspectDot, aspectSurface } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
 	import { cn, formatDate } from '$lib/utils';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
-	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Card from '$lib/components/common/Card.svelte';
 	import Badge from '$lib/components/common/Badge.svelte';
@@ -16,15 +14,20 @@
 	import Tabs from '$lib/components/common/Tabs.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import type { PageProps } from './$types';
 
 	type Tournament = Registry['tournaments.tournaments.show']['types']['response']['data'];
 	type RoundData = NonNullable<Tournament['rounds']>[number];
 	type Entry = Tournament['entries'][number];
 
-	const id = Number(page.params.id);
+	let { data }: PageProps = $props();
 
-	let tournament = $state<Tournament | null>(null);
-	let loadError = $state(false);
+	/*
+	 * Fetched by the server load, so the event is in the document rather than
+	 * appearing a moment after it. An id that resolves to nothing is a 404 raised
+	 * there, which is why there is no error state left here.
+	 */
+	const tournament = $derived(data.tournament);
 	let active = $state('standings');
 
 	/**
@@ -61,16 +64,6 @@
 
 	$effect(() => {
 		cardArtState.load();
-		api
-			.request('tournaments.tournaments.show', { params: { id } })
-			.safe()
-			.then(([result, error]) => {
-				if (error) {
-					loadError = true;
-					return;
-				}
-				tournament = result.data;
-			});
 	});
 </script>
 
@@ -220,9 +213,7 @@
 	/>
 
 	<Card>
-		{#if loadError}
-			<p class="text-sm text-destructive">{m.common_error_loading()}</p>
-		{:else if tournament}
+		{#if tournament}
 			<dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
 				<div class="flex justify-between gap-4">
 					<dt class="text-muted-foreground">{m.tournaments_column_date()}</dt>
@@ -302,8 +293,6 @@
 					</dd>
 				</div>
 			</dl>
-		{:else}
-			<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
 		{/if}
 	</Card>
 

@@ -4,7 +4,7 @@
 	import SignupForm from '$lib/components/auth/SignupForm.svelte';
 	import { createSignupForm } from '$lib/components/auth/signup-form.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 
 	const form = createSignupForm();
 </script>

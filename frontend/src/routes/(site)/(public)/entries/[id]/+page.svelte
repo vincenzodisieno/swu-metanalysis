@@ -1,8 +1,6 @@
 <script lang="ts">
 	import ExternalLink from '@lucide/svelte/icons/external-link';
-	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
-	import { api } from '$lib/services/client';
+	import { resolve } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot, aspectSurface } from '$lib/aspects';
 	import { cardArtState, type CardType } from '$lib/cards.svelte';
@@ -15,31 +13,23 @@
 	import { PRICE_SOURCE_LABELS } from '$shared/prices';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
-	import Skeleton from '$lib/components/common/Skeleton.svelte';
+	import type { PageProps } from './$types';
 
 	type Entry = Registry['entries.entries.show']['types']['response']['data'];
 	type Slot = Entry['mainDeck'][number];
 
-	const id = Number(page.params.id);
+	let { data }: PageProps = $props();
 
-	let entry = $state<Entry | null>(null);
-	let loading = $state(true);
-	let loadError = $state(false);
+	/*
+	 * The list arrives with the document: the server load fetched it, and a
+	 * decklist does not change while it is being read. There is nothing left for
+	 * this component to wait for, so there is no waiting state either - an id
+	 * that resolves to nothing is a 404 raised in the load, not an empty page.
+	 */
+	const entry = $derived(data.entry);
 
 	$effect(() => {
 		cardArtState.load();
-		loading = true;
-		api
-			.request('entries.entries.show', { params: { id } })
-			.safe()
-			.then(([result, error]) => {
-				loading = false;
-				if (error) {
-					loadError = true;
-					return;
-				}
-				entry = result.data;
-			});
 	});
 
 	/*
@@ -180,23 +170,7 @@
 <div class="mx-auto flex w-full max-w-7xl flex-col gap-6">
 	<PageTitle title={m.deck_title()} back={resolve('/decklists')} backLabel={m.decklists_back()} />
 
-	{#if loadError}
-		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
-	{:else if loading}
-		<Card>
-			<div class="flex flex-col gap-4">
-				<Skeleton class="h-4 w-72" />
-				<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-					{#each { length: 8 }, slot (slot)}
-						<div class="flex items-center gap-2">
-							<Skeleton class="h-16 w-12 shrink-0" rounded="md" />
-							<Skeleton class="h-3.5 flex-1" />
-						</div>
-					{/each}
-				</div>
-			</div>
-		</Card>
-	{:else if entry}
+	{#if entry}
 		<Card>
 			<!-- Who brought it, where, and how it finished. The list is the page, but
 				 a list with none of that attached is an anonymous pile of cards - and

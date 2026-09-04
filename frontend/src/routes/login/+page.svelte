@@ -4,7 +4,7 @@
 	import LoginForm from '$lib/components/auth/LoginForm.svelte';
 	import { createLoginForm } from '$lib/components/auth/login-form.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { page } from '$app/state';
 
 	/*

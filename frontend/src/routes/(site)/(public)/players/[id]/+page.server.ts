@@ -1,0 +1,42 @@
+import { error } from '@sveltejs/kit';
+import { apiGet, optionsFrom } from '$lib/server/api';
+import { m } from '$lib/paraglide/messages';
+import { breadcrumbs } from '$lib/server/structured-data';
+import { encodeListQuery, EMPTY_LIST_QUERY, LIST_QUERY_PARAM } from '$shared/list_query';
+import type { Registry } from '$api-registry/schema';
+import type { PageServerLoad } from './$types';
+
+type Player = Registry['players.players.show']['types']['response']['data'];
+
+/**
+ * A career page, unscoped by default.
+ *
+ * Unlike the data tables, this page does not start inside the stored set and
+ * format - narrowing here would hide most of what somebody opens a player for.
+ * So the server answers the empty query unless the address carries one, which
+ * is exactly what the filter bar seeds itself with.
+ */
+export const load: PageServerLoad = async (event) => {
+	const q = event.url.searchParams.get(LIST_QUERY_PARAM) ?? encodeListQuery(EMPTY_LIST_QUERY);
+	const player = await apiGet<Player>(`players/${event.params.id}`, {
+		...optionsFrom(event),
+		query: { q }
+	});
+	if (!player) error(404, 'Not found');
+
+	return {
+		q,
+		player,
+		jsonLd: [
+			breadcrumbs(event.url.origin, [
+				{ name: m.seo_players_title(), path: '/players' },
+				{ name: player.name, path: `/players/${event.params.id}` }
+			])
+		],
+		meta: {
+			image: `/og/player/${event.params.id}`,
+			title: m.seo_player_title({ name: player.name }),
+			description: m.seo_player_description({ name: player.name })
+		}
+	};
+};

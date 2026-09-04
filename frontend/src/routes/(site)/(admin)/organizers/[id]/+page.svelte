@@ -3,7 +3,7 @@
 	import Mail from '@lucide/svelte/icons/mail';
 	import Store from '@lucide/svelte/icons/store';
 	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { permissionsState } from '$lib/permissions.svelte';

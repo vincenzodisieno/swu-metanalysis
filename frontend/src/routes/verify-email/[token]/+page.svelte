@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import Card from '$lib/components/common/Card.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import { createEmailVerification } from '$lib/components/auth/verify-email.svelte';

@@ -40,6 +40,19 @@ Le pagine di amministrazione — utenti, ruoli, permessi, accessi, job, carte no
 risolte, ban e rotazioni, organizzatori — restano dietro l'accesso, e non
 compaiono nemmeno nel menu di chi non ha un account.
 
+Due conseguenze pratiche. **Un link condiviso mostra un'anteprima**: incollando
+l'indirizzo di un torneo, di una lista o di un giocatore su Discord o su una
+chat compare un riquadro con il nome, la data e i numeri principali, invece di
+una riga grigia. E in fondo a ogni pagina c'è **l'elenco di tutte le sezioni**,
+così da una lista lunga non serve risalire in cima per andare altrove.
+
+### La lingua è nell'indirizzo
+
+`/meta` è la pagina in inglese, `/it/meta` la stessa in italiano. Cambiando
+lingua col pulsante in alto si resta sulla stessa pagina, e l'indirizzo cambia
+di conseguenza: un link che mandi a qualcuno arriva nella lingua in cui l'hai
+copiato.
+
 ## Come si entra
 
 L'account **te lo fai da solo**: nella pagina di accesso, sotto il modulo, c'è

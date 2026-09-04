@@ -23,6 +23,7 @@
 	import CardHolding from '$lib/components/cards/CardHolding.svelte';
 	import SignInPrompt from '$lib/components/auth/SignInPrompt.svelte';
 	import { authState } from '$lib/auth.svelte';
+	import type { PageProps } from './$types';
 	import { toastState } from '$lib/toast.svelte';
 	import { getLocale } from '$lib/paraglide/runtime';
 
@@ -63,13 +64,26 @@
 		return typeOptions.filter((option) => option.label.toLowerCase().includes(needle));
 	}
 
-	let cards = $state<CatalogCard[]>([]);
+	let { data }: PageProps = $props();
+
+	/* Seeded from the server; see the meta page for why the read is untracked. */
+	const server = untrack(() => data);
+
+	let cards = $state<CatalogCard[]>(server.cards ?? []);
 	let total = $state(0);
 	let page = $state(1);
 	let loading = $state(false);
 	let loadError = $state(false);
 	let done = $state(false);
 	let selected = $state<CatalogCard | null>(null);
+
+	/**
+	 * The catalog opens on every set with no type filter, which is exactly what
+	 * the server fetched - so the first run of the effect below has nothing to
+	 * ask for. Spent on that first run either way: from then on the reader owns
+	 * the tab strip and the type picker.
+	 */
+	let seeded = server.cards !== null;
 
 	/**
 	 * Every set the catalog holds, asked for rather than listed here.
@@ -79,9 +93,12 @@
 	 * The API returns the expansions first and the rest after, and the strip
 	 * scrolls, so the sets anyone opens daily stay one click away.
 	 */
-	let catalogSets = $state<{ code: string; name: string | null; mainSet: boolean }[]>([]);
+	let catalogSets = $state<{ code: string; name: string | null; mainSet: boolean }[]>(
+		server.sets ?? []
+	);
 
 	$effect(() => {
+		if (server.sets !== null) return;
 		untrack(async () => {
 			const [result, error] = await api.request('cards.cards.sets', {}).safe();
 			if (!error) catalogSets = result.data;
@@ -287,6 +304,10 @@
 	$effect(() => {
 		void set;
 		void typeQuery;
+		if (seeded) {
+			seeded = false;
+			return;
+		}
 		cards = [];
 		page = 1;
 		done = false;

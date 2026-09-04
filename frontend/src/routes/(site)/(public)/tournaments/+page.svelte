@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import { resolve } from '$app/paths';
+	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Button from '$lib/components/common/Button.svelte';
@@ -16,8 +16,11 @@
 	import { cardArtState } from '$lib/cards.svelte';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
+	import type { PageProps } from './$types';
 
 	type Tournament = Registry['tournaments.tournaments.index']['types']['response']['data'][number];
+
+	let { data }: PageProps = $props();
 
 	let loadError = $state(false);
 
@@ -205,6 +208,11 @@
 
 	<FilterBar {filters} {query} />
 
+	<!-- The first page comes from the server load, so the rows are in the document
+		 rather than fetched after it. Until the reader's own scope is known the
+		 list is still the server's answer, so `resetKey` stands in with the key it
+		 was fetched under: without that the table resets once on mount and throws
+		 those rows away. -->
 	<InfiniteTable
 		columns={[
 			{ key: 'date', header: m.tournaments_column_date(), cell: dateCell, sortField: 'date' },
@@ -250,7 +258,9 @@
 		]}
 		{loadMore}
 		error={loadError}
-		resetKey={ready ? query.param : null}
+		initial={data.tournaments ?? undefined}
+		initialKey={data.q}
+		resetKey={ready ? query.param : data.q}
 		card={tournamentCard}
 		cardHeight={112}
 		emptyAction={clearFilters}

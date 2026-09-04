@@ -25,6 +25,18 @@ export default defineConfig({
 	plugins: [
 		tailwindcss(),
 		sveltekit({
+			/*
+			 * Root-relative links, not page-relative ones.
+			 *
+			 * SvelteKit's default is `../meta` - portable if the app is ever served
+			 * from a subdirectory, which it is not. It also defeats the locale
+			 * prefix: paraglide can only keep a link relative when it starts at the
+			 * root, so every `../meta` came back as a full `http://host/it/meta`,
+			 * with an origin guessed from the request. Behind a proxy that
+			 * terminates TLS that guess is `http://`, and every link in the page
+			 * would have pointed at it.
+			 */
+			paths: { relative: false },
 			alias: {
 				'$api-registry': '../backend/.adonisjs/client/registry',
 				$shared: '../backend/app/constants'
@@ -41,6 +53,14 @@ export default defineConfig({
 			outdir: './src/lib/paraglide',
 			emitTsDeclarations: true,
 			/*
+			 * `url` first, and that is the one that matters for anything other than a
+			 * browser: with it, `/meta` is the English page and `/it/meta` the
+			 * Italian one, and each has an address a search engine can index and a
+			 * reader can send. Under the cookie alone both languages lived at the
+			 * same address, so whichever one a crawler happened to be served was the
+			 * only one that existed - and the Italian pages, which are the thing no
+			 * competitor has, were the ones nobody could find.
+			 *
 			 * `preferredLanguage` between the cookie and the fallback: a reader who
 			 * has chosen a language keeps it, and one who never has lands in the one
 			 * their browser asks for instead of always in English.
@@ -49,7 +69,7 @@ export default defineConfig({
 			 * Italian reader back to German on every visit and the toggle would look
 			 * broken.
 			 */
-			strategy: ['cookie', 'globalVariable', 'preferredLanguage', 'baseLocale']
+			strategy: ['url', 'cookie', 'globalVariable', 'preferredLanguage', 'baseLocale']
 		})
 	]
 });
