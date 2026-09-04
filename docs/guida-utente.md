@@ -24,6 +24,22 @@ dice quali mazzi contano nel meta, quanto vincono e contro chi.
 I dati arrivano da soli: un job pianificato scarica ogni giorno i tornei del
 giorno prima. Non c'è niente da inserire a mano.
 
+## Non serve entrare
+
+Il sito **si legge senza account**. Meta, classifica, andamento nel tempo,
+rendimento delle carte, scontri, decklist, tornei, giocatori, catalogo, notizie
+e novità: si aprono tutti, si filtrano tutti, e non c'è nessuna schermata di
+accesso in mezzo. Il link che ti manda un amico si apre e basta.
+
+L'account serve per le poche cose che il sito deve **scriversi da qualche
+parte**: tenere il conto delle tue copie, registrare un prestito, e ricordare i
+filtri da una visita all'altra. Finché non fai una di queste, non ti viene
+chiesto niente.
+
+Le pagine di amministrazione — utenti, ruoli, permessi, accessi, job, carte non
+risolte, ban e rotazioni, organizzatori — restano dietro l'accesso, e non
+compaiono nemmeno nel menu di chi non ha un account.
+
 ## Come si entra
 
 L'account **te lo fai da solo**: nella pagina di accesso, sotto il modulo, c'è
@@ -44,20 +60,20 @@ Chi invece è stato **invitato** da un amministratore non passa da qui: il link
 dell'invito serve a scegliere la password ed è già la prova dell'indirizzo, e
 quell'account entra senza altre conferme.
 
-### Dare un'occhiata senza registrarsi
+### Provare senza registrarsi
 
-Sotto il modulo di accesso c'è *Entra come ospite*. Si entra subito, senza
-account e senza email, e si vede **tutto**: meta, tornei, decklist, scontri,
-carte, collezione, prestiti.
+Nel Catalogo, aprendo una carta, il conteggio delle copie non c'è finché non hai
+un account: al suo posto trovi *Registrati* e *Prova come ospite*.
 
-Quello che non si può fare è **cambiare qualcosa**: aggiungere una carta alla
-collezione, registrare un prestito, salvare un ruolo. Provandoci compare un
-invito a registrarsi, e in cima a ogni pagina c'è una striscia che lo ricorda
-prima ancora di provarci.
+L'ospite entra subito, senza email e senza password, e resta sulla carta che
+stavi guardando. Da lì il conteggio funziona — ma non si salva: l'account
+dell'ospite è **uno solo condiviso da tutti**, quindi non registra prestiti, non
+ricorda i filtri e quello che uno segna sarebbe di chi passa dopo. Provando a
+cambiare qualcosa compare un invito a registrarsi, e in cima a ogni pagina c'è
+una striscia che lo ricorda prima ancora di provarci.
 
-I filtri funzionano lo stesso; semplicemente non vengono ricordati alla visita
-dopo, perché l'account dell'ospite è **uno solo condiviso da tutti** e le
-preferenze di uno sarebbero quelle del prossimo.
+È una prova, non un modo di usare il sito: per tenere davvero il conto delle tue
+carte serve un account tuo.
 
 ## Cinque parole che tornano ovunque
 
@@ -225,8 +241,9 @@ l'elenco.
 
 ## Dashboard
 
-È la pagina che si apre entrando. Non calcola niente di suo: ogni riquadro è un
-estratto di una pagina più grande, e il collegamento in alto a destra porta lì.
+È la **home**: l'indirizzo del sito, senza niente dopo, apre questa. Non calcola
+niente di suo: ogni riquadro è un estratto di una pagina più grande, e il
+collegamento in alto a destra porta lì.
 
 | Riquadro | Cosa mostra |
 |---|---|
@@ -732,8 +749,12 @@ dato e non se ne accorge nessuno.
 
 ## La tua collezione
 
-**Non ha una pagina sua: vive dentro il Catalogo.** Ogni carta porta, nella riga
-sotto l'immagine insieme al set e al prezzo, **quante ne hai**. Il colore dice a
+**Non ha una pagina sua: vive dentro il Catalogo.** È anche l'unica parte del
+sito che chiede un account: senza, il Catalogo si sfoglia tutto lo stesso, ma il
+conteggio delle copie lascia il posto all'invito a registrarsi.
+
+Ogni carta porta, nella riga sotto l'immagine insieme al set e al prezzo,
+**quante ne hai**. Il colore dice a
 colpo d'occhio come stai: rosso se non ne hai nessuna, ambra mentre te ne
 mancano, verde da tre, e pieno a quattro — il playset, l'unico numero che vuol
 dire "a posto".

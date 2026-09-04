@@ -67,9 +67,11 @@ test.group('Articles', () => {
     assert.deepEqual([...new Set(locales)], [TEST_LOCALE])
   })
 
-  test('requires a session', async ({ client }) => {
+  // The publisher's own announcements, republished: there is nothing here to
+  // gate, and a reader who has to sign in to read the news does not read it.
+  test('is open to anyone', async ({ client }) => {
     const response = await client.get('/api/v1/articles')
 
-    response.assertStatus(401)
+    response.assertStatus(200)
   })
 })
