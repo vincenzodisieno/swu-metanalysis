@@ -11,6 +11,19 @@ import CurrencyManager from '#managers/currency_manager'
 import { entryScope, mergeScopes, tournamentScope, type SqlScope } from '#managers/sql_scope'
 import type { ListFilter } from '#constants/list_query'
 
+/**
+ * How many unimported events the coverage report names before it stops.
+ *
+ * The point of the list is that a reader can go and look at what is missing,
+ * not that it is exhaustive: a scope spanning a whole set can be short by a
+ * hundred small events, and printing all of them buries the six that matter in
+ * the window somebody is actually reading.
+ */
+const MISSING_LIMIT = 50
+
+/** What a finished import calls itself in `job_runs`; see BaseJob.execute. */
+const MELEE_JOB_NAME = 'ImportMeleeTournaments'
+
 export type CardCopyStats = {
   zone: 'main' | 'side'
   quantity: number
@@ -58,6 +71,42 @@ export type DeckCardStats = {
    * then there is genuinely nothing to compare against.
    */
   without: { decks: number; matches: number; games: number; winPercentage: number } | null
+}
+
+/**
+ * What the archive holds for one scope, and what it is missing.
+ *
+ * Every figure on this site is computed over the events that were imported, and
+ * an event whose organiser never published its standings is invisible in every
+ * one of them - it simply is not there. Stating how many of those there are is
+ * the difference between a number and a number somebody can weigh.
+ */
+export type CoverageReport = {
+  /** Events on record inside the scope. */
+  tournaments: number
+  /** ...of which have at least one standing imported. */
+  withStandings: number
+  /** Players the events themselves declared, standings or not. */
+  players: number
+  /** Entries actually recorded. */
+  entries: number
+  /** ...of which registered a main deck. */
+  entriesWithDeck: number
+  firstDate: string | null
+  lastDate: string | null
+  /** The events with no standings at all, newest first. */
+  missing: {
+    id: number
+    type: string
+    location: string
+    country: string
+    date: string
+    players: number
+  }[]
+  /** True when the list above was cut; see MISSING_LIMIT. */
+  missingTruncated: boolean
+  /** When the importer last finished a run, whatever it found. */
+  lastImportAt: string | null
 }
 
 export type DeckCardsReport = {
@@ -1671,6 +1720,94 @@ export default class MetaManager {
         const total = Number(row.decks ?? 0)
         return total > 0 ? round2((Number(row.withCard ?? 0) / total) * 100) : null
       }),
+    }
+  }
+
+  /**
+   * How much of the scope the numbers on the page were actually computed from.
+   *
+   * Only the tournament filters apply: a cut narrows which decks are counted
+   * inside an event, and an event does not become less imported because the
+   * reader asked for its top 8.
+   */
+  async getCoverage(filters: ListFilter[] = []): Promise<CoverageReport> {
+    const trx = transactionService.getTransaction()
+    const scope = tournamentScope(filters)
+
+    /*
+     * A lateral join rather than two grouped subqueries: both counts are read
+     * off the same pass over an event's entries, and the outer query then has
+     * one row per event to aggregate however it likes.
+     */
+    const totals = await trx.rawQuery(
+      `select count(*)::int as tournaments,
+              count(*) filter (where s.entries > 0)::int as "withStandings",
+              coalesce(sum(t.players), 0)::int as players,
+              coalesce(sum(s.entries), 0)::int as entries,
+              coalesce(sum(s."withDeck"), 0)::int as "entriesWithDeck",
+              to_char(min(t.date), 'YYYY-MM-DD') as "firstDate",
+              to_char(max(t.date), 'YYYY-MM-DD') as "lastDate"
+       from tournaments t
+       join lateral (
+         select count(*)::int as entries,
+                count(*) filter (
+                  where exists (
+                    select 1 from deck_cards dc where dc.entry_id = e.id and dc.zone = 'main'
+                  )
+                )::int as "withDeck"
+         from entries e
+         where e.tournament_id = t.id
+       ) s on true
+       where true${scope.sql}`,
+      scope.bindings
+    )
+
+    const missing = await trx.rawQuery(
+      `select t.id, t.type, t.location, t.country, t.players,
+              to_char(t.date, 'YYYY-MM-DD') as date
+       from tournaments t
+       where not exists (select 1 from entries e where e.tournament_id = t.id)${scope.sql}
+       order by t.date desc, t.players desc
+       limit ${MISSING_LIMIT + 1}`,
+      scope.bindings
+    )
+
+    /*
+     * The class name, not the label: a run that finished was written by the job
+     * itself, and the job knows itself by its class. The row a dispatch writes
+     * carries the human label and is still queued, which is not what "last
+     * updated" means.
+     */
+    const imported = await trx.rawQuery(
+      `select to_char(max(finished_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+                as "lastImportAt"
+       from job_runs
+       where job_name = :name and status = 'completed'`,
+      { name: MELEE_JOB_NAME }
+    )
+
+    const row = (totals.rows as Record<string, unknown>[])[0] ?? {}
+    const missingRows = missing.rows as Record<string, unknown>[]
+
+    return {
+      tournaments: Number(row.tournaments ?? 0),
+      withStandings: Number(row.withStandings ?? 0),
+      players: Number(row.players ?? 0),
+      entries: Number(row.entries ?? 0),
+      entriesWithDeck: Number(row.entriesWithDeck ?? 0),
+      firstDate: (row.firstDate as string | null) ?? null,
+      lastDate: (row.lastDate as string | null) ?? null,
+      missing: missingRows.slice(0, MISSING_LIMIT).map((event) => ({
+        id: Number(event.id),
+        type: String(event.type),
+        location: String(event.location),
+        country: String(event.country),
+        date: String(event.date),
+        players: Number(event.players),
+      })),
+      missingTruncated: missingRows.length > MISSING_LIMIT,
+      lastImportAt:
+        ((imported.rows as Record<string, unknown>[])[0]?.lastImportAt as string | null) ?? null,
     }
   }
 }

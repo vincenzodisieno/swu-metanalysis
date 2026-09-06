@@ -11,13 +11,19 @@
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
-	import { confidenceFloor } from '$lib/confidence';
+	import { confidenceFloor, weakClass } from '$lib/confidence';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import BiasNotice from '$lib/components/common/BiasNotice.svelte';
+	import CoverageNote from '$lib/components/common/CoverageNote.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import MethodLinks from '$lib/components/common/MethodLinks.svelte';
 	import Stat from '$lib/components/common/Stat.svelte';
-	import { deckFilters, createScopedListQuery } from '$lib/facets.svelte';
+	import { deckFilters, createScopedListQuery, facetsState } from '$lib/facets.svelte';
+	import EmptyScopeNotice from '$lib/components/common/EmptyScopeNotice.svelte';
+	import type { PeriodOption } from '$lib/list-query.svelte';
 	import { clearFiltersAction } from '$lib/list-query.svelte';
+	import { decodeListQuery, encodeListQuery, PLACEMENT_FIELD } from '$shared/list_query';
 	import { createReveal } from '$lib/viewport.svelte';
 	import { untrack } from 'svelte';
 	import { createServerSeed } from '$lib/ssr';
@@ -117,6 +123,13 @@
 
 	const activeSort = $derived(query.sort[0]?.field ?? 'total');
 
+	/** The ceiling on placement in force, for the warning that goes with it. */
+	const placementCut = $derived.by(() => {
+		const value = query.valueOf(PLACEMENT_FIELD);
+		const cut = Number(Array.isArray(value) ? value[0] : value);
+		return Number.isFinite(cut) && cut > 0 ? cut : null;
+	});
+
 	/** Held out of the markup so the anchor fits one line, which is the only
 	 *  place a per-line eslint exemption can be attached to its href. */
 	const CARD_CLASS =
@@ -145,17 +158,73 @@
 		});
 	}
 
+	/**
+	 * The period on screen when it is not the one that was asked for.
+	 *
+	 * Null in the ordinary case, which is every case but the first days of a new
+	 * period. See EmptyScopeNotice for why an empty table is the wrong answer
+	 * there.
+	 */
+	let fallback = $state<PeriodOption | null>(null);
+
+	const ask = async (q: string) => api.request('meta.meta.deck_scores', { query: { q } }).safe();
+
+	/** The same scope with its date bounds replaced. */
+	function withPeriod(q: string, period: PeriodOption): string {
+		return encodeListQuery({
+			filters: [
+				...decodeListQuery(q).filters.filter((filter) => filter.field !== 'date'),
+				{ field: 'date', operator: 'between', value: [period.from, period.to] }
+			],
+			sort: decodeListQuery(q).sort
+		});
+	}
+
 	async function load(q: string) {
 		loading = true;
 		loadError = false;
-		const [result, error] = await api.request('meta.meta.deck_scores', { query: { q } }).safe();
-		loading = false;
+		fallback = null;
+		const [result, error] = await ask(q);
 		if (error) {
+			loading = false;
 			loadError = true;
 			return;
 		}
+
+		/*
+		 * Nothing in the scope, and the scope names a period: rather than an empty
+		 * table, the one before it, said out loud. Only one step back - two would
+		 * be showing a metagame from before a change nobody asked about.
+		 */
+		if (result.data.length === 0) {
+			const dates = decodeListQuery(q).filters.find((filter) => filter.field === 'date');
+			const bounds = Array.isArray(dates?.value) ? dates.value.map(String) : null;
+			const previous = bounds
+				? facetsState.previousPeriod(String(query.valueOf('format') ?? ''), bounds[0], bounds[1])
+				: null;
+
+			if (previous) {
+				const [earlier] = await ask(withPeriod(q, previous));
+				if (earlier && earlier.data.length > 0) {
+					decks = earlier.data;
+					fallback = previous;
+					loading = false;
+					reveal.reset();
+					return;
+				}
+			}
+		}
+
+		loading = false;
 		decks = result.data;
 		reveal.reset();
+	}
+
+	/** Makes the period on screen the period in the filters, and in the address. */
+	function keepFallback() {
+		const period = fallback;
+		if (!period) return;
+		query.set('date', 'between', [period.from, period.to]);
 	}
 
 	$effect(() => {
@@ -229,11 +298,7 @@
 		<span class="text-muted-foreground">—</span>
 	{:else}
 		<div class="flex flex-col">
-			<span
-				class="tabular-nums {deck.conversionEntries < minConversionEntries
-					? 'text-muted-foreground'
-					: ''}"
-			>
+			<span class="tabular-nums {weakClass(deck.conversionEntries, minConversionEntries)}">
 				{deck.conversionPercentage.toFixed(1)}%
 			</span>
 			<span class="text-sm text-muted-foreground tabular-nums">
@@ -247,14 +312,21 @@
 {/snippet}
 
 {#snippet metaCell(deck: DeckScore)}
-	<div class="flex items-center gap-2">
-		<span class="w-11 shrink-0 tabular-nums">{deck.metaPercentage.toFixed(1)}%</span>
-		<div class="h-2 w-14 overflow-hidden rounded-full bg-muted lg:w-20" aria-hidden="true">
-			<div
-				class="h-full rounded-full bg-primary"
-				style="width: {Math.min(deck.metaPercentage / META_SHARE_CAP, 1) * 100}%"
-			></div>
+	<div class="flex flex-col gap-1">
+		<div class="flex items-center gap-2">
+			<span class="w-11 shrink-0 tabular-nums">{deck.metaPercentage.toFixed(1)}%</span>
+			<div class="h-2 w-14 overflow-hidden rounded-full bg-muted lg:w-20" aria-hidden="true">
+				<div
+					class="h-full rounded-full bg-primary"
+					style="width: {Math.min(deck.metaPercentage / META_SHARE_CAP, 1) * 100}%"
+				></div>
+			</div>
 		</div>
+		<!-- The numerator, because a share is a fraction and the other three
+			 columns already carry theirs. -->
+		<span class="text-sm text-muted-foreground tabular-nums">
+			{m.meta_share_entries({ entries: deck.entries })}
+		</span>
 	</div>
 {/snippet}
 
@@ -304,10 +376,9 @@
 				value={deck.conversionPercentage === null
 					? '—'
 					: `${deck.conversionPercentage.toFixed(1)}%`}
-				valueClass={deck.conversionPercentage !== null &&
-				deck.conversionEntries < minConversionEntries
-					? 'text-muted-foreground'
-					: ''}
+				valueClass={deck.conversionPercentage === null
+					? ''
+					: weakClass(deck.conversionEntries, minConversionEntries)}
 			/>
 		</div>
 		<p class="text-xs text-muted-foreground tabular-nums">
@@ -348,6 +419,27 @@
 		 a column heading has no room to say either - which is how "Top 8 %" came
 		 to be read as "of the events it played, this many were won". -->
 	<p class="-mt-2 text-xs text-muted-foreground">{m.meta_columns_hint()}</p>
+
+	<MethodLinks
+		topics={[
+			{ topic: 'win', label: m.meta_win_rate() },
+			{ topic: 'share', label: m.meta_share() },
+			{ topic: 'conversion', label: m.meta_conversion() },
+			{ topic: 'score', label: m.meta_total_score() },
+			{ topic: 'sample', label: m.method_topic_sample() }
+		]}
+	/>
+
+	{#if fallback}
+		<EmptyScopeNotice showing={fallback} onkeep={keepFallback} />
+	{/if}
+
+	<BiasNotice cut={placementCut} />
+
+	<!-- What the table was computed from, before the table: a ranking over the
+		 events that published their standings is not a ranking over the events
+		 that happened, and only one of those two is what a reader assumes. -->
+	<CoverageNote q={query.param} />
 
 	<!-- The cards below have no column headers to click, so the orders they
 		 would have offered are buttons instead. -->

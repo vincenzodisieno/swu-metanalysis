@@ -21,3 +21,17 @@ export function confidenceFloor(samples: number[], floor = 1): number {
 	const mean = counted.reduce((sum, sample) => sum + sample, 0) / counted.length;
 	return Math.max(floor, Math.round(Math.sqrt(mean)));
 }
+
+/**
+ * The one way the product says "there is not enough here to read".
+ *
+ * Three pages had grown their own version of this - the meta table's conversion
+ * column, the matchup matrix and the archetype's card tables - and while they
+ * happened to agree on the colour, nothing held them there. The rule and its
+ * appearance belong together: a reader who learns what grey means on one page
+ * has learnt it for the site.
+ */
+export const WEAK_CLASS = 'text-muted-foreground';
+
+export const weakClass = (sample: number, floor: number): string =>
+	sample < floor ? WEAK_CLASS : '';

@@ -20,6 +20,7 @@
 	import { createServerSeed } from '$lib/ssr';
 	import type { PageProps } from './$types';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
+	import MethodLinks from '$lib/components/common/MethodLinks.svelte';
 
 	type Player = Registry['players.players.show']['types']['response']['data'];
 
@@ -142,6 +143,14 @@
 	/>
 
 	<FilterBar {filters} {query} />
+
+	<MethodLinks
+		topics={[
+			{ topic: 'win', label: m.meta_win_rate() },
+			{ topic: 'rules', label: m.method_topic_rules() },
+			{ topic: 'sample', label: m.method_topic_sample() }
+		]}
+	/>
 
 	{#if loadError}
 		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>

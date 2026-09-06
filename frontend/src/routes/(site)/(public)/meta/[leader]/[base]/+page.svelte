@@ -6,12 +6,16 @@
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
 	import { bandOf, INCLUSION_BANDS, slug, type BandId } from '$lib/archetype';
-	import { confidenceFloor } from '$lib/confidence';
+	import { confidenceFloor, WEAK_CLASS } from '$lib/confidence';
 	import { deckLabel, formatDate } from '$lib/utils';
 	import { fitViewport } from '$lib/viewport.svelte';
 	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
 	import Button from '$lib/components/common/Button.svelte';
+	import BiasNotice from '$lib/components/common/BiasNotice.svelte';
 	import Card from '$lib/components/common/Card.svelte';
+	import CoverageNote from '$lib/components/common/CoverageNote.svelte';
+	import Explain from '$lib/components/common/Explain.svelte';
+	import MethodLinks from '$lib/components/common/MethodLinks.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
@@ -75,6 +79,11 @@
 		{ id: 'top8', label: m.archetype_among_top8() },
 		{ id: 'winners', label: m.archetype_among_winners() }
 	];
+
+	/** The population, as the cut it actually is; see the load's POPULATIONS. */
+	const populationCut = $derived(
+		data.population === 'top8' ? 8 : data.population === 'winners' ? 1 : null
+	);
 
 	function withParam(key: string, value: string | null): string {
 		const next = new URL(page.url);
@@ -268,7 +277,7 @@
 	}
 
 	const rateClass = (split: { decks: number; winPercentage: number }) =>
-		thin || split.decks < minDecksForColour ? 'text-muted-foreground' : 'text-foreground';
+		thin || split.decks < minDecksForColour ? WEAK_CLASS : 'text-foreground';
 
 	/**
 	 * The share as a bar the width of itself, drawn behind its own number.
@@ -515,9 +524,12 @@
 
 {#snippet zonePanel(zone: 'main' | 'side', bands: { id: BandId; cards: CardRow[] }[])}
 	<section class="flex min-w-0 flex-col gap-2">
-		<h2 class="text-base font-semibold">
-			{zone === 'main' ? m.archetype_zone_main() : m.archetype_zone_side()}
-		</h2>
+		<div class="flex flex-wrap items-baseline justify-between gap-2">
+			<h2 class="text-base font-semibold">
+				{zone === 'main' ? m.archetype_zone_main() : m.archetype_zone_side()}
+			</h2>
+			<Explain topic="cards" label={m.method_topic_cards()} note={m.method_cards_p1()} />
+		</div>
 		{#if bands.length === 0}
 			<div class="rounded-lg border border-border p-3">
 				<p class="text-sm text-muted-foreground">{m.common_no_results()}</p>
@@ -543,6 +555,17 @@
 		 a cross-section of one scope, and a page that shows one without letting the
 		 reader move it is a screenshot. -->
 	<FilterBar {filters} {query} />
+
+	<MethodLinks
+		topics={[
+			{ topic: 'cards', label: m.method_topic_cards() },
+			{ topic: 'win', label: m.meta_win_rate() },
+			{ topic: 'score', label: m.meta_total_score() },
+			{ topic: 'sample', label: m.method_topic_sample() }
+		]}
+	/>
+
+	<CoverageNote q={data.q} />
 
 	{#if data.outOfScope}
 		<Card><p class="text-sm text-muted-foreground">{m.archetype_out_of_scope()}</p></Card>
@@ -646,6 +669,8 @@
 				{data.versus ? m.cards_hint_versus() : m.archetype_among_hint()}
 			</p>
 
+			<BiasNotice cut={populationCut} />
+
 			{#if thin}
 				<!-- Stated rather than implied by grey numbers: one matchup is a slice
 					 of a slice, and a reader who has just narrowed to it is the one most
@@ -672,8 +697,13 @@
 				<section class="flex min-w-0 flex-col gap-2">
 					<div class="flex flex-wrap items-baseline justify-between gap-2">
 						<h2 class="text-base font-semibold">{m.deck_matchups_title()}</h2>
-						<span class="text-xs text-muted-foreground">
+						<span class="flex items-baseline gap-3 text-xs text-muted-foreground">
 							{m.deck_matchups_hint({ matches: minMatchupMatches })}
+							<Explain
+								topic="matchups"
+								label={m.method_topic_matchups()}
+								note={m.method_matchups_p1()}
+							/>
 						</span>
 					</div>
 					<div class="scrollbar-visible max-h-96 overflow-auto rounded-lg border border-border">
@@ -742,10 +772,14 @@
 				<section class="flex min-w-0 flex-col gap-2">
 					<div class="flex flex-wrap items-baseline justify-between gap-2">
 						<h2 class="text-base font-semibold">{m.archetype_lists_title()}</h2>
-						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- listsHref resolves the decklists route and appends the archetype as a query string; the rule cannot see through the call -->
-						<a class="text-sm text-primary hover:underline" href={listsHref}>
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- listsHref resolves the decklists route and appends the archetype as a query string; the rule cannot see through the call -->
+						<a
+							class="inline-flex min-h-8 items-center text-sm text-primary hover:underline"
+							href={listsHref}
+						>
 							{m.archetype_lists_all()}
 						</a>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					</div>
 					<div class="scrollbar-visible max-h-96 overflow-auto rounded-lg border border-border">
 						<ul class="flex flex-col divide-y divide-border">

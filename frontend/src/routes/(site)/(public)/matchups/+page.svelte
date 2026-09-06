@@ -12,11 +12,15 @@
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import { createCompact, fitViewport } from '$lib/viewport.svelte';
-	import { confidenceFloor } from '$lib/confidence';
+	import { confidenceFloor, WEAK_CLASS } from '$lib/confidence';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
+	import BiasNotice from '$lib/components/common/BiasNotice.svelte';
+	import CoverageNote from '$lib/components/common/CoverageNote.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
+	import MethodLinks from '$lib/components/common/MethodLinks.svelte';
+	import { PLACEMENT_FIELD } from '$shared/list_query';
 	import { untrack } from 'svelte';
 	import { deckFilters, createScopedListQuery } from '$lib/facets.svelte';
 	import { createServerSeed } from '$lib/ssr';
@@ -178,7 +182,7 @@
 	}
 
 	function cellClass(winPercentage: number, matches: number): string {
-		if (matches < minMatches) return 'text-muted-foreground';
+		if (matches < minMatches) return WEAK_CLASS;
 		if (winPercentage >= 50 + EDGE) return 'text-success font-medium';
 		if (winPercentage <= 50 - EDGE) return 'text-destructive font-medium';
 		return 'text-foreground';
@@ -193,6 +197,13 @@
 	let mobileView = $state<'list' | 'grid'>('list');
 
 	const asList = $derived(compact.current && mobileView === 'list');
+
+	/** The ceiling on placement in force, for the warning that goes with it. */
+	const placementCut = $derived.by(() => {
+		const value = query.valueOf(PLACEMENT_FIELD);
+		const cut = Number(Array.isArray(value) ? value[0] : value);
+		return Number.isFinite(cut) && cut > 0 ? cut : null;
+	});
 
 	let picked = $state<{ index: number; label: string }[]>([]);
 
@@ -303,22 +314,35 @@
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}
 
-<!-- On a screen with room, the page is exactly as tall as the window, so the
-	 matrix below can take whatever is left of it and the window itself never
-	 scrolls: 3.5rem of header plus the 2rem of padding <main> carries above and
-	 below. A matrix that scrolls inside a box while the page scrolls behind it
-	 means two scrollbars for one axis, and the sticky headers only hold in one
-	 of them.
+<!-- The matrix is capped at a screenful measured from the window, the same way the
+	 meta table is, rather than taking whatever is left of a page pinned to one
+	 screen.
 
-	 A phone cannot have that: the filter bar, the view switch and the hint above
-	 the matrix are most of the window on their own, and holding the page to one
-	 screen left the grid two and a half rows tall with the bottom third of the
-	 screen empty. There it scrolls with the page, and the box takes a floor of
-	 the window - see fitViewport. -->
-<div class={asList ? 'flex flex-col gap-6' : 'flex flex-col gap-6 sm:h-[calc(100dvh-7.5rem)]'}>
+	 It used to be pinned: the page was exactly one viewport tall and the matrix
+	 took the remainder, which worked while there was nothing above it but the
+	 filters. Every band added since - where the numbers come from, the warning
+	 about what a cut does, what the scope is missing - came out of the matrix,
+	 and the grid ended up 422px tall under 350px of preamble. Measured instead of
+	 inherited, it is the same height as the table on the standings page whatever
+	 sits above it. See fitViewport. -->
+<div class="flex flex-col gap-6">
 	<PageTitle title={m.matchups_title()} subtitle={m.matchups_subtitle()} />
 
 	<FilterBar {filters} {query} />
+
+	<MethodLinks
+		topics={[
+			{ topic: 'matchups', label: m.method_topic_matchups() },
+			{ topic: 'win', label: m.meta_win_rate() },
+			{ topic: 'sample', label: m.method_topic_sample() }
+		]}
+	/>
+
+	<!-- The mirror is always in this table, so its notice always shows; the cut
+		 is the reader's own doing and shows only while they are doing it. -->
+	<BiasNotice cut={placementCut} mirrors />
+
+	<CoverageNote q={query.param} />
 
 	{#if compact.current}
 		<div class="flex flex-col gap-2">
@@ -446,8 +470,8 @@
 			 the full archetype count squared. -->
 		<div
 			bind:this={scrollEl}
-			use:fitViewport={{ enabled: compact.current, min: 320 }}
-			class="min-h-0 flex-1 overflow-auto rounded-lg border border-border text-sm"
+			use:fitViewport={{ min: 320 }}
+			class="min-h-0 overflow-auto rounded-lg border border-border text-sm"
 			role="grid"
 			aria-rowcount={report.archetypes.length + 1}
 			aria-colcount={report.archetypes.length + 2}

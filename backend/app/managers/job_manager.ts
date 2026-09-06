@@ -1,5 +1,6 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { Schedule } from '@adonisjs/queue'
+import app from '@adonisjs/core/services/app'
 import { DateTime } from 'luxon'
 import { Exception } from '@adonisjs/core/exceptions'
 import { JOB_DEFINITIONS, findJobDefinition, type JobDefinition } from '#jobs/registry'
@@ -71,9 +72,31 @@ export default class JobManager {
     return jobs.length > 0 ? jobs : null
   }
 
+  /**
+   * Onto the queue for real, except under test.
+   *
+   * The queue driver writes through its own connection, so the row it inserts
+   * is not part of the transaction a test is rolled back with - it survives the
+   * suite. And a worker running beside the suite, which is what `pnpm dev`
+   * starts, then picks that row up and performs it: a functional test asserting
+   * that a request queues a melee import ended up scraping melee, dozens of
+   * times, against the live site.
+   *
+   * The job id is invented here because it is only an identifier, and the row
+   * every test actually asserts on - `job_runs`, written below - is written
+   * through Lucid and therefore rolls back with everything else.
+   */
+  private async enqueue(
+    definition: JobDefinition,
+    payload: Record<string, unknown>
+  ): Promise<{ jobId: string }> {
+    if (app.inTest) return { jobId: `test-${randomUUID()}` }
+    return definition.job.dispatch(payload)
+  }
+
   async dispatch(key: string, payload: Record<string, unknown>, userId?: number | null) {
     const definition = this.require(key)
-    const { jobId } = await definition.job.dispatch(payload)
+    const { jobId } = await this.enqueue(definition, payload)
 
     const queue = (definition.job as { options?: { queue?: string } }).options?.queue ?? 'default'
     await JobRun.updateOrCreate(

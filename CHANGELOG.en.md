@@ -6,6 +6,42 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.8.0] - 2026-09-06
+
+### Added
+
+- **The Method page.** Every formula on the site explained for the people who
+  read the data: the three conventions that hold everywhere, why percentages are
+  smoothed and by how much, where the threshold for a grey number comes from,
+  how the standings score is built, how cards are read with and without, and
+  what we deliberately do not do. In English and Italian, with an entry of its
+  own in the top menu.
+- It also covers **how the other sites do it**, without caricature: what
+  swumetastats' KyberScore does, what swubase declares about its matchups, and
+  where our arithmetic differs.
+- **Links to the explanation above every table**, for the column you are
+  looking at. Where a section has a note of its own, the question mark beside
+  its heading opens it there, without leaving the page.
+- **Coverage of the scope, declared.** On the meta pages a panel says how many
+  events are on record, how many published standings, how many decklists were
+  registered, and **names one by one** the events that published nothing. Those
+  events are in none of these numbers, and now you know which they are.
+- **When it was last updated**, in the same panel: last event imported and last
+  run of the importer.
+- **Warnings that only appear when they apply.** Pick a cut and the page warns
+  that win rates rise by construction. The matchup matrix says mirrors are
+  included. Both disappear when the distortion is not active.
+
+### Changed
+
+- **A period with no tournaments no longer empties the standings.** In the days
+  after a ban the page shows the previous period, with the warning in plain
+  sight and a button to adopt it.
+- The **Meta %** column now carries its denominator like the other three: a
+  share is a fraction and only half of it was on screen.
+- Grey for a weak sample is now one thing across the site rather than three
+  versions of it that happened to agree.
+
 ## [1.7.0] - 2026-09-06
 
 ### Added

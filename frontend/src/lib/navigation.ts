@@ -8,6 +8,7 @@ import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 import ListChecks from '@lucide/svelte/icons/list-checks';
 import LogIn from '@lucide/svelte/icons/log-in';
 import Newspaper from '@lucide/svelte/icons/newspaper';
+import Sigma from '@lucide/svelte/icons/sigma';
 import Store from '@lucide/svelte/icons/store';
 import ScrollText from '@lucide/svelte/icons/scroll-text';
 import Rocket from '@lucide/svelte/icons/rocket';
@@ -40,6 +41,7 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/meta/trend': TrendingUp,
 	'/meta/card': Search,
 	'/matchups': Swords,
+	'/method': Sigma,
 	'/decklists': ScrollText,
 	'/tournaments': Trophy,
 	'/players': UsersRound,

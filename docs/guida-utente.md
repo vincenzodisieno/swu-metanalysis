@@ -194,6 +194,63 @@ Il ragionamento completo — quanto viene tirata una percentuale, e perché la
 quantità non è scritta a mano da nessuna parte — sta in
 [`guida-calcoli.md`](guida-calcoli.md).
 
+## Come sono calcolati i numeri
+
+C'è una pagina che lo spiega, ed è raggiungibile da ogni pagina di dati: si
+chiama **Metodo**, sta nel menu in alto e anche fra i collegamenti in fondo. Dentro
+c'è ogni regola del sito con il motivo per cui è quella: le tre convenzioni che
+valgono ovunque, perché le percentuali sono smussate e di quanto, da dove esce
+la soglia sotto cui un numero diventa grigio, come nasce il punteggio della
+classifica, cosa entra nel Top 8 %, come si leggono le carte con e senza, e
+cosa non facciamo di proposito.
+
+Non serve andarci per forza. Sopra ogni tabella c'è una riga di collegamenti —
+*Come si calcolano: Vittorie, Meta %, Top 8 %, Punteggio, Numeri grigi* — e
+ognuno porta direttamente alla spiegazione di quella colonna. Dove una sezione
+ha una sua nota, il punto interrogativo accanto al titolo la apre lì, senza
+lasciare la pagina.
+
+C'è anche una sezione sul **metodo degli altri siti**, scritta senza
+caricature: cosa fa il KyberScore di swumetastats, cosa dichiara swubase sui
+suoi matchup, e in cosa il nostro conto è diverso.
+
+## Quanto è completo quello che stai leggendo
+
+Sulle pagine di meta, sotto i filtri, c'è un riquadro che dichiara la
+**copertura dell'ambito**: quanti eventi risultano sul nostro registro, quanti
+hanno pubblicato la classifica, quante liste sono state registrate sulle
+iscrizioni totali, la data dell'ultimo torneo e quella dell'ultimo
+aggiornamento.
+
+Se qualche evento non ha pubblicato la classifica, il riquadro li **nomina uno
+per uno** con data, luogo e numero di iscritti. Quegli eventi non entrano in
+nessun numero di questa pagina: non sono un errore piccolo nelle percentuali,
+semplicemente non ci sono. È l'unico modo onesto di mostrare un dato
+incompleto, e nessun altro sito lo fa.
+
+## Quando i filtri cambiano il significato, non solo il contenuto
+
+Alcuni filtri non restringono una tabella: cambiano cosa vuol dire quello che
+ci leggi. Quando ne attivi uno, compare un avviso e resta finché è attivo.
+
+| Cosa hai attivato | Cosa cambia |
+|---|---|
+| Un **taglio** (Top 8, 16, 32, 64) | Le percentuali di vittoria salgono per costruzione: stai leggendo solo i mazzi che hanno vinto abbastanza da entrare nel taglio |
+| La **matrice degli scontri** | Gli specchi sono inclusi, e uno specchio è al 50% per costruzione: tira ogni percentuale verso la media |
+
+L'avviso c'è solo quando la distorsione è davvero attiva. Un cartello sempre
+presente è un cartello che si smette di leggere.
+
+## Un periodo vuoto non svuota la pagina
+
+Se scegli un periodo in cui non si è ancora giocato niente — tipicamente i
+primi giorni dopo un ban — la classifica non diventa una tabella vuota: mostra
+il **periodo precedente**, con un avviso in evidenza che dice quale stai
+guardando e un pulsante per rendere quel periodo la tua scelta.
+
+Un solo passo indietro. Due sarebbero un meta di prima di un cambiamento su cui
+nessuno ti ha chiesto niente.
+
 ## Cliccare un archetipo lo apre
 
 Ovunque compaia una coppia leader + base — la classifica, la matrice degli
