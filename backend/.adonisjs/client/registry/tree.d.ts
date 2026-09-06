@@ -102,6 +102,12 @@ export interface ApiDefinition {
       coverage: typeof routes['meta.meta.coverage']
     }
   }
+  weeks: {
+    weekly: {
+      index: typeof routes['weeks.weekly.index']
+      show: typeof routes['weeks.weekly.show']
+    }
+  }
   cards: {
     cards: {
       art: typeof routes['cards.cards.art']

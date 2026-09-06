@@ -30,6 +30,23 @@ const FLAGS: Record<ReleaseLocale, string> = {
   en: '\u{1F1EC}\u{1F1E7}',
 }
 
+export type WeeklyAnnouncement = {
+  /** The Monday, which is the report's own address. */
+  week: string
+  /** The Saturday, which is what the post calls the weekend. */
+  weekend: string
+  tournaments: number
+  entries: number
+  archetypes: {
+    leader: string
+    base: string
+    metaPercentage: number
+    winPercentage: number
+    metaDelta: number | null
+  }[]
+  winner: { playerName: string; leader: string; base: string; players: number } | null
+}
+
 export type ReleaseAnnouncement = {
   version: string
   notes: ReleaseNotes
@@ -107,5 +124,83 @@ export async function announceRelease(release: ReleaseAnnouncement): Promise<boo
   }
 
   logger.info({ version: release.version }, 'announced the release on Discord')
+  return true
+}
+
+/**
+ * The top of the week, in the shape a Discord embed reads well in.
+ *
+ * Three decks, not twelve: the post is a reason to open the page, and a post
+ * that contains the whole report is a reason not to. Exported for its test,
+ * like `releaseDescription` and for the same reason - the text is the only part
+ * of this with a right and a wrong answer.
+ */
+export function weeklyDescription(report: WeeklyAnnouncement): string {
+  const lines: string[] = []
+
+  lines.push(`**${report.tournaments}** tornei · **${report.entries}** iscrizioni`)
+
+  if (report.winner) {
+    lines.push(
+      `\nVincitore dell'evento piu grande: **${report.winner.playerName}** con ` +
+        `${report.winner.leader} · ${report.winner.base} (${report.winner.players} iscritti)`
+    )
+  }
+
+  const top = report.archetypes.slice(0, 3)
+  if (top.length > 0) {
+    lines.push('')
+    for (const [index, deck] of top.entries()) {
+      // The change is the point of the line; a share on its own is what the
+      // standings already say.
+      const move =
+        deck.metaDelta === null
+          ? 'nuovo'
+          : `${deck.metaDelta >= 0 ? '+' : ''}${deck.metaDelta.toFixed(1)}`
+      lines.push(
+        `${index + 1}. **${deck.leader} · ${deck.base}** — ` +
+          `${deck.metaPercentage.toFixed(1)}% del campo (${move}), ` +
+          `${deck.winPercentage.toFixed(1)}% di vittorie`
+      )
+    }
+  }
+
+  return lines.join('\n').slice(0, DESCRIPTION_LIMIT)
+}
+
+/**
+ * Posts the week to the community channel, or does nothing.
+ *
+ * Silent without a webhook, exactly like the release announcement: a fork or a
+ * developer machine runs the same job and should not fail on a channel it was
+ * never given.
+ */
+export async function announceWeekly(report: WeeklyAnnouncement): Promise<boolean> {
+  const webhook = env.get('DISCORD_WEEKLY_WEBHOOK_URL')
+  if (!webhook) return false
+
+  const site = env.get('FRONTEND_URL') ?? env.get('APP_URL')
+
+  const response = await fetch(webhook, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      embeds: [
+        {
+          title: `Il fine settimana del ${report.weekend}`,
+          url: site ? `${site.replace(/\/$/, '')}/weekly/${report.week}` : undefined,
+          description: weeklyDescription(report),
+          color: EMBED_COLOR,
+        },
+      ],
+    }),
+    signal: AbortSignal.timeout(15_000),
+  })
+
+  if (!response.ok) {
+    throw new Error(`Discord refused the weekly report: HTTP ${response.status}`)
+  }
+
+  logger.info({ week: report.week }, 'announced the week on Discord')
   return true
 }

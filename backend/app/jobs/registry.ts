@@ -4,6 +4,7 @@ import ImportSwuCards from '#jobs/import_swu_cards'
 import ImportCardPrices from '#jobs/import_card_prices'
 import BackfillCardPrices from '#jobs/backfill_card_prices'
 import ImportSwuArticles from '#jobs/import_swu_articles'
+import AnnounceWeeklyReport from '#jobs/announce_weekly_report'
 import { IMPORT_MELEE_KEY } from '#constants/jobs'
 
 export type JobFieldType = 'text' | 'date' | 'daterange'
@@ -115,6 +116,20 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         type: 'text',
         hint: 'Optional. Comma-separated locales (en, it). Defaults to both.',
       },
+    ],
+  },
+  {
+    key: 'announce-weekly',
+    label: 'Weekly report to Discord',
+    job: AnnounceWeeklyReport,
+    fields: [
+      {
+        name: 'week',
+        label: 'Week',
+        type: 'date',
+        hint: 'Optional. Any day inside the week to post. Defaults to the week that just closed.',
+      },
+      { name: 'format', label: 'Format', type: 'text', hint: 'Optional. Defaults to Premier.' },
     ],
   },
 ]

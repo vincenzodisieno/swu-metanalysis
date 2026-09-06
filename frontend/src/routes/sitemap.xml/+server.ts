@@ -16,8 +16,9 @@ export const GET: RequestHandler = async (event) => {
 
 	const locations = [
 		`${event.url.origin}/sitemap/static.xml`,
-		// One file, not a segment per thousand: see ARCHETYPE_PATH.
-		`${event.url.origin}/sitemap/archetypes.xml`
+		// One file each, not a segment per thousand: see ARCHETYPE_PATH.
+		`${event.url.origin}/sitemap/archetypes.xml`,
+		`${event.url.origin}/sitemap/weeks.xml`
 	];
 
 	for (const resource of Object.keys(RESOURCE_PATHS) as SitemapResource[]) {

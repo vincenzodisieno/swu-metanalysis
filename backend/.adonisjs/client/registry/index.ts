@@ -330,6 +330,18 @@ const routes = {
     tokens: [{"old":"/api/v1/meta/coverage","type":0,"val":"api","end":""},{"old":"/api/v1/meta/coverage","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/coverage","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/coverage","type":0,"val":"coverage","end":""}],
     types: placeholder as Registry['meta.meta.coverage']['types'],
   },
+  'weeks.weekly.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/weeks',
+    tokens: [{"old":"/api/v1/weeks","type":0,"val":"api","end":""},{"old":"/api/v1/weeks","type":0,"val":"v1","end":""},{"old":"/api/v1/weeks","type":0,"val":"weeks","end":""}],
+    types: placeholder as Registry['weeks.weekly.index']['types'],
+  },
+  'weeks.weekly.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/weeks/report',
+    tokens: [{"old":"/api/v1/weeks/report","type":0,"val":"api","end":""},{"old":"/api/v1/weeks/report","type":0,"val":"v1","end":""},{"old":"/api/v1/weeks/report","type":0,"val":"weeks","end":""},{"old":"/api/v1/weeks/report","type":0,"val":"report","end":""}],
+    types: placeholder as Registry['weeks.weekly.show']['types'],
+  },
   'cards.cards.art': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/cards/art',

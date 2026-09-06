@@ -2,6 +2,15 @@ import type { DecklistData } from '#constants/matches'
 
 export const FORMATS = ['Limited', 'Eternal', 'Premier'] as const
 
+/**
+ * The format "the meta" means when nobody says which.
+ *
+ * The frontend seeds its filter bar with the same word through `$shared`; a
+ * report that defaulted to everything ever played would describe no format
+ * anyone is preparing for.
+ */
+export const DEFAULT_FORMAT = 'Premier'
+
 export type Format = (typeof FORMATS)[number]
 
 export type LeaderboardEntry = {

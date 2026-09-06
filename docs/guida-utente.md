@@ -251,6 +251,36 @@ guardando e un pulsante per rendere quel periodo la tua scelta.
 Un solo passo indietro. Due sarebbero un meta di prima di un cambiamento su cui
 nessuno ti ha chiesto niente.
 
+## La settimana
+
+C'è una pagina che risponde a una domanda diversa da tutte le altre: non «com'è
+il meta», ma **«cosa è cambiato da quando ho guardato l'ultima volta»**. Si
+chiama *La settimana* ed è nel menu in alto.
+
+L'unità è il fine settimana di tornei, non la settimana del calendario: una
+settimana qui va da lunedì a domenica proprio perché così il sabato e la
+domenica restano insieme, in fondo alla settimana a cui appartengono. Il nome
+però è quello del sabato, perché è così che si chiama un weekend parlando.
+
+Dentro trovi:
+
+| Riquadro | Cosa dice |
+|---|---|
+| **In cima** | Quanti tornei e quante iscrizioni, con il confronto sulla settimana prima |
+| **Chi ha vinto** | I vincitori degli eventi più grandi, con il mazzo che hanno portato |
+| **Chi si è mosso** | Chi è salito, chi è sceso e chi è comparso adesso, in punti di quota di meta rispetto alla settimana precedente |
+| **Scontri che si sono mossi** | I matchup che si sono spostati rispetto a **tutto quello giocato prima**, non rispetto al 50% |
+| **Carte mai viste prima** | Carte che nessuna lista aveva registrato nel mazzo principale prima di questa settimana |
+
+Ogni settimana ha un **indirizzo suo** e resta lì per sempre: in fondo alla
+pagina c'è l'elenco di tutte, e ognuna si apre da sola. Una settimana in cui non
+si è giocato niente non ha una pagina — non è una settimana silenziosa, è una
+settimana che non c'è.
+
+Il lunedì il resoconto arriva anche **sul canale Discord**, con i primi tre
+mazzi e chi ha vinto l'evento più grande. È un motivo per aprire la pagina, non
+una copia della pagina.
+
 ## Cliccare un archetipo lo apre
 
 Ovunque compaia una coppia leader + base — la classifica, la matrice degli

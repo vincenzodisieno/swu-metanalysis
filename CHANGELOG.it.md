@@ -12,6 +12,31 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.9.0] - 2026-09-06
+
+### Aggiunto
+
+- **La settimana.** Una pagina che non risponde a «com'è il meta» ma a «cosa è
+  cambiato da quando ho guardato l'ultima volta»: quanti tornei e quante
+  iscrizioni rispetto alla settimana prima, chi ha vinto gli eventi più grandi,
+  quali mazzi sono saliti e scesi, quali sono comparsi adesso.
+- **Gli scontri che si sono mossi**, confrontati con lo stesso scontro in tutto
+  quello che è stato giocato prima di quella settimana — non con il 50%. Un
+  matchup al 60% non è una notizia se è sempre stato al 60%.
+- **Le carte mai viste prima**: quelle che nessuna lista aveva registrato nel
+  mazzo principale fino a quella settimana.
+- **Ogni settimana ha il suo indirizzo e resta per sempre.** In fondo alla
+  pagina c'è l'archivio di tutte, e ognuna si apre da sola. Una settimana senza
+  tornei non ha una pagina.
+- **Il resoconto arriva sul Discord.** Il lunedì il canale riceve i primi tre
+  mazzi, chi ha vinto l'evento più grande e il collegamento alla pagina.
+
+### Cambiato
+
+- Il fine settimana di tornei è ora un'unità sola per tutto il sito: una
+  settimana va da lunedì a domenica, così sabato e domenica restano insieme, e
+  prende il nome dal proprio sabato.
+
 ## [1.8.0] - 2026-09-06
 
 ### Aggiunto

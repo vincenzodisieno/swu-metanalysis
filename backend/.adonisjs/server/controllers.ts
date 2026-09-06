@@ -24,4 +24,5 @@ export const controllers = {
   Sitemap: () => import('#controllers/sitemap_controller'),
   Tournaments: () => import('#controllers/tournaments_controller'),
   Users: () => import('#controllers/users_controller'),
+  Weekly: () => import('#controllers/weekly_controller'),
 }

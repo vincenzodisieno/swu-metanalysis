@@ -225,6 +225,15 @@ router
 
     router
       .group(() => {
+        router.get('/', [controllers.Weekly, 'index'])
+        router.get('report', [controllers.Weekly, 'show'])
+      })
+      .prefix('weeks')
+      .as('weeks')
+      .use(middleware.publicCache())
+
+    router
+      .group(() => {
         router.get('art', [controllers.Cards, 'art'])
         router.get('sets', [controllers.Cards, 'sets'])
         router.get('search', [controllers.Cards, 'search'])
