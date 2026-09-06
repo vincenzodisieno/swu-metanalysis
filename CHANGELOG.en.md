@@ -6,6 +6,31 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.9.0] - 2026-09-06
+
+### Added
+
+- **The week.** A page that answers not "what is the meta" but "what changed
+  since I last looked": how many events and entries against the week before, who
+  won the biggest ones, which decks rose and fell, which turned up for the first
+  time.
+- **The matchups that moved**, compared with the same matchup across everything
+  played before that week - not with 50%. A matchup at 60% is not news if it has
+  always been at 60%.
+- **Cards nobody had played**: the ones no list had registered in the main deck
+  until that week.
+- **Every week has its own address and stays for good.** The archive of all of
+  them sits at the foot of the page, and each opens on its own. A week with no
+  tournaments gets no page.
+- **The report reaches Discord.** On Monday the channel gets the top three
+  decks, who won the biggest event, and the link.
+
+### Changed
+
+- The tournament weekend is now one unit across the site: a week runs Monday to
+  Sunday, so Saturday and Sunday stay together, and it is named after its own
+  Saturday.
+
 ## [1.8.0] - 2026-09-06
 
 ### Added

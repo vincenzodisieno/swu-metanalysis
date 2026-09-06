@@ -58,6 +58,8 @@ export type ScannedRoutes = {
     'meta.meta.card_highlights': { paramsTuple?: []; params?: {} }
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'meta.meta.coverage': { paramsTuple?: []; params?: {} }
+    'weeks.weekly.index': { paramsTuple?: []; params?: {} }
+    'weeks.weekly.show': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
     'cards.cards.search': { paramsTuple?: []; params?: {} }
@@ -127,6 +129,8 @@ export type ScannedRoutes = {
     'meta.meta.card_highlights': { paramsTuple?: []; params?: {} }
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'meta.meta.coverage': { paramsTuple?: []; params?: {} }
+    'weeks.weekly.index': { paramsTuple?: []; params?: {} }
+    'weeks.weekly.show': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
     'cards.cards.search': { paramsTuple?: []; params?: {} }
@@ -185,6 +189,8 @@ export type ScannedRoutes = {
     'meta.meta.card_highlights': { paramsTuple?: []; params?: {} }
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'meta.meta.coverage': { paramsTuple?: []; params?: {} }
+    'weeks.weekly.index': { paramsTuple?: []; params?: {} }
+    'weeks.weekly.show': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
     'cards.cards.search': { paramsTuple?: []; params?: {} }

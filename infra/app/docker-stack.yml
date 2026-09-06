@@ -67,6 +67,12 @@ secrets:
   discord_webhook_url:
     external: true
     name: ${SECRET_PREFIX}_discord_webhook_url_${SECRET_VERSION}
+  # The weekly report posts in a channel of its own, so it holds a webhook of
+  # its own: releases speak to whoever cares that the software changed, the
+  # report to everyone who plays, and one URL cannot address two rooms.
+  discord_weekly_webhook_url:
+    external: true
+    name: ${SECRET_PREFIX}_discord_weekly_webhook_url_${SECRET_VERSION}
 
 # Shared by the backend and every worker, which run the same image and need the
 # same view of the world. Written once so a new queue service cannot drift from
@@ -79,6 +85,7 @@ x-backend-env: &backend-env
   ADMIN_PASSWORD_FILE: /run/secrets/admin_password
   SMTP_PASSWORD_FILE: /run/secrets/smtp_password
   DISCORD_RELEASE_WEBHOOK_URL_FILE: /run/secrets/discord_webhook_url
+  DISCORD_WEEKLY_WEBHOOK_URL_FILE: /run/secrets/discord_weekly_webhook_url
 
 x-backend-secrets: &backend-secrets
   - app_key
@@ -86,6 +93,7 @@ x-backend-secrets: &backend-secrets
   - admin_password
   - smtp_password
   - discord_webhook_url
+  - discord_weekly_webhook_url
 
 services:
   backend:

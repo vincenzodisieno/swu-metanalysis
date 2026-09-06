@@ -27,7 +27,14 @@
 	 * behind a click, on a 27-inch screen.
 	 *
 	 * Grouped by the question each page answers, which is also how the guide is
-	 * organised.
+	 * organised, and ordered by what kind of answer it is: first the ones this
+	 * app computes - the standings, the matrix, the week - then the page that
+	 * says how it computed them, then the archive they were computed from, and
+	 * the writing last.
+	 *
+	 * The order is the rule rather than the accident of when each section was
+	 * built: "Weekly" arrived last and landing it at the end put a computed page
+	 * after the catalog and the news, which is not where anybody would look.
 	 *
 	 * A group of one renders as a plain link: wrapping a single destination in a
 	 * menu would cost a click and teach nothing. That is why the standings and
@@ -59,6 +66,26 @@
 				]
 			},
 			{
+				key: 'matchups',
+				label: m.nav_matchups(),
+				icon: SECTION_ICONS['/matchups'],
+				links: [
+					{ href: resolve('/matchups'), label: m.nav_matchups(), icon: SECTION_ICONS['/matchups'] }
+				]
+			},
+			{
+				key: 'weekly',
+				label: m.nav_weekly(),
+				icon: SECTION_ICONS['/weekly'],
+				links: [{ href: resolve('/weekly'), label: m.nav_weekly(), icon: SECTION_ICONS['/weekly'] }]
+			},
+			{
+				key: 'method',
+				label: m.nav_method(),
+				icon: SECTION_ICONS['/method'],
+				links: [{ href: resolve('/method'), label: m.nav_method(), icon: SECTION_ICONS['/method'] }]
+			},
+			{
 				key: 'results',
 				label: m.nav_results(),
 				icon: SECTION_ICONS['/tournaments'],
@@ -87,14 +114,6 @@
 				].filter((link) => !('show' in link) || link.show)
 			},
 			{
-				key: 'matchups',
-				label: m.nav_matchups(),
-				icon: SECTION_ICONS['/matchups'],
-				links: [
-					{ href: resolve('/matchups'), label: m.nav_matchups(), icon: SECTION_ICONS['/matchups'] }
-				]
-			},
-			{
 				key: 'cards',
 				label: m.nav_catalog(),
 				icon: SECTION_ICONS['/cards'],
@@ -112,12 +131,6 @@
 						icon: SECTION_ICONS['/releases']
 					}
 				]
-			},
-			{
-				key: 'method',
-				label: m.nav_method(),
-				icon: SECTION_ICONS['/method'],
-				links: [{ href: resolve('/method'), label: m.nav_method(), icon: SECTION_ICONS['/method'] }]
 			},
 			{
 				key: 'system',

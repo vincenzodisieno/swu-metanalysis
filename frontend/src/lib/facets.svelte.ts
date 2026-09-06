@@ -26,7 +26,10 @@ import { PLACEMENT_CUTS, PLACEMENT_FIELD, STICKY_SCOPE_FIELDS } from '$shared/li
  * a default, not a rule, so it arrives as two ordinary filter chips the reader
  * can take off.
  */
-export const DEFAULT_FORMAT = 'Premier';
+// Re-exported rather than spelled again: the backend already says which
+// format "the meta" means, and the weekly report defaults to the same word.
+export { DEFAULT_FORMAT } from '$shared/tournaments';
+import { DEFAULT_FORMAT } from '$shared/tournaments';
 
 type Period = {
 	id: string;

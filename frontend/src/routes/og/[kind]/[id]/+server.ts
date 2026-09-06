@@ -5,6 +5,7 @@ import { m } from '$lib/paraglide/messages';
 import { getLocale } from '$lib/paraglide/runtime';
 import { deckLabel, formatDate } from '$lib/utils';
 import { sameArchetype } from '$lib/archetype';
+import type { WeeklyReport } from '$lib/server/weekly';
 import type { Registry } from '$api-registry/schema';
 import type { RequestHandler } from './$types';
 
@@ -21,7 +22,7 @@ type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][
  * event, and the only difference between their cards is which language the
  * labels are in - which is what the `lang` parameter carries.
  */
-const KINDS = ['tournament', 'entry', 'player', 'archetype'] as const;
+const KINDS = ['tournament', 'entry', 'player', 'archetype', 'week'] as const;
 type Kind = (typeof KINDS)[number];
 
 const isKind = (value: string): value is Kind => (KINDS as readonly string[]).includes(value);
@@ -104,6 +105,29 @@ export const GET: RequestHandler = async (event) => {
 					{ label: m.meta_win_rate(), value: `${deck.winPercentage.toFixed(1)}%` },
 					{ label: m.meta_share(), value: `${deck.metaPercentage.toFixed(1)}%` },
 					{ label: m.meta_matches(), value: String(deck.totalMatches) }
+				],
+				siteName
+			};
+		}
+	} else if (kind === 'week') {
+		/*
+		 * The id is the week's Monday, which is what its address carries. The card
+		 * is named after the Saturday, because that is what a reader calls the
+		 * weekend it is about.
+		 */
+		const report = await apiGet<WeeklyReport>('weeks/report', { ...options, query: { week: id } });
+		if (report) {
+			card = {
+				eyebrow: m.weekly_title(),
+				title: m.weekly_week_of({ weekend: report.week.weekend }),
+				subtitle:
+					report.archetypes[0] != null
+						? deckLabel(report.archetypes[0].leader, report.archetypes[0].base)
+						: null,
+				stats: [
+					{ label: m.weekly_events(), value: String(report.totals.tournaments) },
+					{ label: m.weekly_entries(), value: String(report.totals.entries) },
+					{ label: m.meta_matches(), value: String(report.totals.matches) }
 				],
 				siteName
 			};

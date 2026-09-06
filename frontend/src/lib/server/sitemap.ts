@@ -27,11 +27,21 @@ export const SEGMENT_SIZE = Math.floor(50_000 / locales.length);
  */
 export const ARCHETYPE_PATH = '/meta';
 
+/**
+ * The weekly reports, listed whole like the archetypes.
+ *
+ * They are the pages that accumulate: one a week, each about a weekend somebody
+ * may go looking for months later, and none of them ever changes again once the
+ * week is closed.
+ */
+export const WEEK_PATH = '/weekly';
+
 /** Sections with one fixed address each, in the order they matter. */
 export const STATIC_PATHS = [
 	{ path: '/', priority: '1.0', changefreq: 'daily' },
 	{ path: '/meta', priority: '0.9', changefreq: 'daily' },
 	{ path: '/matchups', priority: '0.8', changefreq: 'daily' },
+	{ path: '/weekly', priority: '0.9', changefreq: 'weekly' },
 	{ path: '/decklists', priority: '0.8', changefreq: 'daily' },
 	{ path: '/tournaments', priority: '0.8', changefreq: 'daily' },
 	{ path: '/players', priority: '0.6', changefreq: 'weekly' },

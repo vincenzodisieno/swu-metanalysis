@@ -75,6 +75,13 @@ export default await Env.create(new URL('../', import.meta.url), {
   | have to publish a release without a channel to post it in.
   */
   DISCORD_RELEASE_WEBHOOK_URL: Env.schema.string.optional({ format: 'url', tld: false }),
+  /*
+   * A channel of its own for the weekly report, because it is a different
+   * audience: releases are for the handful of people who care that the software
+   * changed, the report is for everyone who plays. Left unset, Monday passes in
+   * silence rather than in the wrong room.
+   */
+  DISCORD_WEEKLY_WEBHOOK_URL: Env.schema.string.optional({ format: 'url', tld: false }),
 
   /*
   |----------------------------------------------------------

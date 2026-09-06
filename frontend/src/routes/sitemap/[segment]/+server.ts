@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { apiGet, optionsFrom } from '$lib/server/api';
 import {
 	ARCHETYPE_PATH,
+	WEEK_PATH,
 	RESOURCE_PATHS,
 	SEGMENT_SIZE,
 	STATIC_PATHS,
@@ -14,6 +15,7 @@ import type { RequestHandler } from './$types';
 
 type Row = { id: number; changed: string | null };
 type Archetype = { leader: string; base: string; changed: string | null };
+type Week = { week: string; weekend: string };
 
 /**
  * One segment, named `<resource>-<page>.xml` - or `static.xml`, which is the
@@ -50,6 +52,25 @@ export const GET: RequestHandler = async (event) => {
 					lastmod: row.changed,
 					changefreq: 'daily',
 					priority: '0.7'
+				})),
+				event.url.origin
+			)
+		);
+	}
+
+	if (name === 'weeks') {
+		const rows = await apiGet<Week[]>('weeks', optionsFrom(event));
+		if (!rows) error(404, 'Not found');
+
+		return xml(
+			urlset(
+				rows.map((row) => ({
+					// A closed week never changes again, so its own Sunday is its
+					// last modification for ever.
+					path: `${WEEK_PATH}/${row.week}`,
+					lastmod: row.weekend,
+					changefreq: 'yearly',
+					priority: '0.8'
 				})),
 				event.url.origin
 			)

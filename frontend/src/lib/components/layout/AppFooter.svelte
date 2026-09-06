@@ -16,6 +16,7 @@
 	const sections = $derived([
 		{ href: resolve('/meta'), label: m.nav_meta_standings() },
 		{ href: resolve('/matchups'), label: m.nav_matchups() },
+		{ href: resolve('/weekly'), label: m.nav_weekly() },
 		{ href: resolve('/decklists'), label: m.nav_decklists() },
 		{ href: resolve('/tournaments'), label: m.nav_tournaments() },
 		{ href: resolve('/players'), label: m.nav_players() },
