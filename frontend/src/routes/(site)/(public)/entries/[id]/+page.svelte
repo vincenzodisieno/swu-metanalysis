@@ -2,6 +2,7 @@
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import { resolve } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
+	import { archetypePath } from '$lib/archetype';
 	import { aspectDot, aspectSurface } from '$lib/aspects';
 	import { cardArtState, type CardType } from '$lib/cards.svelte';
 	import { GROUP_ORDER, compareCards, groupOf, type GroupKey } from '$lib/deck-groups';
@@ -61,11 +62,7 @@
 	);
 
 	/** The archetype this list is one example of, on the page that ranks it. */
-	const archetypeHref = $derived(
-		entry === null
-			? null
-			: `${resolve('/meta/deck')}?${new URLSearchParams({ leader: entry.leader, base: entry.base })}`
-	);
+	const archetypeHref = $derived(entry === null ? null : archetypePath(entry.leader, entry.base));
 
 	const GROUP_LABEL: Record<GroupKey, () => string> = {
 		ground: m.deck_group_ground,

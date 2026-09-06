@@ -5,6 +5,7 @@
 	import Button from '$lib/components/common/Button.svelte';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
+	import { archetypePath } from '$lib/archetype';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import Table, { type Column } from '$lib/components/common/Table.svelte';
 	import { aspectDot } from '$lib/aspects';
@@ -123,8 +124,7 @@
 
 	/** Archetype is identified by leader + base, so both travel in the query. */
 	function deckHref(deck: DeckScore): string {
-		const query = new URLSearchParams({ leader: deck.leader, base: deck.base });
-		return `${resolve('/meta/deck')}?${query}`;
+		return archetypePath(deck.leader, deck.base);
 	}
 
 	/**

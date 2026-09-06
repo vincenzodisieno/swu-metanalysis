@@ -751,6 +751,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/sitemap_controller').default['index']>>>
     }
   }
+  'sitemap.sitemap.archetypes': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/sitemap/archetypes'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/sitemap_controller').default['archetypes']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/sitemap_controller').default['archetypes']>>>
+    }
+  }
   'sitemap.sitemap.show': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/sitemap/:resource'

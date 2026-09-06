@@ -12,6 +12,76 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.7.0] - 2026-09-06
+
+### Aggiunto
+
+- **Ogni archetipo ha una pagina sua.** Cliccando una coppia leader + base si
+  apre una pagina con un indirizzo proprio, che si può mandare a qualcuno:
+  posizione, percentuali di vittoria, quota di meta, e ogni numero col campione
+  su cui è calcolato.
+- Dentro, **di cosa è fatto il mazzo**: le carte divise in nucleo, comuni e
+  flessibili con la soglia scritta accanto, main e sideboard separati, e per
+  ogni carta quante copie ne girano le liste.
+- **Lo scarto**: quanto vince chi porta una carta rispetto a chi, nello stesso
+  archetipo, la lascia fuori. È la colonna che dice se una carta flessibile sta
+  guadagnando il suo posto. Resta vuota quando chi la esclude è troppo poco
+  perché il confronto dica qualcosa.
+- Tre pulsanti ricalcolano le carte su **tutte le liste, solo i Top 8 o solo i
+  vincitori**, per vedere cosa distingue una lista che vince da una che
+  partecipa.
+- In fondo alla pagina, i matchup migliori e peggiori e le liste vere
+  dell'archetipo.
+- Lo scarto compare solo quando **entrambi** i gruppi confrontati hanno
+  abbastanza liste e abbastanza partite, e quando manca dice quale dei due è
+  troppo sottile invece di lasciare un trattino.
+- Nel sideboard la diffusione è quella del sideboard: prima ripeteva quella del
+  mazzo principale, e una carta in un solo sideboard risultava al 100%.
+
+- **I filtri ci sono anche sulla pagina dell'archetipo**, gli stessi della
+  classifica: set, formato, periodo, paese, tipo di torneo e taglio ricalcolano
+  tutta la pagina. Restringere a un ambito in cui l'archetipo non è mai stato
+  registrato ora lo dice, invece di rispondere «pagina non trovata».
+
+- Dentro la pagina dell'archetipo, ogni carta porta ora anche **le vittorie per
+  numero di copie** (una, due o tre) e la colonna **Senza**, cioè le liste che in
+  quella zona non ce l'hanno.
+- **Solo contro.** Si sceglie un avversario e le due tabelle delle carte si
+  ricalcolano sulle sole partite giocate contro quell'archetipo. Si sceglie anche
+  cliccando un nome nella tabella dei matchup.
+
+### Cambiato
+
+- **Il rendimento delle carte non è più una pagina a parte: è dentro la pagina
+  dell'archetipo.** Tutto quello che mostrava — copie, colonna Senza, avversario
+  singolo, elenco completo dei matchup — è lì, insieme a quello che la pagina
+  dell'archetipo aveva già. I vecchi indirizzi continuano a funzionare e portano
+  al mazzo giusto.
+- **Le percentuali non si somigliano più.** Nelle tabelle delle carte una
+  diffusione è una barra lunga quanto se stessa, una percentuale di vittoria è
+  una cella tinta di verde o di rosso rispetto alla media dell'archetipo, e lo
+  scarto resta l'unico numero col segno. Sotto la soglia di campione la cella
+  resta neutra.
+- **Il taglio non è più anche un filtro** sulla pagina dell'archetipo: sono i tre
+  pulsanti sopra le tabelle. Erano due controlli con lo stesso nome e due
+  significati diversi.
+- **La pagina non si allunga più con il mazzo.** Carte, matchup e liste stanno in
+  riquadri che scorrono dentro di sé: niente si apre e niente si chiude, e su uno
+  schermo largo mazzo principale e sideboard stanno affiancati.
+- Ovunque compaia una coppia leader + base, il collegamento porta alla pagina
+  dell'archetipo.
+- **Nel sideboard lo scarto confronta chi ha la carta in sideboard con chi non
+  ce l'ha in sideboard.** Prima confrontava chi la giocava in una zona qualsiasi
+  con chi non la giocava affatto, e una carta che tutti hanno nel mazzo
+  principale risultava «quasi tutte la giocano» anche sotto il sideboard.
+
+### Corretto
+
+- **Scegliere un periodo non blocca più il sito.** Selezionare un periodo dentro
+  un set faceva comparire due volte lo stesso filtro fra le etichette in cima
+  alla barra, e da lì in poi la pagina non rispondeva più ai clic — su ogni
+  pagina, finché il filtro restava applicato.
+
 ## [1.6.0] - 2026-09-04
 
 ### Aggiunto

@@ -21,11 +21,34 @@ export type CardCopyStats = {
   winPercentage: number
 }
 
+/**
+ * One card as it is used in one zone, against the decks that do not use it
+ * there.
+ *
+ * The card-level `without` below cannot answer a sideboard question: a staple
+ * that every main deck runs leaves almost nobody in the group that skipped it
+ * entirely, so a sideboard copy of it read against that group says "everybody
+ * plays this" under a heading about sideboards. Split by zone, the comparison
+ * is the one a reader is actually making - the lists with it in the side
+ * against the lists without it in the side, main deck copies included on both
+ * sides because they are not what is being asked about.
+ */
+export type CardZoneStats = {
+  zone: 'main' | 'side'
+  decks: number
+  matches: number
+  games: number
+  winPercentage: number
+  without: { decks: number; matches: number; games: number; winPercentage: number } | null
+}
+
 export type DeckCardStats = {
   name: string
   /** Decks running the card at all, in either zone; drives the default order. */
   decks: number
   copies: CardCopyStats[]
+  /** The same comparison as `without`, asked once per zone; see CardZoneStats. */
+  zones: CardZoneStats[]
   /**
    * The rest of the archetype: the decks that left the card out entirely.
    *
@@ -1000,7 +1023,7 @@ export default class MetaManager {
     for (const row of rows.rows as Record<string, unknown>[]) {
       const name = String(row.name)
       const games = Number(row.games)
-      const card = byCard.get(name) ?? { name, decks: 0, copies: [], without: null }
+      const card = byCard.get(name) ?? { name, decks: 0, copies: [], zones: [], without: null }
       card.copies.push({
         zone: row.zone === 'side' ? 'side' : 'main',
         quantity: Number(row.quantity),
@@ -1059,6 +1082,63 @@ export default class MetaManager {
               ),
             }
           : null
+    }
+
+    /*
+     * The same subtraction, once per zone: a list either runs the card in this
+     * zone or it does not, and the two groups partition the baseline exactly as
+     * the card-level pair does. A list running it in both zones belongs to the
+     * "with" group of both, which is what makes each zone's answer readable on
+     * its own.
+     */
+    const zoneTotals = await trx.rawQuery(
+      `with ${ENTRY_STATS},
+       card_zone_entries as (
+         select distinct dc.name, dc.zone, dc.entry_id
+         from deck_cards dc
+         join entry_stats es on es.entry_id = dc.entry_id
+       )
+       select cze.name,
+              cze.zone,
+              count(*)::int as decks,
+              sum(es.matches)::int as matches,
+              sum(es.games)::int as games,
+              sum(es.wins)::int as wins,
+              sum(es.draws)::int as draws
+       from card_zone_entries cze
+       join entry_stats es on es.entry_id = cze.entry_id
+       group by cze.name, cze.zone`,
+      bindings
+    )
+
+    for (const row of zoneTotals.rows as Record<string, unknown>[]) {
+      const card = byCard.get(String(row.name))
+      if (!card) continue
+
+      const games = Number(row.games)
+      const withoutGames = baselineGames - games
+      card.zones.push({
+        zone: row.zone === 'side' ? 'side' : 'main',
+        decks: Number(row.decks),
+        matches: Number(row.matches),
+        games,
+        winPercentage: round2(rate(Number(row.wins), Number(row.draws), games) * 100),
+        without:
+          withoutGames > 0
+            ? {
+                decks: baseline.decks - Number(row.decks),
+                matches: baseline.matches - Number(row.matches),
+                games: withoutGames,
+                winPercentage: round2(
+                  rate(
+                    baselineWins - Number(row.wins),
+                    baselineDraws - Number(row.draws),
+                    withoutGames
+                  ) * 100
+                ),
+              }
+            : null,
+      })
     }
 
     const cards = [...byCard.values()].sort(

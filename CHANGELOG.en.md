@@ -6,6 +6,73 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.7.0] - 2026-09-06
+
+### Added
+
+- **Every archetype has a page of its own.** Clicking a leader + base pair opens
+  a page with its own address, one you can send to somebody: position, win
+  rates, meta share, and every figure with the sample it rests on.
+- Inside, **what the deck is made of**: cards split into core, common and
+  flexible with the threshold written next to each, main and sideboard kept
+  apart, and how many copies the lists run of each card.
+- **The difference**: how much better the lists that play a card do than the
+  ones that, in the same archetype, leave it out. It is the column that says
+  whether a flexible card is earning its slot. Left blank when too few leave it
+  out for the comparison to mean anything.
+- Three buttons recompute the cards over **every list, the Top 8 only, or the
+  winners only**, to see what separates a list that wins from one that turns up.
+- At the foot of the page, the best and worst matchups and the archetype's real
+  decklists.
+
+- The difference now appears only when **both** compared groups have enough
+  lists and enough games, and when it does not, it says which of the two is too
+  thin rather than leaving a dash.
+- Sideboard reach is now the sideboard's own: it repeated the main deck's, so a
+  card in a single sideboard read as 100%.
+
+- **The archetype page carries the filters too**, the same ones the standings
+  have: set, format, period, country, event type and cut recompute the whole
+  page. Narrowing to a scope the archetype was never registered in now says so
+  instead of answering "page not found".
+
+- Inside the archetype page, every card now also carries **win rates per copy
+  count** (one, two or three) and a **Without** column: the lists that do not run
+  it in that zone.
+- **Only against.** Pick an opponent and both card tables recompute over the
+  games played against that archetype alone. Picking a name in the matchup table
+  does the same.
+
+### Changed
+
+- **Card performance is no longer a page of its own: it is inside the archetype
+  page.** Everything it showed - copies, the Without column, a single opponent,
+  the full matchup list - is there, alongside what the archetype page already
+  had. The old addresses still work and land on the right deck.
+- **The percentages no longer look alike.** In the card tables a reach is a bar
+  as long as itself, a win rate is a cell tinted green or red against the
+  archetype average, and the difference stays the only signed number. Below the
+  sample floor the cell stays plain.
+- **The cut is no longer a filter as well** on the archetype page: it is the
+  three buttons over the tables. They were two controls with one name and two
+  meanings.
+- **The page no longer grows with the deck.** Cards, matchups and lists sit in
+  panels that scroll inside themselves: nothing opens and nothing closes, and on
+  a wide screen the main deck and the sideboard sit side by side.
+- Wherever a leader + base pair appears, the link leads to the archetype's page.
+- **In the sideboard, the difference compares the lists that have the card in
+  the sideboard against the lists that do not have it there.** It used to
+  compare the lists running it in any zone against the ones running it nowhere,
+  so a card everybody plays in the main deck read as "nearly every list runs it"
+  under the sideboard heading as well.
+
+### Fixed
+
+- **Picking a period no longer freezes the site.** Choosing a period inside a
+  set printed the same filter twice among the chips at the top of the bar, and
+  from that point the page stopped responding to clicks - on every page, for as
+  long as the filter stayed applied.
+
 ## [1.6.0] - 2026-09-04
 
 ### Added

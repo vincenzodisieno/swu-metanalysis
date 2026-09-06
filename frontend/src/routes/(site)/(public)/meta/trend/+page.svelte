@@ -2,6 +2,7 @@
 	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
+	import { archetypePath } from '$lib/archetype';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { aspectDot, aspectText } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
@@ -55,8 +56,7 @@
 
 	/** Wherever an archetype is named, it is a way into the page that ranks it. */
 	function deckHref(deck: Deck): string {
-		const params = new URLSearchParams({ leader: deck.leader, base: deck.base });
-		return `${resolve('/meta/deck')}?${params}`;
+		return archetypePath(deck.leader, deck.base);
 	}
 
 	/**

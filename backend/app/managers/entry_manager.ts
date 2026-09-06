@@ -6,7 +6,7 @@ import ReadManager, { type QueryContext } from '#managers/read_manager'
 import { equals } from '#managers/filters'
 import type { ModifierMap } from '#managers/modifiers'
 import { PLACEMENT_FIELD, type ListSort } from '#constants/list_query'
-import { baseArchetype, baseArchetypeSql } from '#constants/star_wars'
+import { baseArchetype, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
 import {
   DEFAULT_VARIANT,
   DISPLAY_CURRENCY,
@@ -133,6 +133,17 @@ export type EntryDetail = {
 /** The archetype rule over the base joined in preload(); see baseArchetypeSql. */
 const BASE_ARCHETYPE_EXPRESSION = baseArchetypeSql('base_cards', 'entries.base_name')
 
+/**
+ * The leader written the way the meta table writes it, name and subtitle
+ * together.
+ *
+ * Not `leaderCardId`: two printings of one leader are two rows in `cards` and
+ * one archetype to a reader, and the standings group by this label. A page that
+ * lists "the decks of this archetype" has to ask the same question the ranking
+ * answered, or it lists a subset of them.
+ */
+const LEADER_LABEL_EXPRESSION = leaderLabelSql('leader_cards', 'entries.leader_name')
+
 export default class EntryManager extends ReadManager<typeof Entry> {
   protected model = Entry
   protected filters = [
@@ -174,6 +185,12 @@ export default class EntryManager extends ReadManager<typeof Entry> {
       expression: BASE_ARCHETYPE_EXPRESSION,
       operators: ['eq', 'in'],
     },
+    /** The other half of an archetype's identity; see LEADER_LABEL_EXPRESSION. */
+    leaderLabel: {
+      column: 'entries.leader_name',
+      expression: LEADER_LABEL_EXPRESSION,
+      operators: ['eq', 'in'],
+    },
     playerId: { column: 'entries.player_id', operators: ['eq', 'in'] },
     playerName: { column: 'players.name', operators: ['contains'], sortable: true },
   }
@@ -201,6 +218,8 @@ export default class EntryManager extends ReadManager<typeof Entry> {
         // matched no printing still belongs in the list, and the expression
         // falls back to its raw name.
         .leftJoin('cards as base_cards', 'base_cards.id', 'entries.base_card_id')
+        // The same, for the leader half of the archetype filter.
+        .leftJoin('cards as leader_cards', 'leader_cards.id', 'entries.leader_card_id')
         // An entry whose player never published a list is a standing, not a
         // decklist. It belongs in the tournament's table and its absence is
         // already counted there as a missing deck; here it would be a row that

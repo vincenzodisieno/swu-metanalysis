@@ -1,10 +1,19 @@
 import { error } from '@sveltejs/kit';
 import { apiGet, optionsFrom } from '$lib/server/api';
-import { RESOURCE_PATHS, SEGMENT_SIZE, STATIC_PATHS, urlset, xml } from '$lib/server/sitemap';
+import {
+	ARCHETYPE_PATH,
+	RESOURCE_PATHS,
+	SEGMENT_SIZE,
+	STATIC_PATHS,
+	urlset,
+	xml
+} from '$lib/server/sitemap';
+import { slug } from '$lib/archetype';
 import type { SitemapResource } from '$lib/server/sitemap';
 import type { RequestHandler } from './$types';
 
 type Row = { id: number; changed: string | null };
+type Archetype = { leader: string; base: string; changed: string | null };
 
 /**
  * One segment, named `<resource>-<page>.xml` - or `static.xml`, which is the
@@ -24,6 +33,23 @@ export const GET: RequestHandler = async (event) => {
 					path: entry.path,
 					changefreq: entry.changefreq,
 					priority: entry.priority
+				})),
+				event.url.origin
+			)
+		);
+	}
+
+	if (name === 'archetypes') {
+		const rows = await apiGet<Archetype[]>('sitemap/archetypes', optionsFrom(event));
+		if (!rows) error(404, 'Not found');
+
+		return xml(
+			urlset(
+				rows.map((row) => ({
+					path: `${ARCHETYPE_PATH}/${slug(row.leader)}/${slug(row.base)}`,
+					lastmod: row.changed,
+					changefreq: 'daily',
+					priority: '0.7'
 				})),
 				event.url.origin
 			)

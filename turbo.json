@@ -5,18 +5,35 @@
 			"cache": false
 		},
 		"dev": {
-			"dependsOn": ["db:setup"],
+			"dependsOn": [
+				"db:setup"
+			],
 			"cache": false,
 			"persistent": true
 		},
 		"worker": {
-			"dependsOn": ["db:setup"],
+			"dependsOn": [
+				"db:setup"
+			],
+			"cache": false,
+			"persistent": true
+		},
+		"worker:scraper": {
+			"dependsOn": [
+				"db:setup"
+			],
 			"cache": false,
 			"persistent": true
 		},
 		"build": {
-			"dependsOn": ["^build"],
-			"outputs": ["build/**", ".svelte-kit/**", "dist/**"]
+			"dependsOn": [
+				"^build"
+			],
+			"outputs": [
+				"build/**",
+				".svelte-kit/**",
+				"dist/**"
+			]
 		},
 		"lint": {
 			"outputs": []

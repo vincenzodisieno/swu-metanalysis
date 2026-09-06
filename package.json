@@ -4,7 +4,7 @@
 	"version": "0.0.0",
 	"packageManager": "pnpm@11.5.1",
 	"scripts": {
-		"dev": "turbo run dev worker",
+		"dev": "turbo run dev worker worker:scraper",
 		"build": "turbo run build",
 		"lint": "turbo run lint",
 		"format": "turbo run format",

@@ -257,6 +257,8 @@ router
     router
       .group(() => {
         router.get('/', [controllers.Sitemap, 'index'])
+        // Before the parameter, or `archetypes` would be read as a resource name.
+        router.get('archetypes', [controllers.Sitemap, 'archetypes'])
         router.get(':resource', [controllers.Sitemap, 'show'])
       })
       .prefix('sitemap')

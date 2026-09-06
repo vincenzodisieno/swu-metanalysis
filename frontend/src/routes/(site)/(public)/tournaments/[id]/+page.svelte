@@ -8,6 +8,7 @@
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { archetypePath } from '$lib/archetype';
 	import Card from '$lib/components/common/Card.svelte';
 	import Badge from '$lib/components/common/Badge.svelte';
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
@@ -49,8 +50,7 @@
 
 	/** Wherever an archetype is named, it is a way into the page that ranks it. */
 	function archetypeHref(deck: { leader: string; base: string }): string {
-		const params = new URLSearchParams({ leader: deck.leader, base: deck.base });
-		return `${resolve('/meta/deck')}?${params}`;
+		return archetypePath(deck.leader, deck.base);
 	}
 
 	const tabs = $derived(

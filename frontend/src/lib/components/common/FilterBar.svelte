@@ -38,7 +38,11 @@
 	 * above a bar with one control in it.
 	 */
 	const applied = $derived(
-		filters.filter((descriptor) => query.valueOf(descriptor.field) !== undefined).length
+		new Set(
+			filters
+				.filter((descriptor) => query.valueOf(descriptor.field) !== undefined)
+				.map((descriptor) => descriptor.field)
+		).size
 	);
 
 	/**
@@ -194,11 +198,26 @@
 		filters.filter((descriptor) => descriptor.type !== 'period' || descriptor.options.length > 0)
 	);
 
-	const chips = $derived(
-		filters
-			.map((descriptor) => ({ descriptor, text: describe(descriptor) }))
-			.filter((chip) => chip.text !== null)
-	);
+	/**
+	 * One chip per field, not per control.
+	 *
+	 * The period picker and the date range write the same `date` filter, so a
+	 * period picked from the list described itself twice - and the two chips
+	 * carried the same key, which is a hard error in a keyed block: the render
+	 * threw and the page stopped responding to anything. The first descriptor
+	 * that can describe the value wins, which is the period, and the range only
+	 * speaks for a span no period matches.
+	 */
+	const chips = $derived.by(() => {
+		const out: { descriptor: FilterDescriptor; text: string }[] = [];
+		for (const descriptor of filters) {
+			if (out.some((chip) => chip.descriptor.field === descriptor.field)) continue;
+			const text = describe(descriptor);
+			if (text === null) continue;
+			out.push({ descriptor, text });
+		}
+		return out;
+	});
 
 	/**
 	 * A one-sided range is stored as gte or lte with a bare string, so reading

@@ -42,6 +42,8 @@
 
 	const title = $derived(meta?.title ? `${meta.title} · ${m.app_name()}` : m.app_name());
 	const description = $derived(meta?.description ?? m.seo_default_description());
+	const trimSlash = (path: string) => (path.length > 1 ? path.replace(/\/$/, '') : path);
+
 	const canonical = $derived(`${page.url.origin}${page.url.pathname}`);
 
 	/**
@@ -60,7 +62,11 @@
 		const route = deLocalizeUrl(page.url).pathname;
 		return locales.map((locale) => ({
 			locale,
-			href: `${page.url.origin}${localizeHref(route, { locale })}`
+			// The trailing slash is trimmed for the same reason the sitemap trims it:
+			// localizing `/` gives `/it/`, which redirects to `/it`. A page whose
+			// canonical says one address while its own alternate says another that
+			// forwards is a page contradicting itself.
+			href: `${page.url.origin}${trimSlash(localizeHref(route, { locale }))}`
 		}));
 	});
 

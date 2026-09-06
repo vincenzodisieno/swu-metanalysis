@@ -199,8 +199,118 @@ quantità non è scritta a mano da nessuna parte — sta in
 Ovunque compaia una coppia leader + base — la classifica, la matrice degli
 scontri, la classifica di un torneo, la carriera di un giocatore, una lista
 aperta, i riquadri della dashboard — **cliccarla porta alla pagina di
-quell'archetipo**, quella che ne mostra le carte e i matchup. Non serve tornare
-alla classifica e ritrovarcelo.
+quell'archetipo**. Non serve tornare alla classifica e ritrovarcelo.
+
+Quella pagina ha un indirizzo suo, del tipo `/meta/cad-bane-still-faster-than-you/vigilance`,
+quindi si manda a qualcuno e resta valida.
+
+### Cosa c'è dentro
+
+**In alto, come va.** Posizione in classifica, percentuale di vittoria smussata
+e grezza, Top 8, quota di meta e match giocati. Ogni numero porta sotto di sé il
+campione su cui è calcolato.
+
+**«Di cosa è fatto».** Due tabelle affiancate, mazzo principale e sideboard,
+perché sono due decisioni diverse: il main è la costruzione, il side è il piano
+contro un avversario preciso. Dentro ciascuna, le carte sono divise in tre
+gruppi per quanto sono diffuse, con la soglia scritta accanto al titolo:
+
+| Gruppo | Vuol dire |
+|---|---|
+| **Nucleo** | In almeno l'80% delle liste. Toglierle vuol dire giocare un altro mazzo |
+| **Comuni** | Fra il 33% e l'80%. La lista resta riconoscibile con o senza |
+| **Flessibili** | Sotto il 33%. Qui sta la scelta di chi costruisce |
+
+Ogni riga è una carta, e le colonne sono queste:
+
+| Colonna | Cosa dice |
+|---|---|
+| **Giocata in** | In quante liste di quell'archetipo sta, in quella zona, e la percentuale |
+| **Senza** | Le vittorie delle liste che in quella zona non ce l'hanno: è il metro |
+| **1 / 2 / 3** | Le vittorie di chi la porta in quel numero di copie, e quante liste sono |
+| **Scarto** | Le vittorie di chi la gioca meno quelle di chi non la gioca |
+
+Le colonne per numero di copie sono il motivo per cui la tabella non somma: una
+carta in 3 copie e la stessa in 1 sono due scelte diverse, e sommarle nasconde
+esattamente il confronto che stai cercando.
+
+Sono tutte percentuali, ma non sono la stessa cosa, e infatti sono disegnate in
+tre modi diversi:
+
+| Come è disegnata | Cosa vuol dire |
+|---|---|
+| Barra grigia che riempie la cella | Una diffusione: quanto è lunga, tanto è diffusa |
+| Cella tinta di verde o di rosso | Una percentuale di vittoria, sopra o sotto la media dell'archetipo |
+| Numero col segno, verde o rosso | Lo scarto, l'unico numero con un segno in tutta la pagina |
+
+La tinta si scurisce man mano che la percentuale si stacca dalla media, così una
+colonna si scorre invece di leggerla. E **resta assente sotto la soglia di
+campione**: una cella che poche liste hanno giocato non ha diritto di sembrare
+una risposta. Verde e rosso qui sono sempre rispetto alla media dell'archetipo,
+mai rispetto al 50%.
+
+Nessuna tabella si apre e si chiude: le carte ci sono tutte, e ogni tabella
+scorre dentro il suo riquadro invece di allungare la pagina.
+
+**Lo scarto è la colonna che non trovi altrove.** È la percentuale di vittoria
+delle liste che giocano quella carta meno quella delle liste dello stesso
+archetipo che non la giocano. `+4.2` vuol dire che chi la porta vince quattro
+punti in più di chi la lascia fuori, a parità di mazzo.
+
+Il confronto è **dentro la zona in cui stai leggendo**. Nella tabella del
+sideboard il gruppo di controllo sono le liste che quella carta nel sideboard
+non ce l'hanno — anche se ce l'hanno nel main. Altrimenti una carta che tutti
+giocano nel mazzo principale e qualcuno anche in side risultava «quasi tutte la
+giocano» sotto il titolo del sideboard, che è la risposta a una domanda che
+nessuno aveva fatto.
+
+Al posto del numero può comparire una di tre frasi, e dicono cose diverse:
+
+| Cosa leggi | Vuol dire |
+|---|---|
+| **la giocano tutte** | Nessuna lista la esclude: non c'è un secondo gruppo da confrontare |
+| **quasi tutte** | Chi la esclude è troppo poco perché la sua percentuale significhi qualcosa |
+| **poche liste** | È la carta stessa a essere giocata da troppe poche liste |
+
+Le soglie non sono fisse: si adattano a quante liste ha l'archetipo che stai
+guardando, e servono **entrambi** i gruppi abbastanza grandi. Due liste che
+hanno fatto molte partite non bastano: sono due persone, non due prove.
+
+Main e sideboard hanno diffusioni separate. Una carta in tutti i mazzi
+principali e in un solo sideboard risulta al 100% sopra e all'1% sotto, perché
+sono due domande diverse.
+
+**Fra quali liste.** I tre pulsanti — tutte, solo Top 8, solo vincitori —
+ricalcolano le carte su quel sottoinsieme. È il modo più diretto per vedere cosa
+distingue una lista che vince da una che partecipa. I numeri in alto restano su
+tutte le liste.
+
+**Solo contro.** Accanto ai tre pulsanti c'è un campo per scegliere un
+avversario: le due tabelle si ricalcolano sulle sole partite giocate contro
+quell'archetipo. È la domanda «questa carta è buona *qui*»: una tre copie in
+side che sul campo intero sembra peso morto è spesso il motivo per cui il mazzo
+batte un avversario preciso. Si sceglie anche cliccando il nome di un avversario
+nella tabella dei matchup. Un matchup è una fetta di una fetta, quindi sotto una
+certa soglia le percentuali restano grigie e la pagina lo scrive.
+
+**I filtri ci sono anche qui**, in cima alla pagina: set, formato, periodo,
+paese e tipo di torneo. Tutta la pagina — i numeri in alto, le carte, i matchup,
+le liste — si ricalcola su quello che scegli. Se restringi a un ambito in cui
+quell'archetipo non è mai stato registrato la pagina te lo dice e resta lì:
+basta allargare.
+
+Il **taglio** invece qui non sta nei filtri: sono i tre pulsanti sopra le
+tabelle. Non è la stessa cosa detta due volte, sono due cose diverse — i
+pulsanti scelgono su quali liste sono contate le carte e lasciano i numeri in
+alto su tutte, mentre il filtro restringeva la pagina intera. Un controllo che
+sulla stessa pagina vuol dire due cose a seconda di dove lo tocchi è peggio di
+entrambi, quindi ne è rimasto uno solo. Se arrivi qui con un taglio già scelto
+altrove, questa pagina lo ignora e te lo ridà come pulsante.
+
+**In fondo**, due riquadri affiancati: **tutti i matchup** del mazzo, ordinati
+per percentuale di vittoria con quelli su pochi match in coda e in grigio, e le
+**liste vere** di quell'archetipo. Anche questi scorrono dentro di sé: non c'è
+niente da aprire.
 
 Stessa cosa per i nomi propri: **il nome di un giocatore apre la sua scheda** e
 **il nome di un torneo apre l'evento**, in ogni elenco in cui compaiono.
@@ -420,33 +530,6 @@ riempie la barra nella classifica e a cui il punteggio smette di contare
 presenza. Così un grafico qui e una barra là hanno la stessa altezza, e due
 visite a distanza di una settimana disegnano lo stesso mazzo alla stessa quota.
 Un mazzo che supera il 15% allunga la scala, non viene tagliato.
-
-## Rendimento delle carte
-
-Ci si arriva cliccando un mazzo dalla classifica. Risponde a: *dentro questo
-archetipo, quali carte si meritano lo slot*.
-
-In alto arte del leader e della base, e la **media dell'archetipo**: è il metro
-contro cui si leggono tutte le celle sotto.
-
-La tabella ha una riga per carta e una colonna per numero di copie, separate fra
-mazzo principale e sideboard: una carta in 3 copie e la stessa in 1 sono due
-scelte diverse, sommarle nasconde esattamente il confronto che stai cercando.
-Ogni cella è la percentuale di vittoria dei mazzi che giocano quella carta in
-quel numero di copie, con sotto quanti mazzi sono.
-
-La colonna **Senza** è il gruppo di controllo: i mazzi dell'archetipo che quella
-carta non la giocano affatto. Senza di lei una carta si può confrontare solo con
-la media dell'archetipo — di cui però fa parte, quindi una carta che giocano
-tutti sembra sempre non fare niente. Un trattino significa che la giocano tutti e
-non c'è nulla con cui confrontare.
-
-Verde e rosso sono rispetto alla media dell'archetipo, non rispetto al 50%.
-
-**I matchup stanno in fondo**, chiusi, con i tre migliori e i tre peggiori sempre
-visibili. La lista intera si apre col pulsante: è la stessa informazione della
-matrice, ma già filtrata sul mazzo che ti interessa, senza doverti cercare la
-riga giusta in una griglia.
 
 ## Utilizzo carta
 

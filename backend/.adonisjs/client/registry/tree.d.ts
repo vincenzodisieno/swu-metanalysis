@@ -116,6 +116,7 @@ export interface ApiDefinition {
   sitemap: {
     sitemap: {
       index: typeof routes['sitemap.sitemap.index']
+      archetypes: typeof routes['sitemap.sitemap.archetypes']
       show: typeof routes['sitemap.sitemap.show']
     }
   }

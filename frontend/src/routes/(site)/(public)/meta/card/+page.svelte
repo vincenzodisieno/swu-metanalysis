@@ -4,6 +4,7 @@
 	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
+	import { archetypePath } from '$lib/archetype';
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
 	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
@@ -167,8 +168,7 @@
 		'flex flex-col gap-3 rounded-lg border border-border bg-card p-3 active:bg-accent/50';
 
 	function deckHref(usage: Usage): string {
-		const params = new URLSearchParams({ leader: usage.leader, base: usage.base });
-		return `${resolve('/meta/deck')}?${params}`;
+		return archetypePath(usage.leader, usage.base);
 	}
 </script>
 

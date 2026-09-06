@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { apiGet, optionsFrom } from '$lib/server/api';
 import { m } from '$lib/paraglide/messages';
+import { resolve } from '$lib/paths';
 import { breadcrumbs } from '$lib/server/structured-data';
 import { deckLabel } from '$lib/utils';
 import type { Registry } from '$api-registry/schema';
@@ -34,7 +35,7 @@ export const load: PageServerLoad = async (event) => {
 			])
 		],
 		meta: {
-			image: `/og/entry/${entry.id}`,
+			image: resolve('/og/[kind]/[id]', { kind: 'entry', id: String(entry.id) }),
 			title,
 			description: m.seo_entry_description({ event: entry.tournament.name })
 		}

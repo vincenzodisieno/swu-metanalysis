@@ -66,6 +66,7 @@ export type ScannedRoutes = {
     'cards.cards.printings': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
     'sitemap.sitemap.index': { paramsTuple?: []; params?: {} }
+    'sitemap.sitemap.archetypes': { paramsTuple?: []; params?: {} }
     'sitemap.sitemap.show': { paramsTuple: [ParamValue]; params: {'resource': ParamValue} }
     'articles.articles.index': { paramsTuple?: []; params?: {} }
     'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
@@ -132,6 +133,7 @@ export type ScannedRoutes = {
     'cards.cards.printings': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
     'sitemap.sitemap.index': { paramsTuple?: []; params?: {} }
+    'sitemap.sitemap.archetypes': { paramsTuple?: []; params?: {} }
     'sitemap.sitemap.show': { paramsTuple: [ParamValue]; params: {'resource': ParamValue} }
     'articles.articles.index': { paramsTuple?: []; params?: {} }
     'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
@@ -188,6 +190,7 @@ export type ScannedRoutes = {
     'cards.cards.printings': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
     'sitemap.sitemap.index': { paramsTuple?: []; params?: {} }
+    'sitemap.sitemap.archetypes': { paramsTuple?: []; params?: {} }
     'sitemap.sitemap.show': { paramsTuple: [ParamValue]; params: {'resource': ParamValue} }
     'articles.articles.index': { paramsTuple?: []; params?: {} }
     'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }

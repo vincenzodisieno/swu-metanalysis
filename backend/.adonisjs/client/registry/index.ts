@@ -378,6 +378,12 @@ const routes = {
     tokens: [{"old":"/api/v1/sitemap","type":0,"val":"api","end":""},{"old":"/api/v1/sitemap","type":0,"val":"v1","end":""},{"old":"/api/v1/sitemap","type":0,"val":"sitemap","end":""}],
     types: placeholder as Registry['sitemap.sitemap.index']['types'],
   },
+  'sitemap.sitemap.archetypes': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/sitemap/archetypes',
+    tokens: [{"old":"/api/v1/sitemap/archetypes","type":0,"val":"api","end":""},{"old":"/api/v1/sitemap/archetypes","type":0,"val":"v1","end":""},{"old":"/api/v1/sitemap/archetypes","type":0,"val":"sitemap","end":""},{"old":"/api/v1/sitemap/archetypes","type":0,"val":"archetypes","end":""}],
+    types: placeholder as Registry['sitemap.sitemap.archetypes']['types'],
+  },
   'sitemap.sitemap.show': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/sitemap/:resource',

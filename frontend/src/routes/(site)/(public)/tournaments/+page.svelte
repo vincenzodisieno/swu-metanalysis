@@ -3,6 +3,7 @@
 	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
+	import { archetypePath } from '$lib/archetype';
 	import Button from '$lib/components/common/Button.svelte';
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import InfiniteTable from '$lib/components/common/InfiniteTable.svelte';
@@ -34,8 +35,7 @@
 	// first and replaces it a moment later.
 	/** Wherever an archetype is named, it is a way into the page that ranks it. */
 	function archetypeHref(deck: { leader: string; base: string }): string {
-		const params = new URLSearchParams({ leader: deck.leader, base: deck.base });
-		return `${resolve('/meta/deck')}?${params}`;
+		return archetypePath(deck.leader, deck.base);
 	}
 
 	const scoped = createScopedListQuery();

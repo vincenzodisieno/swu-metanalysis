@@ -20,6 +20,13 @@ import { locales, localizeHref } from '$lib/paraglide/runtime';
  */
 export const SEGMENT_SIZE = Math.floor(50_000 / locales.length);
 
+/**
+ * The archetype pages have no id and no segment of their own: they are pairs,
+ * they number in the hundreds, and they are the pages a search for a deck name
+ * should land on. Listed whole, in the static file's company.
+ */
+export const ARCHETYPE_PATH = '/meta';
+
 /** Sections with one fixed address each, in the order they matter. */
 export const STATIC_PATHS = [
 	{ path: '/', priority: '1.0', changefreq: 'daily' },
