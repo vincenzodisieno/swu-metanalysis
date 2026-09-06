@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { apiGet, optionsFrom } from '$lib/server/api';
 import { m } from '$lib/paraglide/messages';
+import { resolve } from '$lib/paths';
 import { breadcrumbs } from '$lib/server/structured-data';
 import { encodeListQuery, EMPTY_LIST_QUERY, LIST_QUERY_PARAM } from '$shared/list_query';
 import type { Registry } from '$api-registry/schema';
@@ -34,7 +35,7 @@ export const load: PageServerLoad = async (event) => {
 			])
 		],
 		meta: {
-			image: `/og/player/${event.params.id}`,
+			image: resolve('/og/[kind]/[id]', { kind: 'player', id: event.params.id }),
 			title: m.seo_player_title({ name: player.name }),
 			description: m.seo_player_description({ name: player.name })
 		}

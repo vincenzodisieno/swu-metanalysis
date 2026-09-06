@@ -34,6 +34,29 @@ test.group('Sitemap', () => {
     )
   })
 
+  test('the archetypes are listed as pairs rather than ids', async ({ client, assert }) => {
+    const response = await client.get('/api/v1/sitemap/archetypes')
+
+    response.assertStatus(200)
+    const rows = (
+      response.body() as unknown as {
+        data: { leader: string; base: string; changed: string | null }[]
+      }
+    ).data
+    assert.isArray(rows)
+
+    for (const row of rows) {
+      assert.isString(row.leader)
+      assert.isString(row.base)
+      // The pair that resolved to nothing is not an archetype and has no page.
+      assert.isFalse(row.leader === 'Unknown' && row.base === 'Unknown')
+    }
+
+    // One entry per pair: a repeated pair would be a repeated address.
+    const keys = rows.map((row) => `${row.leader}||${row.base}`)
+    assert.equal(new Set(keys).size, keys.length)
+  })
+
   test('an unknown resource is not found rather than empty', async ({ client }) => {
     const response = await client.get('/api/v1/sitemap/nonsense')
 

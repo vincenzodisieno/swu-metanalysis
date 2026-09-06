@@ -4,7 +4,7 @@ import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, loadEnv } from 'vite';
 
-const { PUBLIC_API_URL } = loadEnv('development', process.cwd(), '');
+const { PUBLIC_API_URL, FRONTEND_PORT } = loadEnv('development', process.cwd(), '');
 
 export default defineConfig({
 	/*
@@ -16,6 +16,15 @@ export default defineConfig({
 	 */
 	ssr: { noExternal: ['@lucide/svelte'] },
 	server: {
+		/*
+		 * Vite's own default, unless `.env` names another.
+		 *
+		 * `pnpm dev` starts everything at once, so the port cannot be passed on the
+		 * command line - and a machine that already has something on 5173 needs to
+		 * move this one without editing a tracked file. `.env` is where the API's
+		 * address already lives, so it is where this belongs too.
+		 */
+		port: Number(FRONTEND_PORT) || 5173,
 		fs: { allow: ['..'] },
 		proxy: {
 			'/api': { target: PUBLIC_API_URL, changeOrigin: true },

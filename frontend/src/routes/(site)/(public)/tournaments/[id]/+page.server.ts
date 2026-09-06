@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { apiGet, optionsFrom } from '$lib/server/api';
 import { m } from '$lib/paraglide/messages';
+import { resolve } from '$lib/paths';
 import { breadcrumbs, sportsEvent } from '$lib/server/structured-data';
 import { formatDate } from '$lib/utils';
 import type { Registry } from '$api-registry/schema';
@@ -42,7 +43,7 @@ export const load: PageServerLoad = async (event) => {
 			])
 		],
 		meta: {
-			image: `/og/tournament/${tournament.id}`,
+			image: resolve('/og/[kind]/[id]', { kind: 'tournament', id: String(tournament.id) }),
 			title,
 			description: m.seo_tournament_description({
 				type: tournament.type,

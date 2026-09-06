@@ -14,7 +14,11 @@ import type { RequestHandler } from './$types';
 export const GET: RequestHandler = async (event) => {
 	const counts = await apiGet<Record<SitemapResource, number>>('sitemap', optionsFrom(event));
 
-	const locations = [`${event.url.origin}/sitemap/static.xml`];
+	const locations = [
+		`${event.url.origin}/sitemap/static.xml`,
+		// One file, not a segment per thousand: see ARCHETYPE_PATH.
+		`${event.url.origin}/sitemap/archetypes.xml`
+	];
 
 	for (const resource of Object.keys(RESOURCE_PATHS) as SitemapResource[]) {
 		const total = counts?.[resource] ?? 0;

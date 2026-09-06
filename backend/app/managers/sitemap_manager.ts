@@ -1,4 +1,9 @@
+import { baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
 import transactionService from '#services/transaction_service'
+
+/** The same two expressions the standings group by; see MetaManager. */
+const LEADER = leaderLabelSql('lc', 'e.leader_name')
+const BASE = baseArchetypeSql('bc', 'e.base_name')
 
 /**
  * What a search engine needs to know about this site, which is only two things
@@ -31,6 +36,13 @@ export const isSitemapResource = (value: string): value is SitemapResource =>
 
 export type SitemapEntry = { id: number; changed: string | null }
 
+/**
+ * An archetype has no row of its own - it is derived from the leader and base
+ * an entry resolved to - so it is listed as the pair rather than as an id, and
+ * the frontend turns that into the address.
+ */
+export type SitemapArchetype = { leader: string; base: string; changed: string | null }
+
 export default class SitemapManager {
   /** How many segments each resource needs, so the index can name them. */
   async counts(): Promise<Record<SitemapResource, number>> {
@@ -45,6 +57,39 @@ export default class SitemapManager {
     }
 
     return counts
+  }
+
+  /**
+   * Every archetype that has ever been registered, with when it last was.
+   *
+   * One page rather than segments: an archetype is a leader and a base played
+   * together, and even a mature format holds a few hundred of them - three
+   * orders of magnitude below the point where a sitemap has to be split.
+   *
+   * The unknown pair is dropped for the same reason the standings drop it: it
+   * is not an archetype, it is a decklist whose names matched no printing, and
+   * it has no page.
+   */
+  async archetypes(): Promise<SitemapArchetype[]> {
+    const trx = transactionService.getTransaction()
+
+    const result = await trx.rawQuery(
+      `select ${LEADER} as leader,
+              ${BASE} as base,
+              max(e.updated_at) as changed
+         from entries e
+         left join cards lc on lc.id = e.leader_card_id
+         left join cards bc on bc.id = e.base_card_id
+        where not (${LEADER} = 'Unknown' and ${BASE} = 'Unknown')
+        group by 1, 2
+        order by 1, 2`
+    )
+
+    return result.rows.map((row: { leader: string; base: string; changed: Date | null }) => ({
+      leader: row.leader,
+      base: row.base,
+      changed: row.changed ? new Date(row.changed).toISOString() : null,
+    }))
   }
 
   /**

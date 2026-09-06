@@ -2,13 +2,16 @@ import { error } from '@sveltejs/kit';
 import { apiGet, optionsFrom } from '$lib/server/api';
 import { cached, png, renderOgImage, store, type OgCard } from '$lib/server/og';
 import { m } from '$lib/paraglide/messages';
+import { getLocale } from '$lib/paraglide/runtime';
 import { deckLabel, formatDate } from '$lib/utils';
+import { sameArchetype } from '$lib/archetype';
 import type { Registry } from '$api-registry/schema';
 import type { RequestHandler } from './$types';
 
 type Tournament = Registry['tournaments.tournaments.show']['types']['response']['data'];
 type Entry = Registry['entries.entries.show']['types']['response']['data'];
 type Player = Registry['players.players.show']['types']['response']['data'];
+type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][number];
 
 /**
  * The picture a chat window shows under a shared link.
@@ -18,7 +21,7 @@ type Player = Registry['players.players.show']['types']['response']['data'];
  * event, and the only difference between their cards is which language the
  * labels are in - which is what the `lang` parameter carries.
  */
-const KINDS = ['tournament', 'entry', 'player'] as const;
+const KINDS = ['tournament', 'entry', 'player', 'archetype'] as const;
 type Kind = (typeof KINDS)[number];
 
 const isKind = (value: string): value is Kind => (KINDS as readonly string[]).includes(value);
@@ -27,7 +30,13 @@ export const GET: RequestHandler = async (event) => {
 	const { kind, id } = event.params;
 	if (!isKind(kind)) error(404, 'Not found');
 
-	const key = `${kind}/${id}/${event.url.searchParams.get('lang') ?? ''}`;
+	/*
+	 * The locale is part of the key because it is part of the picture: the labels
+	 * are written in it. It comes off the address rather than off a parameter -
+	 * `/it/og/…` is the Italian card - which is also what makes the messages
+	 * below resolve in the right language without being told.
+	 */
+	const key = `${kind}/${id}/${getLocale()}`;
 	const hit = cached(key);
 	if (hit) return png(hit);
 
@@ -73,6 +82,28 @@ export const GET: RequestHandler = async (event) => {
 								})
 							: '—'
 					}
+				],
+				siteName
+			};
+		}
+	} else if (kind === 'archetype') {
+		/*
+		 * The id is the two slugs the page's own address carries, joined. A slug
+		 * collapses every run of punctuation to one dash, so a double dash can
+		 * only be the join and never part of a name.
+		 */
+		const [leaderSlug, baseSlug] = id.split('--');
+		const standings = await apiGet<DeckScore[]>('meta/deck-scores', options);
+		const deck = standings?.find((row) => sameArchetype(row, leaderSlug ?? '', baseSlug ?? ''));
+		if (deck) {
+			card = {
+				eyebrow: m.archetype_eyebrow(),
+				title: deckLabel(deck.leader, deck.base),
+				subtitle: null,
+				stats: [
+					{ label: m.meta_win_rate(), value: `${deck.winPercentage.toFixed(1)}%` },
+					{ label: m.meta_share(), value: `${deck.metaPercentage.toFixed(1)}%` },
+					{ label: m.meta_matches(), value: String(deck.totalMatches) }
 				],
 				siteName
 			};

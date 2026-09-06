@@ -6,6 +6,7 @@
 	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
+	import { archetypePath } from '$lib/archetype';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
@@ -125,8 +126,7 @@
 	const topDecks = $derived(decks.slice(0, TOP_DECKS));
 
 	function deckHref(deck: { leader: string; base: string }): string {
-		const params = new URLSearchParams({ leader: deck.leader, base: deck.base });
-		return `${resolve('/meta/deck')}?${params}`;
+		return archetypePath(deck.leader, deck.base);
 	}
 
 	/** The card page opens on a card the same way the deck page opens on a pair. */

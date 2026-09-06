@@ -13,6 +13,14 @@ export default class SitemapController {
     return { data: await new SitemapManager().counts() }
   }
 
+  /**
+   * The archetypes, which are pairs rather than rows and therefore not one of
+   * the id-based resources above.
+   */
+  async archetypes({}: HttpContext) {
+    return { data: await new SitemapManager().archetypes() }
+  }
+
   async show({ params, request, response }: HttpContext) {
     if (!isSitemapResource(params.resource)) {
       return response.notFound({ errors: [{ message: 'Unknown resource' }] })

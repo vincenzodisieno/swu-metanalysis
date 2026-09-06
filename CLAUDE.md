@@ -20,13 +20,24 @@ but it documents none of the domain. `frontend/README.md` is the untouched
 Run from the repo root; Turborepo fans each task out to both workspace packages.
 
 ```bash
-pnpm dev          # db:setup, then API (:3333) + queue worker + frontend (:5173)
+pnpm dev          # db:setup, then API, both queue workers, and the frontend
 pnpm build        # production build, both packages
 pnpm lint         # eslint + prettier --check
 pnpm check        # svelte-check (frontend) + tsc --noEmit (backend)
 pnpm test         # backend Japa tests
 pnpm db:setup     # migrations + seeders only
 ```
+
+`pnpm dev` starts **two** workers, not one. `ImportMeleeTournaments` declares
+`queue: 'scraper'` - it holds a Chromium, so it must not sit in front of the
+price and catalog imports and must not run several at once - and a worker only
+serves the queues it is told to. With the `default` worker alone a melee import
+dispatched from the UI stays queued and nothing says so.
+
+Ports come from `.env`: the API reads `PORT`, and the frontend reads
+`FRONTEND_PORT` (Vite's own 5173 when unset). Both files are gitignored, so a
+machine that already has something on those ports moves them without touching a
+tracked file.
 
 Scope to one package with `--filter`, and run ace commands through it:
 

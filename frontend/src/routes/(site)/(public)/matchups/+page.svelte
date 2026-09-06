@@ -2,9 +2,9 @@
 	import { deckLabel } from '$lib/utils';
 	import { get } from 'svelte/store';
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
-	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
+	import { archetypePath } from '$lib/archetype';
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
 	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
@@ -174,8 +174,7 @@
 
 	/** Wherever an archetype is named, it is a way into the page that ranks it. */
 	function archetypeHref(deck: { leader: string; base: string }): string {
-		const params = new URLSearchParams({ leader: deck.leader, base: deck.base });
-		return `${resolve('/meta/deck')}?${params}`;
+		return archetypePath(deck.leader, deck.base);
 	}
 
 	function cellClass(winPercentage: number, matches: number): string {

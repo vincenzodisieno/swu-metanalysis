@@ -4,6 +4,7 @@
 	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
+	import { archetypePath } from '$lib/archetype';
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
 	import { formatDate } from '$lib/utils';
@@ -54,8 +55,7 @@
 	/** Wherever an archetype is named, it is a way into the page that ranks it. */
 	function archetypeHref(deck: { leader: string | null; base: string | null }): string | null {
 		if (!deck.leader || !deck.base) return null;
-		const params = new URLSearchParams({ leader: deck.leader, base: deck.base });
-		return `${resolve('/meta/deck')}?${params}`;
+		return archetypePath(deck.leader, deck.base);
 	}
 
 	/**
