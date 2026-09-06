@@ -20,6 +20,7 @@
 		{ href: resolve('/tournaments'), label: m.nav_tournaments() },
 		{ href: resolve('/players'), label: m.nav_players() },
 		{ href: resolve('/cards'), label: m.nav_catalog() },
+		{ href: resolve('/method'), label: m.nav_method() },
 		{ href: resolve('/news'), label: m.news_title() },
 		{ href: resolve('/releases'), label: m.releases_title() }
 	]);

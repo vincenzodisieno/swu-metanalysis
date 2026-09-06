@@ -12,6 +12,44 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.8.0] - 2026-09-06
+
+### Aggiunto
+
+- **La pagina «Metodo».** Ogni formula del sito spiegata per chi legge i dati:
+  le tre convenzioni che valgono ovunque, perché le percentuali sono smussate e
+  di quanto, da dove esce la soglia sotto cui un numero diventa grigio, come
+  nasce il punteggio della classifica, come si leggono le carte con e senza, e
+  cosa non facciamo di proposito. In italiano e in inglese, con una voce sua nel
+  menu in alto.
+- Dentro c'è anche il **metodo degli altri siti**, descritto senza caricature:
+  cosa fa il KyberScore di swumetastats, cosa dichiara swubase sui suoi
+  matchup, e in cosa il nostro conto è diverso.
+- **Sopra ogni tabella, i collegamenti alla spiegazione** della colonna che stai
+  guardando. Dove una sezione ha una sua nota, il punto interrogativo accanto al
+  titolo la apre lì, senza lasciare la pagina.
+- **La copertura dell'ambito, dichiarata.** Sulle pagine di meta un riquadro
+  dice quanti eventi risultano sul registro, quanti hanno pubblicato la
+  classifica, quante liste sono state registrate, e **nomina uno per uno** gli
+  eventi che non hanno pubblicato niente. Quegli eventi non entrano in nessun
+  numero, e adesso si sa quali sono.
+- **La data dell'ultimo aggiornamento**, nello stesso riquadro: ultimo torneo
+  importato e ultimo passaggio dell'importatore.
+- **Avvisi che compaiono solo quando servono.** Scegliendo un taglio, la pagina
+  avverte che le percentuali di vittoria salgono per costruzione. La matrice
+  degli scontri dice che gli specchi sono inclusi. Spariscono quando la
+  distorsione non è attiva.
+
+### Cambiato
+
+- **Un periodo senza tornei non svuota più la classifica.** Nei giorni dopo un
+  ban la pagina mostra il periodo precedente, con l'avviso in evidenza e un
+  pulsante per adottarlo.
+- La colonna **Meta %** porta ora il suo denominatore, come le altre tre: la
+  quota è una frazione e finora se ne vedeva solo la metà.
+- Il grigio dei campioni deboli è ora la stessa cosa su tutte le pagine, non
+  tre versioni che si somigliavano.
+
 ## [1.7.0] - 2026-09-06
 
 ### Aggiunto

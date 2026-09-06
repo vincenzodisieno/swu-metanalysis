@@ -13,6 +13,7 @@
 	import LineChart from '$lib/components/common/LineChart.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
+	import MethodLinks from '$lib/components/common/MethodLinks.svelte';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
 	import { createReveal } from '$lib/viewport.svelte';
 	import type { Registry } from '$api-registry/schema';
@@ -334,6 +335,14 @@
 		 each card: every plot has to be showing the same slice for the grid to be
 		 a comparison at all. -->
 	<FilterBar {filters} {query} />
+
+	<MethodLinks
+		topics={[
+			{ topic: 'share', label: m.meta_share() },
+			{ topic: 'win', label: m.meta_win_rate() },
+			{ topic: 'sample', label: m.method_topic_sample() }
+		]}
+	/>
 
 	<p class="text-sm text-muted-foreground">{m.trend_hint()}</p>
 	<p class="-mt-4 text-sm text-muted-foreground">{m.trend_order()}</p>

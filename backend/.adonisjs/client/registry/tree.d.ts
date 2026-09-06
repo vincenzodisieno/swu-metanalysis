@@ -99,6 +99,7 @@ export interface ApiDefinition {
       cardMeta: typeof routes['meta.meta.card_meta']
       cardHighlights: typeof routes['meta.meta.card_highlights']
       matchups: typeof routes['meta.meta.matchups']
+      coverage: typeof routes['meta.meta.coverage']
     }
   }
   cards: {

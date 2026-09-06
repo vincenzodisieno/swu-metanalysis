@@ -120,6 +120,31 @@ function createFacetsState() {
 		 * a single segment is the set itself, and offering it would be offering the
 		 * filter that is already applied.
 		 */
+		/**
+		 * The stretch before the one these dates name, across sets if need be.
+		 *
+		 * A period that has just opened - the week after a ban - has no tournaments
+		 * in it until the first weekend, and a page that answers that with an empty
+		 * table has lost the reader for a reason that is not their fault. Walking
+		 * back needs the whole format's periods in order, not one set's, because
+		 * the first period of a set is preceded by the last of the one before.
+		 */
+		previousPeriod(format: string, from: string, to: string): PeriodOption | null {
+			if (!format || !from || !to) return null;
+
+			const own = (facets?.periods ?? [])
+				.filter((period) => period.format === format)
+				.sort((a, b) => a.from.localeCompare(b.from));
+
+			const index = own.findIndex((period) => period.from === from && period.to === to);
+			const before = index > 0 ? own[index - 1] : null;
+			if (!before) return null;
+
+			return (
+				this.periodsFor(format, before.set).find((option) => option.value === before.id) ?? null
+			);
+		},
+
 		periodsFor(format: string, set: string): PeriodOption[] {
 			if (!format || !set) return [];
 			const own = (facets?.periods ?? []).filter(

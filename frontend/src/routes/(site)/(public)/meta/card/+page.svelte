@@ -15,6 +15,7 @@
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import Stat from '$lib/components/common/Stat.svelte';
+	import MethodLinks from '$lib/components/common/MethodLinks.svelte';
 	import Table, { type Column } from '$lib/components/common/Table.svelte';
 	import { confidenceFloor } from '$lib/confidence';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
@@ -256,6 +257,14 @@
 	</div>
 
 	<FilterBar {filters} {query} />
+
+	<MethodLinks
+		topics={[
+			{ topic: 'cards', label: m.method_topic_cards() },
+			{ topic: 'win', label: m.meta_win_rate() },
+			{ topic: 'sample', label: m.method_topic_sample() }
+		]}
+	/>
 
 	{#if cardId === null}
 		<p class="text-sm text-muted-foreground">{m.card_meta_prompt()}</p>

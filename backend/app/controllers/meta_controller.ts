@@ -2,6 +2,7 @@ import MetaManager from '#managers/meta_manager'
 import {
   cardHighlightsValidator,
   cardMetaValidator,
+  coverageValidator,
   deckCardsValidator,
   deckMatchupsValidator,
   deckScoresValidator,
@@ -17,6 +18,20 @@ export default class MetaController {
     const manager = new MetaManager()
 
     return { data: await manager.getDeckScores(decodeListQuery(params[LIST_QUERY_PARAM]).filters) }
+  }
+
+  /**
+   * What the archive holds for the scope on screen, and what it is missing.
+   *
+   * Its own request rather than a field on every report: the answer is the same
+   * for the whole page whatever it is showing, and it changes only when the
+   * filters do.
+   */
+  async coverage({ request }: HttpContext) {
+    const params = await request.validateUsing(coverageValidator)
+    const manager = new MetaManager()
+
+    return { data: await manager.getCoverage(decodeListQuery(params[LIST_QUERY_PARAM]).filters) }
   }
 
   async matchups({ request }: HttpContext) {

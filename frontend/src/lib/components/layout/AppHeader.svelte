@@ -114,6 +114,12 @@
 				]
 			},
 			{
+				key: 'method',
+				label: m.nav_method(),
+				icon: SECTION_ICONS['/method'],
+				links: [{ href: resolve('/method'), label: m.nav_method(), icon: SECTION_ICONS['/method'] }]
+			},
+			{
 				key: 'system',
 				label: m.nav_system(),
 				icon: Settings,

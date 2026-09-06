@@ -217,6 +217,7 @@ router
         router.get('card-meta', [controllers.Meta, 'cardMeta'])
         router.get('card-highlights', [controllers.Meta, 'cardHighlights'])
         router.get('matchups', [controllers.Meta, 'matchups'])
+        router.get('coverage', [controllers.Meta, 'coverage'])
       })
       .prefix('meta')
       .as('meta')

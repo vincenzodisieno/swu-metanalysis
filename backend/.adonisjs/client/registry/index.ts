@@ -324,6 +324,12 @@ const routes = {
     tokens: [{"old":"/api/v1/meta/matchups","type":0,"val":"api","end":""},{"old":"/api/v1/meta/matchups","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/matchups","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/matchups","type":0,"val":"matchups","end":""}],
     types: placeholder as Registry['meta.meta.matchups']['types'],
   },
+  'meta.meta.coverage': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/meta/coverage',
+    tokens: [{"old":"/api/v1/meta/coverage","type":0,"val":"api","end":""},{"old":"/api/v1/meta/coverage","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/coverage","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/coverage","type":0,"val":"coverage","end":""}],
+    types: placeholder as Registry['meta.meta.coverage']['types'],
+  },
   'cards.cards.art': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/cards/art',

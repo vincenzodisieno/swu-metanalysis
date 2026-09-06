@@ -643,6 +643,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['matchups']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'meta.meta.coverage': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/meta/coverage'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/meta').coverageValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['coverage']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['coverage']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'cards.cards.art': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/cards/art'

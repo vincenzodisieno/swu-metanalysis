@@ -16,6 +16,7 @@
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
+	import MethodLinks from '$lib/components/common/MethodLinks.svelte';
 	import { untrack } from 'svelte';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
 	import { createServerSeed } from '$lib/ssr';
@@ -381,6 +382,15 @@
 		 below are the ones those pages would show, so they have to answer to the
 		 same set and format. -->
 	<FilterBar {filters} {query} />
+
+	<MethodLinks
+		topics={[
+			{ topic: 'share', label: m.meta_share() },
+			{ topic: 'win', label: m.meta_win_rate() },
+			{ topic: 'score', label: m.meta_total_score() },
+			{ topic: 'sample', label: m.method_topic_sample() }
+		]}
+	/>
 
 	<!-- items-start: a grid row stretches its cells to the tallest one, so the
 		 tile with eight rows in it sized the tile beside it with four, and the
