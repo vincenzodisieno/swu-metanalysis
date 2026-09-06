@@ -554,10 +554,13 @@
 		<!-- Art beside the figures only where both fit whole: at 1024 the five of
 			 them plus the leader ran four pixels past the window. -->
 		<div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-			<!-- The base name is nowrap and the figures give way instead: with the text
-				 allowed to shrink it either truncated to three letters or, once it
-				 stopped truncating, ran straight over the first figure. -->
-			<div class="flex min-w-0 flex-1 items-center gap-3">
+			<!-- The art and the base name take the width they need; the figures take
+				 what is left and truncate their own captions.
+				 Sized the other way round, this group's box was whatever the figures
+				 did not want - and since its contents refuse to shrink, a long base
+				 name was painted straight over the first figure instead of stopping
+				 at the edge of a box too small for it. -->
+			<div class="flex shrink-0 items-center gap-3">
 				<CardImage name={deck.leader} type="Leader" class="h-20 w-30 shrink-0 rounded bg-muted" />
 				<span class="flex shrink-0 items-center gap-2 whitespace-nowrap">
 					<span class="h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
@@ -568,7 +571,7 @@
 			<!-- Every figure carries the sample it rests on, in the line under it.
 				 A percentage on its own is the thing this site exists not to show. -->
 			{#if !data.outOfScope}
-				<div class="grid min-w-0 grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-5">
+				<div class="grid min-w-0 flex-1 grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-5">
 					{@render figure(
 						m.archetype_rank(),
 						`#${data.rank}`,
