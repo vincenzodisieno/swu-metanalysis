@@ -2,16 +2,14 @@
 	import LogIn from '@lucide/svelte/icons/log-in';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import MenuIcon from '@lucide/svelte/icons/menu';
-	import Settings from '@lucide/svelte/icons/settings';
 	import { resolve } from '$lib/paths';
 	import { page } from '$app/state';
 	import { deLocalizeUrl } from '$lib/paraglide/runtime';
-	import { activeHref, isBottomNavPath, SECTION_ICONS } from '$lib/navigation';
-	import { createCompact } from '$lib/viewport.svelte';
+	import { activeHref, isBottomNavPath } from '$lib/navigation';
+	import { navGroups as sharedNavGroups } from '$lib/nav-groups.svelte';
+	import { createCompact, createRoomy } from '$lib/viewport.svelte';
 	import logo from '$lib/assets/logo.svg';
 	import { authState } from '$lib/auth.svelte';
-	import { permissionsState } from '$lib/permissions.svelte';
-	import { PERMISSION_SLUGS } from '$shared/permissions';
 	import ThemeToggle from '$lib/components/common/ThemeToggle.svelte';
 	import LocaleToggle from '$lib/components/common/LocaleToggle.svelte';
 	import Button from '$lib/components/common/Button.svelte';
@@ -20,175 +18,13 @@
 	import { m } from '$lib/paraglide/messages';
 
 	/**
-	 * The nav in sections rather than one flat row.
+	 * The same sections the sidebar draws, from the one place they are declared.
 	 *
-	 * Flat, it needed 861px of the row before the logo and the toggles take their
-	 * share, so it collapsed into the burger at every width - every link hidden
-	 * behind a click, on a 27-inch screen.
-	 *
-	 * Grouped by the question each page answers, which is also how the guide is
-	 * organised, and ordered by what kind of answer it is: first the ones this
-	 * app computes - the standings, the matrix, the week - then the page that
-	 * says how it computed them, then the archive they were computed from, and
-	 * the writing last.
-	 *
-	 * The order is the rule rather than the accident of when each section was
-	 * built: "Weekly" arrived last and landing it at the end put a computed page
-	 * after the catalog and the news, which is not where anybody would look.
-	 *
-	 * A group of one renders as a plain link: wrapping a single destination in a
-	 * menu would cost a click and teach nothing. That is why the standings and
-	 * the matchup matrix are two entries rather than one menu of four: the trend
-	 * and card-usage pages read off the standings and are one click from it, so
-	 * they stay buttons on that page, while the matrix answers a question of its
-	 * own and is worth a nav entry of its own.
+	 * They used to be written out here, which was fine while this was the only
+	 * navigation in the app. With two, a section added to one and forgotten in
+	 * the other is a page that exists on a phone and not on a laptop.
 	 */
-	const navGroups = $derived(
-		[
-			{
-				key: 'dashboard',
-				label: m.dashboard_title(),
-				icon: SECTION_ICONS['/'],
-				links: [
-					{
-						href: resolve('/'),
-						label: m.dashboard_title(),
-						icon: SECTION_ICONS['/']
-					}
-				]
-			},
-			{
-				key: 'meta',
-				label: m.nav_meta(),
-				icon: SECTION_ICONS['/meta'],
-				links: [
-					{ href: resolve('/meta'), label: m.nav_meta_standings(), icon: SECTION_ICONS['/meta'] }
-				]
-			},
-			{
-				key: 'matchups',
-				label: m.nav_matchups(),
-				icon: SECTION_ICONS['/matchups'],
-				links: [
-					{ href: resolve('/matchups'), label: m.nav_matchups(), icon: SECTION_ICONS['/matchups'] }
-				]
-			},
-			{
-				key: 'weekly',
-				label: m.nav_weekly(),
-				icon: SECTION_ICONS['/weekly'],
-				links: [{ href: resolve('/weekly'), label: m.nav_weekly(), icon: SECTION_ICONS['/weekly'] }]
-			},
-			{
-				key: 'method',
-				label: m.nav_method(),
-				icon: SECTION_ICONS['/method'],
-				links: [{ href: resolve('/method'), label: m.nav_method(), icon: SECTION_ICONS['/method'] }]
-			},
-			{
-				key: 'results',
-				label: m.nav_results(),
-				icon: SECTION_ICONS['/tournaments'],
-				links: [
-					{
-						href: resolve('/decklists'),
-						label: m.nav_decklists(),
-						icon: SECTION_ICONS['/decklists']
-					},
-					{
-						href: resolve('/tournaments'),
-						label: m.nav_tournaments(),
-						icon: SECTION_ICONS['/tournaments']
-					},
-					{ href: resolve('/players'), label: m.nav_players(), icon: SECTION_ICONS['/players'] },
-					{
-						href: resolve('/organizers'),
-						label: m.nav_organizers(),
-						icon: SECTION_ICONS['/organizers'],
-						// The only entry in this group that is not public: the page
-						// carries contact addresses, so it stays behind a session. Hidden
-						// rather than shown-and-refused, because a nav entry that answers
-						// with a login form is a nav entry that lied.
-						show: authState.isAuthenticated
-					}
-				].filter((link) => !('show' in link) || link.show)
-			},
-			{
-				key: 'cards',
-				label: m.nav_catalog(),
-				icon: SECTION_ICONS['/cards'],
-				links: [{ href: resolve('/cards'), label: m.nav_catalog(), icon: SECTION_ICONS['/cards'] }]
-			},
-			{
-				key: 'news',
-				label: m.news_title(),
-				icon: SECTION_ICONS['/news'],
-				links: [
-					{ href: resolve('/news'), label: m.news_title(), icon: SECTION_ICONS['/news'] },
-					{
-						href: resolve('/releases'),
-						label: m.releases_title(),
-						icon: SECTION_ICONS['/releases']
-					}
-				]
-			},
-			{
-				key: 'system',
-				label: m.nav_system(),
-				icon: Settings,
-				links: [
-					{
-						href: resolve('/users'),
-						label: m.nav_users(),
-						icon: SECTION_ICONS['/users'],
-						show: permissionsState.has(PERMISSION_SLUGS.USERS_VIEW)
-					},
-					{
-						href: resolve('/sign-ins'),
-						label: m.nav_sign_ins(),
-						icon: SECTION_ICONS['/sign-ins'],
-						show: permissionsState.has(PERMISSION_SLUGS.USERS_VIEW)
-					},
-					{
-						href: resolve('/roles'),
-						label: m.nav_roles(),
-						icon: SECTION_ICONS['/roles'],
-						show: permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)
-					},
-					{
-						href: resolve('/permissions'),
-						label: m.nav_permissions(),
-						icon: SECTION_ICONS['/permissions'],
-						show: permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)
-					},
-					{
-						href: resolve('/jobs'),
-						label: m.nav_jobs(),
-						icon: SECTION_ICONS['/jobs'],
-						show: permissionsState.has(PERMISSION_SLUGS.JOBS_VIEW)
-					},
-					{
-						href: resolve('/unresolved-cards'),
-						label: m.nav_unresolved(),
-						icon: SECTION_ICONS['/unresolved-cards'],
-						show: permissionsState.has(PERMISSION_SLUGS.CARDS_AUDIT)
-					},
-					{
-						href: resolve('/format-changes'),
-						label: m.nav_format_changes(),
-						icon: SECTION_ICONS['/format-changes'],
-						show: permissionsState.has(PERMISSION_SLUGS.FORMAT_CHANGES_MANAGE)
-					},
-					{
-						href: resolve('/plans'),
-						label: m.plans_title(),
-						icon: SECTION_ICONS['/plans'],
-						show: permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)
-					}
-				].filter((link) => link.show !== false)
-			}
-		].filter((group) => group.links.length > 0)
-	);
+	const navGroups = $derived(sharedNavGroups());
 
 	/*
 	 * The last entry in the nav is about the account, and there are two of them:
@@ -241,6 +77,25 @@
 	 * burger is once again the only way to anything and has to list all of it.
 	 */
 	const compact = createCompact();
+
+	/**
+	 * Above 1024px the sidebar is the navigation and this bar is not rendered at
+	 * all. Its height is published while it is, because `fitViewport` has to know
+	 * how much of the top of the window is permanently covered - and on a wide
+	 * screen the answer is now nothing.
+	 */
+	const roomy = createRoomy();
+	const HEADER_HEIGHT_PX = 56;
+
+	$effect(() => {
+		const root = document.documentElement;
+		if (roomy.current) {
+			root.style.removeProperty('--app-top-inset');
+			return;
+		}
+		root.style.setProperty('--app-top-inset', `${HEADER_HEIGHT_PX}px`);
+		return () => root.style.removeProperty('--app-top-inset');
+	});
 
 	const menuGroups = $derived(
 		compact.current
@@ -296,7 +151,7 @@
 <!-- z-30 keeps the header above in-page sticky elements: a pinned table column
 	 is z-20 and would otherwise scroll over the nav. -->
 <header
-	class="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur supports-backdrop-filter:bg-background/60"
+	class="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur supports-backdrop-filter:bg-background/60 lg:hidden"
 >
 	<div class="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
 		<a

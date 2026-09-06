@@ -404,6 +404,22 @@ Stessa cosa per i nomi propri: **il nome di un giocatore apre la sua scheda** e
 
 ---
 
+## Come si gira per il sito
+
+Su uno schermo largo la navigazione è una **colonna a sinistra**, sempre
+presente. Le voci con una freccia si aprono e mostrano le pagine che
+contengono; quella della pagina che stai leggendo si apre da sola. In fondo alla
+colonna ci sono l'accesso, la lingua e il tema.
+
+Il pulsante in alto a destra della colonna la **riduce a sole icone**, e la
+scelta resta: se preferisci lo spazio alla tabella, il sito se lo ricorda anche
+la prossima volta che entri. Con la colonna ridotta, cliccare una voce con
+sotto-pagine la riapre invece di lasciarti indovinare.
+
+Sotto i 1024 pixel — tablet in verticale, telefono — la colonna sparisce e
+tornano la barra in alto col menu e la fila di schede in fondo: una colonna di
+navigazione su uno schermo stretto è un quarto dei dati in meno.
+
 ## Da telefono
 
 L'app è pensata per essere aperta in piedi, fra un turno e l'altro, quindi sotto

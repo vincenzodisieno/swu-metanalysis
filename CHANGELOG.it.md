@@ -14,6 +14,17 @@ Aggiunto, Cambiato, Corretto, Rimosso.
 
 ## [1.9.0] - 2026-09-06
 
+### Cambiato
+
+- **La navigazione è una colonna a sinistra**, su schermo largo. Le voci con
+  sotto-pagine si aprono, quella della pagina che stai leggendo si apre da sola,
+  e il pulsante in cima riduce tutto a icone — con la scelta ricordata. Accesso,
+  lingua e tema stanno in fondo alla colonna. Sotto i 1024 pixel non cambia
+  niente: barra in alto e schede in fondo come prima.
+- Le pagine usano ora la larghezza che il layout centrato buttava via sui
+  monitor grandi, e su schermo largo non c'è più una barra a mangiarsi una
+  fascia in cima.
+
 ### Aggiunto
 
 - **La settimana.** Una pagina che non risponde a «com'è il meta» ma a «cosa è

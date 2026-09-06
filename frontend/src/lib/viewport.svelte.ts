@@ -11,11 +11,26 @@
  * SSR. This subscribes inside an effect, which never runs on the server.
  */
 export function createCompact() {
-	let compact = $state(false);
+	return createBreakpoint('(max-width: 639px)');
+}
+
+/**
+ * Whether the window is wide enough for the sidebar to stand beside the page.
+ *
+ * The same 1024px Tailwind calls `lg`, and the width below which the app goes
+ * back to a top bar and a row of thumb-sized tabs: a column of navigation taking
+ * a quarter of a tablet held in portrait is a quarter of the data gone.
+ */
+export function createRoomy() {
+	return createBreakpoint('(min-width: 1024px)');
+}
+
+function createBreakpoint(media: string) {
+	let matches = $state(false);
 
 	$effect(() => {
-		const query = window.matchMedia('(max-width: 639px)');
-		const update = () => (compact = query.matches);
+		const query = window.matchMedia(media);
+		const update = () => (matches = query.matches);
 		update();
 		query.addEventListener('change', update);
 		return () => query.removeEventListener('change', update);
@@ -23,7 +38,7 @@ export function createCompact() {
 
 	return {
 		get current() {
-			return compact;
+			return matches;
 		}
 	};
 }
@@ -76,13 +91,17 @@ interface FitOptions {
 /**
  * The two pieces of chrome that are still on screen once a box is scrolled to.
  *
- * The header is `sticky top-0` and 3.5rem tall, so it covers the top of
- * whatever is under it for as long as the page is open. `PAGE_PADDING` is the
- * `py-8` that `<main>` carries, which is what the document keeps below the box;
- * the layout adds the bottom bar's height to it on a phone, so the same number
- * is right on both.
+ * The header covers the top of whatever is under it for as long as the page is
+ * open - but only where there is one: on a wide screen the navigation is a
+ * column beside the page, not a bar over it. So its height is published as
+ * `--app-top-inset` by whichever chrome is on screen, the same way the bottom
+ * bar publishes its own, rather than being a constant here that would be wrong
+ * on half the screens.
+ *
+ * `PAGE_PADDING` is the `py-8` that `<main>` carries, which is what the document
+ * keeps below the box; the layout adds the bottom bar's height to it on a phone,
+ * so the same number is right on both.
  */
-const STICKY_HEADER = 56;
 const PAGE_PADDING = 32;
 
 /**
@@ -134,10 +153,9 @@ export function fitViewport(node: HTMLElement, options: FitOptions = {}) {
 		// The bottom tab bar floats over the page, so the viewport is taller than
 		// the part of it a box may use. BottomNav publishes its own height rather
 		// than this importing a number that would then have to be kept in step.
-		const inset =
-			Number.parseFloat(
-				getComputedStyle(document.documentElement).getPropertyValue('--app-bottom-inset')
-			) || 0;
+		const style = getComputedStyle(document.documentElement);
+		const inset = Number.parseFloat(style.getPropertyValue('--app-bottom-inset')) || 0;
+		const header = Number.parseFloat(style.getPropertyValue('--app-top-inset')) || 0;
 		// A box that starts above the header - there is none today - would not
 		// have to pay for it, so the header is only ever subtracted once it is
 		// actually in the way.
@@ -146,7 +164,7 @@ export function fitViewport(node: HTMLElement, options: FitOptions = {}) {
 		const height = Math.max(
 			min,
 			Math.min(
-				usable - Math.min(top, STICKY_HEADER) - PAGE_PADDING - PAGE_PEEK,
+				usable - Math.min(top, header) - PAGE_PADDING - PAGE_PEEK,
 				usable * MAX_VIEWPORT_SHARE
 			)
 		);
