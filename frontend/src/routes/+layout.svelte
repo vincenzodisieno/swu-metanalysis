@@ -10,6 +10,7 @@
 	import '$lib/styles/theme.css';
 	import logo from '$lib/assets/logo.svg';
 	import AppHeader from '$lib/components/layout/AppHeader.svelte';
+	import AppSidebar from '$lib/components/layout/AppSidebar.svelte';
 	import Analytics from '$lib/components/layout/Analytics.svelte';
 	import { Toaster } from '$lib/components/common';
 	import { m } from '$lib/paraglide/messages';
@@ -151,7 +152,17 @@
 <!-- Counts pages, not people; off unless the deployed stack configures it. -->
 <Analytics />
 
-<div class="flex min-h-dvh flex-col">
+<!-- Two shapes of chrome, one at a time: a column beside the page where there is
+	 room for one, a bar over it and a row of tabs under it where there is not.
+	 Each publishes the space it takes as a custom property, and the page pays for
+	 whichever is on screen - `--app-sidebar` from the left, `--app-bottom-inset`
+	 from below, both 0 when that piece of chrome is not there. -->
+<AppSidebar />
+
+<div
+	class="flex min-h-dvh flex-col"
+	style="padding-left: var(--app-sidebar, 0px); transition: padding-left 150ms"
+>
 	<AppHeader />
 
 	<!-- The bottom bar floats over the page on a phone, so the last 4rem of the
@@ -160,7 +171,7 @@
 		 sizes of screen; BottomNav publishes the height, and it is 0 where there
 		 is no bar. -->
 	<main
-		class="mx-auto w-full max-w-7xl flex-1 px-4 pt-8 sm:px-6"
+		class="mx-auto w-full max-w-[96rem] flex-1 px-4 pt-8 sm:px-6"
 		style="padding-bottom: calc(2rem + var(--app-bottom-inset, 0px))"
 	>
 		{@render children()}

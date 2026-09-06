@@ -8,6 +8,16 @@ in one file and missing from the other is published with the text it has.
 
 ## [1.9.0] - 2026-09-06
 
+### Changed
+
+- **Navigation is a column on the left** on a wide screen. Entries with
+  sub-pages unfold, the one holding the page you are reading unfolds itself, and
+  the button at the top collapses the lot to icons - with the choice remembered.
+  Sign-in, language and theme sit at the foot of the column. Below 1024px
+  nothing changes: the top bar and the row of tabs stay as they were.
+- Pages now use the width a centred layout was throwing away on a large monitor,
+  and on a wide screen there is no longer a bar taking a band off the top.
+
 ### Added
 
 - **The week.** A page that answers not "what is the meta" but "what changed

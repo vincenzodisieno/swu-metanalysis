@@ -78,26 +78,38 @@
 		{:else}
 			<ul class="flex flex-col gap-1.5">
 				{#each decks as deck (deck.leader + deck.base)}
-					<li class="flex items-center justify-between gap-3 text-sm">
+					<!-- The figures under the name, not beside it: these three columns are
+						 a third of a card wide each, and a name and a number competing for
+						 that space left both of them truncated. -->
+					<li class="text-sm">
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- archetypePath resolves the route and appends the pair -->
 						<a
 							href={archetypePath(deck.leader, deck.base)}
-							class="inline-flex min-h-8 min-w-0 items-center gap-2 hover:underline"
+							class="flex min-h-8 min-w-0 items-center gap-2 py-0.5 hover:underline"
 						>
-							<span class="h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
-							<span class="truncate">{deckLabel(deck.leader, deck.base)}</span>
+							<CardImage
+								name={deck.leader}
+								type="Leader"
+								class="h-10 w-15 shrink-0 rounded bg-muted"
+							/>
+							<span class="flex min-w-0 flex-col leading-tight">
+								<span class="flex min-w-0 items-center gap-1.5">
+									<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
+									<span class="truncate">{deckLabel(deck.leader, deck.base)}</span>
+								</span>
+								<span class="tabular-nums">
+									{#if deck.metaDelta === null}
+										<span class="text-xs text-muted-foreground">{m.weekly_first_time()}</span>
+									{:else}
+										<span class={deltaClass(deck.metaDelta)}>{signed(deck.metaDelta)}</span>
+									{/if}
+									<span class="text-xs text-muted-foreground">
+										{m.weekly_share_now({ share: deck.metaPercentage.toFixed(1) })}
+									</span>
+								</span>
+							</span>
 						</a>
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
-						<span class="shrink-0 tabular-nums">
-							{#if deck.metaDelta === null}
-								<span class="text-xs text-muted-foreground">{m.weekly_first_time()}</span>
-							{:else}
-								<span class={deltaClass(deck.metaDelta)}>{signed(deck.metaDelta)}</span>
-							{/if}
-							<span class="text-xs text-muted-foreground">
-								{m.weekly_share_now({ share: deck.metaPercentage.toFixed(1) })}
-							</span>
-						</span>
 					</li>
 				{/each}
 			</ul>
@@ -245,21 +257,42 @@
 				<p class="text-xs text-muted-foreground">{m.weekly_shifts_hint()}</p>
 				<ul class="flex flex-col divide-y divide-border">
 					{#each report.matchupShifts as shift (shift.leader + shift.base + shift.oppLeader + shift.oppBase)}
-						<li class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm">
-							<span class="min-w-0">
-								<span class="font-medium">{deckLabel(shift.leader, shift.base)}</span>
-								<span class="text-muted-foreground">
-									{m.weekly_against({ deck: deckLabel(shift.oppLeader, shift.oppBase) })}
+						<!-- The two decks stack, the figures never do: written as one wrapping
+							 line, a long pair of names pushed "47% -> 92%" onto a line of its
+							 own and the reader had to find which row it belonged to. -->
+						<li class="flex items-center justify-between gap-3 py-2 text-sm">
+							<span class="flex min-w-0 flex-col gap-0.5">
+								<span class="flex min-w-0 items-center gap-2">
+									<CardImage
+										name={shift.leader}
+										type="Leader"
+										class="h-8 w-12 shrink-0 rounded bg-muted"
+									/>
+									<span class="truncate font-medium">
+										{deckLabel(shift.leader, shift.base)}
+									</span>
+								</span>
+								<span class="flex min-w-0 items-center gap-2 text-muted-foreground">
+									<CardImage
+										name={shift.oppLeader}
+										type="Leader"
+										class="h-8 w-12 shrink-0 rounded bg-muted"
+									/>
+									<span class="truncate">
+										{m.weekly_against({ deck: deckLabel(shift.oppLeader, shift.oppBase) })}
+									</span>
 								</span>
 							</span>
-							<span class="shrink-0 tabular-nums">
-								<span class="text-muted-foreground">
-									{shift.beforeWinPercentage.toFixed(0)}%
+							<span class="flex shrink-0 flex-col items-end leading-tight tabular-nums">
+								<span class="whitespace-nowrap">
+									<span class="text-muted-foreground">
+										{shift.beforeWinPercentage.toFixed(0)}%
+									</span>
+									<span class={deltaClass(shift.delta)}>
+										&rarr; {shift.winPercentage.toFixed(0)}%
+									</span>
 								</span>
-								<span class={deltaClass(shift.delta)}>
-									&rarr; {shift.winPercentage.toFixed(0)}%
-								</span>
-								<span class="text-xs text-muted-foreground">
+								<span class="text-xs whitespace-nowrap text-muted-foreground">
 									{m.weekly_over_matches({ matches: shift.matches })}
 								</span>
 							</span>
@@ -282,7 +315,7 @@
 				<ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 					{#each report.newCards as card (card.name)}
 						<li class="flex min-w-0 items-center gap-2 text-sm">
-							<CardImage name={card.name} class="h-12 w-9 shrink-0 rounded bg-muted" />
+							<CardImage name={card.name} class="h-20 w-15 shrink-0 rounded bg-muted" />
 							<span class="flex min-w-0 flex-col leading-tight">
 								<span class="truncate" title={card.name}>{card.name}</span>
 								<span class="text-xs text-muted-foreground tabular-nums">
