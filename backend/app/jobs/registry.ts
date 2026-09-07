@@ -4,6 +4,7 @@ import ImportSwuCards from '#jobs/import_swu_cards'
 import ImportCardPrices from '#jobs/import_card_prices'
 import BackfillCardPrices from '#jobs/backfill_card_prices'
 import ImportSwuArticles from '#jobs/import_swu_articles'
+import ImportUpcomingTournaments from '#jobs/import_upcoming_tournaments'
 import AnnounceWeeklyReport from '#jobs/announce_weekly_report'
 import { IMPORT_MELEE_KEY } from '#constants/jobs'
 
@@ -45,6 +46,12 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         label: 'Days back',
         type: 'text',
         hint: 'Optional. Rolling window ending yesterday — 3 imports the last three days. For schedules, where a fixed range would repeat itself. Ignored if a date range is given.',
+      },
+      {
+        name: 'through',
+        label: 'Window ends',
+        type: 'text',
+        hint: 'Optional. "today" makes the rolling window end on the day in progress, for a run during the weekend itself. Defaults to yesterday.',
       },
       {
         name: 'targetMeleeLinks',
@@ -117,6 +124,12 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         hint: 'Optional. Comma-separated locales (en, it). Defaults to both.',
       },
     ],
+  },
+  {
+    key: 'import-upcoming',
+    label: 'Announced events import',
+    job: ImportUpcomingTournaments,
+    fields: [],
   },
   {
     key: 'announce-weekly',

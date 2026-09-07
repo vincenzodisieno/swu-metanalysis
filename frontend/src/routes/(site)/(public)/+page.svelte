@@ -13,6 +13,7 @@
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
+	import WeekendLive from '$lib/components/meta/WeekendLive.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
@@ -398,6 +399,23 @@
 		 what is in it; the row is ragged along the bottom, which is what a set of
 		 tiles of different lengths honestly looks like. -->
 	<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+		<!-- First, and across the row on a wide screen: on a Sunday evening this is
+			 the only thing on the page whose answer is different from an hour ago. -->
+		{#snippet weekendBody()}
+			<WeekendLive
+				q={data.weekend.q}
+				scopeQ={data.weekend.scopeQ}
+				week={data.weekend.week}
+				weekend={data.weekend.weekend}
+				initial={data.weekend.report}
+				initialPulse={data.weekend.pulse}
+				live={data.weekend.live}
+			/>
+		{/snippet}
+		<div class="lg:col-span-2">
+			{@render tile(m.weekend_title(), resolve('/weekly'), m.dashboard_open(), weekendBody)}
+		</div>
+
 		{#snippet topDecksBody()}
 			{#if loading}
 				{@render rowsSkeleton(TOP_DECKS, 'h-10 w-14')}

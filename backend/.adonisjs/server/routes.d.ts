@@ -36,6 +36,7 @@ export type ScannedRoutes = {
     'jobRuns.job_runs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'tournaments.tournaments.index': { paramsTuple?: []; params?: {} }
     'tournaments.tournaments.facets': { paramsTuple?: []; params?: {} }
+    'tournaments.upcoming.index': { paramsTuple?: []; params?: {} }
     'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'players.players.index': { paramsTuple?: []; params?: {} }
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -46,6 +47,7 @@ export type ScannedRoutes = {
     'organizers.organizers.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers.organizers.outcome': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'emailId': ParamValue} }
     'format_changes.format_changes.index': { paramsTuple?: []; params?: {} }
+    'format_changes.format_changes.impact': { paramsTuple?: []; params?: {} }
     'format_changes.format_changes.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'format_changes.format_changes.store': { paramsTuple?: []; params?: {} }
     'format_changes.format_changes.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -58,8 +60,11 @@ export type ScannedRoutes = {
     'meta.meta.card_highlights': { paramsTuple?: []; params?: {} }
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'meta.meta.coverage': { paramsTuple?: []; params?: {} }
+    'meta.windows.index': { paramsTuple?: []; params?: {} }
     'weeks.weekly.index': { paramsTuple?: []; params?: {} }
     'weeks.weekly.show': { paramsTuple?: []; params?: {} }
+    'weeks.weekly.pulse': { paramsTuple?: []; params?: {} }
+    'weeks.weekly.archetype': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
     'cards.cards.search': { paramsTuple?: []; params?: {} }
@@ -112,6 +117,7 @@ export type ScannedRoutes = {
     'jobRuns.job_runs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'tournaments.tournaments.index': { paramsTuple?: []; params?: {} }
     'tournaments.tournaments.facets': { paramsTuple?: []; params?: {} }
+    'tournaments.upcoming.index': { paramsTuple?: []; params?: {} }
     'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'players.players.index': { paramsTuple?: []; params?: {} }
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -120,6 +126,7 @@ export type ScannedRoutes = {
     'organizers.organizers.contact': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers.organizers.draft': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'format_changes.format_changes.index': { paramsTuple?: []; params?: {} }
+    'format_changes.format_changes.impact': { paramsTuple?: []; params?: {} }
     'format_changes.format_changes.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'meta.meta.deck_scores': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_cards': { paramsTuple?: []; params?: {} }
@@ -129,8 +136,11 @@ export type ScannedRoutes = {
     'meta.meta.card_highlights': { paramsTuple?: []; params?: {} }
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'meta.meta.coverage': { paramsTuple?: []; params?: {} }
+    'meta.windows.index': { paramsTuple?: []; params?: {} }
     'weeks.weekly.index': { paramsTuple?: []; params?: {} }
     'weeks.weekly.show': { paramsTuple?: []; params?: {} }
+    'weeks.weekly.pulse': { paramsTuple?: []; params?: {} }
+    'weeks.weekly.archetype': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
     'cards.cards.search': { paramsTuple?: []; params?: {} }
@@ -172,6 +182,7 @@ export type ScannedRoutes = {
     'jobRuns.job_runs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'tournaments.tournaments.index': { paramsTuple?: []; params?: {} }
     'tournaments.tournaments.facets': { paramsTuple?: []; params?: {} }
+    'tournaments.upcoming.index': { paramsTuple?: []; params?: {} }
     'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'players.players.index': { paramsTuple?: []; params?: {} }
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -180,6 +191,7 @@ export type ScannedRoutes = {
     'organizers.organizers.contact': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers.organizers.draft': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'format_changes.format_changes.index': { paramsTuple?: []; params?: {} }
+    'format_changes.format_changes.impact': { paramsTuple?: []; params?: {} }
     'format_changes.format_changes.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'meta.meta.deck_scores': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_cards': { paramsTuple?: []; params?: {} }
@@ -189,8 +201,11 @@ export type ScannedRoutes = {
     'meta.meta.card_highlights': { paramsTuple?: []; params?: {} }
     'meta.meta.matchups': { paramsTuple?: []; params?: {} }
     'meta.meta.coverage': { paramsTuple?: []; params?: {} }
+    'meta.windows.index': { paramsTuple?: []; params?: {} }
     'weeks.weekly.index': { paramsTuple?: []; params?: {} }
     'weeks.weekly.show': { paramsTuple?: []; params?: {} }
+    'weeks.weekly.pulse': { paramsTuple?: []; params?: {} }
+    'weeks.weekly.archetype': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
     'cards.cards.search': { paramsTuple?: []; params?: {} }

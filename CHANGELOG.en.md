@@ -6,6 +6,68 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.10.0] - 2026-09-07
+
+### Added
+
+- **Bans and rotations, in public.** A page with the format's own history: every
+  announcement, the day it took effect, the cards it touched, and the comparison
+  between the period it closed and the one it opened - the only two windows in
+  which the legal pool did not move. Per archetype, the share before, the share
+  after and the points between them. The address carries the announcement being
+  read, so a comparison can be sent to somebody.
+- **The next four weekends**, at the top of *Tournaments*. Announced events,
+  collected from the swu-competitivehub.com calendar and shown as it publishes
+  them, with the link back to the announcement. Beside each weekend, how many of
+  those events have reached our archive, and a tick on which ones: the gap
+  between announced and imported is what no page of results can say.
+- **This weekend**, on the dashboard. What has arrived, **who has already won**
+  and with what, the **three archetypes on top** - labelled provisional, because
+  a weekend half imported is not a metagame - and the comparison with last week
+  **cut at the same point of its own week**, because against a finished weekend a
+  Saturday afternoon would always read as a collapse. Underneath, when the
+  archive was last updated: without that line "3 tournaments" and "the importer
+  has not run" read the same. It refreshes itself on Saturday, Sunday and Monday.
+
+### Changed
+
+- **During the weekend results now arrive every three hours** instead of once a
+  day, from early afternoon to late evening. It is what makes the tile above
+  worth watching.
+- **The weekly Discord report goes out at midday** instead of ten, after Monday
+  morning's imports have finished. At ten it had an hour of margin, and a Monday
+  with many large events would have posted a report about the week before without
+  saying so.
+
+### Fixed
+
+- On *Bans and rotations* every card now **shows its art and its subtitle**.
+  Announcements write "Boba Fett", and four leaders answer to that name: from the
+  name alone nothing could be drawn without risking the wrong card. The exact
+  printing is now recorded by set and number, and **leaders are no longer
+  squashed** - their card is printed landscape and sat in a portrait frame.
+- In the calendar of upcoming weekends the **link to the announcement sat under
+  the scrollbar**, and the line naming the source is now a **link** to their
+  listing: where a town is filed under the wrong country - an Italian one under
+  the Czech Republic, to name a real case - the error is theirs, and it can be
+  checked.
+- **How the week moved**, in the weekly report. Every archetype of the week
+  rather than the three largest each way: each track runs from where the deck
+  stood last week to where it stands now, on one shared scale. It answers "did
+  the week move at all", which a list of the three largest cannot - the three
+  largest are there every week.
+- **Five time shortcuts** above the filter bar - last 7 days, last 30, current
+  period, current set, all - each carrying **how many decks** are in it, so
+  picking a scope is picking a sample size.
+- The trend page now takes **up to six archetypes** chosen by name instead of the
+  top of the standings, and plots four metrics: meta share, win rate, Top 8
+  conversion and deck count.
+- On an archetype's page, under its meta share, **how much it moved over the last
+  closed weekend**.
+- Coverage on *Tournaments* now also reads **week by week**, and names the
+  organiser of the events with no standings.
+- **The invite to the Discord channel** at the foot of every page.
+
 ## [1.9.0] - 2026-09-07
 
 ### Fixed

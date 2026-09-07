@@ -391,6 +391,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/tournaments_controller').default['facets']>>>
     }
   }
+  'tournaments.upcoming.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/tournaments/upcoming'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/upcoming').upcomingCalendarValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/upcoming_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/upcoming_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'tournaments.tournaments.show': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/tournaments/:id'
@@ -509,6 +521,18 @@ export interface Registry {
       query: ExtractQueryForGet<InferInput<(typeof import('#validators/format_change').listFormatChangesValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/format_changes_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/format_changes_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'format_changes.format_changes.impact': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/format-changes/impact'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/format_change').formatChangeImpactValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/format_changes_controller').default['impact']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/format_changes_controller').default['impact']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'format_changes.format_changes.show': {
@@ -655,6 +679,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['coverage']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'meta.windows.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/meta/windows'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/weekly').windowsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/windows_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/windows_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'weeks.weekly.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/weeks'
@@ -677,6 +713,30 @@ export interface Registry {
       query: ExtractQueryForGet<InferInput<(typeof import('#validators/weekly').weeklyReportValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/weekly_controller').default['show']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/weekly_controller').default['show']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'weeks.weekly.pulse': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/weeks/pulse'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/weekly').weekendPulseValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/weekly_controller').default['pulse']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/weekly_controller').default['pulse']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'weeks.weekly.archetype': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/weeks/archetype'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/weekly').archetypeMovementValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/weekly_controller').default['archetype']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/weekly_controller').default['archetype']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'cards.cards.art': {

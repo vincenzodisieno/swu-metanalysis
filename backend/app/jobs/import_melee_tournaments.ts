@@ -16,6 +16,15 @@ type ImportMeleeTournamentsPayload = {
   dateFrom?: string
   dateTo?: string
   daysBack?: string | number
+  /**
+   * `today` to make the rolling window end on the day in progress.
+   *
+   * Every other caller wants yesterday: melee is filled in late, and a day is
+   * only really complete the morning after. The exception is a run during the
+   * weekend itself, which exists precisely to pick up the events that are
+   * finishing right now - see A10.4.
+   */
+  through?: string
   targetMeleeLinks?: string
 }
 
@@ -147,13 +156,14 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
       return this.range(from, to)
     }
 
-    const daysBack = this.resolveDaysBack()
-    if (daysBack !== null) {
-      const yesterday = DateTime.now().minus({ day: 1 }).startOf('day')
-      return this.range(yesterday.minus({ days: daysBack - 1 }), yesterday)
-    }
+    const last = this.endsToday()
+      ? DateTime.now().startOf('day')
+      : DateTime.now().minus({ day: 1 }).startOf('day')
 
-    return [date ? DateTime.fromISO(date) : DateTime.now().minus({ day: 1 })]
+    const daysBack = this.resolveDaysBack()
+    if (daysBack !== null) return this.range(last.minus({ days: daysBack - 1 }), last)
+
+    return [date ? DateTime.fromISO(date) : last]
   }
 
   /**
@@ -163,6 +173,10 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
    * decklist, an organizer uploading the day after - and re-importing a day is
    * free of consequence, `updateOrCreate` on meleeLink rebuilding what it finds.
    */
+  private endsToday(): boolean {
+    return `${this.payload.through ?? ''}`.trim().toLowerCase() === 'today'
+  }
+
   private resolveDaysBack(): number | null {
     const raw = this.payload.daysBack
     if (raw === undefined || raw === null || `${raw}`.trim() === '') return null

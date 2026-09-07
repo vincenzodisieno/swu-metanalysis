@@ -44,6 +44,7 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/matchups': Swords,
 	'/method': Sigma,
 	'/weekly': CalendarDays,
+	'/changes': Gavel,
 	'/decklists': ScrollText,
 	'/tournaments': Trophy,
 	'/players': UsersRound,

@@ -143,6 +143,8 @@ router
       .group(() => {
         router.get('/', [controllers.Tournaments, 'index'])
         router.get('facets', [controllers.Tournaments, 'facets'])
+        // Before `:id`, which would otherwise swallow the literal path.
+        router.get('upcoming', [controllers.Upcoming, 'index'])
         router.get(':id', [controllers.Tournaments, 'show'])
       })
       .prefix('tournaments')
@@ -191,6 +193,8 @@ router
     router
       .group(() => {
         router.get('/', [controllers.FormatChanges, 'index'])
+        // Before `:id`, which would otherwise swallow it.
+        router.get('impact', [controllers.FormatChanges, 'impact'])
         router.get(':id', [controllers.FormatChanges, 'show'])
 
         router
@@ -218,6 +222,7 @@ router
         router.get('card-highlights', [controllers.Meta, 'cardHighlights'])
         router.get('matchups', [controllers.Meta, 'matchups'])
         router.get('coverage', [controllers.Meta, 'coverage'])
+        router.get('windows', [controllers.Windows, 'index'])
       })
       .prefix('meta')
       .as('meta')
@@ -227,6 +232,8 @@ router
       .group(() => {
         router.get('/', [controllers.Weekly, 'index'])
         router.get('report', [controllers.Weekly, 'show'])
+        router.get('pulse', [controllers.Weekly, 'pulse'])
+        router.get('archetype', [controllers.Weekly, 'archetype'])
       })
       .prefix('weeks')
       .as('weeks')

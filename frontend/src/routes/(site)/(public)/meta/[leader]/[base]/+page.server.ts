@@ -13,6 +13,7 @@ type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][
 type DeckCards = Registry['meta.meta.deck_cards']['types']['response']['data'];
 type DeckMatchup = Registry['meta.meta.deck_matchups']['types']['response']['data'][number];
 type Entry = Registry['entries.entries.index']['types']['response']['data'][number];
+type Movement = Registry['weeks.weekly.archetype']['types']['response']['data'];
 
 /**
  * How many real lists travel with the page.
@@ -170,7 +171,24 @@ export const load: PageServerLoad = async (event) => {
 				}
 			});
 
-	const [matchups, lists] = await Promise.all([matchupsPromise, listsPromise]);
+	/*
+	 * How the deck moved over the last closed weekend, which is a different
+	 * question from everything else on the page: the rest answers to the scope
+	 * the reader chose, this one always means "since last weekend". Null where
+	 * the deck was not played then, which the page draws as nothing.
+	 */
+	const movementPromise = outOfScope
+		? Promise.resolve<Movement | null>(null)
+		: apiGet<Movement>('weeks/archetype', {
+				...options,
+				query: { q, leader: deck.leader, base: deck.base }
+			});
+
+	const [matchups, lists, movement] = await Promise.all([
+		matchupsPromise,
+		listsPromise,
+		movementPromise
+	]);
 
 	return {
 		q,
@@ -182,6 +200,7 @@ export const load: PageServerLoad = async (event) => {
 		 */
 		scopeQ: asked,
 		population,
+		movement,
 		versus: versus ? { leader: versus.leader, base: versus.base } : null,
 		deck,
 		outOfScope,

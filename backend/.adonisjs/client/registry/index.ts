@@ -198,6 +198,12 @@ const routes = {
     tokens: [{"old":"/api/v1/tournaments/facets","type":0,"val":"api","end":""},{"old":"/api/v1/tournaments/facets","type":0,"val":"v1","end":""},{"old":"/api/v1/tournaments/facets","type":0,"val":"tournaments","end":""},{"old":"/api/v1/tournaments/facets","type":0,"val":"facets","end":""}],
     types: placeholder as Registry['tournaments.tournaments.facets']['types'],
   },
+  'tournaments.upcoming.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/tournaments/upcoming',
+    tokens: [{"old":"/api/v1/tournaments/upcoming","type":0,"val":"api","end":""},{"old":"/api/v1/tournaments/upcoming","type":0,"val":"v1","end":""},{"old":"/api/v1/tournaments/upcoming","type":0,"val":"tournaments","end":""},{"old":"/api/v1/tournaments/upcoming","type":0,"val":"upcoming","end":""}],
+    types: placeholder as Registry['tournaments.upcoming.index']['types'],
+  },
   'tournaments.tournaments.show': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/tournaments/:id',
@@ -257,6 +263,12 @@ const routes = {
     pattern: '/api/v1/format-changes',
     tokens: [{"old":"/api/v1/format-changes","type":0,"val":"api","end":""},{"old":"/api/v1/format-changes","type":0,"val":"v1","end":""},{"old":"/api/v1/format-changes","type":0,"val":"format-changes","end":""}],
     types: placeholder as Registry['format_changes.format_changes.index']['types'],
+  },
+  'format_changes.format_changes.impact': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/format-changes/impact',
+    tokens: [{"old":"/api/v1/format-changes/impact","type":0,"val":"api","end":""},{"old":"/api/v1/format-changes/impact","type":0,"val":"v1","end":""},{"old":"/api/v1/format-changes/impact","type":0,"val":"format-changes","end":""},{"old":"/api/v1/format-changes/impact","type":0,"val":"impact","end":""}],
+    types: placeholder as Registry['format_changes.format_changes.impact']['types'],
   },
   'format_changes.format_changes.show': {
     methods: ["GET","HEAD"],
@@ -330,6 +342,12 @@ const routes = {
     tokens: [{"old":"/api/v1/meta/coverage","type":0,"val":"api","end":""},{"old":"/api/v1/meta/coverage","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/coverage","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/coverage","type":0,"val":"coverage","end":""}],
     types: placeholder as Registry['meta.meta.coverage']['types'],
   },
+  'meta.windows.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/meta/windows',
+    tokens: [{"old":"/api/v1/meta/windows","type":0,"val":"api","end":""},{"old":"/api/v1/meta/windows","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/windows","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/windows","type":0,"val":"windows","end":""}],
+    types: placeholder as Registry['meta.windows.index']['types'],
+  },
   'weeks.weekly.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/weeks',
@@ -341,6 +359,18 @@ const routes = {
     pattern: '/api/v1/weeks/report',
     tokens: [{"old":"/api/v1/weeks/report","type":0,"val":"api","end":""},{"old":"/api/v1/weeks/report","type":0,"val":"v1","end":""},{"old":"/api/v1/weeks/report","type":0,"val":"weeks","end":""},{"old":"/api/v1/weeks/report","type":0,"val":"report","end":""}],
     types: placeholder as Registry['weeks.weekly.show']['types'],
+  },
+  'weeks.weekly.pulse': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/weeks/pulse',
+    tokens: [{"old":"/api/v1/weeks/pulse","type":0,"val":"api","end":""},{"old":"/api/v1/weeks/pulse","type":0,"val":"v1","end":""},{"old":"/api/v1/weeks/pulse","type":0,"val":"weeks","end":""},{"old":"/api/v1/weeks/pulse","type":0,"val":"pulse","end":""}],
+    types: placeholder as Registry['weeks.weekly.pulse']['types'],
+  },
+  'weeks.weekly.archetype': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/weeks/archetype',
+    tokens: [{"old":"/api/v1/weeks/archetype","type":0,"val":"api","end":""},{"old":"/api/v1/weeks/archetype","type":0,"val":"v1","end":""},{"old":"/api/v1/weeks/archetype","type":0,"val":"weeks","end":""},{"old":"/api/v1/weeks/archetype","type":0,"val":"archetype","end":""}],
+    types: placeholder as Registry['weeks.weekly.archetype']['types'],
   },
   'cards.cards.art': {
     methods: ["GET","HEAD"],

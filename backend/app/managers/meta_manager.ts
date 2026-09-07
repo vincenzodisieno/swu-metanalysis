@@ -9,6 +9,7 @@ import {
 } from '#constants/prices'
 import CurrencyManager from '#managers/currency_manager'
 import { entryScope, mergeScopes, tournamentScope, type SqlScope } from '#managers/sql_scope'
+import { weekendOf, weekStartSql } from '#constants/weeks'
 import type { ListFilter } from '#constants/list_query'
 
 /**
@@ -23,6 +24,14 @@ const MISSING_LIMIT = 50
 
 /** What a finished import calls itself in `job_runs`; see BaseJob.execute. */
 const MELEE_JOB_NAME = 'ImportMeleeTournaments'
+
+/**
+ * How many weeks the coverage breakdown carries.
+ *
+ * A season's worth: enough to see whether a gap is one weekend or a habit, and
+ * short enough that the panel stays a panel.
+ */
+const WEEK_LIMIT = 12
 
 export type CardCopyStats = {
   zone: 'main' | 'side'
@@ -102,7 +111,24 @@ export type CoverageReport = {
     country: string
     date: string
     players: number
+    /**
+     * Who ran it, where the event names an organiser.
+     *
+     * A name, not a link: the organiser pages carry contact addresses and stay
+     * behind a session, and a nav entry that answers with a login form is a nav
+     * entry that lied. What a reader is owed here is which shop did not publish,
+     * which is a public fact about a public event.
+     */
+    organizer: string | null
   }[]
+  /**
+   * The same tally, one row per week of tournaments.
+   *
+   * The scope's total answers "how much is missing"; this answers "was it one
+   * bad weekend or is it every weekend", which is the question that decides
+   * whether a trend line can be read at all.
+   */
+  weeks: { week: string; weekend: string; tournaments: number; withStandings: number }[]
   /** True when the list above was cut; see MISSING_LIMIT. */
   missingTruncated: boolean
   /** When the importer last finished a run, whatever it found. */
@@ -299,6 +325,17 @@ export type TrendPoint = {
   winPercentage: number | null
   /** The same period before shrinking, so the actual record stays visible. */
   rawWinPercentage: number | null
+  /**
+   * How many of that period's entries made the cut, shrunk like the win rate.
+   *
+   * Only over the events big enough to have a cut, which is the same rule the
+   * standings use - a store showdown of twelve has no top 8 to miss, and
+   * counting it as a failure to convert would punish a deck for where it was
+   * taken. Null where the archetype was at no such event that period.
+   */
+  conversionPercentage: number | null
+  /** The entries that could have made a cut, so the rate has its denominator. */
+  conversionEntries: number
 }
 
 export type DeckTrend = {
@@ -662,6 +699,11 @@ export default class MetaManager {
 
     // Whitelisted rather than bound: date_trunc's field is a keyword, not a
     // value, so it cannot be a parameter.
+    //
+    // A week here is the same week the report and the archive mean - Postgres
+    // truncates to Monday and `#constants/weeks` is built on that, which is why
+    // WEEK_STARTS_ON is that day and not a matter of taste. Two pages naming one
+    // weekend have to draw its edges in the same place.
     const unit = TREND_BUCKETS.includes(bucket) ? bucket : 'week'
 
     /*
@@ -682,7 +724,14 @@ export default class MetaManager {
               )::int as wins,
               count(*) filter (
                 where m.opponent_entry_id is not null and m.winner = 'draw'
-              )::int as draws
+              )::int as draws,
+              count(distinct e.id) filter (
+                where t.players >= ${CONVERSION_MIN_PLAYERS}
+              )::int as "cutEntries",
+              count(distinct e.id) filter (
+                where t.players >= ${CONVERSION_MIN_PLAYERS}
+                  and e.rank is not null and e.rank <= ${CONVERSION_CUT}
+              )::int as "cutMade"
        ${FROM_PLAYER}
        where ${KNOWN} and t."date" is not null
          and t."date" < date_trunc('${unit}', current_date)${scope.sql}
@@ -690,7 +739,15 @@ export default class MetaManager {
       scope.bindings
     )
 
-    type Row = { bucket: string; decks: number; wins: number; draws: number; matches: number }
+    type Row = {
+      bucket: string
+      decks: number
+      wins: number
+      draws: number
+      matches: number
+      cutEntries: number
+      cutMade: number
+    }
     const byArchetype = new Map<string, Map<string, Row>>()
     const bucketTotals = new Map<string, number>()
     const buckets = new Set<string>()
@@ -710,6 +767,8 @@ export default class MetaManager {
         wins: Number(raw.wins ?? 0),
         draws: Number(raw.draws ?? 0),
         matches: Number(raw.matches ?? 0),
+        cutEntries: Number(raw.cutEntries ?? 0),
+        cutMade: Number(raw.cutMade ?? 0),
       })
       byArchetype.set(key, periods)
     }
@@ -723,6 +782,19 @@ export default class MetaManager {
         [...periods.values()]
           .filter((row) => row.matches > 0)
           .map((row) => ({ successes: row.wins + row.draws / 2, trials: row.matches }))
+      )
+    )
+    /*
+     * A prior of its own for the conversion, read the same way: the two rates
+     * are not equally noisy - an archetype plays dozens of matches a weekend
+     * and is entered at a handful of events with a cut - so one prior serving
+     * both would over-smooth one and under-smooth the other.
+     */
+    const conversionPrior = shrinkage(
+      [...byArchetype.values()].flatMap((periods) =>
+        [...periods.values()]
+          .filter((row) => row.cutEntries > 0)
+          .map((row) => ({ successes: row.cutMade, trials: row.cutEntries }))
       )
     )
     const scores = await this.getDeckScores(filters)
@@ -751,6 +823,11 @@ export default class MetaManager {
                 : null,
             rawWinPercentage:
               row && row.matches > 0 ? round2(rate(row.wins, row.draws, row.matches) * 100) : null,
+            conversionEntries: row?.cutEntries ?? 0,
+            conversionPercentage:
+              row && row.cutEntries > 0
+                ? round2(shrink(row.cutMade, row.cutEntries, conversionPrior) * 100)
+                : null,
           }
         }),
       }
@@ -1694,7 +1771,7 @@ export default class MetaManager {
     const result = await trx.rawQuery(
       `with entry_stats as (
          select distinct e.id as entry_id,
-                to_char(date_trunc('week', t."date"), 'YYYY-MM-DD') as bucket
+                ${weekStartSql('t."date"')} as bucket
          ${FROM_PLAYER}
          where ${KNOWN} and t."date" is not null${scope.sql}
        )
@@ -1764,11 +1841,27 @@ export default class MetaManager {
 
     const missing = await trx.rawQuery(
       `select t.id, t.type, t.location, t.country, t.players,
-              to_char(t.date, 'YYYY-MM-DD') as date
+              to_char(t.date, 'YYYY-MM-DD') as date,
+              o.name as organizer
        from tournaments t
+       left join organizers o on o.id = t.organizer_id
        where not exists (select 1 from entries e where e.tournament_id = t.id)${scope.sql}
        order by t.date desc, t.players desc
        limit ${MISSING_LIMIT + 1}`,
+      scope.bindings
+    )
+
+    const weeks = await trx.rawQuery(
+      `select ${weekStartSql('t.date')} as week,
+              count(*)::int as tournaments,
+              count(*) filter (
+                where exists (select 1 from entries e where e.tournament_id = t.id)
+              )::int as "withStandings"
+       from tournaments t
+       where true${scope.sql}
+       group by 1
+       order by 1 desc
+       limit ${WEEK_LIMIT}`,
       scope.bindings
     )
 
@@ -1804,6 +1897,13 @@ export default class MetaManager {
         country: String(event.country),
         date: String(event.date),
         players: Number(event.players),
+        organizer: (event.organizer as string | null) ?? null,
+      })),
+      weeks: (weeks.rows as Record<string, unknown>[]).map((week) => ({
+        week: String(week.week),
+        weekend: weekendOf(String(week.week)),
+        tournaments: Number(week.tournaments ?? 0),
+        withStandings: Number(week.withStandings ?? 0),
       })),
       missingTruncated: missingRows.length > MISSING_LIMIT,
       lastImportAt:

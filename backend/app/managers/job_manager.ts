@@ -6,6 +6,7 @@ import { Exception } from '@adonisjs/core/exceptions'
 import { JOB_DEFINITIONS, findJobDefinition, type JobDefinition } from '#jobs/registry'
 import JobRun from '#models/job_run'
 import { IMPORT_MELEE_KEY } from '#constants/jobs'
+import { SCHEDULES } from '#constants/schedules'
 import jobEvents from '#services/job_events_service'
 
 export default class JobManager {
@@ -155,6 +156,42 @@ export default class JobManager {
 
   listSchedules() {
     return Schedule.list()
+  }
+
+  /**
+   * Applies the schedules the repository declares.
+   *
+   * Idempotent by construction: the id of a schedule is `key:label`, so an
+   * entry whose cron or payload changed here moves the one already there rather
+   * than adding a second. Nothing is deleted unless `prune` is asked for, and
+   * then only schedules whose key this app still knows - a schedule left behind
+   * by a job that no longer exists is somebody's decision to make, not a
+   * command's.
+   */
+  async syncSchedules(prune = false): Promise<{ applied: string[]; removed: string[] }> {
+    const applied: string[] = []
+    for (const entry of SCHEDULES) {
+      await this.schedule(entry.key, entry.cron, entry.timezone, entry.payload ?? {}, entry.label)
+      applied.push(this.scheduleId(entry.key, entry.label, entry.cron, entry.timezone))
+    }
+
+    if (!prune) return { applied, removed: [] }
+
+    const declared = new Set(applied)
+    const known = new Set(JOB_DEFINITIONS.map((definition) => definition.key))
+    const removed: string[] = []
+
+    for (const schedule of await Schedule.list()) {
+      const id = String(schedule.id)
+      if (declared.has(id)) continue
+      // `key:label`, and the key is everything before the first colon.
+      const key = id.split(':')[0]
+      if (!known.has(key)) continue
+      await schedule.delete()
+      removed.push(id)
+    }
+
+    return { applied, removed }
   }
 
   async deleteSchedule(id: string) {

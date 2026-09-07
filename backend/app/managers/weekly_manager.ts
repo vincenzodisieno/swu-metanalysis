@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon'
 import transactionService from '#services/transaction_service'
 import { aspectSql, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
 import { mergeScopes, tournamentScope } from '#managers/sql_scope'
@@ -65,6 +66,9 @@ const SHIFT_MIN_MATCHES = 4
 const SHIFT_MIN_HISTORY = 12
 const SHIFT_LIMIT = 5
 
+/** Three names is a headline; the weekend is not finished enough for a table. */
+const PULSE_TOP = 3
+
 export type WeeklyArchetype = {
   leader: string
   base: string
@@ -79,6 +83,47 @@ export type WeeklyArchetype = {
   winDelta: number | null
   /** Nobody registered this pair the week before. */
   isNew: boolean
+}
+
+/**
+ * How one archetype moved over the last weekend, for the page about it.
+ *
+ * Its own query rather than a row plucked out of the report: the report is a
+ * summary and stops at the twelve most played, so every archetype below that -
+ * which is most of them, and the ones whose movement is news - would have had
+ * nothing to say.
+ */
+export type ArchetypeMovement = {
+  week: IsoDate
+  weekend: IsoDate
+  entries: number
+  metaPercentage: number
+  /** Null where the deck was not registered at all the week before. */
+  previousMetaPercentage: number | null
+  metaDelta: number | null
+}
+
+/**
+ * The weekend while it is still filling up.
+ *
+ * Deliberately not `getWeeklyReport`: that one is a page about a week that is
+ * over and costs two passes over the archive plus the new cards and the matchup
+ * shifts, none of which mean anything half way through a Sunday. This is the
+ * handful of figures that do change while somebody is watching, cheap enough to
+ * be asked for again every few minutes.
+ */
+export type WeekendPulse = {
+  week: IsoDate
+  weekend: IsoDate
+  tournaments: number
+  entries: number
+  /** The same two a week earlier, read at the same point of the week. */
+  previousTournaments: number
+  previousEntries: number
+  /** The largest events already closed, newest-heaviest first. */
+  winners: WeeklyReport['winners']
+  /** Provisional: a weekend half imported is not a metagame. */
+  top: { leader: string; base: string; aspect: string; entries: number; metaPercentage: number }[]
 }
 
 export type WeeklyReport = {
@@ -196,6 +241,122 @@ export default class WeeklyManager {
   async getLatestWeek(filters: ListFilter[] = []): Promise<IsoDate | null> {
     const weeks = await this.getWeeks(filters)
     return weeks[0]?.week ?? null
+  }
+
+  /**
+   * One archetype's share, last weekend against the one before.
+   *
+   * Counted in entries over the entries of the same week, which is how meta
+   * share is counted everywhere else - and read over the last *closed* weekend
+   * on record rather than over a rolling fortnight, because "since last weekend"
+   * is the sentence a player is holding in their head.
+   */
+  async getArchetypeMovement(
+    leader: string,
+    base: string,
+    filters: ListFilter[] = []
+  ): Promise<ArchetypeMovement | null> {
+    const trx = transactionService.getTransaction()
+
+    const latest = await this.getLatestWeek(filters)
+    if (!latest) return null
+
+    const before = previousWeek(latest)
+    const scope = tournamentScope(filters.filter((filter) => filter.field !== 'date'))
+
+    const result = await trx.rawQuery(
+      `select ${weekStartSql('t."date"')} as week,
+              count(*) filter (where ${LEADER} = :leader and ${BASE} = :base)::int as own,
+              count(*)::int as total
+       from entries e
+       join tournaments t on t.id = e.tournament_id
+       left join cards lc on lc.id = e.leader_card_id
+       left join cards bc on bc.id = e.base_card_id
+       where ${KNOWN} and t."date" between :from and :to${scope.sql}
+       group by 1`,
+      { leader, base, from: before, to: weekEnd(latest), ...scope.bindings }
+    )
+
+    const byWeek = new Map<string, { own: number; total: number }>()
+    for (const row of result.rows as Record<string, unknown>[]) {
+      byWeek.set(String(row.week), { own: Number(row.own ?? 0), total: Number(row.total ?? 0) })
+    }
+
+    const now = byWeek.get(latest)
+    if (!now || now.total === 0 || now.own === 0) return null
+
+    const share = round2((now.own / now.total) * 100)
+    const was = byWeek.get(before)
+    // Absent is not zero: a week nobody played in says nothing about the deck,
+    // while a week the deck was absent from says it was absent.
+    const previousShare =
+      was && was.total > 0 ? round2((was.own / was.total) * 100) : was ? 0 : null
+
+    return {
+      week: latest,
+      weekend: weekendOf(latest),
+      entries: now.own,
+      metaPercentage: share,
+      previousMetaPercentage: previousShare,
+      metaDelta: previousShare === null ? null : round2(share - previousShare),
+    }
+  }
+
+  /**
+   * The weekend as it stands right now.
+   *
+   * The previous week is cut at the same point of its own week rather than
+   * taken whole: compared against a finished weekend, a Saturday afternoon
+   * always reads as a collapse in attendance, which is an artefact of the clock
+   * and not a fact about the game.
+   */
+  async getWeekendPulse(week: IsoDate, filters: ListFilter[] = []): Promise<WeekendPulse> {
+    if (!isIsoDate(week)) throw new Error(`Not a day: ${week}`)
+
+    const start = weekStart(week)
+    const range = weekRange(start)
+    const beforeStart = previousWeek(start)
+
+    // How far into the week we are, so the week before is read to the same day.
+    const today = DateTime.now().toISODate() as string
+    const reached = today < range.to ? today : range.to
+    const days = Math.max(
+      0,
+      Math.round(
+        (Date.parse(`${reached}T00:00:00Z`) - Date.parse(`${range.from}T00:00:00Z`)) / 86_400_000
+      )
+    )
+    const beforeTo = DateTime.fromISO(beforeStart).plus({ days }).toISODate() as string
+
+    const [totals, previousTotals, winners, scores] = await Promise.all([
+      this.totalsFor(filters, range.from, reached),
+      this.totalsFor(filters, beforeStart, beforeTo),
+      this.winnersIn(filters, range.from, reached),
+      new MetaManager().getDeckScores(this.scopeFor(filters, range.from, reached)),
+    ])
+
+    const top = scores
+      .slice()
+      .sort((a, b) => b.metaPercentage - a.metaPercentage)
+      .slice(0, PULSE_TOP)
+      .map((deck) => ({
+        leader: deck.leader,
+        base: deck.base,
+        aspect: deck.aspect,
+        entries: deck.entries,
+        metaPercentage: deck.metaPercentage,
+      }))
+
+    return {
+      week: start,
+      weekend: weekendOf(start),
+      tournaments: totals.tournaments,
+      entries: totals.entries,
+      previousTournaments: previousTotals.tournaments,
+      previousEntries: previousTotals.entries,
+      winners,
+      top,
+    }
   }
 
   async getWeeklyReport(week: IsoDate, filters: ListFilter[] = []): Promise<WeeklyReport> {

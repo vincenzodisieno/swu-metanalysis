@@ -23,6 +23,8 @@ export const controllers = {
   SignIns: () => import('#controllers/sign_ins_controller'),
   Sitemap: () => import('#controllers/sitemap_controller'),
   Tournaments: () => import('#controllers/tournaments_controller'),
+  Upcoming: () => import('#controllers/upcoming_controller'),
   Users: () => import('#controllers/users_controller'),
   Weekly: () => import('#controllers/weekly_controller'),
+  Windows: () => import('#controllers/windows_controller'),
 }

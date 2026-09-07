@@ -21,6 +21,7 @@
 	import Stat from '$lib/components/common/Stat.svelte';
 	import { deckFilters, createScopedListQuery, facetsState } from '$lib/facets.svelte';
 	import EmptyScopeNotice from '$lib/components/common/EmptyScopeNotice.svelte';
+	import TimeWindows from '$lib/components/common/TimeWindows.svelte';
 	import type { PeriodOption } from '$lib/list-query.svelte';
 	import { clearFiltersAction } from '$lib/list-query.svelte';
 	import { decodeListQuery, encodeListQuery, PLACEMENT_FIELD } from '$shared/list_query';
@@ -411,6 +412,8 @@
 			{m.card_meta_link()}
 		</Button>
 	</div>
+
+	<TimeWindows {query} />
 
 	<FilterBar {filters} {query} />
 

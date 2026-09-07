@@ -64,6 +64,9 @@ export interface ApiDefinition {
       facets: typeof routes['tournaments.tournaments.facets']
       show: typeof routes['tournaments.tournaments.show']
     }
+    upcoming: {
+      index: typeof routes['tournaments.upcoming.index']
+    }
   }
   players: {
     players: {
@@ -84,6 +87,7 @@ export interface ApiDefinition {
   formatChanges: {
     formatChanges: {
       index: typeof routes['format_changes.format_changes.index']
+      impact: typeof routes['format_changes.format_changes.impact']
       show: typeof routes['format_changes.format_changes.show']
       store: typeof routes['format_changes.format_changes.store']
       update: typeof routes['format_changes.format_changes.update']
@@ -101,11 +105,16 @@ export interface ApiDefinition {
       matchups: typeof routes['meta.meta.matchups']
       coverage: typeof routes['meta.meta.coverage']
     }
+    windows: {
+      index: typeof routes['meta.windows.index']
+    }
   }
   weeks: {
     weekly: {
       index: typeof routes['weeks.weekly.index']
       show: typeof routes['weeks.weekly.show']
+      pulse: typeof routes['weeks.weekly.pulse']
+      archetype: typeof routes['weeks.weekly.archetype']
     }
   }
   cards: {

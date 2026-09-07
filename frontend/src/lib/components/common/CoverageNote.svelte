@@ -25,9 +25,17 @@
 	interface Props {
 		/** The encoded list query the page is reading. */
 		q: string;
+		/**
+		 * Adds the week-by-week tally under the summary.
+		 *
+		 * Off by default: on a meta page the one number is the caveat the figures
+		 * need, while on the list of tournaments the breakdown *is* the subject -
+		 * which weekend is short, and by how much.
+		 */
+		weeks?: boolean;
 	}
 
-	let { q }: Props = $props();
+	let { q, weeks = false }: Props = $props();
 
 	let report = $state<Coverage | null>(null);
 
@@ -91,6 +99,28 @@
 			{/if}
 		</p>
 
+		{#if weeks && report.weeks.length > 0}
+			<!-- One row per weekend: the total says how much is missing, this says
+				 whether it was one bad weekend or every weekend, which is the half
+				 that decides whether a trend can be read at all. -->
+			<ul
+				class="scrollbar-visible flex max-h-40 flex-col gap-0.5 overflow-y-auto border-t border-border pt-2"
+			>
+				{#each report.weeks as row (row.week)}
+					{@const short = row.tournaments - row.withStandings}
+					<li class="flex items-baseline justify-between gap-3 text-xs">
+						<span class="text-muted-foreground">{formatDate(row.weekend)}</span>
+						<span class="tabular-nums {short > 0 ? 'text-warning' : 'text-muted-foreground'}">
+							{m.coverage_week_row({
+								withStandings: row.withStandings,
+								tournaments: row.tournaments
+							})}
+						</span>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+
 		{#if missing > 0 && shown.length > 0}
 			<div class="flex flex-col gap-1 border-t border-border pt-2">
 				<span class="inline-flex items-center gap-1.5 text-xs font-medium text-warning">
@@ -105,6 +135,9 @@
 							<span class="tabular-nums">{formatDate(event.date)}</span>
 							<span class="text-foreground">{event.location}</span>
 							<span>{event.type}</span>
+							{#if event.organizer}
+								<span class="text-foreground">{event.organizer}</span>
+							{/if}
 							<span class="tabular-nums"
 								>{m.coverage_missing_players({ players: event.players })}</span
 							>

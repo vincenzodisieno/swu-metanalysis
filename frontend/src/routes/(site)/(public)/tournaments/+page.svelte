@@ -10,6 +10,8 @@
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
+	import CoverageNote from '$lib/components/common/CoverageNote.svelte';
+	import UpcomingCalendar from '$lib/components/meta/UpcomingCalendar.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import { tournamentFilters, createScopedListQuery } from '$lib/facets.svelte';
 	import { clearFiltersAction } from '$lib/list-query.svelte';
@@ -207,6 +209,16 @@
 	<PageTitle title={m.tournaments_title()} />
 
 	<FilterBar {filters} {query} />
+
+	<!-- Before the archive rather than after it: on a Tuesday the question is what
+		 is on this weekend, and the list below can only answer what already
+		 happened. -->
+	<UpcomingCalendar q={query.param} />
+
+	<!-- Which weekends are short, and by how much. On the meta pages the coverage
+		 is a caveat under the numbers; here the list *is* the events, so the gaps
+		 in it are the subject rather than a footnote. -->
+	<CoverageNote q={query.param} weeks />
 
 	<!-- The first page comes from the server load, so the rows are in the document
 		 rather than fetched after it. Until the reader's own scope is known the
