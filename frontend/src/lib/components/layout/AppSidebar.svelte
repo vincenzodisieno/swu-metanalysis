@@ -76,6 +76,25 @@
 	const WIDE_PX = 256;
 	const NARROW_PX = 64;
 
+	/**
+	 * Every row of the column, at whichever width it is.
+	 *
+	 * Folded to icons the rows used to keep the padding they have when there is a
+	 * label beside them, so each icon sat 10px from the left edge of a 64px
+	 * column while the button that unfolds it was centred - a stack that looked
+	 * askew, with hover shapes of three different widths. Collapsed they are all
+	 * one centred square; open they are all one full-width row. Written once so
+	 * the two states cannot drift.
+	 */
+	const row = $derived(
+		sidebarState.open
+			? 'flex min-h-10 items-center gap-3 rounded px-2.5 text-sm'
+			: 'mx-auto flex size-10 items-center justify-center rounded text-sm'
+	);
+
+	const QUIET = 'text-muted-foreground hover:bg-accent/50 hover:text-foreground';
+	const CURRENT = 'bg-accent font-medium text-foreground';
+
 	/*
 	 * The width the page has to leave for the column, published rather than
 	 * duplicated: the layout needs the same number to pad itself with, and a
@@ -103,39 +122,42 @@
 		style="width: {sidebarState.open ? WIDE_PX : NARROW_PX}px"
 		aria-label={m.nav_menu()}
 	>
-		<div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3">
-			<a
-				href={resolve('/')}
-				class="flex min-w-0 items-center gap-2 font-semibold tracking-tight"
-				title={m.app_name()}
-			>
-				<img src={logo} alt="" class="size-6 shrink-0" aria-hidden="true" />
-				{#if sidebarState.open}
-					<span class="truncate">{m.app_name()}</span>
-				{/if}
-			</a>
+		<!-- Folded, the head is the one control that unfolds it again: a 64px
+			 column has room for the mark or for a button, and a reader who has just
+			 hidden the labels is looking for the way back, not for the home page. -->
+		<div
+			class="flex h-14 shrink-0 items-center border-b border-border {sidebarState.open
+				? 'gap-2 px-3'
+				: 'justify-center'}"
+		>
 			{#if sidebarState.open}
+				<a
+					href={resolve('/')}
+					class="flex min-w-0 items-center gap-2 font-semibold tracking-tight"
+					title={m.app_name()}
+				>
+					<img src={logo} alt="" class="size-6 shrink-0" aria-hidden="true" />
+					<span class="truncate">{m.app_name()}</span>
+				</a>
 				<button
 					type="button"
-					class="ml-auto flex size-8 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+					class="ml-auto flex size-8 shrink-0 items-center justify-center rounded {QUIET}"
 					aria-label={m.nav_collapse()}
 					onclick={() => sidebarState.toggle()}
 				>
 					<PanelLeftClose class="size-4" aria-hidden="true" />
 				</button>
+			{:else}
+				<button
+					type="button"
+					class="flex size-10 items-center justify-center rounded {QUIET}"
+					aria-label={m.nav_expand()}
+					onclick={() => sidebarState.toggle()}
+				>
+					<PanelLeftOpen class="size-4" aria-hidden="true" />
+				</button>
 			{/if}
 		</div>
-
-		{#if !sidebarState.open}
-			<button
-				type="button"
-				class="mx-auto mt-2 flex size-10 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
-				aria-label={m.nav_expand()}
-				onclick={() => sidebarState.toggle()}
-			>
-				<PanelLeftOpen class="size-4" aria-hidden="true" />
-			</button>
-		{/if}
 
 		<nav class="scrollbar-visible flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-2">
 			{#each groups as group (group.key)}
@@ -144,9 +166,7 @@
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- every href in nav-groups is already a resolve() call; the rule cannot see through the array -->
 					<a
 						href={link.href}
-						class="flex min-h-10 items-center gap-3 rounded px-2.5 text-sm {isActive(link.href)
-							? 'bg-accent font-medium text-foreground'
-							: 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'}"
+						class="{row} {isActive(link.href) ? CURRENT : QUIET}"
 						aria-current={isActive(link.href) ? 'page' : undefined}
 						title={sidebarState.open ? undefined : group.label}
 					>
@@ -160,11 +180,7 @@
 						 open it again before they show anything. -->
 					<button
 						type="button"
-						class="flex min-h-10 items-center gap-3 rounded px-2.5 text-left text-sm {groupActive(
-							group
-						)
-							? 'text-foreground'
-							: 'text-muted-foreground'} hover:bg-accent/50 hover:text-foreground"
+						class="{row} text-left {groupActive(group) ? 'text-foreground' : ''} {QUIET}"
 						aria-expanded={sidebarState.open && sidebarState.expanded(group.key)}
 						title={sidebarState.open ? undefined : group.label}
 						onclick={() => {
@@ -210,15 +226,11 @@
 		<!-- The account and the two toggles: everything that used to live in the
 			 top right corner, at the bottom of the column where a reader looks for
 			 the settings of the thing they are in. -->
-		<div
-			class="flex shrink-0 flex-col gap-1 border-t border-border p-2 {sidebarState.open
-				? ''
-				: 'items-center'}"
-		>
+		<div class="flex shrink-0 flex-col gap-1 border-t border-border p-2">
 			{#if accountHref}
 				<a
 					href={accountHref}
-					class="flex min-h-10 items-center gap-3 rounded px-2.5 text-sm text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+					class="{row} {QUIET}"
 					title={sidebarState.open ? undefined : accountLabel}
 				>
 					<AccountIcon class="size-4 shrink-0" aria-hidden="true" />
@@ -227,7 +239,7 @@
 			{:else}
 				<button
 					type="button"
-					class="flex min-h-10 items-center gap-3 rounded px-2.5 text-left text-sm text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+					class="{row} text-left {QUIET}"
 					title={sidebarState.open ? undefined : accountLabel}
 					onclick={() => authState.logout()}
 				>
@@ -235,7 +247,15 @@
 					{#if sidebarState.open}<span class="truncate">{accountLabel}</span>{/if}
 				</button>
 			{/if}
-			<div class="flex items-center gap-1 {sidebarState.open ? 'px-1' : 'flex-col'}">
+			<!-- Side by side where there is room for two, stacked where there is room
+				 for one - and folded, held to the same 2.5rem square as every row
+				 above: the two carry padding of their own, which left them wider than
+				 the icons they sit under. -->
+			<div
+				class="flex items-center gap-1 {sidebarState.open
+					? 'px-1'
+					: 'flex-col justify-center [&>*]:size-10 [&>*]:justify-center [&>*]:px-0'}"
+			>
 				<LocaleToggle />
 				<ThemeToggle />
 			</div>

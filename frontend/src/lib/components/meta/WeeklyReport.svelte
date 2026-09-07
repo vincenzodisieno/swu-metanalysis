@@ -70,6 +70,21 @@
 	</div>
 {/snippet}
 
+<!-- Leader over base rather than "leader · base" on one line: at 390px the one
+	 line truncated at the dot, so every row named a leader and hid the half that
+	 says which deck it is. -->
+{#snippet side(leader: string, base: string, opposing: boolean)}
+	<span class="flex min-w-0 items-center gap-2">
+		<CardImage name={leader} type="Leader" class="h-8 w-12 shrink-0 rounded bg-muted" />
+		<span class="flex min-w-0 flex-col leading-tight">
+			<span class="truncate {opposing ? 'text-muted-foreground' : 'font-medium'}" title={leader}>
+				{opposing ? m.weekly_against({ deck: leader }) : leader}
+			</span>
+			<span class="truncate text-xs text-muted-foreground" title={base}>{base}</span>
+		</span>
+	</span>
+{/snippet}
+
 {#snippet movers(title: string, decks: typeof report.archetypes)}
 	<div class="flex min-w-0 flex-col gap-2">
 		<h3 class="text-sm font-semibold">{title}</h3>
@@ -168,8 +183,8 @@
 				{@render figure(m.meta_matches(), String(report.totals.matches), m.weekly_matches_hint())}
 				{@render figure(
 					m.weekly_archetypes(),
-					String(report.archetypes.length),
-					m.weekly_archetypes_hint()
+					String(report.totals.archetypes),
+					m.weekly_archetypes_hint({ shown: report.archetypes.length })
 				)}
 			</div>
 		</div>
@@ -261,27 +276,9 @@
 							 line, a long pair of names pushed "47% -> 92%" onto a line of its
 							 own and the reader had to find which row it belonged to. -->
 						<li class="flex items-center justify-between gap-3 py-2 text-sm">
-							<span class="flex min-w-0 flex-col gap-0.5">
-								<span class="flex min-w-0 items-center gap-2">
-									<CardImage
-										name={shift.leader}
-										type="Leader"
-										class="h-8 w-12 shrink-0 rounded bg-muted"
-									/>
-									<span class="truncate font-medium">
-										{deckLabel(shift.leader, shift.base)}
-									</span>
-								</span>
-								<span class="flex min-w-0 items-center gap-2 text-muted-foreground">
-									<CardImage
-										name={shift.oppLeader}
-										type="Leader"
-										class="h-8 w-12 shrink-0 rounded bg-muted"
-									/>
-									<span class="truncate">
-										{m.weekly_against({ deck: deckLabel(shift.oppLeader, shift.oppBase) })}
-									</span>
-								</span>
+							<span class="flex min-w-0 flex-col gap-1">
+								{@render side(shift.leader, shift.base, false)}
+								{@render side(shift.oppLeader, shift.oppBase, true)}
 							</span>
 							<span class="flex shrink-0 flex-col items-end leading-tight tabular-nums">
 								<span class="whitespace-nowrap">

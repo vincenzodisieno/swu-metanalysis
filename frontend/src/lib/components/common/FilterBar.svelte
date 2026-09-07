@@ -140,8 +140,22 @@
 	function periodOf(descriptor: FilterDescriptor & { type: 'period' }): PeriodOption[] {
 		const from = dateBound(descriptor.field, 0);
 		const to = dateBound(descriptor.field, 1);
-		if (!from || !to) return [];
-		const match = descriptor.options.find((option) => option.from === from && option.to === to);
+		if (!from) return [];
+
+		/*
+		 * A running period is stored as a lower bound alone, so there is no upper
+		 * one to match it on - which is the whole point: an upper bound written
+		 * down today is a wrong answer next weekend. Matched on where it starts,
+		 * because two periods of one format cannot start on the same day.
+		 */
+		if (!to) {
+			const running = descriptor.options.find((option) => option.open && option.from === from);
+			return running ? [running] : [];
+		}
+
+		const match = descriptor.options.find(
+			(option) => !option.open && option.from === from && option.to === to
+		);
 		return match ? [match] : [];
 	}
 
@@ -149,6 +163,17 @@
 		cascade(descriptor);
 		const one = chosen.at(-1);
 		if (!one) return query.clear(descriptor.field);
+
+		/*
+		 * The current period has no end, so it is stored without one.
+		 *
+		 * Written as a closed range it froze on the day it was chosen: the upper
+		 * bound was the last event then on record, the scope is remembered between
+		 * visits, and a week later the reader was still being shown the fortnight
+		 * they had picked - missing every tournament played since, with nothing on
+		 * screen to say so.
+		 */
+		if (one.open) return query.set(descriptor.field, 'gte', one.from);
 		query.set(descriptor.field, 'between', [one.from, one.to]);
 	}
 

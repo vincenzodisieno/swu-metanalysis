@@ -18,7 +18,7 @@ export default class PlayerTransformer extends BaseTransformer<Player> {
         games > 0 ? Number(((Number(extras.gameWins ?? 0) / games) * 100).toFixed(1)) : 0,
       matchWinPercentage:
         matches > 0 ? Number(((Number(extras.matchWins ?? 0) / matches) * 100).toFixed(1)) : 0,
-      topArchetype: (extras.topArchetype as string | null) ?? null,
+      latestArchetype: (extras.latestArchetype as string | null) ?? null,
       lastSeen: (extras.lastSeen as string | null) ?? null,
     }
   }

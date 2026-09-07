@@ -194,6 +194,21 @@ Il ragionamento completo — quanto viene tirata una percentuale, e perché la
 quantità non è scritta a mano da nessuna parte — sta in
 [`guida-calcoli.md`](guida-calcoli.md).
 
+## Il periodo in corso non si ferma
+
+Fra i periodi che il filtro offre, l'ultimo di ogni formato è **ancora aperto**:
+nessun ban lo ha chiuso e nessun set lo ha sostituito. Si legge «dal 31/08/2026
+a oggi», e vuol dire proprio a oggi — la settimana prossima comprenderà anche i
+tornei della settimana prossima.
+
+Gli altri periodi hanno due date perché sono due fatti: il giorno in cui sono
+cominciati e il giorno in cui qualcosa li ha chiusi.
+
+Serviva distinguerli perché l'ambito scelto viene ricordato fra una visita e
+l'altra: salvato come un intervallo chiuso, il periodo corrente si congelava al
+giorno in cui l'avevi scelto, e la volta dopo mancavano tutti i tornei giocati
+nel frattempo senza niente a schermo che lo dicesse.
+
 ## Come sono calcolati i numeri
 
 C'è una pagina che lo spiega, ed è raggiungibile da ogni pagina di dati: si
@@ -393,6 +408,10 @@ alto su tutte, mentre il filtro restringeva la pagina intera. Un controllo che
 sulla stessa pagina vuol dire due cose a seconda di dove lo tocchi è peggio di
 entrambi, quindi ne è rimasto uno solo. Se arrivi qui con un taglio già scelto
 altrove, questa pagina lo ignora e te lo ridà come pulsante.
+
+I tre pulsanti e la scelta dell'avversario **non riempiono la cronologia**: sono
+viste della stessa pagina, quindi «Torna alla classifica» torna alla classifica
+invece di ripercorrere una per una le popolazioni che hai provato.
 
 **In fondo**, due riquadri affiancati: **tutti i matchup** del mazzo, ordinati
 per percentuale di vittoria con quelli su pochi match in coda e in grigio, e le
@@ -859,9 +878,18 @@ numero qui è un aggregato sulla carriera, e la scheda che si apre cliccando mos
 la carriera intera — filtrare la lista per set farebbe dire alle due pagine cose
 diverse.
 
+Sotto ogni nome nell'elenco c'è **l'ultimo mazzo registrato** da quel giocatore:
+la carriera copre più set, e quello che uno gioca adesso dice più di quello che
+ha giocato più spesso due formati fa.
+
 Nella scheda: tornei giocati, partite, percentuale di vittorie sulle partite,
 miglior piazzamento e numero di top 8; poi la ripartizione per set e l'elenco
 degli eventi con mazzo, piazzamento e record.
+
+Nella ripartizione per set, accanto al miglior piazzamento c'è **il mazzo con cui
+l'ha ottenuto** — non il più giocato di quel set, che è un'altra domanda. Dove la
+lista non è mai stata risolta la casella resta vuota: non sappiamo cosa ha
+giocato, e scrivere «Unknown» sarebbe fingere di saperlo.
 
 Nell'elenco degli eventi **il piazzamento porta con sé il numero di
 partecipanti**: un dodicesimo posto è una buona giornata in una sala da duecento

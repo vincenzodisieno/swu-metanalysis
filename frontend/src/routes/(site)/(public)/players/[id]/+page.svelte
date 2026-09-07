@@ -69,6 +69,9 @@
 	 * SQL: the rows are already loaded, and one player's events are tens of rows,
 	 * not thousands.
 	 */
+	/** What an entry's leader says when the import could not resolve one. */
+	const UNRESOLVED = 'Unknown';
+
 	const bySet = $derived.by(() => {
 		type SetRow = {
 			set: string;
@@ -76,7 +79,8 @@
 			wins: number;
 			games: number;
 			best: number | null;
-			decks: Record<string, number>;
+			/** What they were playing at their best finish in that set. */
+			bestDeck: string | null;
 		};
 		// Plain objects rather than Maps: set codes are non-numeric keys, so
 		// insertion order holds, and the tournaments arrive newest first - which
@@ -90,14 +94,26 @@
 				wins: 0,
 				games: 0,
 				best: null,
-				decks: {}
+				bestDeck: null
 			});
 			row.tournaments += 1;
 			row.wins += t.wins;
 			row.games += t.wins + t.losses + t.draws;
-			if (t.placement !== null && (row.best === null || t.placement < row.best))
+
+			/*
+			 * The deck that got the best finish, recorded with the finish itself.
+			 *
+			 * It used to be whichever deck the player had brought most often in
+			 * that set, which answered a question nobody had asked and let
+			 * `Unknown` win the column outright wherever unresolved lists were the
+			 * majority - a player with three limited events and two constructed
+			 * ones read as playing Unknown. Beside a column headed "best finish",
+			 * the deck that is worth naming is the one that got it.
+			 */
+			if (t.placement !== null && (row.best === null || t.placement < row.best)) {
 				row.best = t.placement;
-			if (t.leader) row.decks[t.leader] = (row.decks[t.leader] ?? 0) + 1;
+				row.bestDeck = t.leader && t.leader !== UNRESOLVED ? t.leader : null;
+			}
 		}
 
 		return Object.values(rows).map((row) => ({
@@ -106,7 +122,7 @@
 			games: row.games,
 			winPercentage: row.games > 0 ? (row.wins / row.games) * 100 : null,
 			best: row.best,
-			topDeck: Object.entries(row.decks).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+			bestDeck: row.bestDeck
 		}));
 	});
 
@@ -214,7 +230,9 @@
 									<th class="py-2 pr-2 font-medium whitespace-nowrap sm:pr-4">
 										{m.players_stat_best()}
 									</th>
-									<th class="hidden py-2 font-medium sm:table-cell">{m.players_column_deck()}</th>
+									<th class="hidden py-2 font-medium sm:table-cell">
+										{m.players_by_set_best_deck()}
+									</th>
 								</tr>
 							</thead>
 							<tbody class="divide-y divide-border">
@@ -241,8 +259,8 @@
 											{row.best === null ? '—' : `#${row.best}`}
 										</td>
 										<td class="hidden py-2 sm:table-cell">
-											<span class="block max-w-56 truncate" title={row.topDeck ?? undefined}>
-												{row.topDeck ?? '—'}
+											<span class="block max-w-56 truncate" title={row.bestDeck ?? undefined}>
+												{row.bestDeck ?? '—'}
 											</span>
 										</td>
 									</tr>

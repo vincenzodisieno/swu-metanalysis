@@ -85,6 +85,26 @@
 		data.population === 'top8' ? 8 : data.population === 'winners' ? 1 : null
 	);
 
+	/**
+	 * The same page under a different question, which is not a page to come back
+	 * to.
+	 *
+	 * These are real links - shareable, openable in a tab, readable by a crawler -
+	 * but following one pushed a history entry, so "back to the standings", which
+	 * goes back when there is an entry below, walked the reader through every
+	 * population they had tried instead of leaving the page. The filter bar has
+	 * always replaced rather than pushed for the same reason; this is the rest of
+	 * that rule.
+	 */
+	function replaceWith(event: MouseEvent, href: string) {
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+			return;
+		}
+		event.preventDefault();
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address with one search param changed
+		goto(href, { replaceState: true, noScroll: true, keepFocus: true });
+	}
+
 	function withParam(key: string, value: string | null): string {
 		const next = new URL(page.url);
 		if (value === null) next.searchParams.delete(key);
@@ -353,7 +373,11 @@
 	function pickOpponent(chosen: Opponent[]) {
 		const one = chosen.at(-1);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the page's own address with one search param changed, not a route to resolve
-		goto(withParam('vs', one ? one.id : null), { noScroll: true, keepFocus: true });
+		goto(withParam('vs', one ? one.id : null), {
+			replaceState: true,
+			noScroll: true,
+			keepFocus: true
+		});
 	}
 
 	/**
@@ -391,9 +415,23 @@
 	 percentage readable, so it is never a hover away. -->
 {#snippet rateCell(
 	split: { decks: number; matches: number; winPercentage: number } | null,
-	rule: string
+	rule: string,
+	/**
+	 * The control group, which is a different kind of number from the ones
+	 * beside it.
+	 *
+	 * Painted like them it was indistinguishable from a copy count: four cells
+	 * of the same tinted percentage in a row, and only the heading said which
+	 * one was the thing the others are measured against. It is the baseline, so
+	 * it gets no verdict - a neutral band and quiet digits - and the reader can
+	 * see at a glance where the comparison starts and where the answers begin.
+	 */
+	baseline = false
 )}
-	<td class="border-l px-2 py-1.5 text-right {rule}" style={rateStyle(split)}>
+	<td
+		class="border-l px-2 py-1.5 text-right {rule} {baseline ? 'bg-muted/40' : ''}"
+		style={baseline ? '' : rateStyle(split)}
+	>
 		{#if split}
 			<div
 				class="flex flex-col items-end leading-tight"
@@ -403,7 +441,9 @@
 					decks: split.decks
 				})}
 			>
-				<span class="tabular-nums {rateClass(split)}">{split.winPercentage.toFixed(0)}%</span>
+				<span class="tabular-nums {baseline ? 'text-muted-foreground' : rateClass(split)}">
+					{split.winPercentage.toFixed(0)}%
+				</span>
 				<span class="text-xs text-muted-foreground tabular-nums">{split.decks}</span>
 			</div>
 		{:else}
@@ -426,7 +466,10 @@
 				<!-- The control group before the copies it is the control for: the
 					 reader compares each copy count against it, and a baseline printed
 					 after the numbers it explains is read second. -->
-				<th class="border-b border-l border-border px-2 py-2 text-right font-medium" rowspan="2">
+				<th
+					class="border-b border-l border-border bg-muted/40 px-2 py-2 text-right font-medium"
+					rowspan="2"
+				>
 					{m.cards_without()}
 				</th>
 				<th
@@ -490,7 +533,7 @@
 								</span>
 							</div>
 						</td>
-						{@render rateCell(split?.without ?? null, 'border-border')}
+						{@render rateCell(split?.without ?? null, 'border-border', true)}
 						{#each quantities as quantity, index (quantity)}
 							{@render rateCell(
 								copyOf(card, zone, quantity),
@@ -637,11 +680,13 @@
 					<nav class="flex flex-wrap gap-2" aria-label={m.archetype_among()}>
 						{#each POPULATIONS as option (option.id)}
 							{@const active = data.population === option.id}
+							{@const href = withParam('among', option.id === 'all' ? null : option.id)}
 							<Button
 								variant={active ? 'primary' : 'outline'}
 								size="sm"
-								href={withParam('among', option.id === 'all' ? null : option.id)}
+								{href}
 								aria-current={active ? 'page' : undefined}
+								onclick={(event: MouseEvent) => replaceWith(event, href)}
 							>
 								{option.label}
 							</Button>

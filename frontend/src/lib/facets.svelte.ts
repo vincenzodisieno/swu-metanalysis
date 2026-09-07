@@ -39,6 +39,8 @@ type Period = {
 	to: string;
 	/** The cards whose change opened this stretch; null for the first one. */
 	openedBy: string | null;
+	/** Nothing has ended it yet; see PeriodOption. */
+	open: boolean;
 };
 
 type Facets = {
@@ -156,19 +158,30 @@ function createFacetsState() {
 			if (own.length < 2) return [];
 			return own.map((period) => ({
 				value: period.id,
+				open: period.open,
 				/*
 				 * Written here rather than by the API, which sent the two ISO dates
 				 * glued together: a date has to be written the way the rest of the
 				 * interface writes one, and `2025-07-13` in a filter full of
 				 * `13/07/2025` reads as a value that escaped rather than a label.
 				 */
-				label: period.openedBy
-					? m.filter_period_after({
-							from: formatDate(period.from),
-							to: formatDate(period.to),
-							cards: period.openedBy
-						})
-					: m.filter_period_range({ from: formatDate(period.from), to: formatDate(period.to) }),
+				label: period.open
+					? period.openedBy
+						? m.filter_period_since_after({
+								from: formatDate(period.from),
+								cards: period.openedBy
+							})
+						: m.filter_period_since({ from: formatDate(period.from) })
+					: period.openedBy
+						? m.filter_period_after({
+								from: formatDate(period.from),
+								to: formatDate(period.to),
+								cards: period.openedBy
+							})
+						: m.filter_period_range({
+								from: formatDate(period.from),
+								to: formatDate(period.to)
+							}),
 				from: period.from,
 				to: period.to
 			}));
