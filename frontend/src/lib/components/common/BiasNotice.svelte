@@ -34,7 +34,13 @@
 	<div class="flex flex-col gap-1.5 rounded-lg border border-warning/40 bg-warning/5 p-3">
 		{#each notices as notice (notice.id)}
 			<p class="flex items-start gap-2 text-sm text-foreground">
-				<CircleAlert class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+				<!-- Centred inside a box the height of the line rather than nudged down
+					 by a margin: the sentence carries a link with a thumb-sized tap
+					 target, so its first line is 2rem tall and a margin measured for a
+					 1.25rem one left the icon riding above the words. -->
+				<span class="flex h-8 shrink-0 items-center">
+					<CircleAlert class="size-4 text-warning" aria-hidden="true" />
+				</span>
 				<span>
 					{notice.text}
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- methodHref() resolves the method route and appends an anchor; the rule cannot see through the call -->

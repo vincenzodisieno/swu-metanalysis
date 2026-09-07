@@ -112,7 +112,15 @@ export default class FormatChangeManager extends BaseManager<
       ].sort()
 
       if (cuts.length === 0) {
-        periods.push({ id: `${format}|${set}`, format, set, from: first, to: last, openedBy: null })
+        periods.push({
+          id: `${format}|${set}`,
+          format,
+          set,
+          from: first,
+          to: last,
+          openedBy: null,
+          open: false,
+        })
         continue
       }
 
@@ -143,8 +151,27 @@ export default class FormatChangeManager extends BaseManager<
           to,
           // The first segment was opened by the set itself, not by a change.
           openedBy: index === 0 ? null : openedBy(from),
+          open: false,
         })
       }
+    }
+
+    /*
+     * The last stretch of each format is still running.
+     *
+     * Nothing has ended it: no change came after it, and no set has replaced the
+     * one it belongs to. Its `to` is the last event on record, which is a number
+     * that grows every weekend - so it is marked, and the filter that reads it
+     * asks for "from this day onwards" instead of freezing the fortnight that
+     * happened to exist when somebody clicked.
+     */
+    const newest = new Map<string, string>()
+    for (const period of periods) {
+      const seen = newest.get(period.format)
+      if (!seen || period.from > seen) newest.set(period.format, period.from)
+    }
+    for (const period of periods) {
+      period.open = newest.get(period.format) === period.from
     }
 
     return periods

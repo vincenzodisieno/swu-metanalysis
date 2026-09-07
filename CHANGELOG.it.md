@@ -12,7 +12,29 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
-## [1.9.0] - 2026-09-06
+## [1.9.0] - 2026-09-07
+
+### Corretto
+
+- **Il periodo in corso non si congela più.** Scegliendo l'ultimo periodo di un
+  formato l'ambito veniva salvato come intervallo chiuso, e alla visita
+  successiva la classifica si fermava al giorno in cui l'avevi scelto: mancavano
+  i tornei giocati nel frattempo, senza niente a dirlo. Ora quel periodo si legge
+  «dal … a oggi» e resta valido.
+- **«Torna alla classifica» torna alla classifica.** Cambiare popolazione o
+  avversario sulla pagina di un archetipo riempiva la cronologia, così il tasto
+  indietro ripercorreva le viste provate invece di lasciare la pagina.
+- Nel report settimanale il numero di **archetipi** contava le righe mostrate,
+  quindi diceva 12 ogni settimana. Ora conta gli archetipi portati.
+- Negli **scontri che si sono mossi** lo stesso matchup compariva due volte, una
+  per lato, e comparivano anche gli specchi — che sono al 50% per costruzione e
+  non possono muoversi.
+- **Il mazzo mostrato accanto a un giocatore era il più giocato**, e vinceva
+  «Unknown» dove le liste non risolte erano la maggioranza. Ora nell'elenco dei
+  giocatori è l'**ultimo** mazzo registrato — quello che dice cosa sta giocando
+  adesso — e nella tabella per set della sua scheda è il mazzo **di quel
+  risultato**, accanto al piazzamento che ha ottenuto. Le liste non risolte non
+  entrano né nell'uno né nell'altro.
 
 ### Cambiato
 

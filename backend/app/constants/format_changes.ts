@@ -27,6 +27,17 @@ export type FormatPeriod = {
   /** Inclusive, ISO date. The last day before the next change, or the last event on record. */
   to: string
   /**
+   * Nothing has closed this stretch yet: it is the current one.
+   *
+   * Its `to` is only the last event anybody has played so far, which moves every
+   * weekend - so a reader who picks this period is asking for "from that ban
+   * onwards", not for the fortnight that happened to be on record the day they
+   * chose it. A closed period's two dates are both facts; an open one has one
+   * fact and one running total, and only the client knows to stop treating the
+   * second as a bound.
+   */
+  open: boolean
+  /**
    * The cards whose change opened this stretch, or null for the first one,
    * which nothing opened - the set did.
    *

@@ -156,6 +156,40 @@ test.group('Format periods', () => {
     assert.include(own[1].openedBy ?? '', 'Second Card')
   })
 
+  test('the last stretch of a format is open; the ones a change closed are not', async ({
+    client,
+    assert,
+  }) => {
+    await events(['2026-06-01', '2026-07-01'])
+    await FormatChange.create({
+      format: 'Premier',
+      effectiveOn: DateTime.fromISO('2026-06-15'),
+      kind: 'suspension',
+      cardName: 'Some Card',
+    })
+
+    // Read over the whole format rather than over this set: which stretch is
+    // still running is a fact about the format, and the development database
+    // this runs against holds real sets newer than the one seeded here.
+    const user = await createUserWithPermission(PERMISSION_SLUGS.USERS_VIEW)
+    const response = await client.get('/api/v1/tournaments/facets').loginAs(user)
+    const premier = (response.body().data.periods as FormatPeriod[]).filter(
+      (row) => row.format === 'Premier'
+    )
+
+    const latest = premier.reduce((newest, row) => (row.from > newest.from ? row : newest))
+    assert.deepEqual(
+      premier.filter((row) => row.open).map((row) => row.from),
+      [latest.from],
+      'exactly one stretch of a format is open, and it is the last one'
+    )
+
+    // The half a change closed is not one of them: both its dates are facts.
+    const own = premier.filter((row) => row.set === 'TST')
+    assert.lengthOf(own, 2)
+    assert.isFalse(own[0].open)
+  })
+
   test("another format's change leaves this one whole", async ({ client, assert }) => {
     await events(['2026-06-01', '2026-07-01'])
     await FormatChange.create({

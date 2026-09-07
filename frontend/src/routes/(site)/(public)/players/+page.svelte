@@ -93,8 +93,8 @@
 			 batch and pushes the whole table into sideways scrolling. -->
 		<div class="flex min-w-0 flex-col leading-tight">
 			<span class="font-medium">{p.name}</span>
-			{#if p.topArchetype}
-				<span class="text-xs text-muted-foreground">{p.topArchetype}</span>
+			{#if p.latestArchetype}
+				<span class="text-xs text-muted-foreground">{p.latestArchetype}</span>
 			{/if}
 			<!-- The events played, where its own column does not fit: three number
 				 columns and a wrapping name is more than 390px holds. -->
@@ -164,8 +164,8 @@
 			<PlayerAvatar name={p.name} src={p.profileImageUrl} />
 			<div class="flex min-w-0 flex-col leading-tight">
 				<span class="truncate text-base font-semibold">{p.name}</span>
-				{#if p.topArchetype}
-					<span class="truncate text-sm text-muted-foreground">{p.topArchetype}</span>
+				{#if p.latestArchetype}
+					<span class="truncate text-sm text-muted-foreground">{p.latestArchetype}</span>
 				{/if}
 				<!-- The date reads as a sentence, not as a figure: as the fourth
 					 column of a four-up stat row it was a ten-character number under a

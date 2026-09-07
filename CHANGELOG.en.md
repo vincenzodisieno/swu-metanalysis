@@ -6,7 +6,26 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
-## [1.9.0] - 2026-09-06
+## [1.9.0] - 2026-09-07
+
+### Fixed
+
+- **The current period no longer freezes.** Picking the last period of a format
+  stored the scope as a closed range, so on the next visit the standings stopped
+  at the day it was chosen - missing every tournament played since, with nothing
+  on screen to say so. That period now reads "from … to today" and stays true.
+- **"Back to the standings" goes back to the standings.** Changing population or
+  opponent on an archetype page filled the history, so the back button walked
+  through the views tried instead of leaving the page.
+- In the weekly report the **archetypes** figure counted the rows shown, so it
+  read 12 every week. It now counts the archetypes played.
+- In **matchups that moved** the same matchup appeared twice, once per side, and
+  mirrors appeared too - which are 50% by construction and cannot move.
+- **The deck shown beside a player was the most played one**, and "Unknown" won
+  it wherever unresolved lists were the majority. In the players list it is now
+  the **latest** deck registered - what they are on now - and in the by-set table
+  on their page it is the deck **that got that finish**, beside the placement it
+  got. Unresolved lists count towards neither.
 
 ### Changed
 

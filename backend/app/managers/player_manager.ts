@@ -147,17 +147,26 @@ export default class PlayerManager extends ReadManager<typeof Player> {
            coalesce(stats."gameWinPercentage", 0) as "gameWinPercentage",
            stats."lastSeen" as "lastSeen"`
         ),
-        // Most played archetype: the pair the player brought to the most
-        // events. Left correlated, unlike the rest: nothing sorts on it, so it
-        // is only ever evaluated for the twenty rows a page actually returns.
+        /*
+         * The last archetype the player registered, not the one they registered
+         * most often.
+         *
+         * A career spans sets: what somebody played twenty events with two
+         * formats ago says less about them than what they brought on Sunday, and
+         * this line sits under a name in a list somebody is scanning to find out
+         * who is on what. Unresolved lists are skipped rather than shown as
+         * Unknown - that is a gap in the import, not a deck.
+         *
+         * Left correlated, unlike the rest: nothing sorts on it, so it is only
+         * ever evaluated for the twenty rows a page actually returns.
+         */
         db.raw(
           `(select ${LEADER} || ' / ' || ${BASE}
             from entries e ${ARCHETYPE_JOIN}
             join tournaments t on t.id = e.tournament_id
             where e.player_id = players.id and ${LEADER} <> 'Unknown'${scope}
-            group by 1
-            order by count(*) desc
-            limit 1) as "topArchetype"`,
+            order by t.date desc, e.id desc
+            limit 1) as "latestArchetype"`,
           bindings
         )
       )

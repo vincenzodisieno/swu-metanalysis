@@ -140,6 +140,16 @@ test.group('Weekly report', () => {
     assert.equal(report.totals.tournaments, 1)
     assert.equal(report.previousTotals.tournaments, 1)
 
+    /*
+     * The archetypes actually played, not the number of rows the summary shows.
+     * One here: the rival's entries carry no match rows of their own, and a deck
+     * that played nothing has no win rate to rank. What matters is that the
+     * figure counts the field rather than the list, which was capped and so read
+     * the same on every week.
+     */
+    assert.equal(report.totals.archetypes, 1)
+    assert.isAtLeast(report.totals.archetypes, report.archetypes.length)
+
     const deck = report.archetypes.find((row: { leader: string }) => row.leader === DECK.leader)
     if (!deck) throw new Error('the week holds no row for the deck under test')
     assert.isFalse(deck.isNew, 'the deck was played the week before')
@@ -177,6 +187,71 @@ test.group('Weekly report', () => {
     assert.equal(flipped.winPercentage, 100)
     assert.equal(flipped.beforeWinPercentage, 0)
     assert.equal(flipped.delta, 100)
+  })
+
+  test('one row per pair, and never a mirror', async ({ client, assert }) => {
+    await seed()
+
+    /*
+     * The importer stores every match from both sides, and a mirror is a pair
+     * with itself. Both were being reported: the same shift twice, once each
+     * way round, and a deck against itself - which is 50% by construction and
+     * cannot have moved.
+     */
+    const now = await event('2026-08-22', 30)
+    const round = await Round.create({ tournamentId: now.id, name: 'Round 2' })
+
+    const a = await entryFor(now, DECK, 10)
+    const b = await entryFor(now, RIVAL, 11)
+    const mirror = await entryFor(now, DECK, 12)
+
+    const both = async (left: Entry, right: Entry, winner: 'player' | 'opponent') => {
+      await Match.create({
+        roundId: round.id,
+        entryId: left.id,
+        opponentEntryId: right.id,
+        winner,
+        wins: winner === 'player' ? 2 : 0,
+        losses: winner === 'player' ? 0 : 2,
+        draws: 0,
+        original: true,
+      })
+      await Match.create({
+        roundId: round.id,
+        entryId: right.id,
+        opponentEntryId: left.id,
+        winner: winner === 'player' ? 'opponent' : 'player',
+        wins: winner === 'player' ? 0 : 2,
+        losses: winner === 'player' ? 2 : 0,
+        draws: 0,
+        original: false,
+      })
+    }
+
+    for (let i = 0; i < 5; i++) {
+      await both(a, b, 'player')
+      await both(a, mirror, 'player')
+    }
+
+    const response = await client.get('/api/v1/weeks/report').qs(q({ week: '2026-08-22' }))
+    response.assertStatus(200)
+
+    const shifts = response.body().data.matchupShifts as {
+      leader: string
+      base: string
+      oppLeader: string
+      oppBase: string
+    }[]
+
+    assert.isEmpty(
+      shifts.filter((row) => row.leader === row.oppLeader && row.base === row.oppBase),
+      'a deck against itself is 50% by construction and is not a shift'
+    )
+
+    const pairs = shifts.map((row) =>
+      [`${row.leader}|${row.base}`, `${row.oppLeader}|${row.oppBase}`].sort().join(' vs ')
+    )
+    assert.deepEqual([...new Set(pairs)], pairs, 'each matchup is reported once, not once per side')
   })
 
   test('without a week it answers the newest one on record', async ({ client, assert }) => {

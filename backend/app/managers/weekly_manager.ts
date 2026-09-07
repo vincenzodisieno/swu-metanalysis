@@ -36,6 +36,15 @@ const H_OPP_BASE = baseArchetypeSql('hobc', 'hoe.base_name')
 const KNOWN = `not (${LEADER} = 'Unknown' and ${BASE} = 'Unknown')`
 const OPP_KNOWN = `not (${OPP_LEADER} = 'Unknown' and ${OPP_BASE} = 'Unknown')`
 
+/**
+ * A deck against itself is 50% by construction and cannot move.
+ *
+ * Left in, the mirror was reported as a shift whenever a weekend's handful of
+ * them landed one way, and it arrived twice - the two sides of a mirror are the
+ * same pair - which is also a duplicate key in a list keyed by that pair.
+ */
+const NOT_MIRROR = `not (${LEADER} = ${OPP_LEADER} and ${BASE} = ${OPP_BASE})`
+
 /** How many archetypes the week's table carries before it stops being a summary. */
 const ARCHETYPE_LIMIT = 12
 
@@ -82,7 +91,21 @@ export type WeeklyReport = {
     /** Null on the newest week on record: there is nothing after it yet. */
     next: IsoDate | null
   }
-  totals: { tournaments: number; entries: number; players: number; matches: number }
+  totals: {
+    tournaments: number
+    entries: number
+    players: number
+    matches: number
+    /**
+     * Distinct archetypes played, not the number of rows below.
+     *
+     * The list is capped at ARCHETYPE_LIMIT because a summary of a week is not
+     * three hundred rows - but counting the rows and calling it "archetypes"
+     * printed the cap itself, so the figure read 12 every week whatever
+     * happened.
+     */
+    archetypes: number
+  }
   previousTotals: { tournaments: number; entries: number }
   archetypes: WeeklyArchetype[]
   winners: {
@@ -239,7 +262,7 @@ export default class WeeklyManager {
         previous: previousWeek(start),
         next,
       },
-      totals,
+      totals: { ...totals, archetypes: current.length },
       previousTotals: { tournaments: previousTotals.tournaments, entries: previousTotals.entries },
       archetypes,
       winners,
@@ -402,7 +425,7 @@ export default class WeeklyManager {
          left join cards bc on bc.id = e.base_card_id
          left join cards olc on olc.id = oe.leader_card_id
          left join cards obc on obc.id = oe.base_card_id
-         where ${KNOWN} and ${OPP_KNOWN}${week.sql}
+         where ${KNOWN} and ${OPP_KNOWN} and ${NOT_MIRROR}${week.sql}
          group by 1, 2, 3, 4
          having count(*) >= ${SHIFT_MIN_MATCHES}
        ),
@@ -433,7 +456,7 @@ export default class WeeklyManager {
       { ...scope.bindings, weekFrom: from }
     )
 
-    return (result.rows as Record<string, unknown>[])
+    const rows = (result.rows as Record<string, unknown>[])
       .map((row) => {
         const winPercentage = round2(
           rate(Number(row.wins), Number(row.draws), Number(row.matches)) * 100
@@ -453,6 +476,28 @@ export default class WeeklyManager {
         }
       })
       .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
-      .slice(0, SHIFT_LIMIT)
+
+    /*
+     * One direction per pair.
+     *
+     * Every match is stored from both sides, so a matchup that moved moves in
+     * both: "Vader beat Shin Hati 100% where he used to be even" and "Shin Hati
+     * lost to Vader 0% where she used to be even" are one fact printed twice,
+     * and next to each other they read as two. The steeper of the two is kept
+     * because the rows are already ordered by how far they moved, and it is the
+     * one whose sentence has a subject that did something.
+     */
+    const seen = new Set<string>()
+    const once: typeof rows = []
+    for (const row of rows) {
+      const pair = [`${row.leader}||${row.base}`, `${row.oppLeader}||${row.oppBase}`]
+        .sort()
+        .join(' vs ')
+      if (seen.has(pair)) continue
+      seen.add(pair)
+      once.push(row)
+    }
+
+    return once.slice(0, SHIFT_LIMIT)
   }
 }

@@ -45,7 +45,13 @@ type Common = {
 };
 
 /** A stretch of time in which the legal pool did not move; see FormatPeriod. */
-export type PeriodOption = FilterOption & { from: string; to: string };
+/**
+ * `open` means the stretch has no end yet: see FormatPeriod on the backend. The
+ * filter writes it as a lower bound alone, so a scope saved today still means
+ * "since that ban" next weekend rather than "the fortnight that existed when I
+ * clicked".
+ */
+export type PeriodOption = FilterOption & { from: string; to: string; open: boolean };
 
 export type FilterDescriptor = Common &
 	(
