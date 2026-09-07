@@ -1,5 +1,5 @@
 import { m } from '$lib/paraglide/messages';
-import { apiGet, optionsFrom } from '$lib/server/api';
+import { apiGet, buildsDocument, optionsFrom } from '$lib/server/api';
 import type { Registry } from '$api-registry/schema';
 import type { PageServerLoad } from './$types';
 
@@ -17,14 +17,17 @@ const PER_PAGE = '60';
  */
 export const load: PageServerLoad = async (event) => {
 	const options = optionsFrom(event);
+	const meta = { title: m.seo_cards_title(), description: m.seo_cards_description() };
+
+	// Clicked from another section, the catalog draws now and asks for its own
+	// first page - both effects already do that when no seed reaches them. See
+	// buildsDocument.
+	if (!buildsDocument(event)) return { cards: null, sets: null, meta };
+
 	const [cards, sets] = await Promise.all([
 		apiGet<CatalogCard[]>('cards', { ...options, query: { page: '1', perPage: PER_PAGE } }),
 		apiGet<CatalogSet[]>('cards/sets', options)
 	]);
 
-	return {
-		cards,
-		sets,
-		meta: { title: m.seo_cards_title(), description: m.seo_cards_description() }
-	};
+	return { cards, sets, meta };
 };

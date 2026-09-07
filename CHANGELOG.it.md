@@ -39,6 +39,17 @@ Aggiunto, Cambiato, Corretto, Rimosso.
 
 ### Cambiato
 
+- **Cambiare sezione è di nuovo immediato.** Da quando le pagine hanno cominciato
+  ad arrivare già scritte dal server — che è ciò che permette di condividerne il
+  link e di farsi trovare — cliccare una voce del menu faceva aspettare il giro
+  completo prima di disegnare qualunque cosa: fra un decimo e un quarto di
+  secondo, di più su un archivio grande. Ora la pagina compare subito e i numeri
+  la riempiono un attimo dopo, come faceva prima. Chi arriva da un link condiviso
+  o da un motore di ricerca continua a ricevere la pagina completa: sono due
+  situazioni diverse e ora sono trattate diversamente. Vale per **tutte** le voci
+  del menu, *Settimana* e *Ban e rotazioni* comprese — che erano le più lente di
+  tutte e ora aprono come le altre, con il report e il confronto che compaiono un
+  istante dopo il resto della pagina.
 - **Durante il fine settimana i risultati arrivano ogni tre ore** invece che una
   volta al giorno, dal primo pomeriggio a notte. È quello che rende vivo il
   riquadro qui sopra.

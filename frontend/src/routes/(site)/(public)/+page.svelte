@@ -402,15 +402,7 @@
 		<!-- First, and across the row on a wide screen: on a Sunday evening this is
 			 the only thing on the page whose answer is different from an hour ago. -->
 		{#snippet weekendBody()}
-			<WeekendLive
-				q={data.weekend.q}
-				scopeQ={data.weekend.scopeQ}
-				week={data.weekend.week}
-				weekend={data.weekend.weekend}
-				initial={data.weekend.report}
-				initialPulse={data.weekend.pulse}
-				live={data.weekend.live}
-			/>
+			<WeekendLive {query} initial={data.weekend.report} initialPulse={data.weekend.pulse} />
 		{/snippet}
 		<div class="lg:col-span-2">
 			{@render tile(m.weekend_title(), resolve('/weekly'), m.dashboard_open(), weekendBody)}

@@ -31,6 +31,16 @@ in one file and missing from the other is published with the text it has.
 
 ### Changed
 
+- **Changing section is instant again.** Since pages started arriving already
+  written by the server - which is what makes a link worth sharing and the site
+  findable - clicking a menu entry meant waiting for the whole round trip before
+  anything was drawn: between a tenth and a quarter of a second, more on a large
+  archive. The page now appears at once and the numbers fill it a moment later,
+  as it used to. Anyone arriving from a shared link or a search engine still gets
+  the complete page: they are two different situations and are now treated as
+  such. It holds for **every** menu entry, *Weekly* and *Bans and rotations*
+  included - they were the slowest of the lot and now open like the rest, with
+  the report and the comparison appearing a moment after the page around them.
 - **During the weekend results now arrive every three hours** instead of once a
   day, from early afternoon to late evening. It is what makes the tile above
   worth watching.
