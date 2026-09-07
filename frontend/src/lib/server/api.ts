@@ -24,6 +24,58 @@ import { encodeListQuery, LIST_QUERY_PARAM } from '$shared/list_query';
 type LoadFetch = typeof globalThis.fetch;
 
 /**
+ * Whether this load is building a document, or only feeding one already open.
+ *
+ * The two are not the same job. A document has to arrive with its content in
+ * it: that is the whole point of loading on the server, and it is what a
+ * crawler and a shared link get. A reader who clicks from one section to the
+ * next already has the app running, and making them wait for the same round
+ * trip before anything is drawn is paying for the server render twice - the
+ * page went from appearing instantly, as it did before any of this existed, to
+ * appearing between 80 and 230 milliseconds later on a local archive of sixty
+ * tournaments, and worse on a real one.
+ *
+ * So on a client-side navigation the load hands back nothing and the page
+ * fetches for itself, which is the path it already has for an API hiccup - see
+ * `createServerSeed`. The first paint is immediate and the numbers arrive a
+ * moment later, which is the order a reader wants them in.
+ *
+ * `isDataRequest` is SvelteKit's own answer to the question: it is true only
+ * when the router is asking for `__data.json` on behalf of a page that is
+ * already on screen.
+ */
+export const buildsDocument = (event: { isDataRequest: boolean }): boolean => !event.isDataRequest;
+
+/**
+ * A promise a load hands over instead of waiting for it.
+ *
+ * The other half of `buildsDocument`, for the pages whose content *is* the
+ * server's answer and which therefore have no client-side path to fall back on:
+ * the weekly report, the before-and-after of a ban, an archetype's card tables.
+ * Handing back nothing would leave those blank, so the promise itself goes back
+ * and the page renders around it - SvelteKit sends the value down the same
+ * connection when it settles, and `{#await}` in the markup shows a skeleton
+ * until it does. The caller still awaits it when building a document, so a
+ * crawler and a shared link get a page complete on arrival:
+ *
+ *     const answer = buildsDocument(event) ? await work : deferred(work);
+ *
+ * All this does is catch, which is why it asks for what the page should show
+ * instead: an unhandled rejection on a promise nobody has awaited yet takes the
+ * server process down. Every one of these is an `apiGet`, which answers null
+ * rather than throwing - `onFailure` is for the one that surprises us, and
+ * keeping it the same type is what stops every `{#await}` in the app from
+ * having to spell out an `undefined` that means the same as the empty answer.
+ *
+ * Deliberately not a function that does the branch itself. An `async` one would
+ * unwrap the promise it returns, hand the caller the settled value, and make
+ * the load wait after all - a bug that leaves the page working and only slow,
+ * which is the kind nobody notices.
+ */
+export const deferred = <T>(work: Promise<T>, onFailure: T): Promise<T> =>
+	work.catch(() => onFailure);
+
+/**
  * The backend's address on the overlay network, falling back to the public one
  * where nothing sets it. Read per call rather than at module scope: both
  * `$env/dynamic/*` modules resolve at runtime, and touching them while building

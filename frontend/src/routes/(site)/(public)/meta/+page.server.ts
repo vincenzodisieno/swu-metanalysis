@@ -1,6 +1,6 @@
 import { m } from '$lib/paraglide/messages';
 import { dataset } from '$lib/server/structured-data';
-import { apiGet, defaultQuery, optionsFrom } from '$lib/server/api';
+import { apiGet, buildsDocument, defaultQuery, optionsFrom } from '$lib/server/api';
 import type { Registry } from '$api-registry/schema';
 import type { PageServerLoad } from './$types';
 
@@ -16,13 +16,20 @@ type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][
  */
 export const load: PageServerLoad = async (event) => {
 	const options = optionsFrom(event);
+	const meta = { title: m.seo_meta_title(), description: m.seo_meta_description() };
+	const jsonLd = [dataset(event.url.origin, '/meta', m.seo_meta_title(), m.seo_meta_description())];
+
+	// Clicked from another section, the page draws now and fetches for itself;
+	// see buildsDocument.
+	if (!buildsDocument(event)) return { q: null, decks: null, meta, jsonLd };
+
 	const q = await defaultQuery(event.url, options);
 	const decks = await apiGet<DeckScore[]>('meta/deck-scores', { ...options, query: { q } });
 
 	return {
 		q,
 		decks,
-		meta: { title: m.seo_meta_title(), description: m.seo_meta_description() },
-		jsonLd: [dataset(event.url.origin, '/meta', m.seo_meta_title(), m.seo_meta_description())]
+		meta,
+		jsonLd
 	};
 };

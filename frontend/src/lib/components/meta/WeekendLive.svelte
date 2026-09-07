@@ -8,6 +8,9 @@
 	import { aspectDot } from '$lib/aspects';
 	import { archetypePath } from '$lib/archetype';
 	import { formatDate, formatDateTime } from '$lib/utils';
+	import { encodeListQuery } from '$shared/list_query';
+	import { previousWeek, weekEnd, weekendOf, weekStart } from '$shared/weeks';
+	import type { ListQueryState } from '$lib/list-query.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import type { Registry } from '$api-registry/schema';
@@ -34,22 +37,62 @@
 	 * runs, not by this interval - see A10.4 in the plan.
 	 */
 	interface Props {
-		/** The scope, already narrowed to this week's days by the page's load. */
-		q: string;
-		/** The same scope without the days, for the endpoint that takes a week. */
-		scopeQ: string;
-		/** Any day inside the weekend being watched. */
-		week: string;
-		/** The Saturday the week is named after. */
-		weekend: string;
-		/** What the server already fetched, so the tile is never empty on arrival. */
+		/** The reader's own scope, which the tile narrows to the weekend itself. */
+		query: ListQueryState;
+		/** What the server already fetched, where it built the document. */
 		initial: Coverage | null;
 		initialPulse: Pulse | null;
-		/** Whether the weekend is happening now, rather than already behind us. */
-		live: boolean;
 	}
 
-	let { q, scopeQ, week, weekend, initial, initialPulse, live }: Props = $props();
+	let { query, initial, initialPulse }: Props = $props();
+
+	/**
+	 * The weekend a reader means by "this weekend", which is not always the one
+	 * in the week they are standing in.
+	 *
+	 * A week runs Monday to Sunday and holds its weekend at the end, so from
+	 * Tuesday to Friday the current week's weekend has not happened yet and the
+	 * tile would say "nothing on record" for four days running. On those days the
+	 * weekend anybody is asking about is the one just gone. Monday belongs to the
+	 * new week by the same rule and is still the day the importer is catching up
+	 * on the old one, so it looks back and stays live.
+	 *
+	 * Computed here rather than handed down, so the tile keeps working when the
+	 * load hands back nothing on a client-side navigation - see buildsDocument.
+	 */
+	const today = new Date().toISOString().slice(0, 10);
+	const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
+	const underway = weekday === 6 || weekday === 0;
+	const week = underway ? today : previousWeek(today);
+	const weekend = weekendOf(week);
+
+	/** Live from the Saturday to the Monday: the days the archive is filling in. */
+	const live = underway || weekday === 1;
+
+	/*
+	 * Narrowed to the weekend's days and to nothing else: a weekend fills up
+	 * across a set boundary as readily as inside one, and carrying the scope's
+	 * set filter into it would empty the tile on the first Saturday of every
+	 * release. The pulse takes the week as its own parameter, so its scope must
+	 * carry no days at all - two date filters would intersect into nothing.
+	 */
+	const scopeFilters = $derived(
+		query.filters.filter((filter) => filter.field !== 'date' && filter.field !== 'set')
+	);
+	const scopeQ = $derived(encodeListQuery({ filters: scopeFilters, sort: [] }));
+	const weekendQ = $derived(
+		encodeListQuery({
+			filters: [
+				...scopeFilters,
+				{
+					field: 'date',
+					operator: 'between' as const,
+					value: [weekStart(week), weekEnd(week)]
+				}
+			],
+			sort: []
+		})
+	);
 
 	/** Five minutes: the importer's own cadence is coarser than this by far. */
 	const REFRESH_MS = 5 * 60 * 1000;
@@ -70,27 +113,52 @@
 	const report = $derived(fetchedCoverage ?? initial);
 	const pulse = $derived(fetchedPulse ?? initialPulse);
 
-	async function refresh() {
-		const [[coverage, coverageError], [beat, beatError]] = await Promise.all([
-			api.request('meta.meta.coverage', { query: { q } }).safe(),
+	type Answer = Awaited<ReturnType<typeof ask>>;
+
+	const ask = () =>
+		Promise.all([
+			api.request('meta.meta.coverage', { query: { q: weekendQ } }).safe(),
 			api.request('weeks.weekly.pulse', { query: { q: scopeQ, week } }).safe()
 		]);
+
+	function apply([[coverage, coverageError], [beat, beatError]]: Answer) {
 		if (!coverageError) fetchedCoverage = coverage.data as Coverage;
 		if (!beatError) fetchedPulse = beat.data as Pulse;
 	}
+
+	/*
+	 * Asked once for each scope, and immediately when the server handed nothing
+	 * over - which is every client-side navigation. Without this the tile would
+	 * sit there claiming the weekend was empty, which is the one thing it must
+	 * never say wrongly.
+	 */
+	$effect(() => {
+		// Read so the effect re-runs when the reader's scope moves.
+		void weekendQ;
+		let current = true;
+
+		void ask().then((answer) => {
+			// The scope moved while this was in flight; the newer ask owns the state.
+			if (current) apply(answer);
+		});
+
+		return () => {
+			current = false;
+		};
+	});
 
 	$effect(() => {
 		if (!live) return;
 
 		const timer = setInterval(() => {
 			if (document.hidden) return;
-			void refresh();
+			void ask().then(apply);
 		}, REFRESH_MS);
 
 		// A tab left open across the weekend comes back stale by however long it
 		// was hidden, which the interval alone would not fix until its next tick.
 		const onVisible = () => {
-			if (!document.hidden) void refresh();
+			if (!document.hidden) void ask().then(apply);
 		};
 		document.addEventListener('visibilitychange', onVisible);
 

@@ -1,5 +1,5 @@
 import { m } from '$lib/paraglide/messages';
-import { apiGet, optionsFrom, type ApiOptions } from '$lib/server/api';
+import { apiGet, buildsDocument, deferred, optionsFrom, type ApiOptions } from '$lib/server/api';
 import { breadcrumbs } from '$lib/server/structured-data';
 import type { Registry } from '$api-registry/schema';
 import type { PageServerLoad } from './$types';
@@ -14,15 +14,6 @@ type Impact = Registry['format_changes.format_changes.impact']['types']['respons
 const PER_PAGE = '100';
 
 /**
- * How far back to look for an announcement that already has an after.
- *
- * Each attempt is two passes over the archive, so this is deliberately short:
- * three changes with no played period after them means the archive itself is
- * empty, and one more request would not find anything either.
- */
-const LOOKBACK = 3;
-
-/**
  * The format's history, and what one change did to it.
  *
  * The chronology is cheap - it is a table of announcements - while the
@@ -32,43 +23,59 @@ const LOOKBACK = 3;
  */
 export const load: PageServerLoad = async (event) => {
 	const options = optionsFrom(event);
-
-	const changes = await apiGet<Change[]>('format-changes', {
-		...options,
-		query: { perPage: PER_PAGE }
-	});
-
-	const announcements = groupAnnouncements(changes ?? []);
 	const asked = event.url.searchParams.get('on');
 	const format = event.url.searchParams.get('format');
 
-	const picked = announcements.find(
-		(entry) => entry.effectiveOn === asked && (!format || entry.format === format)
-	);
-
 	/*
-	 * Asked for one, that one - even where it has nothing to compare yet, because
-	 * "this change is too recent to say" is the answer to the question and not a
-	 * failure to answer it. Without an ask, the newest one that has a before and
-	 * an after, so the page opens on a comparison rather than on that sentence:
-	 * a ban announced this week has no played period after it for days.
+	 * The whole page as one promise.
+	 *
+	 * Everything here is one answer - which announcements there are, which of
+	 * them is being read, and what it did - and each part is settled by the one
+	 * before it. Splitting them into separate deferred values would only make
+	 * the markup await three things that arrive together.
 	 */
-	const candidates = picked ? [picked] : announcements.slice(0, LOOKBACK);
-	let chosen: Announcement | null = picked ?? announcements[0] ?? null;
-	let impact: Impact | null = null;
+	const view: Promise<View> = (async () => {
+		const [changes, facets] = await Promise.all([
+			apiGet<Change[]>('format-changes', { ...options, query: { perPage: PER_PAGE } }),
+			apiGet<Facets>('tournaments/facets', options)
+		]);
 
-	for (const entry of candidates) {
-		impact = await impactOf(entry, options);
-		if (impact) {
-			chosen = entry;
-			break;
-		}
-	}
+		const announcements = groupAnnouncements(changes ?? []);
+
+		const picked = announcements.find(
+			(entry) => entry.effectiveOn === asked && (!format || entry.format === format)
+		);
+
+		/*
+		 * Asked for one, that one - even where it has nothing to compare yet,
+		 * because "this change is too recent to say" is the answer to the question
+		 * and not a failure to answer it.
+		 *
+		 * Without an ask, the newest one that has a before and an after, so the
+		 * page opens on a comparison rather than on that sentence: a ban announced
+		 * this week has no played period after it for days. Which ones those are is
+		 * read off the periods rather than found by asking for each comparison in
+		 * turn - a period that names what opened it is by construction one with a
+		 * period before it, which is exactly what the comparison needs.
+		 */
+		const comparable = (entry: Announcement) =>
+			(facets?.periods ?? []).some(
+				(period) =>
+					period.format === entry.format && period.from === entry.effectiveOn && !!period.openedBy
+			);
+
+		const chosen: Announcement | null =
+			picked ?? announcements.find(comparable) ?? announcements[0] ?? null;
+		const impact: Impact | null = chosen ? await impactOf(chosen, options) : null;
+
+		return { announcements, chosen, impact };
+	})();
 
 	return {
-		announcements,
-		chosen,
-		impact,
+		// Awaited into the document, handed over on a navigation; see deferred.
+		view: buildsDocument(event)
+			? await view
+			: deferred(view, { announcements: [], chosen: null, impact: null }),
 		meta: { title: m.changes_title(), description: m.seo_changes_description() },
 		jsonLd: [breadcrumbs(event.url.origin, [{ name: m.changes_title(), path: '/changes' }])]
 	};
@@ -80,6 +87,17 @@ async function impactOf(entry: Announcement, options: ApiOptions): Promise<Impac
 		query: { format: entry.format, effectiveOn: entry.effectiveOn }
 	});
 }
+
+/** What the page draws: the chronology, the one being read, and what it did. */
+type View = {
+	announcements: Announcement[];
+	chosen: Announcement | null;
+	impact: Impact | null;
+};
+
+type Facets = {
+	periods: { format: string; from: string; openedBy: string | null }[];
+};
 
 export type Announcement = {
 	format: string;

@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { m } from '$lib/paraglide/messages';
 import { resolve } from '$lib/paths';
-import { apiGet, defaultQuery, optionsFrom } from '$lib/server/api';
+import { apiGet, buildsDocument, deferred, defaultQuery, optionsFrom } from '$lib/server/api';
 import { breadcrumbs } from '$lib/server/structured-data';
 import { sameArchetype, slug } from '$lib/archetype';
 import { deckLabel } from '$lib/utils';
@@ -23,6 +23,14 @@ type Movement = Registry['weeks.weekly.archetype']['types']['response']['data'];
  * what fits above a fold that no longer exists.
  */
 const SAMPLE_LISTS = '30';
+
+/** The body of the page, as opposed to what names it. */
+export type ArchetypeExtra = {
+	cards: DeckCards | null;
+	matchups: DeckMatchup[] | null;
+	lists: Entry[] | null;
+	movement: Movement | null;
+};
 
 /**
  * The three populations the same breakdown is read over.
@@ -159,9 +167,9 @@ export const load: PageServerLoad = async (event) => {
 				) ?? null)
 			: null;
 
-	const cards = outOfScope
-		? null
-		: await apiGet<DeckCards>('meta/deck-cards', {
+	const cardsPromise = outOfScope
+		? Promise.resolve<DeckCards | null>(null)
+		: apiGet<DeckCards>('meta/deck-cards', {
 				...options,
 				query: {
 					q: scoped,
@@ -184,13 +192,28 @@ export const load: PageServerLoad = async (event) => {
 				query: { q, leader: deck.leader, base: deck.base }
 			});
 
-	const [matchups, lists, movement] = await Promise.all([
-		matchupsPromise,
-		listsPromise,
-		movementPromise
-	]);
+	/*
+	 * Everything that is not needed to name the page or to answer 404.
+	 *
+	 * The standings above settle which archetype this is, its rank and its
+	 * figures, and a pair nobody registered is a 404 - so those are waited for.
+	 * The card tables, the matchups, the sample lists and last weekend's movement
+	 * are the body of the page: on a client-side navigation it draws now and they
+	 * fill in. See deferred.
+	 */
+	const extra = (async (): Promise<ArchetypeExtra> => {
+		const [matchups, lists, movement] = await Promise.all([
+			matchupsPromise,
+			listsPromise,
+			movementPromise
+		]);
+		return { cards: await cardsPromise, matchups, lists, movement };
+	})();
 
 	return {
+		extra: buildsDocument(event)
+			? await extra
+			: deferred(extra, { cards: null, matchups: null, lists: null, movement: null }),
 		q,
 		/*
 		 * The scope exactly as the address carries it, cut included. The page
@@ -200,7 +223,6 @@ export const load: PageServerLoad = async (event) => {
 		 */
 		scopeQ: asked,
 		population,
-		movement,
 		versus: versus ? { leader: versus.leader, base: versus.base } : null,
 		deck,
 		outOfScope,
@@ -208,9 +230,6 @@ export const load: PageServerLoad = async (event) => {
 		// table shows: a rank computed here would be a second opinion.
 		rank: index + 1,
 		fieldSize: standings.length,
-		cards,
-		matchups,
-		lists,
 		meta: {
 			title,
 			description: m.seo_archetype_description({ deck: title }),

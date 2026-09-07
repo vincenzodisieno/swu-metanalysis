@@ -23,6 +23,8 @@
 	import TimeWindows from '$lib/components/common/TimeWindows.svelte';
 	import { tournamentFilters, createScopedListQuery } from '$lib/facets.svelte';
 	import { decodeListQuery, encodeListQuery, LIST_QUERY_PARAM } from '$shared/list_query';
+	import { createSettled } from '$lib/deferred.svelte';
+	import type { ArchetypeExtra } from './+page.server';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -113,13 +115,24 @@
 		return `${next.pathname}${next.search}`;
 	}
 
-	const report = $derived(data.cards);
+	/*
+	 * The body of the page, which the load may have handed over unresolved on a
+	 * client-side navigation. See createSettled.
+	 */
+	const body = createSettled(() => data.extra, {
+		cards: null,
+		matchups: null,
+		lists: null,
+		movement: null
+	} as ArchetypeExtra);
+
+	const report = $derived(body.current.cards);
 	const baseline = $derived(report?.baseline ?? null);
 	const lists = $derived(baseline?.decks ?? 0);
 
-	type Report = NonNullable<typeof data.cards>;
+	type Report = NonNullable<ArchetypeExtra['cards']>;
 	type CardRow = Report['cards'][number];
-	type Matchup = NonNullable<typeof data.matchups>[number];
+	type Matchup = NonNullable<ArchetypeExtra['matchups']>[number];
 
 	/**
 	 * The card as it is used in one zone: the lists that run it there, and the
@@ -319,7 +332,9 @@
 	 * dropped: it is 50% by construction and says nothing about the deck.
 	 */
 	const played = $derived(
-		(data.matchups ?? []).filter((row) => !(row.leader === deck.leader && row.base === deck.base))
+		(body.current.matchups ?? []).filter(
+			(row) => !(row.leader === deck.leader && row.base === deck.base)
+		)
 	);
 
 	const minMatchupMatches = $derived(
@@ -665,16 +680,18 @@
 						<span class="text-lg font-semibold tabular-nums">
 							{deck.metaPercentage.toFixed(1)}%
 						</span>
-						{#if data.movement && data.movement.metaDelta !== null}
+						{#if body.current.movement && body.current.movement.metaDelta !== null}
 							<span class="truncate text-xs tabular-nums">
 								<span
-									class={data.movement.metaDelta > 0
+									class={body.current.movement.metaDelta > 0
 										? 'text-success'
-										: data.movement.metaDelta < 0
+										: body.current.movement.metaDelta < 0
 											? 'text-destructive'
 											: 'text-muted-foreground'}
 								>
-									{data.movement.metaDelta > 0 ? '+' : ''}{data.movement.metaDelta.toFixed(1)}
+									{body.current.movement.metaDelta > 0
+										? '+'
+										: ''}{body.current.movement.metaDelta.toFixed(1)}
 								</span>
 								<span class="text-muted-foreground">{m.archetype_since_last_week()}</span>
 							</span>
@@ -839,7 +856,7 @@
 				</section>
 			{/if}
 
-			{#if data.lists && data.lists.length > 0}
+			{#if body.current.lists && body.current.lists.length > 0}
 				<section class="flex min-w-0 flex-col gap-2">
 					<div class="flex flex-wrap items-baseline justify-between gap-2">
 						<h2 class="text-base font-semibold">{m.archetype_lists_title()}</h2>
@@ -854,7 +871,7 @@
 					</div>
 					<div class="scrollbar-visible max-h-96 overflow-auto rounded-lg border border-border">
 						<ul class="flex flex-col divide-y divide-border">
-							{#each data.lists as entry (entry.id)}
+							{#each body.current.lists as entry (entry.id)}
 								<li>
 									<a
 										class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm hover:bg-accent/50"
