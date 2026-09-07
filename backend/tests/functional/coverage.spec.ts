@@ -77,6 +77,29 @@ test.group('Coverage', () => {
     assert.isFalse(data.missingTruncated)
   })
 
+  test('breaks the same tally down by week, and names who did not publish', async ({
+    client,
+    assert,
+  }) => {
+    await seed()
+
+    const response = await client.get('/api/v1/meta/coverage').qs(q())
+    const data = response.body().data
+
+    // One weekend in the fixture, so one row - and the row says the same thing
+    // the totals do, which is the point of having both.
+    assert.lengthOf(data.weeks, 1)
+    assert.equal(data.weeks[0].tournaments, 3)
+    assert.equal(data.weeks[0].withStandings, 2)
+    // Named after its Saturday, like every other week in the app.
+    assert.equal(data.weeks[0].weekend, '2026-07-04')
+
+    // The organiser is a public fact about a public event; these fixtures have
+    // none, so the field is present and null rather than absent.
+    assert.property(data.missing[0], 'organizer')
+    assert.isNull(data.missing[0].organizer)
+  })
+
   test('answers to the same filters as every other report', async ({ client, assert }) => {
     await seed()
 

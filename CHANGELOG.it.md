@@ -12,6 +12,72 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.10.0] - 2026-09-07
+
+### Aggiunto
+
+- **Ban e rotazioni, in pubblico.** Una pagina con la storia del formato: ogni
+  annuncio, il giorno in cui ha avuto effetto, le carte che ha toccato, e il
+  confronto fra il periodo che ha chiuso e quello che ha aperto — le uniche due
+  finestre in cui le carte legali non si sono mosse. Per ogni archetipo la quota
+  di prima, quella di dopo e i punti di scarto. L'indirizzo contiene l'annuncio
+  che stai leggendo, quindi un confronto si può mandare a qualcuno.
+- **I prossimi quattro fine settimana**, in cima alla pagina *Tornei*. Sono
+  eventi annunciati, raccolti dal calendario di swu-competitivehub.com e mostrati
+  come li pubblica, con il collegamento all'annuncio. Accanto a ogni weekend c'è
+  quanti di quegli eventi sono già arrivati sul nostro registro, e una spunta
+  segna quali: la differenza fra annunciato e importato è quello che nessuna
+  pagina di risultati può dire.
+- **Il weekend in corso**, sulla dashboard. Cosa è già arrivato, **chi ha già
+  vinto** con il mazzo che ha portato, i **tre archetipi in testa** — dichiarati
+  provvisori, perché un fine settimana importato a metà non è un metagame — e il
+  confronto con la settimana scorsa **allo stesso punto della sua settimana**,
+  perché contro un weekend finito un sabato pomeriggio sembrerebbe sempre un
+  crollo. Sotto, quando il registro è stato aggiornato l'ultima volta: senza
+  quella riga «3 tornei» e «l'import non è ancora passato» si leggono uguale. Il
+  sabato, la domenica e il lunedì si aggiorna da solo.
+
+### Cambiato
+
+- **Durante il fine settimana i risultati arrivano ogni tre ore** invece che una
+  volta al giorno, dal primo pomeriggio a notte. È quello che rende vivo il
+  riquadro qui sopra.
+- **Il resoconto settimanale su Discord esce a mezzogiorno** invece che alle
+  dieci, dopo che gli import del lunedì mattina hanno finito. Alle dieci aveva
+  un'ora di margine, e un lunedì con molti eventi grossi avrebbe pubblicato un
+  resoconto sulla settimana precedente senza dirlo.
+
+### Corretto
+
+- Nella pagina *Ban e rotazioni* ogni carta **mostra la sua figura e il suo
+  sottotitolo**. Gli annunci scrivono «Boba Fett», e di Boba Fett esistono quattro
+  leader: col solo nome non si poteva disegnare niente senza rischiare di
+  disegnare la carta sbagliata. Ora la carta esatta è registrata con set e numero,
+  e i **leader si vedono per intero** — la loro carta è stampata in orizzontale e
+  stava in una cornice verticale.
+- Nel calendario dei prossimi weekend il **collegamento all'annuncio finiva sotto
+  la barra di scorrimento**, e la riga che dichiara la fonte ora è un
+  **collegamento** al loro elenco: se una città risulta nel paese sbagliato —
+  Abbiategrasso in Repubblica Ceca, per dirne una vera — l'errore è nella fonte, e
+  si può andare a verificarlo.
+- **Come si è mossa la settimana**, nel report settimanale. Tutti gli archetipi
+  della settimana, non i tre più grandi per verso: ogni traccia va da dove il
+  mazzo stava la settimana prima a dove sta adesso, sulla stessa scala per tutti.
+  Serve a rispondere a «la settimana si è mossa?», che un elenco dei tre più
+  grandi non può fare — i tre più grandi ci sono comunque.
+- **Cinque scorciatoie temporali** sopra la barra dei filtri — ultimi 7 giorni,
+  ultimi 30, periodo in corso, set in corso, sempre — ognuna con **quanti mazzi**
+  ci sono dentro scritto sopra, così scegliere un ambito è scegliere una
+  dimensione del campione.
+- Nell'andamento nel tempo si possono ora scegliere **fino a sei archetipi** per
+  nome invece di prendere i primi della classifica, e le metriche disegnabili
+  sono quattro: quota di meta, vittorie, conversione al Top 8 e numero di mazzi.
+- Sulla pagina di un archetipo, sotto la quota di meta, **quanto si è mosso
+  nell'ultimo fine settimana concluso**.
+- La copertura sulla pagina *Tornei* ora si legge anche **settimana per
+  settimana**, e nomina l'organizzatore degli eventi senza classifica.
+- **L'invito al canale Discord** in fondo a ogni pagina.
+
 ## [1.9.0] - 2026-09-07
 
 ### Corretto

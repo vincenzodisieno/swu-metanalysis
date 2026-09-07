@@ -78,6 +78,17 @@ function createCardArtState() {
 		/** Deployed side of a leader, when it has one. */
 		back(label: string | null | undefined, type?: CardType): string | null {
 			return lookup(label, type)?.back ?? null;
+		},
+		/**
+		 * What kind of card a bare name turns out to be.
+		 *
+		 * For the callers that are handed a name and nothing else - a ban list
+		 * names a card, not a type - and have to shape the frame around it: a
+		 * leader's art is landscape and every other card's is portrait, so a
+		 * single aspect ratio squashes one of the two.
+		 */
+		typeOf(label: string | null | undefined): CardType | null {
+			return (lookup(label)?.type as CardType | undefined) ?? null;
 		}
 	};
 }

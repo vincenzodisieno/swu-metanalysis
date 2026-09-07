@@ -10,6 +10,7 @@
 	import { deckLabel, formatDate } from '$lib/utils';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
+	import WeekFlow from '$lib/components/meta/WeekFlow.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import Explain from '$lib/components/common/Explain.svelte';
 	import type { WeeklyReport } from '$lib/server/weekly';
@@ -255,6 +256,19 @@
 				{@render movers(m.weekly_down(), fallers)}
 				{@render movers(m.weekly_new(), newcomers)}
 			</div>
+		</div>
+	</Card>
+
+	<!-- The whole week under the headline: the movers panel names three each way,
+		 which is a headline and not an answer to "did anything move". -->
+	<Card>
+		<div class="flex flex-col gap-3">
+			<div class="flex flex-wrap items-baseline justify-between gap-2">
+				<h2 class="text-base font-semibold">{m.weekly_flow()}</h2>
+				<Explain topic="share" label={m.meta_share()} note={m.method_share_p1()} />
+			</div>
+			<p class="text-xs text-muted-foreground">{m.weekly_flow_hint()}</p>
+			<WeekFlow archetypes={report.archetypes} />
 		</div>
 	</Card>
 

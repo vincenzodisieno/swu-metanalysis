@@ -37,5 +37,11 @@ node build/bin/console.js db:seed
 # claims each announcement with a conditional update, so the three that boot
 # together post once between them.
 node build/bin/console.js release:sync
+# The cadence every fresh number on the site depends on, declared in
+# `#constants/schedules` rather than clicked into the jobs page. Idempotent: a
+# schedule's id is `key:label`, so the three services that boot together apply
+# the same list without racing, and an entry whose cron changed moves rather
+# than doubling. Deletions are deliberate and stay manual - no --prune here.
+node build/bin/console.js schedules:sync
 
 exec "$@"

@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import { createUserWithPermission } from './helpers.js'
+import Card from '#models/card'
 import FormatChange from '#models/format_change'
 import Tournament from '#models/tournament'
 import type { ApiClient } from '@japa/api-client'
@@ -48,6 +49,77 @@ test.group('Format changes', () => {
     listed.assertStatus(200)
     const rows = listed.body().data as { cardName: string }[]
     assert.isTrue(rows.some((entry) => entry.cardName === 'Cad Bane'))
+  })
+
+  /**
+   * The printing, not only its id: the announcement writes "Cad Bane" and the
+   * catalog holds several, so without the subtitle and the type nothing can be
+   * drawn for it.
+   */
+  test('a change carries the card it resolved to', async ({ client, assert }) => {
+    const card = await Card.query().where('set', 'ASH').where('number', '11').firstOrFail()
+    const row = await FormatChange.create({
+      format: 'Premier',
+      effectiveOn: DateTime.fromISO('2026-09-02'),
+      kind: 'suspension',
+      cardName: 'Cad Bane',
+      cardId: card.id,
+    })
+
+    const listed = await client.get('/api/v1/format-changes')
+    const found = (listed.body().data as { id: number; card: { subtitle: string } | null }[]).find(
+      (entry) => entry.id === row.id
+    )
+
+    assert.equal(found?.card?.subtitle, 'Still Faster than You')
+  })
+
+  /**
+   * `resolve` refuses an ambiguous name on purpose, and most of these names are
+   * ambiguous - so re-resolving on every save would throw away the printing the
+   * seeder identified by set and number, the first time somebody fixed a typo.
+   */
+  test('editing the note does not unlink the card', async ({ client, assert }) => {
+    const user = await createUserWithPermission(MANAGE)
+    const card = await Card.query().where('set', 'ASH').where('number', '11').firstOrFail()
+    const row = await FormatChange.create({
+      format: 'Premier',
+      effectiveOn: DateTime.fromISO('2026-09-03'),
+      kind: 'suspension',
+      cardName: 'Cad Bane',
+      cardId: card.id,
+    })
+
+    const updated = await client
+      .put(`/api/v1/format-changes/${row.id}`)
+      .json({ note: 'reworded' })
+      .loginAs(user)
+
+    updated.assertStatus(200)
+    await row.refresh()
+    assert.equal(row.cardId, card.id)
+  })
+
+  test('renaming the card to something ambiguous drops the link', async ({ client, assert }) => {
+    const user = await createUserWithPermission(MANAGE)
+    const card = await Card.query().where('set', 'ASH').where('number', '11').firstOrFail()
+    const row = await FormatChange.create({
+      format: 'Premier',
+      effectiveOn: DateTime.fromISO('2026-09-04'),
+      kind: 'suspension',
+      cardName: 'Cad Bane',
+      cardId: card.id,
+    })
+
+    const updated = await client
+      .put(`/api/v1/format-changes/${row.id}`)
+      .json({ cardName: 'Boba Fett' })
+      .loginAs(user)
+
+    updated.assertStatus(200)
+    await row.refresh()
+    // Four leaders answer to that name; guessing one would be a fact invented.
+    assert.isNull(row.cardId)
   })
 
   test('refuses a kind the game does not have', async ({ client }) => {

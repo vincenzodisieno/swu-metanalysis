@@ -1,4 +1,6 @@
 import { DateTime } from 'luxon'
+import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
+import type { QueryContext } from '#managers/read_manager'
 import FormatChange from '#models/format_change'
 import Card from '#models/card'
 import BaseManager from '#managers/base_manager'
@@ -8,6 +10,11 @@ import type { ListSort } from '#constants/list_query'
 import transactionService from '#services/transaction_service'
 import type { FormatPeriod } from '#constants/format_changes'
 import { createFormatChangeValidator, updateFormatChangeValidator } from '#validators/format_change'
+import MetaManager from '#managers/meta_manager'
+import type { ListFilter } from '#constants/list_query'
+
+/** How many archetypes a before-and-after names before it stops being a summary. */
+const IMPACT_LIMIT = 8
 
 export default class FormatChangeManager extends BaseManager<
   typeof FormatChange,
@@ -50,6 +57,20 @@ export default class FormatChangeManager extends BaseManager<
     return matches.length === 1 ? matches[0].id : null
   }
 
+  /**
+   * The printing this change is about, where it is known.
+   *
+   * Preloaded on every context because it is what a reader is shown: the
+   * announcement writes "Cad Bane" and the catalog holds four of them, so the
+   * name alone cannot draw a picture or say whether it was a leader.
+   */
+  protected preload(
+    query: ModelQueryBuilderContract<typeof FormatChange, FormatChange>,
+    context: QueryContext
+  ) {
+    return super.preload(query, context).preload('card')
+  }
+
   async create(payload: Record<string, unknown>) {
     const row = await super.create(payload)
     row.cardId = await this.resolve(row.cardName)
@@ -58,8 +79,22 @@ export default class FormatChangeManager extends BaseManager<
   }
 
   async update(id: number | string, payload: Record<string, unknown>) {
+    const before = await this.get(id)
+    const known = before.cardId
+    const named = before.cardName
+
     const row = await super.update(id, payload)
-    row.cardId = await this.resolve(row.cardName)
+    const found = await this.resolve(row.cardName)
+
+    /*
+     * A link already made survives an edit that did not touch the name.
+     *
+     * `resolve` refuses an ambiguous name on purpose, and most of these names
+     * are ambiguous - so re-resolving on every save would quietly throw away
+     * the printing the seeder identified by set and number, the moment somebody
+     * fixed a typo in the note.
+     */
+    row.cardId = found ?? (row.cardName === named ? known : null)
     await row.useTransaction(transactionService.getTransaction()).save()
     return row
   }
@@ -76,6 +111,101 @@ export default class FormatChangeManager extends BaseManager<
    * release date nobody stores: the question being answered is "which events
    * belong together", and the events are the only thing that knows.
    */
+  /**
+   * What a change did to the metagame, read off the two stretches it separates.
+   *
+   * The comparison is not "the month before against the month after": it is the
+   * period the change closed against the period it opened, which is the only
+   * pair of windows in which the legal pool was constant. A fixed number of days
+   * either side would straddle whatever else happened in them.
+   *
+   * Null where the change did not cut anything - one announced before the set it
+   * belongs to had been played, or after the last event on record - because then
+   * there is no "after" to compare with yet.
+   */
+  async impact(
+    format: string,
+    effectiveOn: string
+  ): Promise<{
+    before: { from: string; to: string }
+    after: { from: string; to: string; open: boolean }
+    archetypes: {
+      leader: string
+      base: string
+      aspect: string
+      /** Null where the deck was not registered at all in that stretch. */
+      beforePercentage: number | null
+      afterPercentage: number | null
+      /** Points of share gained or lost, counting an absence as zero. */
+      delta: number
+    }[]
+  } | null> {
+    const periods = await this.periods()
+    const own = periods
+      .filter((period) => period.format === format)
+      .sort((a, b) => a.from.localeCompare(b.from))
+
+    const index = own.findIndex((period) => period.from === effectiveOn)
+    if (index < 1) return null
+
+    const before = own[index - 1]
+    const after = own[index]
+
+    const meta = new MetaManager()
+    const scopeFor = (from: string, to: string): ListFilter[] => [
+      { field: 'format', operator: 'eq', value: format },
+      { field: 'date', operator: 'between', value: [from, to] },
+    ]
+
+    const [was, now] = await Promise.all([
+      meta.getDeckScores(scopeFor(before.from, before.to)),
+      meta.getDeckScores(scopeFor(after.from, after.to)),
+    ])
+
+    const byKey = new Map<string, { leader: string; base: string; aspect: string }>()
+    const shareOf = (rows: typeof was) =>
+      new Map(
+        rows.map((deck) => {
+          const key = `${deck.leader}||${deck.base}`
+          byKey.set(key, { leader: deck.leader, base: deck.base, aspect: deck.aspect })
+          return [key, deck.metaPercentage]
+        })
+      )
+
+    const beforeShares = shareOf(was)
+    const afterShares = shareOf(now)
+
+    const archetypes = [...byKey.entries()]
+      .map(([key, deck]) => {
+        const beforePercentage = beforeShares.get(key) ?? null
+        const afterPercentage = afterShares.get(key) ?? null
+        /*
+         * Absent counts as zero for the size of the move, and stays null for
+         * the reading of it: a deck that appeared at 8% moved eight points and
+         * should sort as such, while "8% from nothing" and "8% from 8%" are
+         * different sentences and the page needs to be able to tell them.
+         *
+         * Sorting on a null-as-huge, which is what this did first, put every
+         * half-percent deck that happened to miss one weekend above the
+         * archetype that actually lost the format.
+         */
+        return {
+          ...deck,
+          beforePercentage,
+          afterPercentage,
+          delta: Math.round(((afterPercentage ?? 0) - (beforePercentage ?? 0)) * 100) / 100,
+        }
+      })
+      .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+      .slice(0, IMPACT_LIMIT)
+
+    return {
+      before: { from: before.from, to: before.to },
+      after: { from: after.from, to: after.to, open: after.open },
+      archetypes,
+    }
+  }
+
   async periods(): Promise<FormatPeriod[]> {
     const trx = transactionService.getTransaction()
 

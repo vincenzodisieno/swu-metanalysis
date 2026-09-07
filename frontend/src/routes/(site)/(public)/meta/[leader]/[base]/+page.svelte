@@ -20,6 +20,7 @@
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import TimeWindows from '$lib/components/common/TimeWindows.svelte';
 	import { tournamentFilters, createScopedListQuery } from '$lib/facets.svelte';
 	import { decodeListQuery, encodeListQuery, LIST_QUERY_PARAM } from '$shared/list_query';
 	import type { PageProps } from './$types';
@@ -597,6 +598,8 @@
 	<!-- The same bar as the table this page is opened from: every number below is
 		 a cross-section of one scope, and a page that shows one without letting the
 		 reader move it is a screenshot. -->
+	<TimeWindows {query} />
+
 	<FilterBar {filters} {query} />
 
 	<MethodLinks
@@ -653,11 +656,34 @@
 						deck.conversionPercentage === null ? '—' : `${deck.conversionPercentage.toFixed(1)}%`,
 						m.meta_conversion_entries({ entries: deck.conversionEntries })
 					)}
-					{@render figure(
-						m.meta_share(),
-						`${deck.metaPercentage.toFixed(1)}%`,
-						m.archetype_share_detail({ entries: deck.entries })
-					)}
+					<!-- The scope's share, and under it what it did last weekend: the two
+						 answer different questions - "how big is this deck in what I am
+						 looking at" and "is it growing" - and the second is the one a
+						 reader came back on Monday for. -->
+					<div class="flex min-w-0 flex-col">
+						<span class="truncate text-xs text-muted-foreground">{m.meta_share()}</span>
+						<span class="text-lg font-semibold tabular-nums">
+							{deck.metaPercentage.toFixed(1)}%
+						</span>
+						{#if data.movement && data.movement.metaDelta !== null}
+							<span class="truncate text-xs tabular-nums">
+								<span
+									class={data.movement.metaDelta > 0
+										? 'text-success'
+										: data.movement.metaDelta < 0
+											? 'text-destructive'
+											: 'text-muted-foreground'}
+								>
+									{data.movement.metaDelta > 0 ? '+' : ''}{data.movement.metaDelta.toFixed(1)}
+								</span>
+								<span class="text-muted-foreground">{m.archetype_since_last_week()}</span>
+							</span>
+						{:else}
+							<span class="truncate text-xs text-muted-foreground">
+								{m.archetype_share_detail({ entries: deck.entries })}
+							</span>
+						{/if}
+					</div>
 					{@render figure(
 						m.meta_matches(),
 						String(deck.totalMatches),

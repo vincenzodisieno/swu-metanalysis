@@ -20,6 +20,7 @@
 	import CoverageNote from '$lib/components/common/CoverageNote.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import MethodLinks from '$lib/components/common/MethodLinks.svelte';
+	import TimeWindows from '$lib/components/common/TimeWindows.svelte';
 	import { PLACEMENT_FIELD } from '$shared/list_query';
 	import { untrack } from 'svelte';
 	import { deckFilters, createScopedListQuery } from '$lib/facets.svelte';
@@ -327,6 +328,8 @@
 	 sits above it. See fitViewport. -->
 <div class="flex flex-col gap-6">
 	<PageTitle title={m.matchups_title()} subtitle={m.matchups_subtitle()} />
+
+	<TimeWindows {query} />
 
 	<FilterBar {filters} {query} />
 

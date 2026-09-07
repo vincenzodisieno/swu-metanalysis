@@ -61,6 +61,21 @@ export type ScrapeResult = {
 
 export type ScrapePageProgress = (done: number, total: number) => void
 
+/** One announced event, exactly as the listing prints it. */
+export type AnnouncedRow = {
+  date: string
+  name: string
+  format: string
+  city: string
+  country: string
+  players: number | null
+  meleeLink: string | null
+  infoUrl: string | null
+}
+
+/** The listing prints its dates as days; anything else is a header or a footer. */
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
+
 export type ScrapeContentProgress = (event: {
   done: number
   total: number
@@ -73,6 +88,10 @@ export type ScrapeTournamentHandler = (data: ScrapedTournamentData) => Promise<v
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 const TOURNAMENTS_URL = 'https://www.swu-competitivehub.com/tournaments-results'
+export const UPCOMING_URL = 'https://www.swu-competitivehub.com/upcoming-events/'
+const UPCOMING_TABLE = '#tableUpcoming'
+/** The listing's own page-size select; its largest option clears the whole list. */
+const UPCOMING_LENGTH = 'select[name="tableUpcoming_length"]'
 const TOURNAMENT_SEARCH = '#tableTournaments_filter input'
 const TOURNAMENT_RANGE = '#range'
 /** The select's value for "All"; it opens on "3" (months). */
@@ -334,6 +353,94 @@ export default class ScraperManager {
     // count - is indistinguishable from one that never came, so fall back to
     // the old fixed wait rather than failing the day outright.
     await page.waitForTimeout(2000)
+  }
+
+  /**
+   * The events that have been announced, as the hub publishes them.
+   *
+   * A different table from the results one and a different kind of fact: these
+   * are claims about the future, printed by hand by somebody else, and the page
+   * says so itself. Nothing is resolved or inferred from them - they are copied
+   * and marked with where they came from.
+   *
+   * Read in one page rather than walked: the select goes to 100 and the whole
+   * list is under that, so paging would be four draws to build the same array.
+   * The loop is still there for the day it is not.
+   */
+  public async getUpcomingEvents(): Promise<AnnouncedRow[]> {
+    const page = this.page
+
+    await page.goto(UPCOMING_URL, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector(`${UPCOMING_TABLE} tbody tr`, { timeout: REDRAW_TIMEOUT })
+
+    const sizes = await page.locator(`${UPCOMING_LENGTH} option`).allTextContents()
+    const largest = sizes
+      .map((value) => Number(value.trim()))
+      .filter(Number.isFinite)
+      .sort((a, b) => b - a)[0]
+    if (largest) {
+      await page.selectOption(UPCOMING_LENGTH, String(largest))
+      await page.waitForTimeout(500)
+    }
+
+    const rows: AnnouncedRow[] = []
+
+    while (true) {
+      /*
+       * Read through locators rather than in one `page.evaluate`: this project
+       * compiles without the DOM library, deliberately - nothing else on the
+       * server touches a document - and a callback that runs in the browser is
+       * the one place where that shows up as a compile error. It costs a handful
+       * of protocol round trips per row on a table of eighty, once a day.
+       */
+      for (const row of await page.locator(`${UPCOMING_TABLE} tbody tr`).all()) {
+        const cells = row.locator('td')
+        const text = async (index: number) => ((await cells.nth(index).textContent()) ?? '').trim()
+
+        /*
+         * `.all()` rather than `.first().getAttribute()`: most rows carry no
+         * melee link and no flag, and a locator that resolves to nothing waits
+         * out its whole timeout before failing - thirty seconds per empty cell,
+         * eighty times, is the difference between a job that runs in seconds and
+         * one that never finishes. `.all()` resolves immediately, to nothing.
+         */
+        const attribute = async (index: number, selector: string, name: string) => {
+          const [found] = await cells.nth(index).locator(selector).all()
+          return found ? await found.getAttribute(name) : null
+        }
+
+        const date = await text(0)
+        const name = await text(1)
+        // A footer row, or the "no data" placeholder DataTables draws.
+        if (!ISO_DAY.test(date) || name === '') continue
+
+        // The flag is an image and the country is its alt text; the cell's own
+        // text is empty on every row that carries one.
+        const flagged = await attribute(4, 'img', 'alt')
+        const players = Number(await text(5))
+
+        rows.push({
+          date,
+          name,
+          format: (await text(2)) || 'Premier',
+          city: await text(3),
+          country: flagged ?? (await text(4)),
+          players: Number.isFinite(players) && players > 0 ? players : null,
+          meleeLink: await attribute(6, 'a', 'href'),
+          infoUrl: await attribute(7, 'a', 'href'),
+        })
+      }
+
+      const nextButton = page.locator(`${UPCOMING_TABLE}_next`)
+      const buttonClass = await nextButton.getAttribute('class').catch(() => null)
+      if (!buttonClass || buttonClass.includes('disabled')) break
+
+      await nextButton.click()
+      await page.waitForTimeout(500)
+    }
+
+    console.log(`Upcoming events found: ${rows.length}`)
+    return rows
   }
 
   public async scrapeTournamentPages(

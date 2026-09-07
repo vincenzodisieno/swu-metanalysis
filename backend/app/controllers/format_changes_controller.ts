@@ -2,6 +2,7 @@ import FormatChangeManager from '#managers/format_change_manager'
 import FormatChangeTransformer from '#transformers/format_change_transformer'
 import {
   createFormatChangeValidator,
+  formatChangeImpactValidator,
   listFormatChangesValidator,
   updateFormatChangeValidator,
 } from '#validators/format_change'
@@ -14,6 +15,24 @@ export default class FormatChangesController {
     const rows = await manager.list(params)
 
     return serialize(FormatChangeTransformer.paginate(rows.all(), rows.getMeta()))
+  }
+
+  /**
+   * What one announcement did to the metagame it landed in.
+   *
+   * Public, like the changes themselves: a ban is the most-read thing that
+   * happens to a format, and "what changed afterwards" is the question every
+   * reader has about it.
+   */
+  async impact({ request, response }: HttpContext) {
+    const params = await request.validateUsing(formatChangeImpactValidator)
+
+    const result = await new FormatChangeManager().impact(params.format, params.effectiveOn)
+    if (!result) {
+      return response.notFound({ errors: [{ message: 'No stretch on either side of it yet' }] })
+    }
+
+    return { data: result }
   }
 
   async show({ params, serialize }: HttpContext) {

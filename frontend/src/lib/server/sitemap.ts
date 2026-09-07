@@ -46,6 +46,7 @@ export const STATIC_PATHS = [
 	{ path: '/tournaments', priority: '0.8', changefreq: 'daily' },
 	{ path: '/players', priority: '0.6', changefreq: 'weekly' },
 	{ path: '/cards', priority: '0.6', changefreq: 'weekly' },
+	{ path: '/changes', priority: '0.7', changefreq: 'weekly' },
 	{ path: '/method', priority: '0.7', changefreq: 'monthly' },
 	{ path: '/news', priority: '0.5', changefreq: 'weekly' },
 	{ path: '/releases', priority: '0.4', changefreq: 'weekly' }

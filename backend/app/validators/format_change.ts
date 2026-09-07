@@ -41,3 +41,12 @@ export const updateFormatChangeValidator = vine.create({
   sourceUrl: vine.string().trim().url().maxLength(500).optional().nullable(),
   note: vine.string().trim().maxLength(1000).optional().nullable(),
 })
+
+export const formatChangeImpactValidator = vine.create({
+  format: vine.string().trim().minLength(1),
+  /** The day the change took effect, which is also where the period opens. */
+  effectiveOn: vine
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/),
+})

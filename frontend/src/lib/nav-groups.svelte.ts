@@ -71,6 +71,14 @@ export function navGroups(): NavGroup[] {
 			links: [{ href: resolve('/weekly'), label: m.nav_weekly(), icon: SECTION_ICONS['/weekly'] }]
 		},
 		{
+			key: 'changes',
+			label: m.nav_changes(),
+			icon: SECTION_ICONS['/changes'],
+			links: [
+				{ href: resolve('/changes'), label: m.nav_changes(), icon: SECTION_ICONS['/changes'] }
+			]
+		},
+		{
 			key: 'method',
 			label: m.nav_method(),
 			icon: SECTION_ICONS['/method'],
@@ -178,7 +186,5 @@ export function navGroups(): NavGroup[] {
 				}
 			].filter((link) => link.show !== false)
 		}
-	]
-		.filter((group) => group.links.length > 0)
-		.filter((group) => group.links.length > 0);
+	].filter((group) => group.links.length > 0);
 }

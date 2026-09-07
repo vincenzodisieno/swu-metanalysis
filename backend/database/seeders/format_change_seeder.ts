@@ -1,5 +1,6 @@
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import { DateTime } from 'luxon'
+import Card from '#models/card'
 import FormatChange from '#models/format_change'
 import type { FormatChangeKind } from '#constants/format_changes'
 
@@ -33,7 +34,19 @@ type Seeded = {
   format: string
   effectiveOn: string
   kind: FormatChangeKind
+  /** As the announcement writes it, which is usually without the subtitle. */
   cardName: string
+  /**
+   * The printing, as set and collector number.
+   *
+   * The name alone does not identify a card: four leaders are called Boba Fett
+   * and the announcement says only "Boba Fett", so resolving by name refuses -
+   * correctly, because guessing would attach the row to a card nobody named.
+   * The article always states the set and the number, and those do identify one
+   * printing, so they are what the link is made from.
+   */
+  set: string
+  number: string
   slug: string
   note: string
 }
@@ -44,6 +57,8 @@ const CHANGES: Seeded[] = [
     effectiveOn: '2024-11-08',
     kind: 'suspension',
     cardName: 'Boba Fett',
+    set: 'SOR',
+    number: '15',
     slug: 'a-leader-suspended',
     note: 'Collecting the Bounty (Spark of Rebellion) - the leader, not the unit.',
   },
@@ -52,6 +67,8 @@ const CHANGES: Seeded[] = [
     effectiveOn: '2025-04-11',
     kind: 'suspension',
     cardName: 'Triple Dark Raid',
+    set: 'SHD',
+    number: '194',
     slug: 'suspension-update-april-2025',
     note: 'Shadows of the Galaxy, 194.',
   },
@@ -60,6 +77,8 @@ const CHANGES: Seeded[] = [
     effectiveOn: '2025-04-11',
     kind: 'suspension',
     cardName: 'Jango Fett',
+    set: 'TWI',
+    number: '16',
     slug: 'suspension-update-april-2025',
     note: 'Twilight of the Republic, 16.',
   },
@@ -68,6 +87,8 @@ const CHANGES: Seeded[] = [
     effectiveOn: '2025-04-11',
     kind: 'suspension',
     cardName: 'DJ',
+    set: 'SHD',
+    number: '213',
     slug: 'suspension-update-april-2025',
     note: 'Shadows of the Galaxy, 213.',
   },
@@ -76,6 +97,8 @@ const CHANGES: Seeded[] = [
     effectiveOn: '2025-09-22',
     kind: 'suspension',
     cardName: 'Force Throw',
+    set: 'SOR',
+    number: '167',
     slug: 'throwing-the-meta-for-a-loop',
     note: 'Spark of Rebellion, 167.',
   },
@@ -84,6 +107,8 @@ const CHANGES: Seeded[] = [
     effectiveOn: '2026-04-24',
     kind: 'suspension',
     cardName: 'War Juggernaut',
+    set: 'JTL',
+    number: '170',
     slug: 'eternal-format-update-april-2026',
     note: 'Jump to Lightspeed, 170. The first suspensions in Eternal.',
   },
@@ -92,6 +117,8 @@ const CHANGES: Seeded[] = [
     effectiveOn: '2026-04-24',
     kind: 'suspension',
     cardName: 'IG-2000',
+    set: 'JTL',
+    number: '140',
     slug: 'eternal-format-update-april-2026',
     note: 'Jump to Lightspeed, 140.',
   },
@@ -107,6 +134,8 @@ const CHANGES: Seeded[] = [
     effectiveOn: '2026-08-31',
     kind: 'suspension',
     cardName: 'Cad Bane',
+    set: 'ASH',
+    number: '11',
     slug: 'cad-banned',
     note: 'Ashes of the Empire, 11 - the leader "Still Faster than You", not any of the units. The announcement states no effective date; this is the Monday after it, the pattern every earlier suspension followed.',
   },
@@ -115,6 +144,17 @@ const CHANGES: Seeded[] = [
 export default class extends BaseSeeder {
   async run() {
     for (const change of CHANGES) {
+      /*
+       * Looked up here rather than left to the manager's own `resolve`, which
+       * only accepts a name that reaches a single printing and so refuses most
+       * of these. Written on every run because it is derived, not a correction
+       * somebody could have made in the app: there is no field for it there.
+       */
+      const card = await Card.query()
+        .where('set', change.set)
+        .where('number', change.number)
+        .first()
+
       await FormatChange.updateOrCreate(
         {
           format: change.format,
@@ -126,6 +166,7 @@ export default class extends BaseSeeder {
           effectiveOn: DateTime.fromISO(change.effectiveOn),
           cardName: change.cardName,
           kind: change.kind,
+          cardId: card?.id ?? null,
           sourceUrl: `${ARTICLE}/${change.slug}`,
           note: change.note,
         }

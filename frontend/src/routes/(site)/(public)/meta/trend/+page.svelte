@@ -7,6 +7,9 @@
 	import { aspectDot, aspectText } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
 	import { dayMonth, localDate, topPercent, trimmedDomain } from '$lib/chart';
+	import { deckLabel } from '$lib/utils';
+	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
+	import Button from '$lib/components/common/Button.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
@@ -20,7 +23,35 @@
 
 	type Report = Registry['meta.meta.deck_trend']['types']['response']['data'];
 	type Deck = Report['decks'][number];
-	type Metric = 'share' | 'win';
+	type Metric = 'share' | 'win' | 'conversion' | 'decks';
+
+	/**
+	 * The metrics a reader can plot, and the two that are drawn unless they say
+	 * otherwise.
+	 *
+	 * Share and win rate are the pair the page was built for: how big and how
+	 * good, which is the whole question. The other two answer follow-ups - "does
+	 * it convert" and "how many people are actually bringing it" - and start off
+	 * because four plots per deck is a wall.
+	 */
+	const METRICS: { id: Metric; label: () => string }[] = [
+		{ id: 'share', label: m.trend_metric_share },
+		{ id: 'win', label: m.trend_metric_win },
+		{ id: 'conversion', label: m.meta_conversion },
+		{ id: 'decks', label: m.trend_metric_decks }
+	];
+
+	let chosen = $state<Metric[]>(['share', 'win']);
+
+	// Never none: an empty selection is a page of headings with nothing under
+	// them, which reads as broken rather than as chosen.
+	function toggleMetric(metric: Metric) {
+		const next = chosen.includes(metric)
+			? chosen.filter((entry) => entry !== metric)
+			: [...chosen, metric];
+		if (next.length > 0)
+			chosen = METRICS.map((entry) => entry.id).filter((id) => next.includes(id));
+	}
 
 	/** How many more plots each scroll to the bottom reveals. */
 	const PAGE_SIZE = 12;
@@ -72,9 +103,14 @@
 	const WIN_CEILING = 60;
 
 	function seriesOf(deck: Deck, metric: Metric): (number | null)[] {
-		return deck.points.map((point) =>
-			metric === 'share' ? point.metaPercentage : point.winPercentage
-		);
+		return deck.points.map((point) => {
+			if (metric === 'share') return point.metaPercentage;
+			if (metric === 'win') return point.winPercentage;
+			if (metric === 'conversion') return point.conversionPercentage;
+			// A count, not a rate: absent is genuinely zero decks that week, and
+			// drawing it as a gap would hide the week the deck disappeared.
+			return point.decks;
+		});
 	}
 
 	/**
@@ -100,16 +136,28 @@
 		const values = (report?.decks ?? []).flatMap((deck) =>
 			seriesOf(deck, metric).filter((value): value is number => value !== null)
 		);
-		return metric === 'share'
-			? trimmedDomain(values, 0, 0.98, [0, META_SHARE_CEILING])
-			: trimmedDomain(values, 0.1, 0.995, [WIN_FLOOR, WIN_CEILING]);
+		if (metric === 'share') return trimmedDomain(values, 0, 0.98, [0, META_SHARE_CEILING]);
+		if (metric === 'win') return trimmedDomain(values, 0.1, 0.995, [WIN_FLOOR, WIN_CEILING]);
+		// The two added metrics are read against zero: a conversion rate and a
+		// count both start there, and trimming their floor would draw a deck that
+		// converts nothing as if it sat just below the others. Only zero is
+		// guaranteed - a ceiling written here would be a cap on a count.
+		return trimmedDomain(values, 0, 0.98, [0]);
 	}
 
-	const shareDomain = $derived(domainFor('share'));
-	const winDomain = $derived(domainFor('win'));
-	const domainOf = (metric: Metric) => (metric === 'share' ? shareDomain : winDomain);
+	const domains = $derived(
+		Object.fromEntries(METRICS.map((entry) => [entry.id, domainFor(entry.id)])) as Record<
+			Metric,
+			[number, number]
+		>
+	);
+	const domainOf = (metric: Metric) => domains[metric];
 
 	const format = (value: number) => `${value.toFixed(1)}%`;
+
+	/** A count is a count; only the three rates carry a percent sign. */
+	const formatOf = (metric: Metric) =>
+		metric === 'decks' ? (value: number) => String(Math.round(value)) : format;
 
 	/**
 	 * The ends of the scale, plus the even-50% rule on a win-rate plot - without
@@ -252,7 +300,44 @@
 		};
 	}
 
-	const visible = $derived((report?.decks ?? []).slice(0, reveal.count));
+	/**
+	 * Up to six archetypes, chosen, or the top of the standings.
+	 *
+	 * The default is the field as it ranks itself, which answers "what is going
+	 * on"; a chosen handful answers "how do these compare", which is the question
+	 * somebody has when they already know which decks they care about. Six
+	 * because the plots are drawn small: past that the grid stops being a
+	 * comparison and becomes a wall.
+	 */
+	const MAX_PICKED = 6;
+
+	let picked = $state<PickedDeck[]>([]);
+
+	type PickedDeck = { id: string; label: string };
+
+	const deckOptions = $derived(
+		(report?.decks ?? []).map((deck) => ({
+			id: deckKey(deck),
+			label: deckLabel(deck.leader, deck.base)
+		}))
+	);
+
+	async function searchDecks(search: string): Promise<PickedDeck[]> {
+		const needle = search.trim().toLowerCase();
+		return deckOptions
+			.filter((option) => !needle || option.label.toLowerCase().includes(needle))
+			.slice(0, 20);
+	}
+
+	function pickDecks(chosenDecks: PickedDeck[]) {
+		picked = chosenDecks.slice(-MAX_PICKED);
+	}
+
+	const visible = $derived(
+		picked.length > 0
+			? (report?.decks ?? []).filter((deck) => picked.some((entry) => entry.id === deckKey(deck)))
+			: (report?.decks ?? []).slice(0, reveal.count)
+	);
 	const total = $derived(report?.decks.length ?? 0);
 
 	async function load(q: string) {
@@ -280,12 +365,13 @@
 {#snippet plot(deck: Deck, metric: Metric, heading: string)}
 	{@const value = latest(deck, metric)}
 	{@const domain = domainOf(metric)}
+	{@const show = formatOf(metric)}
 	<div class="flex min-w-0 flex-col gap-1.5">
 		<span class="text-sm font-medium text-muted-foreground">{heading}</span>
 		<!-- Proportional figures, not tabular: these are standalone values, and
 			 equal-width digits make them look loose at this size. -->
 		<div class="flex flex-wrap items-baseline gap-x-2">
-			<span class="text-2xl font-semibold">{value === null ? '—' : format(value)}</span>
+			<span class="text-2xl font-semibold">{value === null ? '—' : show(value)}</span>
 			<span
 				class="text-sm whitespace-nowrap {deltaClass(deck, metric)}"
 				title={deltaLabel(deck, metric)}
@@ -305,13 +391,13 @@
 						: 'text-muted-foreground'}"
 					style="top: {topPercent(tick, domain)}%"
 				>
-					{format(tick)}
+					{show(tick)}
 				</span>
 			{/each}
 			<LineChart
 				values={seriesOf(deck, metric)}
 				{domain}
-				{format}
+				format={show}
 				labels={(report?.buckets ?? []).map(weekLabel)}
 				colorClass={aspectText(deck.aspect)}
 				reference={metric === 'win' ? 50 : null}
@@ -344,8 +430,47 @@
 		]}
 	/>
 
+	<!-- What to plot, and for whom: the metrics on the left because they change
+		 every card, the archetypes on the right because they change which cards
+		 there are. -->
+	<div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+		<div class="flex flex-col gap-2">
+			<span class="text-xs text-muted-foreground">{m.trend_metrics()}</span>
+			<div class="flex flex-wrap gap-2">
+				{#each METRICS as entry (entry.id)}
+					{@const on = chosen.includes(entry.id)}
+					<Button
+						variant={on ? 'primary' : 'outline'}
+						size="sm"
+						aria-pressed={on}
+						onclick={() => toggleMetric(entry.id)}
+					>
+						{entry.label()}
+					</Button>
+				{/each}
+			</div>
+		</div>
+
+		{#if deckOptions.length > 0}
+			<div class="w-full lg:max-w-sm">
+				<Autocomplete
+					label={m.trend_pick_decks()}
+					hint={m.trend_pick_decks_hint({ max: MAX_PICKED })}
+					placeholder={m.filters_search()}
+					selected={picked}
+					fetcher={searchDecks}
+					getId={(option: PickedDeck) => option.id}
+					getLabel={(option: PickedDeck) => option.label}
+					onchange={pickDecks}
+				/>
+			</div>
+		{/if}
+	</div>
+
 	<p class="text-sm text-muted-foreground">{m.trend_hint()}</p>
-	<p class="-mt-4 text-sm text-muted-foreground">{m.trend_order()}</p>
+	{#if picked.length === 0}
+		<p class="-mt-4 text-sm text-muted-foreground">{m.trend_order()}</p>
+	{/if}
 
 	{#if loadError}
 		<p class="text-sm text-destructive">{m.common_error_loading()}</p>
@@ -362,7 +487,11 @@
 								<Skeleton class="h-3 w-2/3" />
 							</div>
 						</div>
-						<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<div
+							class="grid grid-cols-1 gap-4 {chosen.length > 2
+								? 'sm:grid-cols-2 xl:grid-cols-4'
+								: 'sm:grid-cols-2'}"
+						>
 							<Skeleton class="h-28 w-full" rounded="md" />
 							<Skeleton class="h-28 w-full" rounded="md" />
 						</div>
@@ -432,9 +561,14 @@
 							<!-- Both measures side by side, each on its own axis. One plot with
 								 two y-scales would invent a correlation between share and win
 								 rate that is not in the data. -->
-							<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-								{@render plot(deck, 'share', m.trend_metric_share())}
-								{@render plot(deck, 'win', m.trend_metric_win())}
+							<div
+								class="grid grid-cols-1 gap-4 {chosen.length > 2
+									? 'sm:grid-cols-2 xl:grid-cols-4'
+									: 'sm:grid-cols-2'}"
+							>
+								{#each METRICS.filter((entry) => chosen.includes(entry.id)) as entry (entry.id)}
+									{@render plot(deck, entry.id, entry.label())}
+								{/each}
 							</div>
 
 							<!-- What the horizontal axis covers, as a sentence. Two bare dates at
@@ -447,7 +581,7 @@
 										 the reading belongs to whichever one the reader assumes. -->
 									<span class="tabular-nums">
 										{periodLabel(point.bucket)} ·
-										{point.metric === 'share' ? m.trend_metric_share() : m.trend_metric_win()}
+										{METRICS.find((entry) => entry.id === point.metric)?.label() ?? ''}
 										{m.trend_point_detail({
 											value: point.value === null ? '—' : format(point.value),
 											matches: point.matches

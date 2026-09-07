@@ -722,6 +722,35 @@ export class TournamentSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class UpcomingTournamentSchema extends BaseModel {
+  static $columns = ['city', 'country', 'createdAt', 'date', 'format', 'id', 'infoUrl', 'meleeLink', 'name', 'players', 'sourceUrl', 'updatedAt'] as const
+  $columns = UpcomingTournamentSchema.$columns
+  @column()
+  declare city: string
+  @column()
+  declare country: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.date()
+  declare date: DateTime
+  @column()
+  declare format: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare infoUrl: string | null
+  @column()
+  declare meleeLink: string | null
+  @column()
+  declare name: string
+  @column()
+  declare players: number | null
+  @column()
+  declare sourceUrl: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class UserSchema extends BaseModel {
   static $columns = ['createdAt', 'email', 'emailVerifiedAt', 'fullName', 'id', 'isGuest', 'password', 'roleId', 'scopeFilters', 'updatedAt'] as const
   $columns = UserSchema.$columns

@@ -137,6 +137,13 @@ Quando una lista è vuota **perché i filtri non lasciano passare nulla** lo dic
 e offre di azzerarli: è diverso da una lista vuota perché non c'è ancora niente
 di importato.
 
+**Sopra la barra ci sono cinque scorciatoie**: *ultimi 7 giorni*, *ultimi 30*,
+*periodo in corso*, *set in corso* e *sempre*. Ognuna porta scritto **quanti
+mazzi** ci sono dentro, prima di sceglierla: la metà utile della risposta — se
+c'è abbastanza roba da leggere — di solito si scopre solo dopo aver impostato i
+filtri, e così invece scegliere un ambito è scegliere una dimensione del
+campione. Sono la stessa cosa che si otterrebbe dai filtri, in un clic.
+
 | Filtro | Cosa fa |
 |---|---|
 | **Set** | Un solo set alla volta. Di default il più recente |
@@ -243,6 +250,13 @@ nessun numero di questa pagina: non sono un errore piccolo nelle percentuali,
 semplicemente non ci sono. È l'unico modo onesto di mostrare un dato
 incompleto, e nessun altro sito lo fa.
 
+Sulla pagina *Tornei* lo stesso riquadro porta anche il conto **settimana per
+settimana**: il totale dice quanto manca, questo dice se è stato un fine
+settimana storto o se manca sempre, che è la metà che decide se una linea di
+andamento si può leggere. Dove l'evento nomina l'organizzatore, il nome è
+scritto accanto: chi non ha pubblicato una classifica è un fatto pubblico su un
+evento pubblico.
+
 ## Quando i filtri cambiano il significato, non solo il contenuto
 
 Alcuni filtri non restringono una tabella: cambiano cosa vuol dire quello che
@@ -284,17 +298,32 @@ Dentro trovi:
 | **In cima** | Quanti tornei e quante iscrizioni, con il confronto sulla settimana prima |
 | **Chi ha vinto** | I vincitori degli eventi più grandi, con il mazzo che hanno portato |
 | **Chi si è mosso** | Chi è salito, chi è sceso e chi è comparso adesso, in punti di quota di meta rispetto alla settimana precedente |
+| **Come si è mossa la settimana** | Tutti gli archetipi della settimana, ordinati per quota, con la distanza fra dov'erano la settimana prima e dove sono adesso disegnata su una traccia |
 | **Scontri che si sono mossi** | I matchup che si sono spostati rispetto a **tutto quello giocato prima**, non rispetto al 50% |
 | **Carte mai viste prima** | Carte che nessuna lista aveva registrato nel mazzo principale prima di questa settimana |
+
+In *Chi si è mosso* ci sono tre nomi per verso, che è la lunghezza giusta per un
+titolo di giornale e quella sbagliata per sapere **se la settimana si è mossa**:
+i tre più grandi esistono comunque, anche in una settimana in cui non è successo
+niente. *Come si è mossa la settimana* mostra invece tutti gli archetipi: la
+parte colorata di ogni traccia è lo spostamento — verde se è salito, rosso se è
+sceso — e la barra scura è la quota di oggi. La scala è la stessa per tutte, così
+una riga che si è mossa poco è visibilmente più corta di una che si è mossa
+tanto. Un mazzo che nessuno aveva registrato la settimana prima non ha una parte
+colorata: non è salito da zero, è che non c'è una settimana prima con cui
+confrontarlo.
 
 Ogni settimana ha un **indirizzo suo** e resta lì per sempre: in fondo alla
 pagina c'è l'elenco di tutte, e ognuna si apre da sola. Una settimana in cui non
 si è giocato niente non ha una pagina — non è una settimana silenziosa, è una
 settimana che non c'è.
 
-Il lunedì il resoconto arriva anche **sul canale Discord**, con i primi tre
-mazzi e chi ha vinto l'evento più grande. È un motivo per aprire la pagina, non
-una copia della pagina.
+Il lunedì a mezzogiorno il resoconto arriva anche **sul canale Discord**, con i
+primi tre mazzi e chi ha vinto l'evento più grande — dopo che gli import del
+mattino hanno finito di riempire la settimana, non prima. È un motivo per aprire la pagina, non
+una copia della pagina. L'invito al canale sta **in fondo a ogni pagina**: è
+l'unico collegamento fuori dal sito che il sito si porta addosso, e c'è perché il
+server pubblica quel resoconto da solo ogni lunedì e nient'altro lo diceva.
 
 ## Cliccare un archetipo lo apre
 
@@ -309,8 +338,14 @@ quindi si manda a qualcuno e resta valida.
 ### Cosa c'è dentro
 
 **In alto, come va.** Posizione in classifica, percentuale di vittoria smussata
-e grezza, Top 8, quota di meta e match giocati. Ogni numero porta sotto di sé il
-campione su cui è calcolato.
+e grezza, Top 8, conversione, quota di meta e match giocati. Ogni numero porta
+sotto di sé il campione su cui è calcolato.
+
+Sotto la quota di meta c'è anche **quanto si è mossa nell'ultimo fine settimana
+concluso**, in punti percentuali. Sono due domande diverse — «quanto è grande
+questo mazzo in quello che sto guardando» e «sta crescendo» — e la seconda è
+quella per cui si torna il lunedì. Non compare per un archetipo che la settimana
+prima non c'era: non c'è un numero da cui farlo partire.
 
 **«Di cosa è fatto».** Due tabelle affiancate, mazzo principale e sideboard,
 perché sono due decisioni diverse: il main è la costruzione, il side è il piano
@@ -452,7 +487,9 @@ Dashboard, Classifica, Scontri, Decklist, Tornei — nello stesso ordine in cui
 stanno nel menu in alto.
 
 Da computer il menu in alto ha una voce per domanda: **Dashboard**, **Meta**,
-**Risultati**, **Scontri**, **Carte**, **Notizie** e **Sistema**. *Meta nel
+**Scontri**, **Settimana**, **Ban e rotazioni**, **Metodo**, **Risultati**,
+**Carte**, **Notizie** e **Sistema** — prima quello che il sito calcola, poi come
+lo calcola, poi l'archivio da cui l'ha calcolato. *Meta nel
 tempo* e *Utilizzo carta* non ci sono di proposito: sono la stessa classifica
 tagliata in un altro modo, e i due pulsanti che le aprono stanno subito sotto il
 titolo della classifica, dove si è già quando viene voglia di aprirle.
@@ -492,6 +529,7 @@ collegamento in alto a destra porta lì.
 
 | Riquadro | Cosa mostra |
 |---|---|
+| **Il weekend in corso** | Quanti eventi del fine settimana sono già sul registro, chi ha già vinto, chi è in testa finora, e quando il registro è stato aggiornato l'ultima volta |
 | **Mazzi migliori** | I primi archetipi della classifica, col punteggio |
 | **Chi si muove** | Chi ha guadagnato e chi ha perso più quota di meta fra le ultime due settimane e le due precedenti |
 | **Carte del momento** | Le carte più giocate del campo, e quelle che rendono di più a chi le gioca |
@@ -511,6 +549,31 @@ altezza da entrambi i lati invece di lasciare mezzo schermo di carta bianca su
 un lato. Gli ultimi due — *Ultimo import* e *Carte non risolte* — sono invece
 tenuti alti uguale, perché contengono poche righe e nessuna delle due è una
 lista.
+
+**Il weekend in corso** è l'unico riquadro che risponde a una domanda sul
+presente. Il sabato e la domenica — e il lunedì, mentre l'import recupera —
+accanto alla data c'è un pallino che pulsa, e il riquadro si **aggiorna da solo**
+finché la scheda è quella che stai guardando. Dal martedì al venerdì mostra il
+fine settimana appena passato: la settimana in cui ti trovi tiene il suo weekend
+in fondo, quindi per quattro giorni «questo weekend» vuol dire quello di prima.
+
+Dentro ci sono tre cose che cambiano davvero mentre il weekend va avanti:
+
+- **Chi ha già vinto** — i vincitori degli eventi più grandi già chiusi, col
+  mazzo che hanno portato. Il primo dato reale della domenica sera.
+- **In testa finora** — i tre archetipi con più quota nel weekend. Sono
+  dichiarate **provvisorie**, ed è importante: un fine settimana importato a metà
+  non è un metagame, e la percentuale che leggi adesso non è quella che il report
+  del lunedì scriverà.
+- **Il confronto con la settimana scorsa**, tagliata **allo stesso punto della
+  sua settimana**. Non contro un weekend finito: paragonato a una settimana
+  intera, un sabato pomeriggio risulterebbe sempre un crollo di partecipazione,
+  che è un artefatto dell'orologio e non un fatto sul gioco.
+
+La riga dell'**ultimo aggiornamento** è il motivo per cui il riquadro esiste:
+senza, «3 tornei» e «l'import non è ancora passato» si leggono uguale. Durante il
+fine settimana l'import gira ogni tre ore dal primo pomeriggio a notte, quindi i
+numeri qui si muovono davvero; negli altri giorni gira una volta al mattino.
 
 **Chi si muove** mette a confronto la **media delle ultime due settimane
 concluse** con quella delle due precedenti. Non settimana contro settimana: così
@@ -613,8 +676,10 @@ Le stesse voci della classifica, tagliate per settimana o per mese, per vedere
 chi sta salendo e chi sta scendendo. La classifica dice cos'è forte; questa dice
 cosa si sta muovendo.
 
-Due metriche, quota di meta e percentuale di vittorie, con la scala condivisa fra
-tutti i mazzi, così le forme dei grafici si confrontano davvero. La quota è
+**Quattro metriche** — quota di meta, percentuale di vittorie, conversione al
+Top 8 e numero di mazzi — di cui due disegnate salvo diverso ordine; si spuntano
+e si tolgono, e la scala di ciascuna è condivisa fra tutti i mazzi, così le forme
+dei grafici si confrontano davvero. La quota è
 calcolata sul periodo (denominatore: le iscrizioni di quella settimana), non
 sull'intervallo intero, così resta confrontabile mentre la partecipazione cresce.
 
@@ -635,6 +700,11 @@ confrontano due senza scorrere, che è il senso di avere tanti grafici uguali;
 sotto quella larghezza tornano una per riga, perché i due grafici di una scheda
 tengono un rapporto fisso fra larghezza e altezza e in una colonna stretta una
 settimana di movimento sarebbe un paio di pixel.
+
+**Si possono scegliere gli archetipi** invece di prendere i primi per punteggio:
+fino a sei, cercandoli per nome. Senza, la pagina mostra i primi della
+classifica, che è la risposta giusta finché la domanda è «cosa si sta muovendo» e
+quella sbagliata quando la domanda è «come sta andando il mio mazzo».
 
 La percentuale di vittorie è **smussata**, come nella classifica. Una settimana è
 una frazione dei dati dell'intervallo intero, quindi quasi tutte starebbero sotto
@@ -847,7 +917,22 @@ il numero a cui si arriva si legge a distanza di braccio.
 
 ## Tornei
 
-L'elenco degli eventi importati: data, tipo, formato, paese, giocatori, set e
+**In cima ci sono i prossimi quattro fine settimana.** Sono eventi *annunciati*,
+non risultati: li raccogliamo da swu-competitivehub.com, che pubblica il
+calendario, e li mostriamo **come li pubblica**. La riga in alto a destra è un
+collegamento al loro elenco, e c'è per questo: se una città risulta nel paese
+sbagliato — succede — l'errore è nella fonte e non lo correggiamo di nostra
+iniziativa, perché sostituire il dato di qualcun altro con la nostra ipotesi è
+peggio che mostrarlo com'è e dire da dove viene. Anche ogni singolo evento porta
+il collegamento al proprio annuncio. Accanto alla data di ogni weekend
+c'è quanti di quegli eventi sono già arrivati sul nostro registro, e una spunta
+segna quali: la differenza fra annunciato e importato è l'unica cosa che questa
+sezione dice e che l'elenco sotto non può dire. Segue il formato e il paese che
+hai scelto nei filtri; set e data no, perché un evento che non si è ancora
+giocato non ha un set e le date sono il calendario stesso. Un evento cancellato
+sparisce dal calendario perché sparisce dal loro.
+
+Sotto, l'elenco degli eventi importati: data, tipo, formato, paese, giocatori, set e
 **Mazzi mancanti** — quante iscrizioni non hanno una lista pubblicata. È il
 termometro della qualità del dato di quell'evento: un torneo con molti mazzi
 mancanti conta comunque nella presenza, ma dice poco sulle carte.
@@ -870,6 +955,34 @@ compresi, contando le carte non foil. Quando qualche copia non ha un prezzo il
 totale lo dichiara — un totale a cui manca un terzo delle carte sembra
 autorevole e non lo è. Valgono le avvertenze sul mercato dette in *Utilizzo
 carta*.
+
+## Ban e rotazioni
+
+La storia del formato, e cosa ha fatto ognuno dei suoi capitoli. A sinistra la
+cronologia: un annuncio per riga, con il giorno in cui **ha avuto effetto** — che
+non è quello dell'annuncio — e le carte che ha toccato. Tre carte sospese insieme
+sono un annuncio solo, non tre.
+
+Ogni carta è mostrata con la sua figura e il suo sottotitolo, non solo col nome
+che l'annuncio scrive: gli annunci dicono «Boba Fett», e di Boba Fett il gioco ne
+ha stampati quattro come leader. La carta esatta è dichiarata nel registro con
+set e numero, che è l'unica cosa che ne identifica una sola.
+
+Cliccandone uno, a destra compare il **prima e dopo**. Il confronto non è «il
+mese prima contro il mese dopo»: è il **periodo che quel cambiamento ha chiuso**
+contro il **periodo che ha aperto**, cioè le uniche due finestre in cui le carte
+legali non si sono mosse. Un numero fisso di giorni per lato si porterebbe dentro
+qualunque altra cosa sia successa in quei giorni.
+
+Per ogni archetipo la quota di prima, quella di dopo e i punti di scarto, in
+ordine di quanto si è spostato. Un mazzo che prima non c'era è segnato come
+*nuovo* invece di partire da zero, e uno che dopo non c'è più come *sparito*: «8%
+partendo da niente» e «8% partendo da 8%» sono due frasi diverse.
+
+L'indirizzo contiene l'annuncio che stai leggendo, quindi un confronto si può
+mandare a qualcuno. Se il cambiamento è troppo recente — non c'è ancora un
+periodo giocato dopo di lui — la pagina lo dice invece di inventare un confronto,
+e si apre sull'annuncio più recente che un confronto ce l'ha.
 
 ## Giocatori
 

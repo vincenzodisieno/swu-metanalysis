@@ -2,6 +2,7 @@
 	import { resolve } from '$lib/paths';
 	import { releaseState } from '$lib/releases.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import DiscordLink from './DiscordLink.svelte';
 
 	/**
 	 * Every public section, spelled out as plain links.
@@ -21,6 +22,7 @@
 		{ href: resolve('/tournaments'), label: m.nav_tournaments() },
 		{ href: resolve('/players'), label: m.nav_players() },
 		{ href: resolve('/cards'), label: m.nav_catalog() },
+		{ href: resolve('/changes'), label: m.nav_changes() },
 		{ href: resolve('/method'), label: m.nav_method() },
 		{ href: resolve('/news'), label: m.news_title() },
 		{ href: resolve('/releases'), label: m.releases_title() }
@@ -37,6 +39,10 @@
 			{/each}
 		</ul>
 	</nav>
+
+	<!-- The one link off this site, and the reason it is here: the server posts
+		 the week's report by itself every Monday, and nothing on the site said so. -->
+	<DiscordLink />
 
 	<!-- The version arrives a beat after the page; until it does there is simply
 		 no line, which beats showing "v—" on every load. -->
