@@ -8,6 +8,7 @@ import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import Role from '#models/role'
 import type { ListFilter } from '#constants/list_query'
 import { TransactionalAccessTokensProvider } from '#services/access_tokens_provider'
+import transactionService from '#services/transaction_service'
 
 const jsonColumn = {
   prepare: (value: unknown) => JSON.stringify(value),
@@ -41,7 +42,18 @@ export default class User extends compose(UserSchema, withAuthFinder(hash)) {
     const slugs = new Set<string>()
     if (!this.roleId) return slugs
 
-    await (this as User).load('role', (query) => query.preload('permissions'))
+    /*
+     * Through the request's transaction when there is one. The user on the
+     * context was found before it opened, so a plain `load` would ask the pool
+     * for a second connection while this request already holds one - and the
+     * admin tiles on the home page are several such requests at once.
+     */
+    const trx = transactionService.getTransactionOrNull()
+    const role = await Role.query(trx ? { client: trx } : undefined)
+      .where('id', this.roleId)
+      .preload('permissions')
+      .first()
+    ;(this as User).$setRelated('role', role)
     if (this.role) {
       for (const permission of this.role.permissions) {
         slugs.add(permission.slug)
