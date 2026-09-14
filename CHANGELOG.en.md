@@ -6,6 +6,16 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.10.1] - 2026-09-14
+
+### Fixed
+
+- **The home page no longer stalls on a large archive.** The card highlights box
+  read every card of every list ever recorded before narrowing to the selected
+  period: on an archive of a few dozen tournaments nobody noticed, on the real
+  one it held the page until it timed out. It now reads only the lists in the
+  period.
+
 ## [1.10.0] - 2026-09-07
 
 ### Added

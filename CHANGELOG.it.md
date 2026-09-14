@@ -12,6 +12,16 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.10.1] - 2026-09-14
+
+### Corretto
+
+- **La home non si blocca più su un archivio grande.** Il riquadro delle carte in
+  evidenza leggeva tutte le carte di tutte le liste mai registrate prima di
+  restringersi al periodo scelto: su un archivio di poche decine di tornei non si
+  notava, su quello vero teneva ferma la pagina finché non scadeva. Ora legge
+  solo le liste del periodo.
+
 ## [1.10.0] - 2026-09-07
 
 ### Aggiunto

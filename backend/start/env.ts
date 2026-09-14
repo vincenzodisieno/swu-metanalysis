@@ -57,6 +57,10 @@ export default await Env.create(new URL('../', import.meta.url), {
   DB_USER: Env.schema.string(),
   DB_PASSWORD: Env.schema.string.optional(),
   DB_DATABASE: Env.schema.string(),
+  /** Milliseconds; unset means Postgres's own default, which is no limit. */
+  DB_IDLE_IN_TRANSACTION_TIMEOUT: Env.schema.number.optional(),
+  /** How this process's sessions are labelled in pg_stat_activity. */
+  DB_APPLICATION_NAME: Env.schema.string.optional(),
 
   QUEUE_DRIVER: Env.schema.enum(['redis', 'database', 'sync'] as const),
 

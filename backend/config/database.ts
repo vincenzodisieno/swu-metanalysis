@@ -2,6 +2,29 @@ import app from '@adonisjs/core/services/app'
 import env from '#start/env'
 import { defineConfig } from '@adonisjs/lucid'
 
+/*
+ * Session settings node-postgres sends when it connects. They go in the
+ * connection object, but Lucid's type for it names only the options Lucid itself
+ * reads, so they are spread in from here rather than written inline.
+ */
+const postgresSession = {
+  /*
+   * Which service a session belongs to, in pg_stat_activity. Without it a dump
+   * taken during an incident is a list of container addresses, and the container
+   * that owned them is usually the one that has just been killed. Set per
+   * service in infra/app/docker-stack.yml.
+   */
+  application_name: env.get('DB_APPLICATION_NAME', 'metanalysis'),
+  /*
+   * Unset unless the deployment asks, and in production only the API does. A
+   * request's transaction is idle only when the request is stuck, and one that
+   * sat there for minutes is what froze the API in September. The workers are
+   * left without it: an import may legitimately hold a transaction open while it
+   * waits on melee.
+   */
+  idle_in_transaction_session_timeout: env.get('DB_IDLE_IN_TRANSACTION_TIMEOUT'),
+}
+
 const dbConfig = defineConfig({
   connection: 'pg',
 
@@ -14,6 +37,7 @@ const dbConfig = defineConfig({
         user: env.get('DB_USER'),
         password: env.get('DB_PASSWORD'),
         database: env.get('DB_DATABASE'),
+        ...postgresSession,
       },
       /*
        * Said out loud, because the default was what broke.

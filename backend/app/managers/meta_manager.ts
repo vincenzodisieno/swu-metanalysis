@@ -1485,8 +1485,16 @@ export default class MetaManager {
          group by 1, 2
        ),
        slots as (
+         /*
+          * Joined to entry_stats rather than read whole and narrowed by the
+          * join below. Every other card query here does the same, and this one
+          * did not: on a real archive it read every card slot ever recorded,
+          * then merge-joined a million and a half rows against the handful of
+          * entries actually in scope. The home page waited minutes for it.
+          */
          select distinct dc.card_id, dc.entry_id
          from deck_cards dc
+         join entry_stats es on es.entry_id = dc.entry_id
          where dc.card_id is not null and dc.zone = 'main'
        )
        select s.card_id as "cardId",
