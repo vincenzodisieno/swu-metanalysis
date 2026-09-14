@@ -102,7 +102,16 @@ services:
       test: ["CMD", "curl", "-f", "http://0.0.0.0:3333/"]
     env_file:
       - backend.env
-    environment: *backend-env
+    environment:
+      <<: *backend-env
+      # A transaction left idle for a minute is ended by postgres. In the API that
+      # only happens to a request that is stuck, and a stuck request kept its
+      # connection until the healthcheck had failed three times and swarm killed
+      # the container - four minutes of a dead site, six times in three days.
+      # This hands the connection back instead. The workers do not get it: an
+      # import may hold a transaction open while it waits on melee.
+      DB_IDLE_IN_TRANSACTION_TIMEOUT: "60000"
+      DB_APPLICATION_NAME: api
     secrets: *backend-secrets
     networks:
       - public
@@ -183,6 +192,7 @@ services:
       # still free. Raised deliberately rather than left to be guessed, and kept
       # under the limit so the container's ceiling is what catches a runaway.
       NODE_OPTIONS: "--max-old-space-size=1536"
+      DB_APPLICATION_NAME: worker-scraper
     secrets: *backend-secrets
     networks:
       - app
@@ -215,7 +225,9 @@ services:
     command: ["cd build && exec node bin/console.js queue:work --queue=default --concurrency=3"]
     env_file:
       - backend.env
-    environment: *backend-env
+    environment:
+      <<: *backend-env
+      DB_APPLICATION_NAME: worker-default
     secrets: *backend-secrets
     networks:
       - app
@@ -227,6 +239,52 @@ services:
           memory: 768M
         reservations:
           memory: 256M
+      update_config:
+        order: stop-first
+
+  # Writes down what the database was doing when the API froze, because nothing
+  # else does.
+  #
+  # Six times between the 11th and the 13th of September every connection in the
+  # backend's pool sat inside an open transaction until swarm killed the
+  # container, and the logs said only that the pool was full. CPU was idle on
+  # both nodes, no job was running, and by the time anyone looked the evidence
+  # had been killed with the container. What was holding those transactions, and
+  # what they were waiting on, exists only while it is happening.
+  #
+  # Silent in normal running: it prints only when six or more transactions have
+  # been open for over fifteen seconds, which outside those episodes never
+  # happened, and then at most once a minute. Read it with
+  # `docker service logs <stack>_db-watch`.
+  db-watch:
+    image: postgres:18.1
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        export PGPASSWORD="$$(cat /run/secrets/db_password)"
+        export PGHOST=postgres PGUSER=metanalysis PGDATABASE=metanalysis
+        echo "db-watch: watching for transactions held open"
+        while true; do
+          stuck=$$(psql -tAX -c "select count(*) from pg_stat_activity where datname = current_database() and backend_type = 'client backend' and xact_start < now() - interval '15 seconds'" 2>&1)
+          if [ "$$stuck" -ge 6 ] 2>/dev/null; then
+            echo "===== $$(date -u +%FT%TZ) $$stuck transactions open for over 15s ====="
+            psql -X -P pager=off -c "select pid, application_name as app, client_addr, state, wait_event_type as wt, wait_event as we, pg_blocking_pids(pid) as blocked_by, date_trunc('second', now() - xact_start) as xact_age, date_trunc('second', now() - query_start) as query_age, left(regexp_replace(query, '\s+', ' ', 'g'), 200) as query from pg_stat_activity where datname = current_database() and backend_type = 'client backend' order by xact_start nulls last"
+            psql -X -P pager=off -c "select l.pid, l.locktype, l.mode, l.relation::regclass as relation, l.transactionid, l.granted from pg_locks l join pg_stat_activity a on a.pid = l.pid where a.datname = current_database() and not l.granted"
+            sleep 60
+          else
+            sleep 20
+          fi
+        done
+    secrets:
+      - db_password
+    networks:
+      - app
+    deploy:
+      mode: replicated
+      replicas: 1
+      resources:
+        limits:
+          memory: 64M
       update_config:
         order: stop-first
 
