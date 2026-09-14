@@ -12,6 +12,18 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.10.2] - 2026-09-14
+
+### Corretto
+
+- **Il sito non si blocca più per chi ha fatto l'accesso.** Aprire una pagina
+  da loggati manda una dozzina di richieste insieme, tutte con la stessa
+  sessione, e ognuna aggiornava la sessione tenendola bloccata finché non aveva
+  finito. Bastava una pagina per metterle in coda a vicenda: il sito smetteva di
+  rispondere a tutti, anche a chi non era loggato, finché il server non veniva
+  riavviato qualche minuto dopo. Era il motivo per cui a volte il sito non si
+  apriva e in una finestra anonima sì.
+
 ## [1.10.1] - 2026-09-14
 
 ### Corretto

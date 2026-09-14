@@ -113,7 +113,8 @@ transformers `this.pick(resource, THOSE_FIELDS)`. Never repeat a key list inside
 a transformer.
 
 **Transactions**: `transaction_middleware` opens one transaction per HTTP
-request (first in the router stack) and commits it on success, rolls back on any
+request (last in the router stack, after authentication - see `start/kernel.ts`
+for why it must not come first) and commits it on success, rolls back on any
 error or `>= 400` response. `transaction_service` stashes it in an
 `AsyncLocalStorage`, so managers pick it up implicitly — you never thread a
 `trx` argument through calls. Outside a request (jobs, seeders, ace commands)

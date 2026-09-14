@@ -6,6 +6,18 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.10.2] - 2026-09-14
+
+### Fixed
+
+- **The site no longer freezes for signed-in readers.** Opening a page while
+  signed in sends a dozen requests at once with the same session, and each one
+  updated that session and kept it locked until it had finished. A single page
+  was enough for them to queue behind each other: the site stopped answering
+  everyone, signed-in or not, until the server was restarted a few minutes
+  later. It was why the site sometimes would not open, while a private window
+  would.
+
 ## [1.10.1] - 2026-09-14
 
 ### Fixed
