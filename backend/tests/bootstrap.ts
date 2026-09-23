@@ -27,12 +27,27 @@ export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
   teardown: [],
 }
 
+/**
+ * Every suite runs inside a transaction that is rolled back; only some need a
+ * server.
+ *
+ * `unit` was left out of both, and the transaction is not the server's business
+ * - a unit test that writes still writes. `resolve_translated_names` builds
+ * catalog rows to resolve names against, and they stayed: 295 of them in the
+ * development database, one batch per run, each adding printings of names like
+ * "Boba Fett" that the real catalog holds once. Enough of those and a name that
+ * reached a single card reaches several, which is how the art of a real card
+ * quietly stopped resolving.
+ *
+ * Nothing about a unit test says it may write outside a transaction. It said so
+ * only by omission, which is the kind of rule nobody reads.
+ */
 export const configureSuite: Config['configureSuite'] = (suite) => {
   if (['browser', 'functional', 'e2e'].includes(suite.name)) {
     suite.setup(() => testUtils.httpServer().start())
-
-    suite.onGroup((group) => {
-      group.each.setup(() => testUtils.db().withGlobalTransaction())
-    })
   }
+
+  suite.onGroup((group) => {
+    group.each.setup(() => testUtils.db().withGlobalTransaction())
+  })
 }

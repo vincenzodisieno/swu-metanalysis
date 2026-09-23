@@ -6,6 +6,98 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.13.0] - 2026-09-09
+
+### Changed
+
+- **Lists read in your own language.** A list registered in French arrived on
+  screen in French, with empty picture tiles, among rows written in English.
+  Every card that resolves now carries the name and the art of **your**
+  language, whatever the language it was registered in; the original text stays
+  readable on hover, because it is what explains a row that did not resolve.
+- **A reprinted card is no longer an ambiguous name.** *Ouvrir le Feu* stayed
+  unresolved because Open Fire exists in two sets, while the same list written
+  in English resolved without trouble. They are two printings of one card, and
+  they are now read as such.
+- **The standings decide the leader and the base.** Where the event's standings
+  and the list's title disagree, the standings win: melee builds them from the
+  deck the player registered, while the title is the player's to type. The list
+  only fills in what the standings left empty.
+
+### Added
+
+- **A list's page says what became of the list.** Complete, rejected by melee,
+  read only in part, or never published: they all looked alike, because what
+  reached the screen was the same nothing, and telling them apart meant opening
+  melee.
+- **Answers that hold for one list only.** Some words in a decklist are not
+  misspelled cards: they are notes, or names typed from memory. Linking them to
+  a card for ever would be a lie about the next list that writes them, so they
+  can now be answered **for that list alone**, and later rereads respect it.
+
+## [1.12.0] - 2026-09-09
+
+### Added
+
+- **A page for the names answered by hand.** Until now a link between a name and
+  a card was made on the unresolved cards page and then vanished from view: there
+  was no way to know how many there were, who wrote them, or what they were still
+  holding up. They are all listed now, marked **needed**, **redundant** - the
+  automatic rules already get there - or **a guess**, and can be removed.
+
+### Changed
+
+- **Citations carrying a collector number resolve on their own.** A list writing
+  `009/264 - S - Dark Maul, Sith Avéré` now finds the card with nobody linking it
+  by hand.
+
+### Fixed
+
+- **A name several cards share is no longer guessed.** The protection existed but
+  missed the very case it was written for: a name written on its own already had
+  an answer before reaching the check, and answered with whichever card came back
+  first. It now stays unanswered, and shows up among the unresolved cards.
+- Removing a link that is not there no longer reports that it was removed.
+
+## [1.11.0] - 2026-09-07
+
+### Changed
+
+- **Decklists are read the way melee publishes them.** Until yesterday we read a
+  block of plain text and inferred the rest: the zones from four words inside
+  that text, and the leader and base from the list's **title** whenever the text
+  gave neither. The title is the player's to write, and one archetype came out of
+  it whose leader was nine hundred characters of card list. Now the real list is
+  read: the zones are the sections melee itself draws, and every card carries the
+  link melee identifies it by.
+- **A card named like another is no longer a guess.** "Millennium Falcon" is five
+  different cards, all legal at once: the written name cannot say which, but melee
+  had already chosen when it rendered the page, and that is where we read it now.
+  Before, in one case, one of the five was picked at random.
+- **A list melee declares invalid no longer counts as a deck.** Its leader and
+  base are kept - that mark is about the tournament's rules, not about the names -
+  but its cards go nowhere.
+- **A list read short is left out of the card percentages.** Where melee declares
+  fifty-two cards and we read forty-seven, those five made it look as though the
+  player had left them out, and lowered the percentage of every card in that
+  archetype. The deck stays, with its archetype and its matches.
+- **The coverage box says why a list is missing**: never published, rejected by
+  melee, or read short. It was one number, and they are three situations
+  belonging to three different people.
+
+### Fixed
+
+- **An alias can no longer be a bet.** Linking a name to a card by hand is worth
+  doing for a typo or a translation, but not for a name several cards share:
+  "millenium falcon", one `n` short, answered *Piece of Junk* every time, and
+  there are five Millennium Falcons, all legal at once. A link like that is now
+  refused with the reason, and the right answer comes from the list's own page.
+- **Invented titles no longer become archetypes.** A title too long to be a card
+  name, or containing an `&` - which no card does - is no longer read as a leader.
+  A leader spelled in another language or with a typo still passes: those are real
+  decklists, and refusing them to catch the few fake ones would cost more than it
+  is worth.
+
 ## [1.10.2] - 2026-09-14
 
 ### Fixed

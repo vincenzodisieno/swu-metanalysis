@@ -68,6 +68,17 @@ export interface ApiDefinition {
       index: typeof routes['tournaments.upcoming.index']
     }
   }
+  cardAliases: {
+    cards: {
+      aliases: typeof routes['cardAliases.cards.aliases']
+      removeAlias: typeof routes['cardAliases.cards.remove_alias']
+    }
+  }
+  cardSlots: {
+    cards: {
+      assignSlot: typeof routes['cardSlots.cards.assign_slot']
+    }
+  }
   players: {
     players: {
       index: typeof routes['players.players.index']

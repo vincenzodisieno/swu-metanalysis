@@ -100,4 +100,22 @@ test.group('Resolving a decklist written in another language', () => {
 
     assert.isUndefined(found.get(cardKey('Din Djarin', italian)))
   })
+
+  test('a card reprinted in two sets is one card, not an ambiguity', async ({ assert }) => {
+    // The French for Open Fire reached the SOR printing and the TWI one, and
+    // counting rows called that ambiguous - while the English `Open Fire`
+    // resolved, because that pass compares name and subtitle.
+    const name = `Open Fire ${Date.now()}${seq++}`
+    const first = await catalogCard(name, '')
+    const second = await catalogCard(name, '')
+    const french = `Ouvrir le Feu ${Date.now()}${seq++}`
+    await translate(first.id, 'fr', french, '')
+    await translate(second.id, 'fr', french, '')
+
+    const found = await resolve([french])
+    const answer = found.get(cardKey(french))
+
+    assert.isDefined(answer)
+    assert.include([first.id, second.id], answer!.id)
+  })
 })

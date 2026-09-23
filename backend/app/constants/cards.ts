@@ -48,7 +48,15 @@ export const isCardLocale = (value: unknown): value is CardLocale =>
  */
 const CITATION_PREFIX =
   /^\s*[A-Z]{2,4}\s*[•·]\s*[A-Z]{2}\s*-\s*\d{1,4}\s*\/\s*\d{1,4}\s*-\s*[A-Z]{1,2}\s*-\s*/i
-const COLLECTOR_PREFIX = /^\s*\d{1,4}\s*\/\s*\d{1,4}\s+/
+/**
+ * `135/257 Dark Maul` and `009/264 - S - Dark Maul`.
+ *
+ * The second carries the rarity between two dashes and reached the archive from
+ * a French export; without it the whole citation stayed in the name and the
+ * card resolved to nothing. Anchored to the start and requiring the two numbers
+ * first, so it cannot eat a name that merely contains a dash.
+ */
+const COLLECTOR_PREFIX = /^\s*\d{1,4}\s*\/\s*\d{1,4}\s*(?:-\s*[A-Z]{1,2}\s*-\s*|\s+)/i
 
 export function cardKey(name: string, subtitle?: string | null): string {
   const front = name.replace(CITATION_PREFIX, '').replace(COLLECTOR_PREFIX, '').split('//')[0]
@@ -73,4 +81,30 @@ export function cardKey(name: string, subtitle?: string | null): string {
  */
 export function cardNameKey(label: string): string {
   return cardKey(label.split(/[|,]/)[0])
+}
+
+/**
+ * The card as melee names it in a link, which is the only thing on a decklist
+ * page that identifies a printing rather than describing it.
+ *
+ * A record on a decklist reads
+ *   <a href="/Card/View/previzsla-strongwilledruler">Pre Vizsla | Strong-Willed Ruler</a>
+ * and the slug is the name and the subtitle with everything but letters and
+ * digits removed, joined by one hyphen. Verified against a whole list: thirty-one
+ * cards, thirty-one links, every slug reproduced by this function.
+ *
+ * It matters because a written name is not always an identifier. The catalog
+ * holds five different cards called Millennium Falcon, all legal in the same
+ * format, and a list that writes only that name is undecidable from the text -
+ * but melee has already decided, and this is where it says so.
+ *
+ * The hyphen is unambiguous even for names that contain one: "Obi-Wan" loses it
+ * to the same rule, so exactly one hyphen survives, between name and subtitle.
+ * A card with no subtitle has none at all.
+ */
+export function meleeSlug(name: string, subtitle?: string | null): string {
+  const strip = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const front = strip(name.split('//')[0])
+  const back = subtitle ? strip(subtitle) : ''
+  return back ? `${front}-${back}` : front
 }

@@ -3,6 +3,7 @@ import { Exception } from '@adonisjs/core/exceptions'
 import Card from '#models/card'
 import CardNameAlias from '#models/card_name_alias'
 import CardTranslation from '#models/card_translation'
+import DeckCard from '#models/deck_card'
 import CardVariant from '#models/card_variant'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
 import type { ModifierMap } from '#managers/modifiers'
@@ -10,7 +11,13 @@ import { equals, type Filter } from '#managers/filters'
 import db from '@adonisjs/lucid/services/db'
 import transactionService from '#services/transaction_service'
 import localeService from '#services/locale_service'
-import { CARD_BASE_LOCALE, cardKey, cardNameKey, type CardLocale } from '#constants/cards'
+import {
+  CARD_BASE_LOCALE,
+  cardKey,
+  cardNameKey,
+  meleeSlug,
+  type CardLocale,
+} from '#constants/cards'
 import { DISPLAY_CURRENCY, headlinePrice } from '#constants/prices'
 import CurrencyManager from '#managers/currency_manager'
 import {
@@ -393,6 +400,38 @@ export type CardArtEntry = {
   t: string
 }
 
+/**
+ * Which pass answered a name, in the order they are tried.
+ *
+ * `exact`            the catalog spells it the same way
+ * `name`             the name alone, and only where it reaches one card
+ * `translated`       another language's spelling of name and subtitle
+ * `translated-name`  another language's spelling of the name alone
+ * `alias`            somebody looked at it and said what it is
+ */
+export const RESOLUTION_ROUTES = [
+  'exact',
+  'name',
+  'translated',
+  'translated-name',
+  'alias',
+] as const
+
+export type ResolutionRoute = (typeof RESOLUTION_ROUTES)[number]
+
+export type Resolution = { byKey: Map<string, Card>; routes: Map<string, ResolutionRoute> }
+
+/** One hand-written alias, and whether it is still earning its place. */
+export type AliasVerdict = {
+  id: number
+  key: string
+  name: string
+  verdict: 'needed' | 'redundant' | 'guess'
+  card: { id: number; name: string; subtitle: string | null; set: string } | null
+  writtenBy: string | null
+  writtenAt: string | null
+}
+
 export default class CardManager extends ReadManager<typeof Card> {
   protected model = Card
   protected filters = [inSetFamily, equals<typeof Card>('type')]
@@ -642,6 +681,7 @@ export default class CardManager extends ReadManager<typeof Card> {
         // without the subtitle - sources write it both ways.
         key: cardKey(card.title!, card.subtitle || undefined),
         nameKey: cardKey(card.title!),
+        meleeSlug: meleeSlug(card.title!, card.subtitle),
         type: named(card.type),
         traits: namedList(card.traits),
         arenas: namedList(card.arenas),
@@ -683,6 +723,7 @@ export default class CardManager extends ReadManager<typeof Card> {
         subtitle: card.subtitle || null,
         key: cardKey(card.title!, card.subtitle || undefined),
         nameKey: cardKey(card.title!),
+        meleeSlug: meleeSlug(card.title!, card.subtitle),
         type: named(card.type) ?? 'Unknown',
         aspects: namedList(card.aspects),
         arenas: namedList(card.arenas),
@@ -1151,11 +1192,41 @@ export default class CardManager extends ReadManager<typeof Card> {
    * carry typos, and a leader played by sixty people should not sit outside
    * the catalog because the catalog spells its subtitle wrong.
    */
-  async resolveByName(names: string[]): Promise<Map<string, Card>> {
+  /**
+   * The printings melee itself linked to, answered by slug.
+   *
+   * Tried before any name, and on its own: a slug is an identifier, where a
+   * name is a description that sometimes happens to be unique. It is what
+   * settles "Millennium Falcon" - five different cards, all legal at once, one
+   * of which melee had already chosen when it rendered the page.
+   *
+   * Expansions only, for the same reason the name lookup is: a promo answering
+   * for the card it reprints would pick a printing at random, and for a base it
+   * would pick its rarity too, which is what the archetype is derived from.
+   */
+  async resolveBySlug(slugs: string[]): Promise<Map<string, Card>> {
+    const wanted = [...new Set(slugs.filter(Boolean))]
+    if (wanted.length === 0) return new Map()
+
+    const trx = transactionService.getTransaction()
+    const cards = await Card.query({ client: trx })
+      .where('mainSet', true)
+      .whereIn('meleeSlug', wanted)
+
+    const bySlug = new Map<string, Card>()
+    for (const card of cards) {
+      // First wins: a card reprinted in two expansions shares one slug, and
+      // either row is the same card.
+      if (!bySlug.has(card.meleeSlug)) bySlug.set(card.meleeSlug, card)
+    }
+    return bySlug
+  }
+
+  private async resolveNamesWith(names: string[], withAliases: boolean): Promise<Resolution> {
     const labels = [...new Set(names)].filter((name) => cardKey(name))
     const keys = [...new Set(labels.map((name) => cardKey(name)))]
     const nameKeys = [...new Set(labels.map((name) => cardNameKey(name)).filter(Boolean))]
-    if (keys.length === 0) return new Map()
+    if (keys.length === 0) return { byKey: new Map(), routes: new Map() }
 
     /*
      * Expansions only. The catalog also holds promo and convention printings of
@@ -1169,19 +1240,40 @@ export default class CardManager extends ReadManager<typeof Card> {
       .where('mainSet', true)
       .where((query) => query.whereIn('key', keys).orWhereIn('nameKey', [...keys, ...nameKeys]))
 
-    const byKey = new Map<string, Card>()
-    for (const card of cards) {
-      if (!byKey.has(card.key)) byKey.set(card.key, card)
-    }
-    for (const card of cards) {
-      if (!byKey.has(card.nameKey)) byKey.set(card.nameKey, card)
-    }
-
+    /* How many different cards answer to each bare name; see below. */
     const cardsPerName = new Map<string, Set<string>>()
     for (const card of cards) {
       const keysUnderName = cardsPerName.get(card.nameKey) ?? new Set<string>()
       keysUnderName.add(card.key)
       cardsPerName.set(card.nameKey, keysUnderName)
+    }
+
+    const byKey = new Map<string, Card>()
+    /** Which of the passes below answered each key; see ResolutionRoute. */
+    const routes = new Map<string, ResolutionRoute>()
+    const answer = (key: string, card: Card, route: ResolutionRoute) => {
+      byKey.set(key, card)
+      routes.set(key, route)
+    }
+
+    for (const card of cards) {
+      if (!byKey.has(card.key)) answer(card.key, card, 'exact')
+    }
+
+    /*
+     * The bare name only where it reaches a single card.
+     *
+     * The check used to live further down, applied to labels whose key had
+     * missed - which let through the one case it was written for. A label that
+     * *is* just a name has a key identical to its name key, so it had already
+     * been filled in by this loop and never reached the check: "Millennium
+     * Falcon" answered with whichever of the catalog's five came back first,
+     * and recorded it as fact. Refusing here is refusing everywhere.
+     */
+    for (const card of cards) {
+      if (byKey.has(card.nameKey)) continue
+      if ((cardsPerName.get(card.nameKey)?.size ?? 0) > 1) continue
+      answer(card.nameKey, card, 'name')
     }
 
     for (const label of labels) {
@@ -1190,7 +1282,7 @@ export default class CardManager extends ReadManager<typeof Card> {
       const nameKey = cardNameKey(label)
       if (cardsPerName.get(nameKey)?.size !== 1) continue
       const card = byKey.get(nameKey)
-      if (card) byKey.set(key, card)
+      if (card) answer(key, card, 'name')
     }
 
     /*
@@ -1216,18 +1308,25 @@ export default class CardManager extends ReadManager<typeof Card> {
         .whereIn('key', missing)
         .preload('card')
 
-      const cardsPerKey = new Map<string, Set<number>>()
+      /*
+       * Counted in cards, not in rows. A card reprinted in a second set is two
+       * rows of the same card, and counting rows made every reprint ambiguous:
+       * `Ouvrir le Feu` reaches Open Fire in SOR and Open Fire in TWI and was
+       * refused, while the English `Open Fire` resolved, because that pass
+       * compares name and subtitle. Same rule here.
+       */
+      const cardsPerKey = new Map<string, Set<string>>()
       for (const row of translated) {
         if (!row.card?.mainSet) continue
-        const found = cardsPerKey.get(row.key!) ?? new Set<number>()
-        found.add(row.cardId)
+        const found = cardsPerKey.get(row.key!) ?? new Set<string>()
+        found.add(row.card.key)
         cardsPerKey.set(row.key!, found)
       }
 
       for (const row of translated) {
         if (!row.card?.mainSet || byKey.has(row.key!)) continue
         if (cardsPerKey.get(row.key!)?.size !== 1) continue
-        byKey.set(row.key!, row.card)
+        answer(row.key!, row.card, 'translated')
       }
     }
 
@@ -1245,18 +1344,18 @@ export default class CardManager extends ReadManager<typeof Card> {
         .whereIn('nameKey', stillMissing)
         .preload('card')
 
-      const cardsPerNameKey = new Map<string, Set<number>>()
+      const cardsPerNameKey = new Map<string, Set<string>>()
       for (const row of byName) {
         if (!row.card?.mainSet) continue
-        const found = cardsPerNameKey.get(row.nameKey!) ?? new Set<number>()
-        found.add(row.cardId)
+        const found = cardsPerNameKey.get(row.nameKey!) ?? new Set<string>()
+        found.add(row.card.key)
         cardsPerNameKey.set(row.nameKey!, found)
       }
 
       for (const row of byName) {
         if (!row.card?.mainSet || byKey.has(row.nameKey!)) continue
         if (cardsPerNameKey.get(row.nameKey!)?.size !== 1) continue
-        byKey.set(row.nameKey!, row.card)
+        answer(row.nameKey!, row.card, 'translated-name')
       }
     }
 
@@ -1266,12 +1365,140 @@ export default class CardManager extends ReadManager<typeof Card> {
      * rest is inference, and the alias exists precisely for the names inference
      * gets wrong or cannot reach at all.
      */
-    const aliases = await CardNameAlias.query({ client: trx }).whereIn('key', keys).preload('card')
-    for (const alias of aliases) {
-      if (alias.card) byKey.set(alias.key, alias.card)
+    if (withAliases) {
+      const aliases = await CardNameAlias.query({ client: trx })
+        .whereIn('key', keys)
+        .preload('card')
+      for (const alias of aliases) {
+        if (alias.card) answer(alias.key, alias.card, 'alias')
+      }
     }
 
-    return byKey
+    return { byKey, routes }
+  }
+
+  /**
+   * Every alias, with what it is actually doing now that the rest exists.
+   *
+   * Three verdicts, and only one of them is work worth keeping:
+   *
+   * `redundant`  the automatic passes reach the same card without it. Written
+   *              before the translations did, or duplicating them.
+   * `guess`      the key says no more than the card's name, and that name is
+   *              shared by several cards. "millenium falcon" is a real one,
+   *              pointing at Piece of Junk - and the catalog holds five
+   *              Millennium Falcons, all legal at once. Whichever a list meant,
+   *              this answers the same one every time.
+   * `needed`     nothing else reaches the card, and the key says enough.
+   *
+   * "Says enough" is counted in words rather than matched against the subtitle,
+   * because the part that identifies a card is usually its subtitle in another
+   * language: `devastator a caccia della ribellione` says which Devastator
+   * without sharing a word with "Hunting the Rebellion".
+   */
+  async aliasVerdicts(): Promise<AliasVerdict[]> {
+    const trx = transactionService.getTransaction()
+
+    const aliases = await CardNameAlias.query({ client: trx })
+      .preload('card')
+      .preload('user')
+      .orderBy('key')
+
+    if (aliases.length === 0) return []
+
+    // What the automatic passes reach on their own, which is what makes an
+    // alias redundant.
+    const { routes } = await this.resolveNames(
+      aliases.map((alias) => alias.name || alias.key),
+      { aliases: false }
+    )
+
+    const shared = await Card.query({ client: trx })
+      .where('mainSet', true)
+      .whereIn(
+        'nameKey',
+        aliases.map((alias) => alias.card?.nameKey ?? '')
+      )
+      .select('nameKey', 'key')
+
+    const omonyms = new Map<string, Set<string>>()
+    for (const card of shared) {
+      const held = omonyms.get(card.nameKey) ?? new Set<string>()
+      held.add(card.key)
+      omonyms.set(card.nameKey, held)
+    }
+
+    const words = (value: string) => value.split(/\s+/).filter(Boolean).length
+
+    return aliases.map((alias) => {
+      const card = alias.card
+      const nameKey = card?.nameKey ?? ''
+      const identifies = words(alias.key) > words(nameKey)
+      const verdict: AliasVerdict['verdict'] = routes.has(alias.key)
+        ? 'redundant'
+        : (omonyms.get(nameKey)?.size ?? 0) > 1 && !identifies
+          ? 'guess'
+          : 'needed'
+
+      return {
+        id: alias.id,
+        key: alias.key,
+        name: alias.name,
+        verdict,
+        card: card
+          ? { id: card.id, name: card.name, subtitle: card.subtitle, set: card.set }
+          : null,
+        writtenBy: alias.user?.fullName ?? null,
+        writtenAt: alias.createdAt?.toISO() ?? null,
+      }
+    })
+  }
+
+  /**
+   * Removes aliases, and answers how many went.
+   *
+   * Taking one away is not a loss of information: the name goes back to the
+   * unresolved page, where a person decides again. That is the point for a
+   * guess - the answer depends on which list wrote it, so it has to be asked
+   * every time rather than answered once and applied for ever.
+   */
+  async removeAliases(ids: number[]): Promise<number> {
+    if (ids.length === 0) return 0
+
+    const trx = transactionService.getTransaction()
+    // Counted rather than trusted to the driver: `delete()` answers an array on
+    // Postgres and a number elsewhere, and casting it hid a route that reported
+    // success for an id that was never there.
+    const doomed = await CardNameAlias.query({ client: trx }).whereIn('id', ids).select('id')
+    if (doomed.length === 0) return 0
+
+    await CardNameAlias.query({ client: trx })
+      .whereIn(
+        'id',
+        doomed.map((alias) => alias.id)
+      )
+      .delete()
+
+    return doomed.length
+  }
+
+  async resolveByName(names: string[]): Promise<Map<string, Card>> {
+    const resolution = await this.resolveNames(names)
+    return resolution.byKey
+  }
+
+  /**
+   * The same resolution, with the pass that answered each name.
+   *
+   * For measuring rather than importing: how much of the archive resolves on
+   * the catalog's own spelling, how much only because a translation carries it,
+   * and how much rests on somebody having written an alias by hand. `aliases:
+   * false` answers the last question by leaving them out, which is the whole
+   * experiment - and it leaves the aliases themselves untouched, so nothing has
+   * to be deleted to find out what they are holding up.
+   */
+  resolveNames(names: string[], options: { aliases?: boolean } = {}) {
+    return this.resolveNamesWith(names, options.aliases !== false)
   }
 
   /**
@@ -1282,6 +1509,46 @@ export default class CardManager extends ReadManager<typeof Card> {
    * database - a reimport would eventually do it, but only for the tournaments
    * that happen to be reimported, and only when they are.
    */
+  /**
+   * One slot of one list, answered by hand.
+   *
+   * The alias's counterpart, for the names no rule will ever reach and no
+   * dictionary should hold: `Coupe` in a French sideboard, `lando caltissian /
+   * Les Yes Ouverts` typed from memory. An alias for either would be a
+   * statement about every list that ever writes those words; this is a
+   * statement about this one, which is all anybody can honestly make.
+   *
+   * `manual` is what makes it survive: the reread deletes an entry's slots and
+   * writes them again, so an answer that were only a `card_id` would be undone
+   * by the next run. See DecklistAuditManager.apply.
+   */
+  async assignSlot(entryId: number, name: string, cardId: number | null) {
+    const trx = transactionService.getTransaction()
+
+    if (cardId !== null) {
+      const card = await Card.find(cardId, { client: trx })
+      if (!card) throw new Exception('No such card', { status: 422, code: 'E_UNKNOWN_CARD' })
+    }
+
+    const slots = await DeckCard.query({ client: trx })
+      .where('entryId', entryId)
+      .where('name', name)
+
+    if (slots.length === 0) {
+      throw new Exception('No such slot in that list', { status: 404, code: 'E_UNKNOWN_SLOT' })
+    }
+
+    for (const slot of slots) {
+      slot.cardId = cardId
+      // Cleared rather than left set: an assignment taken back is the reread's
+      // again, and should resolve however the rules of the day resolve it.
+      slot.manual = cardId !== null
+      await slot.useTransaction(trx).save()
+    }
+
+    return { slots: slots.length }
+  }
+
   async alias(name: string, cardId: number, userId: number | null) {
     const trx = transactionService.getTransaction()
     const key = cardKey(name)
@@ -1291,6 +1558,41 @@ export default class CardManager extends ReadManager<typeof Card> {
 
     const card = await Card.find(cardId, { client: trx })
     if (!card) throw new Exception('No such card', { status: 422, code: 'E_UNKNOWN_CARD' })
+
+    /*
+     * An alias is one answer for ever, so it must not be asked a question whose
+     * answer changes.
+     *
+     * The archive holds a real one: `millenium falcon` - a typo, one `n` short -
+     * pointing at Piece of Junk. There are five different Millennium Falcons,
+     * all legal at once, and a list that writes the name badly might mean any of
+     * them; this answers Piece of Junk every time. Same for `cad ban` and
+     * `cade bane`, which pick one of five Cad Banes.
+     *
+     * The test is in words rather than in matching text, because the part that
+     * identifies a card is usually its subtitle in another language: `devastator
+     * a caccia della ribellione` says which Devastator without sharing a word
+     * with "Hunting the Rebellion". Where the key says no more than the name and
+     * the name is shared, the honest answer is to refuse - and to read the
+     * printing off the decklist page, which is where melee has already said
+     * which one it is. See meleeSlug.
+     */
+    const words = (value: string) => value.split(/\s+/).filter(Boolean).length
+    if (words(key) <= words(card.nameKey)) {
+      const omonyms = await Card.query({ client: trx })
+        .where('mainSet', true)
+        .where('nameKey', card.nameKey)
+        .distinct('key')
+
+      if (omonyms.length > 1) {
+        throw new Exception(
+          `"${card.name}" names ${omonyms.length} different cards, and this alias says no more ` +
+            `than the name - so it would answer the same one every time. Include the subtitle, ` +
+            `in whatever language the list writes it.`,
+          { status: 422, code: 'E_AMBIGUOUS_ALIAS' }
+        )
+      }
+    }
 
     await CardNameAlias.updateOrCreate(
       { key },

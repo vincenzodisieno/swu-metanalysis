@@ -9,10 +9,20 @@ import { PERMISSION_SLUGS } from '#constants/permissions'
 
 let seq = 0
 
-async function shopWithEvents() {
+/**
+ * A name of its own per run, so the list can be narrowed to it.
+ *
+ * Asking for a page of every organiser and looking for one in it worked only
+ * while the archive was small: against a copy of production the row is pages
+ * down, and the test failed for a reason that had nothing to do with what it
+ * checks. `search` is the filter this list offers, and it takes the name.
+ */
+const shopName = () => `Test Comics ${Date.now()}${seq}`
+
+async function shopWithEvents(name: string) {
   const organizer = await Organizer.create({
     meleeId: 900000 + seq++,
-    name: 'Test Comics',
+    name,
     email: 'info@testcomics.example',
     links: ['https://discord.gg/testcomics'],
   })
@@ -51,10 +61,14 @@ test.group('Organizers', () => {
     client,
     assert,
   }) => {
-    const organizer = await shopWithEvents()
+    const name = shopName()
+    const organizer = await shopWithEvents(name)
     const user = await createUserWithPermission(PERMISSION_SLUGS.USERS_VIEW)
 
-    const response = await client.get('/api/v1/organizers').qs({ perPage: 100 }).loginAs(user)
+    const response = await client
+      .get('/api/v1/organizers')
+      .qs({ perPage: 100, search: name })
+      .loginAs(user)
 
     response.assertStatus(200)
     const rows = response.body().data as {
@@ -71,7 +85,7 @@ test.group('Organizers', () => {
   })
 
   test('the public list carries no addresses at all', async ({ client, assert }) => {
-    await shopWithEvents()
+    await shopWithEvents(shopName())
     const user = await createUserWithPermission(PERMISSION_SLUGS.USERS_VIEW)
 
     const response = await client.get('/api/v1/organizers').qs({ perPage: 100 }).loginAs(user)
@@ -82,7 +96,7 @@ test.group('Organizers', () => {
   })
 
   test('the summary says how far back their events go', async ({ client, assert }) => {
-    const organizer = await shopWithEvents()
+    const organizer = await shopWithEvents(shopName())
     const user = await createUserWithPermission(PERMISSION_SLUGS.USERS_VIEW)
 
     const response = await client.get(`/api/v1/organizers/${organizer.id}`).loginAs(user)
@@ -97,7 +111,7 @@ test.group('Organizers', () => {
   })
 
   test('the address needs its own permission, not merely a login', async ({ client }) => {
-    const organizer = await shopWithEvents()
+    const organizer = await shopWithEvents(shopName())
     const user = await createUserWithPermission(PERMISSION_SLUGS.USERS_VIEW)
 
     const response = await client.get(`/api/v1/organizers/${organizer.id}/contact`).loginAs(user)
@@ -106,7 +120,7 @@ test.group('Organizers', () => {
   })
 
   test('with the permission the address comes back', async ({ client, assert }) => {
-    const organizer = await shopWithEvents()
+    const organizer = await shopWithEvents(shopName())
     const user = await createUserWithPermission(PERMISSION_SLUGS.ORGANIZERS_CONTACT)
 
     const response = await client.get(`/api/v1/organizers/${organizer.id}/contact`).loginAs(user)

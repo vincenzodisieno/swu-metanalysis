@@ -244,6 +244,26 @@ hanno pubblicato la classifica, quante liste sono state registrate sulle
 iscrizioni totali, la data dell'ultimo torneo e quella dell'ultimo
 aggiornamento.
 
+Sotto, quando ce ne sono, c'è **perché** le liste che mancano mancano. Erano un
+numero solo e sono tre situazioni diverse, di tre persone diverse:
+
+| Cosa dice | Vuol dire |
+|---|---|
+| **mai pubblicate** | il giocatore non ha registrato nessuna lista |
+| **rifiutate da melee** | la lista c'è, ma melee stesso la segna come non valida |
+| **lette parziali** | l'abbiamo letta e ne abbiamo meno carte di quante melee dichiara |
+
+Solo le ultime sono un problema nostro, e sono le uniche **escluse dalle
+percentuali delle carte**: una lista letta a metà fa sembrare che chi la giocava
+avesse lasciato fuori le carte che invece non siamo riusciti a leggere, e
+abbassa la percentuale di ogni carta di quell'archetipo. Il mazzo resta, con il
+suo archetipo e i suoi match: è solo il conteggio delle carte a non poterlo
+usare.
+
+Una lista rifiutata da melee **tiene il suo archetipo** e perde le carte: quel
+marchio riguarda il regolamento del torneo, non il fatto che leader e base siano
+falsi.
+
 Se qualche evento non ha pubblicato la classifica, il riquadro li **nomina uno
 per uno** con data, luogo e numero di iscritti. Quegli eventi non entrano in
 nessun numero di questa pagina: non sono un errore piccolo nelle percentuali,
@@ -880,6 +900,32 @@ tornei rendono note solo le classifiche: la lista c'è, il piazzamento anche, ma
 non esiste da nessuna parte chi ha incontrato chi, e il riquadro semplicemente
 non compare.
 
+### Cosa è successo alla lista
+
+Sopra le carte, quando c'è qualcosa da dire, compare una riga che spiega **che
+fine ha fatto la lista** — senza doverla aprire su melee per capirlo.
+
+Sono quattro situazioni diverse, e prima si assomigliavano tutte perché il
+risultato a schermo era lo stesso, cioè niente carte.
+
+- **Completa**: le carte trovate coincidono con quelle che melee dichiara. È il
+  caso normale e non viene scritto nulla.
+- **Non valida**: melee ha rifiutato la lista perché non rispettava le regole
+  dell'evento. Il mazzo conta nel meta e negli scontri — il giocatore quel
+  torneo l'ha giocato — ma le sue carte restano fuori dalle statistiche di
+  utilizzo.
+- **Letta in parte**: abbiamo trovato meno carte di quante melee ne dichiari.
+  Conserva l'archetipo, ma non entra nei conteggi sulle carte: ogni carta
+  mancante verrebbe contata come una scelta di non giocarla, e abbasserebbe
+  tutte le percentuali di inclusione di quell'archetipo.
+- **Non pubblicata**: il giocatore non ha mai caricato la lista. Non c'è niente
+  da leggere.
+
+I nomi delle carte sono sempre quelli **della tua lingua**, anche quando la
+lista è stata registrata in un'altra: il testo originale di chi l'ha scritta
+resta leggibile passandoci sopra il mouse, perché è quello che spiega perché una
+riga eventualmente non si è risolta.
+
 ## Scontri
 
 La matrice completa: percentuale di match vinti dal mazzo in **riga** contro
@@ -1070,22 +1116,29 @@ ributta l'intera pagina in inglese, perché la ricaduta è per singola carta e p
 singolo campo. Quindi può capitare una carta italiana con il sottotitolo ancora
 inglese — è la verità di come sta la traduzione, non un errore.
 
-Due cose non cambiano mai lingua, ed è voluto: **il nome** della carta, che è un
-nome proprio e uguale ovunque, e il **tipo** (Leader, Base, Unit), che è la
-chiave con cui il sito cerca le carte — tradurla vorrebbe dire non trovarne più
-nessuna.
+Anche il **nome** segue la lingua, non solo il sottotitolo: l'editore traduce
+entrambi, e *Overwhelming Barrage* si chiama *Sbarramento Soverchiante* in
+italiano. L'unica cosa che non cambia mai è il **tipo** (Leader, Base, Unit),
+che è la chiave con cui il sito cerca le carte — tradurlo vorrebbe dire non
+trovarne più nessuna.
 
-Che il nome non cambi e il sottotitolo sì è anche quello che **risolve le liste
-registrate in un'altra lingua**. Una lista francese arriva scritta
-*Luke Skywalker | Ami Fidèle*, e sotto il nome inglese non trovava niente:
-finiva fra le carte irrisolte e qualcuno doveva dirle a mano cos'era. Ora quella
-grafia è nel catalogo tradotto, e la carta si aggancia da sola.
+Il catalogo tradotto è anche quello che **risolve le liste registrate in
+un'altra lingua**. Una lista francese arriva scritta *Luke Skywalker | Ami
+Fidèle*, e sotto il nome inglese non trovava niente: finiva fra le carte
+irrisolte e qualcuno doveva dirle a mano cos'era. Ora quella grafia è nel
+catalogo, e la carta si aggancia da sola — e da lì in poi la lista si legge
+nella lingua di chi la guarda, non in quella di chi l'ha registrata.
 
 Con due cautele, entrambe volute. L'inglese prova per primo, quindi una lista
 inglese non può essere dirottata da una traduzione. E se la stessa grafia
-raggiunge due carte diverse la risposta è **nessuna**: un nome irrisolto si vede
-nella pagina apposita e qualcuno lo sistema, un nome risolto male diventa un
-dato e non se ne accorge nessuno.
+raggiunge due carte **diverse** la risposta è **nessuna**: un nome irrisolto si
+vede nella pagina apposita e qualcuno lo sistema, un nome risolto male diventa
+un dato e non se ne accorge nessuno.
+
+Diverse vuol dire diverse davvero. Una carta ristampata in un secondo set è la
+stessa carta stampata due volte, non due carte, e ora viene trattata come tale:
+prima *Ouvrir le Feu* restava irrisolta perché Open Fire esiste in due set,
+mentre la stessa lista scritta in inglese si risolveva senza problemi.
 
 ## La tua collezione
 
@@ -1408,6 +1461,21 @@ Due cose che questa scelta fa, e che vale la pena sapere:
 Il messaggio di conferma dice quante righe sono state corrette subito: sono le
 iscrizioni e le carte già in archivio che portavano quel nome.
 
+C'è però un caso in cui una risposta valida ovunque sarebbe una bugia: il nome
+non è scritto male, **non è proprio una carta**. Un sideboard francese che
+contiene *Coupe*, un *lando caltissian / Les Yes Ouverts* battuto a memoria.
+Quelle parole non vogliono dire la stessa cosa nella prossima lista che le
+scrive, perché nella prossima lista quasi certamente non le scrive nessuno.
+
+Per questi c'è **Solo per questa lista**, il pulsante accanto a ciascun mazzo
+dell'elenco: assegna la carta a quella riga di quel mazzo e a nient'altro. Le
+riletture successive la rispettano — è marcata come messa a mano, e la rilettura
+riscrive tutto il resto ma non tocca quella.
+
+La regola per scegliere fra i due: se la stessa parola, riscritta domani da un
+altro giocatore, vorrebbe dire la stessa carta, è un alias. Se la risposta
+dipende da quale lista la sta scrivendo, è una risposta valida solo lì.
+
 **Accessi.** Quante persone entrano ogni giorno e da quale porta: con la
 password, come ospite, o aprendo il link di conferma. Serve a una domanda sola —
 la porta degli ospiti la usa qualcuno? — e per rispondere non serve sapere chi.
@@ -1433,6 +1501,31 @@ propria la rifà da sé con *Password dimenticata?* nella pagina di accesso: que
 link vale un'ora e, una volta usato, chiude tutte le sessioni aperte.
 
 ---
+
+## Nomi risolti a mano
+
+Ogni tanto una decklist scrive un nome che il catalogo non conosce — una
+traduzione, un refuso, una citazione col numero di collezione davanti. Chi
+amministra il sito può collegarlo alla carta giusta dalla pagina delle **carte
+non risolte**, e da quel momento ogni lista che scrive quel nome trova la carta.
+
+C'è una pagina che li elenca tutti, con accanto **cosa stanno ancora reggendo**:
+
+| | |
+|---|---|
+| **Necessari** | nient'altro raggiunge quella carta |
+| **Ridondanti** | le regole automatiche ci arrivano già da sole |
+| **Scommesse** | il nome è di più carte e il collegamento non dice quale |
+
+L'ultima categoria è il motivo per cui la pagina esiste. «Millennium Falcon» è
+il nome di cinque carte diverse, tutte giocabili insieme: un collegamento che
+dica solo quel nome risponde sempre la stessa, e sbaglia ogni volta che la lista
+intendeva un'altra. Collegamenti così **non si possono più creare** — l'app li
+rifiuta spiegando perché — e la risposta giusta la dà la lista stessa, dove
+melee ha già scelto quale carta è.
+
+Togliere un collegamento non perde niente: quel nome torna fra le carte non
+risolte, e la scelta torna a passare da una persona.
 
 ## Se qualcosa sembra sbagliato
 

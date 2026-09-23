@@ -17,6 +17,7 @@ import Search from '@lucide/svelte/icons/search';
 import SearchX from '@lucide/svelte/icons/search-x';
 import Shield from '@lucide/svelte/icons/shield';
 import Swords from '@lucide/svelte/icons/swords';
+import Tags from '@lucide/svelte/icons/tags';
 import TrendingUp from '@lucide/svelte/icons/trending-up';
 import Trophy from '@lucide/svelte/icons/trophy';
 import Users from '@lucide/svelte/icons/users';
@@ -57,6 +58,7 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/permissions': KeyRound,
 	'/jobs': ListChecks,
 	'/unresolved-cards': SearchX,
+	'/card-aliases': Tags,
 	'/format-changes': Gavel,
 	'/plans': CreditCard,
 	'/login': LogIn

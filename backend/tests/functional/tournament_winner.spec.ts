@@ -10,6 +10,16 @@ type Row = { id: number; winner: { playerName: string; leader: string; base: str
 
 let seq = 0
 
+/**
+ * A country of its own, so the list can be narrowed to this test's rows.
+ *
+ * Asking for a page of every tournament and looking for one in it worked only
+ * while the archive was small: against a copy of production the row is on page
+ * fourteen, and the test failed for a reason that had nothing to do with what
+ * it checks.
+ */
+const COUNTRY = 'Winnerland'
+
 async function tournament(type: string) {
   return Tournament.create({
     type,
@@ -19,7 +29,7 @@ async function tournament(type: string) {
     location: 'Test',
     structure: '4 Rounds Swiss',
     meleeLink: `https://melee.gg/Tournament/View/${Date.now()}-${seq++}`,
-    country: 'Italy',
+    country: COUNTRY,
     format: 'Premier',
   })
 }
@@ -37,7 +47,16 @@ async function entry(tournamentId: number, rank: number | null, name: string) {
 
 async function rowsFor(client: import('@japa/api-client').ApiClient) {
   const user = await createUserWithPermission(PERMISSION_SLUGS.USERS_VIEW)
-  const response = await client.get('/api/v1/tournaments').qs({ perPage: 100 }).loginAs(user)
+  const response = await client
+    .get('/api/v1/tournaments')
+    .qs({
+      perPage: 100,
+      q: JSON.stringify({
+        filters: [{ field: 'country', operator: 'eq', value: COUNTRY }],
+        sort: [],
+      }),
+    })
+    .loginAs(user)
   response.assertStatus(200)
   return response.body().data as Row[]
 }

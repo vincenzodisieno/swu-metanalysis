@@ -1,5 +1,6 @@
 import { EntrySchema } from '#database/schema'
-import { belongsTo, hasMany } from '@adonisjs/lucid/orm'
+import { belongsTo, column, hasMany } from '@adonisjs/lucid/orm'
+import type { DeckState } from '#constants/matches'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Card from '#models/card'
 import DeckCard from '#models/deck_card'
@@ -7,6 +8,10 @@ import Player from '#models/player'
 import Tournament from '#models/tournament'
 
 export default class Entry extends EntrySchema {
+  /** What the decklist page said about itself; see DECK_STATES. */
+  @column()
+  declare deckState: DeckState
+
   @belongsTo(() => Tournament)
   declare tournament: BelongsTo<typeof Tournament>
 
@@ -25,6 +30,7 @@ export default class Entry extends EntrySchema {
 
 export const ENTRY_READ_FIELDS = [
   'id',
+  'deckState',
   'tournamentId',
   'playerId',
   'rank',
