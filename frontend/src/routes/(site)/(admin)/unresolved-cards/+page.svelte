@@ -101,6 +101,44 @@
 		await load();
 	}
 
+	/**
+	 * The same answer, for this list and no other.
+	 *
+	 * An alias is a statement about every list that ever writes those words, and
+	 * some names cannot carry one: `Coupe` in a French sideboard is not a card at
+	 * all, and `lando caltissian / Les Yes Ouverts` was typed from memory. The
+	 * honest scope for those is the row they appear on.
+	 */
+	async function attachOnce(entry: Unresolved, deck: Unresolved['decks'][number]) {
+		const card = picked[0];
+		if (!card || saving) return;
+
+		saving = true;
+		const [, error] = await api
+			.request('cardSlots.cards.assign_slot', {
+				body: { entryId: deck.entryId, name: entry.name, cardId: card.id }
+			})
+			.safe();
+		saving = false;
+
+		if (error) {
+			toastState.error(m.unresolved_resolve_error());
+			return;
+		}
+
+		toastState.success(
+			m.unresolved_resolved_once({
+				name: entry.name,
+				card: cardLabel(card),
+				player: deck.player ?? m.unresolved_unknown_player()
+			})
+		);
+
+		editing = null;
+		picked = [];
+		await load();
+	}
+
 	/*
 	 * Where the name was scraped from, which is what decides how much it costs.
 	 * A missing leader or base takes its deck out of the archetype table
@@ -175,6 +213,16 @@
 									{#if deck.date}
 										<span class="text-muted-foreground">{formatDate(deck.date)}</span>
 									{/if}
+									{#if editing === rowKey(entry) && entry.slot === 'deck' && picked.length > 0}
+										<Button
+											variant="ghost"
+											size="sm"
+											disabled={saving}
+											onclick={() => attachOnce(entry, deck)}
+										>
+											{m.unresolved_only_here()}
+										</Button>
+									{/if}
 								</li>
 							{/each}
 							{#if entry.entries > entry.decks.length}
@@ -195,6 +243,9 @@
 									getId={(card: CardOption) => card.id}
 									getLabel={cardLabel}
 								/>
+								{#if entry.slot === 'deck'}
+									<p class="text-xs text-muted-foreground">{m.unresolved_only_here_hint()}</p>
+								{/if}
 								<div class="flex flex-wrap gap-2">
 									<Button
 										size="sm"

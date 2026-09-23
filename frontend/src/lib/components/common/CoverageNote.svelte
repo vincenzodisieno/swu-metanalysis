@@ -87,6 +87,21 @@
 			{m.coverage_lists({ decks: report.entriesWithDeck, entries: report.entries })}
 		</p>
 
+		<!-- Why the rest are missing, which used to be one number.
+			 Three different people's business: the player who never published a
+			 list, the list melee itself rejects, and the one we read short. Only
+			 the last is ours, and only the last is left out of the card
+			 percentages. -->
+		{#if report.entriesUnpublished + report.entriesInvalid + report.entriesPartial > 0}
+			<p class="text-xs text-muted-foreground">
+				{m.coverage_states({
+					unpublished: report.entriesUnpublished,
+					invalid: report.entriesInvalid,
+					partial: report.entriesPartial
+				})}
+			</p>
+		{/if}
+
 		<!-- The freshness line, always in the same place: "is this last weekend or
 			 last month" is the first thing anybody asks of a meta table, and it is
 			 not an administrative detail. -->

@@ -4,6 +4,7 @@ import CardTransformer from '#transformers/card_transformer'
 import userService from '#services/user_service'
 import {
   aliasCardValidator,
+  assignSlotValidator,
   cardPricesValidator,
   listCardsValidator,
   searchCardsValidator,
@@ -67,6 +68,36 @@ export default class CardsController {
    */
   async unresolved({}: HttpContext) {
     return { data: await new CardManager().unresolvedNames() }
+  }
+
+  /**
+   * Every alias, with what it is still earning.
+   *
+   * Its own page rather than a corner of the unresolved one: an alias is
+   * created there and then disappears from view, which is how fifty of them
+   * stayed on after the automatic passes had made them redundant.
+   */
+  async aliases({}: HttpContext) {
+    return { data: await new CardManager().aliasVerdicts() }
+  }
+
+  /** Takes one away. The name goes back to the unresolved page, which is the point. */
+  async removeAlias({ params, response }: HttpContext) {
+    const removed = await new CardManager().removeAliases([Number(params.id)])
+    if (removed === 0) return response.notFound({ errors: [{ message: 'No such alias' }] })
+
+    return { message: 'Alias removed' }
+  }
+
+  /**
+   * Answers one slot of one list by hand; see CardManager.assignSlot.
+   *
+   * Separate from `alias` because the two say different things: an alias is
+   * true of every list, this is true of one.
+   */
+  async assignSlot({ request }: HttpContext) {
+    const { entryId, name, cardId } = await request.validateUsing(assignSlotValidator)
+    return { data: await new CardManager().assignSlot(entryId, name, cardId) }
   }
 
   /** Answers one of those names by hand; see CardManager.alias. */

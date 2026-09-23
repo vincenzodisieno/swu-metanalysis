@@ -22,7 +22,7 @@ import DeckCard from '#models/deck_card'
 import Player from '#models/player'
 import CardManager from '#managers/card_manager'
 import { cardKey } from '#constants/cards'
-import type { DeckZone } from '#constants/matches'
+import { namesArchetype, type DeckState, type DeckZone } from '#constants/matches'
 import type { ScrapedTournamentData, RoundData, PlayerData } from '#managers/scraper_manager'
 
 /** What one player brought to one tournament, gathered from every source. */
@@ -31,8 +31,13 @@ type EntryDraft = {
   rank: number | null
   leaderName: string
   baseName: string
+  /** How melee linked the two, where it did. See meleeSlug. */
+  leaderSlug: string | null
+  baseSlug: string | null
   decklistUrl: string | null
-  slots: { name: string; quantity: number; zone: DeckZone }[]
+  /** What the decklist page said about itself; see DeckState. */
+  deckState: DeckState
+  slots: { name: string; quantity: number; zone: DeckZone; slug?: string | null }[]
 }
 
 export default class TournamentManager extends ReadManager<typeof Tournament> {
@@ -276,18 +281,29 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
         rank: null,
         leaderName: 'Unknown',
         baseName: 'Unknown',
+        leaderSlug: null,
+        baseSlug: null,
         decklistUrl: null,
+        deckState: 'absent',
         slots: [],
       }
 
       if (rank !== null) draft.rank = rank
       // A published list is the authoritative spelling; a pairing row only
       // knows what the standings told it.
-      if (decklist?.leader && decklist.leader !== 'Unknown') draft.leaderName = decklist.leader
-      else if (draft.leaderName === 'Unknown' && player.leader) draft.leaderName = player.leader
+      if (decklist?.leader && decklist.leader !== 'Unknown') {
+        draft.leaderName = decklist.leader
+        draft.leaderSlug = decklist.leaderSlug ?? null
+      } else if (draft.leaderName === 'Unknown' && player.leader) draft.leaderName = player.leader
 
-      if (decklist?.base && decklist.base !== 'Unknown') draft.baseName = decklist.base
-      else if (draft.baseName === 'Unknown' && player.base) draft.baseName = player.base
+      if (decklist?.base && decklist.base !== 'Unknown') {
+        draft.baseName = decklist.base
+        draft.baseSlug = decklist.baseSlug ?? null
+      } else if (draft.baseName === 'Unknown' && player.base) draft.baseName = player.base
+
+      // The worst verdict any page gave for this player wins: a pairing row
+      // carries no list, and a list read once does not become absent later.
+      if (decklist) draft.deckState = decklist.state
 
       if (player.decklistUrl) draft.decklistUrl = player.decklistUrl
       if (decklist && draft.slots.length === 0) {
@@ -347,6 +363,9 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
         draft.slots = []
         draft.leaderName = 'Unknown'
         draft.baseName = 'Unknown'
+        draft.leaderSlug = null
+        draft.baseSlug = null
+        draft.deckState = 'absent'
         draft.decklistUrl = null
       }
     }
@@ -373,20 +392,55 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
       draft.baseName,
       ...draft.slots.map((slot) => slot.name),
     ])
-    const cardIdByKey = new Map(
-      [...(await new CardManager().resolveByName(names))].map(([key, card]) => [key, card.id])
-    )
-    const cardId = (name: string) => cardIdByKey.get(cardKey(name)) ?? null
+    const slugs = drafts.flatMap((draft) => [
+      draft.leaderSlug,
+      draft.baseSlug,
+      ...draft.slots.map((slot) => slot.slug ?? null),
+    ])
+
+    const cards = new CardManager()
+    const [byName, bySlug] = await Promise.all([
+      cards.resolveByName(names),
+      cards.resolveBySlug(slugs.filter((slug): slug is string => !!slug)),
+    ])
+
+    /*
+     * The slug first, because it identifies a printing where a name only
+     * describes one: melee had already chosen between the five cards called
+     * Millennium Falcon when it rendered the page, and the name it printed
+     * beside the link cannot tell them apart.
+     */
+    const card = (name: string, slug?: string | null) =>
+      (slug ? bySlug.get(slug) : undefined) ?? byName.get(cardKey(name))
+
+    const cardId = (name: string, slug?: string | null) => card(name, slug)?.id ?? null
+
+    /*
+     * A list melee rejects keeps its names only where the catalog agrees they
+     * are a leader and a base; see namesArchetype. Everything else keeps
+     * whatever it was given, resolved or not.
+     */
+    const archetypeOf = (draft: EntryDraft) => {
+      const leader = card(draft.leaderName, draft.leaderSlug)
+      const base = card(draft.baseName, draft.baseSlug)
+      const keepLeader = namesArchetype(draft.deckState, leader?.type)
+      const keepBase = namesArchetype(draft.deckState, base?.type)
+
+      return {
+        leaderName: keepLeader ? draft.leaderName : 'Unknown',
+        baseName: keepBase ? draft.baseName : 'Unknown',
+        leaderCardId: keepLeader ? (leader?.id ?? null) : null,
+        baseCardId: keepBase ? (base?.id ?? null) : null,
+      }
+    }
 
     const entries = await Entry.createMany(
       drafts.map((draft) => ({
         tournamentId,
         playerId: playerIdByName.get(draft.playerName)!,
         rank: draft.rank,
-        leaderName: draft.leaderName,
-        baseName: draft.baseName,
-        leaderCardId: cardId(draft.leaderName),
-        baseCardId: cardId(draft.baseName),
+        ...archetypeOf(draft),
+        deckState: draft.deckState,
         decklistUrl: draft.decklistUrl,
       })),
       { client: trx }
@@ -399,6 +453,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
       quantity: number
       zone: DeckZone
       cardId: number | null
+      meleeSlug: string
     }[] = []
 
     for (const [index, entry] of entries.entries()) {
@@ -427,7 +482,10 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
           name: slot.name,
           quantity: slot.quantity,
           zone: slot.zone,
-          cardId: cardId(slot.name),
+          cardId: cardId(slot.name, slot.slug),
+          // Kept, not only used: a later pass over the archive cannot tell five
+          // Millennium Falcons apart from the name, and melee already did.
+          meleeSlug: slot.slug ?? '',
         })
       }
       slots.push(...bySlot.values())

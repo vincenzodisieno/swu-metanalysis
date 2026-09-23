@@ -101,6 +101,12 @@ export type CoverageReport = {
   entries: number
   /** ...of which registered a main deck. */
   entriesWithDeck: number
+  /** Read, but short of what melee declares the list holds; see DECK_STATES. */
+  entriesPartial: number
+  /** Published and marked Not Valid by melee. */
+  entriesInvalid: number
+  /** No list published at all: nothing to read, and no link to read it from. */
+  entriesUnpublished: number
   firstDate: string | null
   lastDate: string | null
   /** The events with no standings at all, newest first. */
@@ -539,6 +545,19 @@ const FROM_BOTH = `${FROM_PLAYER}
 
 /** An entry whose leader and base both failed to resolve says nothing. */
 const KNOWN = `not (${LEADER} = 'Unknown' and ${BASE} = 'Unknown')`
+
+/**
+ * The lists whose cards can be counted.
+ *
+ * A list read short - fewer cards than melee declares it holds - is still a
+ * real deck and keeps its archetype, its matches and its place in the meta
+ * share. What it cannot do is answer "how many decks of this archetype ran this
+ * card": every card it is missing counts as a deliberate omission, and every
+ * inclusion percentage of that archetype comes out lower than the truth.
+ *
+ * Applied where cards are counted, and nowhere else. See DECK_STATES.
+ */
+const COUNTABLE_DECK = `e.deck_state <> 'partial'`
 const OPP_KNOWN = `not (${OPP_LEADER} = 'Unknown' and ${OPP_BASE} = 'Unknown')`
 
 export default class MetaManager {
@@ -1114,7 +1133,8 @@ export default class MetaManager {
     const ENTRY_STATS = `arch as (
          select e.id as entry_id, m.wins, m.losses, m.draws
          ${FROM}
-         where ${LEADER} = :leader and ${BASE} = :base and ${PLAYED}${AGAINST}${scope.sql}
+         where ${LEADER} = :leader and ${BASE} = :base and ${PLAYED}
+           and ${COUNTABLE_DECK}${AGAINST}${scope.sql}
        ),
        entry_stats as (
          select entry_id,
@@ -1329,7 +1349,7 @@ export default class MetaManager {
                 coalesce(sum(m.wins), 0)::int as wins,
                 coalesce(sum(m.wins + m.losses + m.draws), 0)::int as games
          ${FROM_PLAYER}
-         where ${KNOWN}${scope.sql}
+         where ${KNOWN} and ${COUNTABLE_DECK}${scope.sql}
          group by 1, 2, 3, 4
        ),
        running as (
@@ -1472,7 +1492,7 @@ export default class MetaManager {
                   0
                 )::int as games
          ${FROM_PLAYER}
-         where ${KNOWN}${scope.sql}
+         where ${KNOWN} and ${COUNTABLE_DECK}${scope.sql}
          group by 1, 2, 3
        ),
        archetypes as (
@@ -1781,7 +1801,7 @@ export default class MetaManager {
          select distinct e.id as entry_id,
                 ${weekStartSql('t."date"')} as bucket
          ${FROM_PLAYER}
-         where ${KNOWN} and t."date" is not null${scope.sql}
+         where ${KNOWN} and t."date" is not null and ${COUNTABLE_DECK}${scope.sql}
        )
        select s.bucket,
               count(*)::int as decks,
@@ -1830,6 +1850,9 @@ export default class MetaManager {
               coalesce(sum(t.players), 0)::int as players,
               coalesce(sum(s.entries), 0)::int as entries,
               coalesce(sum(s."withDeck"), 0)::int as "entriesWithDeck",
+              coalesce(sum(s.partial), 0)::int as "entriesPartial",
+              coalesce(sum(s.invalid), 0)::int as "entriesInvalid",
+              coalesce(sum(s.unpublished), 0)::int as "entriesUnpublished",
               to_char(min(t.date), 'YYYY-MM-DD') as "firstDate",
               to_char(max(t.date), 'YYYY-MM-DD') as "lastDate"
        from tournaments t
@@ -1839,7 +1862,18 @@ export default class MetaManager {
                   where exists (
                     select 1 from deck_cards dc where dc.entry_id = e.id and dc.zone = 'main'
                   )
-                )::int as "withDeck"
+                )::int as "withDeck",
+                /*
+                 * The three ways an entry can be short of a whole list, kept
+                 * apart because they are three different people's business: the
+                 * player who never published one, the list melee rejected, and
+                 * the one we read short.
+                 */
+                count(*) filter (where e.deck_state = 'partial')::int as partial,
+                count(*) filter (where e.deck_state = 'invalid')::int as invalid,
+                count(*) filter (
+                  where e.deck_state = 'absent' and coalesce(e.decklist_url, '') = ''
+                )::int as unpublished
          from entries e
          where e.tournament_id = t.id
        ) s on true
@@ -1896,6 +1930,9 @@ export default class MetaManager {
       players: Number(row.players ?? 0),
       entries: Number(row.entries ?? 0),
       entriesWithDeck: Number(row.entriesWithDeck ?? 0),
+      entriesPartial: Number(row.entriesPartial ?? 0),
+      entriesInvalid: Number(row.entriesInvalid ?? 0),
+      entriesUnpublished: Number(row.entriesUnpublished ?? 0),
       firstDate: (row.firstDate as string | null) ?? null,
       lastDate: (row.lastDate as string | null) ?? null,
       missing: missingRows.slice(0, MISSING_LIMIT).map((event) => ({

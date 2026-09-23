@@ -1,6 +1,14 @@
 import { type Page } from 'playwright'
 import { DateTime } from 'luxon'
-import type { CardData, DecklistData } from '#constants/matches'
+import {
+  BASE_LIMIT,
+  isUnnamedDeck,
+  LEADER_LIMIT,
+  looksLikeCardName,
+  type CardData,
+  type DecklistData,
+  type DeckState,
+} from '#constants/matches'
 import type { Format, LeaderboardEntry } from '#constants/tournaments'
 
 export type TournamentData = {
@@ -1001,48 +1009,12 @@ export default class ScraperManager {
     return images
   }
 
-  /**
-   * Decklists come over plain HTTP rather than through the browser.
-   *
-   * melee.gg server-renders the whole list into <pre id="decklist-text">, so
-   * driving a page to it means paying for a full navigation, asset loading and
-   * script execution to read markup that was already in the first response.
-   * Measured over the same 12 real decklists: ~4.4s each through a headless
-   * page, ~248ms each over HTTP, ~74ms at 6 in flight.
-   */
-  private async fetchDecklists(
+  /** See fetchDecklistPages, which is the same work without a scrape around it. */
+  private fetchDecklists(
     urls: string[],
     onProgress?: (done: number, total: number) => void
   ): Promise<Record<string, DecklistData>> {
-    const decklists: Record<string, DecklistData> = {}
-    const queue = [...urls]
-    let done = 0
-
-    const worker = async () => {
-      for (;;) {
-        const url = queue.shift()
-        if (!url) return
-        try {
-          const response = await fetch(url, {
-            headers: { 'user-agent': MELEE_USER_AGENT, 'accept-language': 'en-US' },
-            signal: AbortSignal.timeout(MELEE_TIMEOUT_MS),
-          })
-          if (!response.ok) throw await released(response, `HTTP ${response.status}`)
-          const text = extractDecklistText(await response.text())
-          if (text === null) throw new Error('decklist-text block not found')
-          decklists[url] = parseDecklist(text)
-        } catch (error) {
-          console.error(`Failed to fetch decklist at ${url}: ${errorMessage(error)}`)
-        }
-        onProgress?.(++done, urls.length)
-      }
-    }
-
-    await Promise.all(
-      Array.from({ length: Math.min(DECKLIST_CONCURRENCY, urls.length || 1) }, worker)
-    )
-
-    return decklists
+    return fetchDecklistPages(urls, onProgress)
   }
 }
 
@@ -1177,24 +1149,25 @@ function playerName(players?: MeleePlayer[] | null): string {
  * contain a hyphen (Obi-Wan), so the split is on the last one - same rule the
  * DOM version used.
  */
-/**
- * What melee calls a list nobody named.
- *
- * A player who registers without typing a name gets the literal word, and it
- * arrives in the standings where a leader belongs. Read as one it became the
- * single most played "leader" on the site - 371 decks across 182 events, all of
- * them decks nobody published. It is the absence of a list, so it is recorded
- * as one.
- */
-const UNNAMED_DECK = new Set(['decklist', 'deck', 'deck list', 'untitled', 'n/a', 'none'])
-
 export function parseDeckName(input: string): { leader: string; base: string } {
   const raw = decodeEntities(input)
   if (!raw || raw === '-') return { leader: 'Unknown', base: 'Unknown' }
-  if (UNNAMED_DECK.has(raw.trim().toLowerCase())) return { leader: 'Unknown', base: 'Unknown' }
+  if (isUnnamedDeck(raw)) return { leader: 'Unknown', base: 'Unknown' }
+
   const lastDash = raw.lastIndexOf('-')
-  if (lastDash === -1) return { leader: raw.trim(), base: 'Unknown' }
-  return { leader: raw.slice(0, lastDash).trim(), base: raw.slice(lastDash + 1).trim() }
+  const leader = lastDash === -1 ? raw.trim() : raw.slice(0, lastDash).trim()
+  const base = lastDash === -1 ? '' : raw.slice(lastDash + 1).trim()
+
+  /*
+   * The two are read together, because the title is one string. Where the
+   * leader is not a name, what follows the last hyphen is not a base either -
+   * it is wherever that hyphen happened to fall. "47, Exclamation:" is short
+   * enough and clean enough to pass on its own, and it is the tail end of a
+   * title that listed forty cards.
+   */
+  if (!looksLikeCardName(leader, LEADER_LIMIT)) return { leader: 'Unknown', base: 'Unknown' }
+
+  return { leader, base: looksLikeCardName(base, BASE_LIMIT) ? base : 'Unknown' }
 }
 
 function decklistOf(decklists?: MeleeDecklist[] | null) {
@@ -1264,6 +1237,214 @@ function decodeEntities(value: string): string {
     .replace(/&[a-z]+;/gi, (entity) => HTML_ENTITIES[entity.toLowerCase()] ?? entity)
 }
 
+/**
+ * Melee's own verdict on a list, which it prints and we never read.
+ *
+ * A list it rejects carries a warning triangle and the words `Not Valid` where a
+ * good one carries the `Visual View` button. Matched on both the icon and the
+ * words rather than on the words alone: the page is fetched with
+ * `accept-language: en-US`, so the English is not an accident, but a label is a
+ * label and an icon is structure.
+ */
+const NOT_VALID = /fa-exclamation-triangle[\s\S]{0,200}?Not\s+Valid/i
+
+/**
+ * What melee says the list holds, from the line above the cards:
+ *   <span class="text-nowrap">Deck: 52 cards</span> • Sideboard: 10 cards
+ *
+ * Its tally, not ours, which is the point: compared against what we actually
+ * read it says whether a list arrived whole. A page that does not carry them
+ * answers null, and nothing is claimed.
+ */
+function declaredCounts(html: string): { main: number; side: number } | null {
+  const main = html.match(/Deck:\s*(\d+)\s*cards?/i)
+  const side = html.match(/Sideboard:\s*(\d+)\s*cards?/i)
+  if (!main) return null
+  return { main: Number(main[1]), side: side ? Number(side[1]) : 0 }
+}
+
+type DecklistRecords = {
+  leader: string | null
+  leaderSlug: string | null
+  base: string | null
+  baseSlug: string | null
+  mainDeck: CardData[]
+  sideboard: CardData[]
+}
+
+const DECKLIST_CATEGORY =
+  /<div class="decklist-category-title">([^<]+)<\/div>([\s\S]*?)(?=<div class="decklist-category-title">|<\/section>|$)/g
+
+const DECKLIST_RECORD =
+  /<div class="decklist-record">\s*<span class="decklist-record-quantity">(\d+)<\/span>\s*<a class="decklist-record-name" href="\/Card\/View\/([^"?]+)[^"]*">([^<]*)<\/a>/g
+
+/**
+ * The cards as the page lists them, with the printing melee resolved each to.
+ *
+ * Read from the rendered list rather than from `<pre id="decklist-text">`, which
+ * is the same cards written as plain text. The difference is the link:
+ *
+ *   <div class="decklist-category-title">Ground Unit (17)</div>
+ *   <div class="decklist-record">
+ *     <span class="decklist-record-quantity">3</span>
+ *     <a class="decklist-record-name" href="/Card/View/previzsla-strongwilledruler?…">Pre Vizsla | Strong-Willed Ruler</a>
+ *
+ * Two things the text cannot give. The zone comes from the category heading -
+ * `Leader`, `Base` and `Sideboard` are categories of their own - instead of from
+ * four words inside a block of text, where a card named like a heading would
+ * move every card after it. And the slug names the printing, which settles the
+ * lists that write "Millennium Falcon" for a card the catalog holds five
+ * different versions of, all legal in the same format.
+ */
+function extractDecklistRecords(html: string): DecklistRecords | null {
+  const categories = [...html.matchAll(DECKLIST_CATEGORY)]
+  if (categories.length === 0) return null
+
+  const found: DecklistRecords = {
+    leader: null,
+    leaderSlug: null,
+    base: null,
+    baseSlug: null,
+    mainDeck: [],
+    sideboard: [],
+  }
+
+  for (const [, title, body] of categories) {
+    const heading = decodeEntities(title)
+      .replace(/\s*\(\d+\)\s*$/, '')
+      .trim()
+
+    for (const [, quantity, slug, label] of body.matchAll(DECKLIST_RECORD)) {
+      const name = decodeEntities(label).trim()
+      if (!name) continue
+
+      if (heading === 'Leader') {
+        found.leader ??= name
+        found.leaderSlug ??= slug
+      } else if (heading === 'Base') {
+        found.base ??= name
+        found.baseSlug ??= slug
+      } else if (heading === 'Sideboard') {
+        found.sideboard.push({ name, quantity: Number(quantity), slug })
+      } else {
+        /*
+         * Every other heading is a card type - Ground Unit, Event, Upgrade -
+         * and they are all the main deck. Listing the ones we know instead
+         * would mean a set that introduces a type nobody predicted quietly
+         * loses its cards.
+         */
+        found.mainDeck.push({ name, quantity: Number(quantity), slug })
+      }
+    }
+  }
+
+  return found
+}
+
+const totalCards = (cards: CardData[]) => cards.reduce((sum, card) => sum + card.quantity, 0)
+
+/**
+ * One decklist page, read whole: the cards, what melee calls them, and what it
+ * says about the list.
+ *
+ * The rendered list is the source and the text block is the fallback, for a page
+ * whose markup we no longer recognise. That is the failure worth planning for -
+ * melee redesigns, and losing the slugs is better than losing every card.
+ */
+/**
+ * Decklist pages over plain HTTP, several at a time.
+ *
+ * A free function rather than a method because it needs nothing from a scrape:
+ * given a handful of URLs it answers what melee published at them, which is
+ * what the importer wants during a run and what `decklists:reread` wants
+ * without one.
+ *
+ * melee.gg server-renders the whole list - the cards, their links and its own
+ * verdict on it - into the first response, so driving a page to it means paying
+ * for a full navigation, asset loading and script execution to read markup that
+ * was already there. Measured over the same 12 real decklists: ~4.4s each
+ * through a headless page, ~248ms each over HTTP, ~74ms at 6 in flight.
+ *
+ * A page that cannot be fetched is left out of the answer rather than throwing:
+ * one list nobody can read must not cost the tournament it belongs to.
+ */
+export async function fetchDecklistPages(
+  urls: string[],
+  onProgress?: (done: number, total: number) => void
+): Promise<Record<string, DecklistData>> {
+  const decklists: Record<string, DecklistData> = {}
+  const queue = [...urls]
+  let done = 0
+
+  const worker = async () => {
+    for (;;) {
+      const url = queue.shift()
+      if (!url) return
+      try {
+        const response = await fetch(url, {
+          headers: { 'user-agent': MELEE_USER_AGENT, 'accept-language': 'en-US' },
+          signal: AbortSignal.timeout(MELEE_TIMEOUT_MS),
+        })
+        if (!response.ok) throw await released(response, `HTTP ${response.status}`)
+        decklists[url] = parseDecklistPage(await response.text())
+      } catch (error) {
+        console.error(`Failed to fetch decklist at ${url}: ${errorMessage(error)}`)
+      }
+      onProgress?.(++done, urls.length)
+    }
+  }
+
+  await Promise.all(
+    Array.from({ length: Math.min(DECKLIST_CONCURRENCY, urls.length || 1) }, worker)
+  )
+
+  return decklists
+}
+
+export function parseDecklistPage(html: string): DecklistData {
+  const declared = declaredCounts(html)
+  const invalid = NOT_VALID.test(html)
+  const records = extractDecklistRecords(html)
+  const text = records ? null : extractDecklistText(html)
+  const fallback = text === null ? null : parseDecklist(text)
+
+  const leader = records?.leader ?? fallback?.leader ?? 'Unknown'
+  const base = records?.base ?? fallback?.base ?? 'Unknown'
+  const mainDeck = records?.mainDeck ?? fallback?.mainDeck ?? []
+  const sideboard = records?.sideboard ?? fallback?.sideboard ?? []
+
+  /*
+   * Complete when our tally matches melee's, partial when it does not, and
+   * absent when there was nothing to read.
+   *
+   * A list melee rejects keeps the leader and base it named - the mark is about
+   * the tournament's rules, not about the names being false - but its cards do
+   * not count, so the zones are dropped and the state says why.
+   */
+  const whole =
+    declared === null ||
+    (totalCards(mainDeck) === declared.main && totalCards(sideboard) === declared.side)
+
+  const state: DeckState = invalid
+    ? 'invalid'
+    : mainDeck.length === 0
+      ? 'absent'
+      : whole
+        ? 'complete'
+        : 'partial'
+
+  return {
+    leader,
+    base,
+    leaderSlug: records?.leaderSlug ?? null,
+    baseSlug: records?.baseSlug ?? null,
+    mainDeck: state === 'invalid' ? [] : mainDeck,
+    sideboard: state === 'invalid' ? [] : sideboard,
+    state,
+    declared,
+  }
+}
+
 function extractDecklistText(html: string): string | null {
   const match = html.match(/<pre[^>]*id=["']decklist-text["'][^>]*>([\s\S]*?)<\/pre>/i)
   if (!match) return null
@@ -1311,7 +1492,16 @@ export function parseDecklist(raw: string): DecklistData {
    * fact. Reading it as no list at all is the truth, and it is already a state
    * the rest of the app handles: it counts as a missing deck.
    */
-  if (!sawMainDeck) return { leader: 'Unknown', base: 'Unknown', mainDeck: [], sideboard: [] }
+  if (!sawMainDeck) {
+    return { leader: 'Unknown', base: 'Unknown', mainDeck: [], sideboard: [], ...UNREAD }
+  }
 
-  return { leader, base, mainDeck, sideboard }
+  return { leader, base, mainDeck, sideboard, state: 'complete', declared: null }
 }
+
+/*
+ * The text block carries no verdict and no tally, so a list read from it can
+ * only be complete or absent - never partial, which is a comparison, and never
+ * invalid, which only the page says.
+ */
+const UNREAD = { state: 'absent' as const, declared: null }

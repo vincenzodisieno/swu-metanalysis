@@ -197,7 +197,7 @@ export class CardVariantSchema extends BaseModel {
 }
 
 export class CardSchema extends BaseModel {
-  static $columns = ['arenas', 'aspects', 'backArt', 'cardUid', 'cost', 'createdAt', 'frontArt', 'hp', 'id', 'key', 'mainSet', 'name', 'nameKey', 'number', 'parentSet', 'power', 'rarity', 'set', 'setName', 'setSort', 'subtitle', 'traits', 'type', 'updatedAt', 'variantOfUid', 'variantType'] as const
+  static $columns = ['arenas', 'aspects', 'backArt', 'cardUid', 'cost', 'createdAt', 'frontArt', 'hp', 'id', 'key', 'mainSet', 'meleeSlug', 'name', 'nameKey', 'number', 'parentSet', 'power', 'rarity', 'set', 'setName', 'setSort', 'subtitle', 'traits', 'type', 'updatedAt', 'variantOfUid', 'variantType'] as const
   $columns = CardSchema.$columns
   @column()
   declare arenas: any
@@ -221,6 +221,8 @@ export class CardSchema extends BaseModel {
   declare key: string
   @column()
   declare mainSet: boolean
+  @column()
+  declare meleeSlug: string
   @column()
   declare name: string
   @column()
@@ -275,7 +277,7 @@ export class CollectionItemSchema extends BaseModel {
 }
 
 export class DeckCardSchema extends BaseModel {
-  static $columns = ['cardId', 'createdAt', 'entryId', 'id', 'name', 'quantity', 'updatedAt', 'zone'] as const
+  static $columns = ['cardId', 'createdAt', 'entryId', 'id', 'manual', 'meleeSlug', 'name', 'quantity', 'updatedAt', 'zone'] as const
   $columns = DeckCardSchema.$columns
   @column()
   declare cardId: number | null
@@ -285,6 +287,10 @@ export class DeckCardSchema extends BaseModel {
   declare entryId: number
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare manual: boolean
+  @column()
+  declare meleeSlug: string
   @column()
   declare name: string
   @column()
@@ -296,7 +302,7 @@ export class DeckCardSchema extends BaseModel {
 }
 
 export class EntrySchema extends BaseModel {
-  static $columns = ['baseCardId', 'baseName', 'createdAt', 'decklistUrl', 'id', 'leaderCardId', 'leaderName', 'playerId', 'rank', 'tournamentId', 'updatedAt'] as const
+  static $columns = ['baseCardId', 'baseName', 'createdAt', 'deckState', 'decklistUrl', 'id', 'leaderCardId', 'leaderName', 'playerId', 'rank', 'tournamentId', 'updatedAt'] as const
   $columns = EntrySchema.$columns
   @column()
   declare baseCardId: number | null
@@ -304,6 +310,8 @@ export class EntrySchema extends BaseModel {
   declare baseName: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
+  @column()
+  declare deckState: string
   @column()
   declare decklistUrl: string | null
   @column({ isPrimary: true })

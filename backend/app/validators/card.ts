@@ -24,6 +24,16 @@ export const aliasCardValidator = vine.create({
   cardId: vine.number().positive(),
 })
 
+/**
+ * `cardId` may be null: taking an answer back is how a slot goes from settled
+ * by hand to whatever the rules of the day make of it.
+ */
+export const assignSlotValidator = vine.create({
+  entryId: vine.number().positive(),
+  name: vine.string().trim().minLength(1),
+  cardId: vine.number().positive().nullable(),
+})
+
 /** `types` is comma-separated, the shape a query string carries a list in. */
 export const searchCardsValidator = vine.create({
   q: vine.string().trim().optional(),

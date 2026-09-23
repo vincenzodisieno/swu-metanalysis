@@ -35,22 +35,42 @@
 		 * missing printing should still tell you which card is missing.
 		 */
 		label?: string;
+		/**
+		 * The art of the printing this row resolved to, where the caller knows it.
+		 *
+		 * The name index cannot answer for a list registered in another language:
+		 * it is keyed by the catalog's English spelling, and "Barrage Dévastateur"
+		 * is not in it, so a French decklist drew sixty empty tiles even though
+		 * every one of those cards had resolved and its art was already in the
+		 * response. Given this, the index is not consulted at all.
+		 */
+		art?: { front: string; back: string | null } | null;
 	}
 
-	let { name, type, class: className, alt, preview = true, tint, label }: Props = $props();
+	let { name, type, class: className, alt, preview = true, tint, label, art }: Props = $props();
 
 	// Depends on `ready` explicitly: the index usually arrives after the first
 	// render, and without a tracked read here the derived never recomputes and
 	// every card stays on the placeholder.
-	const src = $derived(cardArtState.ready ? cardArtState.front(name, type) : null);
-	const backSrc = $derived(cardArtState.ready ? cardArtState.back(name, type) : null);
+	const src = $derived(art?.front ?? (cardArtState.ready ? cardArtState.front(name, type) : null));
+	const backSrc = $derived(
+		art?.back ?? (cardArtState.ready ? cardArtState.back(name, type) : null)
+	);
 
 	// The hover preview only makes sense with a mouse: a tap fires
 	// mouseenter/mousemove but never a mouseleave, since there is no hover to
 	// leave, so on a touch device it would pop open and stay stuck.
 	function enter(event: MouseEvent) {
-		if (preview && !pointerState.coarse)
-			cardPreviewState.show(name, event.clientX, event.clientY, type);
+		if (!preview || pointerState.coarse) return;
+		if (art?.front) {
+			cardPreviewState.showArt(
+				{ front: art.front, back: art.back, name },
+				event.clientX,
+				event.clientY
+			);
+			return;
+		}
+		cardPreviewState.show(name, event.clientX, event.clientY, type);
 	}
 
 	function move(event: MouseEvent) {

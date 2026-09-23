@@ -151,6 +151,35 @@ router
       .as('tournaments')
       .use(middleware.publicCache())
 
+    /*
+     * Its own prefix rather than another verb on `cards/aliases`: the registry
+     * the frontend is typed from keys a route by its path, so a GET and a POST
+     * on the same one are a single entry and only the first survives.
+     */
+    router
+      .group(() => {
+        router.get('/', [controllers.Cards, 'aliases'])
+        router.delete(':id', [controllers.Cards, 'removeAlias'])
+      })
+      .prefix('card-aliases')
+      .as('cardAliases')
+      .use([
+        middleware.auth(),
+        middleware.permission({ permissions: [PERMISSION_SLUGS.CARDS_AUDIT] }),
+      ])
+
+    /* One list's answer, not the dictionary's; see CardManager.assignSlot. */
+    router
+      .group(() => {
+        router.post('/', [controllers.Cards, 'assignSlot'])
+      })
+      .prefix('card-slots')
+      .as('cardSlots')
+      .use([
+        middleware.auth(),
+        middleware.permission({ permissions: [PERMISSION_SLUGS.CARDS_AUDIT] }),
+      ])
+
     router
       .group(() => {
         router.get('/', [controllers.Players, 'index'])

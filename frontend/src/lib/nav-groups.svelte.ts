@@ -173,6 +173,12 @@ export function navGroups(): NavGroup[] {
 					show: permissionsState.has(PERMISSION_SLUGS.CARDS_AUDIT)
 				},
 				{
+					href: resolve('/card-aliases'),
+					label: m.nav_card_aliases(),
+					icon: SECTION_ICONS['/card-aliases'],
+					show: permissionsState.has(PERMISSION_SLUGS.CARDS_AUDIT)
+				},
+				{
 					href: resolve('/format-changes'),
 					label: m.nav_format_changes(),
 					icon: SECTION_ICONS['/format-changes'],

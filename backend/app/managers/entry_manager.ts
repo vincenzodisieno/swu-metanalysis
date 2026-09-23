@@ -13,6 +13,7 @@ import {
   headlinePrice,
   type PriceSource,
 } from '#constants/prices'
+import type { DeckState } from '#constants/matches'
 import CurrencyManager from '#managers/currency_manager'
 import transactionService from '#services/transaction_service'
 import localeService from '#services/locale_service'
@@ -111,6 +112,11 @@ export type EntryDetail = {
   playerName: string
   rank: number | null
   decklistUrl: string | null
+  /**
+   * What the published list turned out to be, so the reader is told here
+   * rather than having to open melee and work it out.
+   */
+  deckState: DeckState
   /** The event the list was brought to, so the page can name it and link to it. */
   tournament: EntrySummary['tournament']
   leader: string
@@ -328,6 +334,7 @@ export default class EntryManager extends ReadManager<typeof Entry> {
       playerName: entry.player?.name ?? '',
       rank: entry.rank,
       decklistUrl: entry.decklistUrl,
+      deckState: entry.deckState,
       tournament: eventOf(entry),
       leader: leaderLabel(entry),
       base: baseLabel(entry),
@@ -511,7 +518,14 @@ export function serializeCard(card: Card | null): EntryCardEntry['card'] {
   return {
     set: card.set,
     number: card.number,
-    name: card.name,
+    /*
+     * The name was the one field left in English while every other one beside
+     * it was translated, so a French list drew a French label from its own text
+     * and an Italian reader got the English name of the same card two rows
+     * down. The catalog's spelling stays the fallback: not every card has a
+     * translation in every language.
+     */
+    name: translation?.name ?? card.name,
     subtitle: translation?.subtitle ?? card.subtitle,
     type: card.type,
     aspects: card.aspects,

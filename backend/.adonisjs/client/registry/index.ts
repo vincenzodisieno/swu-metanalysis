@@ -210,6 +210,24 @@ const routes = {
     tokens: [{"old":"/api/v1/tournaments/:id","type":0,"val":"api","end":""},{"old":"/api/v1/tournaments/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/tournaments/:id","type":0,"val":"tournaments","end":""},{"old":"/api/v1/tournaments/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['tournaments.tournaments.show']['types'],
   },
+  'cardAliases.cards.aliases': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/card-aliases',
+    tokens: [{"old":"/api/v1/card-aliases","type":0,"val":"api","end":""},{"old":"/api/v1/card-aliases","type":0,"val":"v1","end":""},{"old":"/api/v1/card-aliases","type":0,"val":"card-aliases","end":""}],
+    types: placeholder as Registry['cardAliases.cards.aliases']['types'],
+  },
+  'cardAliases.cards.remove_alias': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/card-aliases/:id',
+    tokens: [{"old":"/api/v1/card-aliases/:id","type":0,"val":"api","end":""},{"old":"/api/v1/card-aliases/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/card-aliases/:id","type":0,"val":"card-aliases","end":""},{"old":"/api/v1/card-aliases/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['cardAliases.cards.remove_alias']['types'],
+  },
+  'cardSlots.cards.assign_slot': {
+    methods: ["POST"],
+    pattern: '/api/v1/card-slots',
+    tokens: [{"old":"/api/v1/card-slots","type":0,"val":"api","end":""},{"old":"/api/v1/card-slots","type":0,"val":"v1","end":""},{"old":"/api/v1/card-slots","type":0,"val":"card-slots","end":""}],
+    types: placeholder as Registry['cardSlots.cards.assign_slot']['types'],
+  },
   'players.players.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/players',

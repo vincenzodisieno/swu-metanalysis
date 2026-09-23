@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import Info from '@lucide/svelte/icons/info';
 	import { resolve } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { archetypePath } from '$lib/archetype';
@@ -86,6 +87,35 @@
 		}).filter((group) => group.cards.length > 0);
 	}
 
+	/**
+	 * What to call a slot: the card it resolved to, or the list's own text.
+	 *
+	 * A decklist registered in French writes French, and until now the page drew
+	 * that text verbatim - so an Italian reader got "Barrage Dévastateur" in a
+	 * list where the next row said "Collateral Damage", and neither in their own
+	 * language.
+	 */
+	const cardLabel = (slot: Slot) =>
+		slot.card
+			? `${slot.card.name}${slot.card.subtitle ? ` | ${slot.card.subtitle}` : ''}`
+			: slot.name;
+
+	/**
+	 * What became of the published list, said here rather than left to melee.
+	 *
+	 * Until now a reader who found an empty decklist had no way to tell a player
+	 * who never published one from a list the event rejected, short of opening
+	 * melee and reading it themselves. The four states are already recorded; this
+	 * is where they are finally answered.
+	 */
+	const deckNote = $derived.by(() => {
+		if (!entry) return null;
+		if (entry.deckState === 'invalid') return m.deck_state_invalid();
+		if (entry.deckState === 'partial') return m.deck_state_partial();
+		if (entry.mainDeck.length > 0) return null;
+		return entry.decklistUrl ? m.deck_state_unread() : m.deck_not_published();
+	});
+
 	/** Cost distribution of the main deck, counting copies rather than titles. */
 	const curve = $derived.by(() => {
 		const counts: Record<number, number> = {};
@@ -113,11 +143,15 @@
 			{slot.card?.cost ?? '—'}
 		</span>
 		<CardImage
-			name={slot.name}
+			name={cardLabel(slot)}
 			type={slot.card?.type as CardType | undefined}
+			art={slot.card ? { front: slot.card.frontArt, back: slot.card.backArt } : null}
 			class="h-18 w-13 shrink-0 bg-muted"
 		/>
-		<span class="min-w-0 flex-1 truncate text-sm" title={slot.name}>{slot.name}</span>
+		<!-- The catalog's name in the reader's language, and the list's own text
+			 only where nothing was resolved. Both are worth having, so the raw text
+			 stays on the tooltip: it is what tells you why a row is unresolved. -->
+		<span class="min-w-0 flex-1 truncate text-sm" title={slot.name}>{cardLabel(slot)}</span>
 		{#if slot.card?.aspects?.length}
 			<span class="flex shrink-0 gap-0.5">
 				{#each slot.card.aspects as aspect, i (`${aspect}-${i}`)}
@@ -349,10 +383,17 @@
 			</Card>
 		{/if}
 
+		{#if deckNote}
+			<Card>
+				<p class="flex items-start gap-2 text-sm text-muted-foreground">
+					<Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+					<span>{deckNote}</span>
+				</p>
+			</Card>
+		{/if}
+
 		{#if entry.mainDeck.length > 0}
 			{@render section(m.deck_main(), entry.mainDeck, entry.mainCount)}
-		{:else}
-			<Card><p class="text-sm text-muted-foreground">{m.deck_not_published()}</p></Card>
 		{/if}
 
 		{#if entry.sideboard.length > 0}

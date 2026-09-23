@@ -12,6 +12,104 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.13.0] - 2026-09-09
+
+### Cambiato
+
+- **Le liste si leggono nella tua lingua.** Una lista registrata in francese
+  arrivava a schermo in francese, con le caselle delle immagini vuote, in mezzo
+  a righe scritte in inglese. Ora ogni carta riconosciuta porta il nome e
+  l'immagine della **tua** lingua, qualunque sia quella di chi l'ha registrata;
+  il testo originale resta leggibile passandoci sopra il mouse, perché è quello
+  che spiega una riga che non si è risolta.
+- **Una carta ristampata non è più un nome ambiguo.** *Ouvrir le Feu* restava
+  irrisolta perché Open Fire esiste in due set, mentre la stessa lista scritta
+  in inglese si risolveva senza problemi. Sono due stampe della stessa carta, e
+  ora vengono lette come tali.
+- **Leader e base li decide la classifica.** Quando la classifica del torneo e
+  il titolo della lista dicono cose diverse, vince la classifica: melee la
+  costruisce dal mazzo registrato, mentre il titolo lo scrive il giocatore. La
+  lista interviene solo dove la classifica non dice niente.
+
+### Aggiunto
+
+- **La pagina di una lista dice cosa è successo alla lista.** Completa, rifiutata
+  da melee, letta solo in parte o mai pubblicata: prima si assomigliavano tutte,
+  perché il risultato a schermo era lo stesso, e per distinguerle bisognava
+  aprire melee.
+- **Risposte valide per una lista sola.** Alcune parole in una decklist non sono
+  carte scritte male: sono appunti, o nomi battuti a memoria. Collegarle a una
+  carta per sempre sarebbe una bugia sulla prossima lista che le scrive, quindi
+  ora si può rispondere **solo per quella lista**, e le riletture successive la
+  rispettano.
+
+## [1.12.0] - 2026-09-09
+
+### Aggiunto
+
+- **Una pagina per i nomi risolti a mano.** Finora un collegamento fra un nome e
+  una carta si creava dalla pagina delle carte non risolte e poi spariva dalla
+  vista: non c'era modo di sapere quanti fossero, chi li avesse scritti e cosa
+  stessero ancora reggendo. Ora si vedono tutti, con accanto se sono
+  **necessari**, **ridondanti** — le regole automatiche ci arrivano già — o
+  **scommesse**, e si possono togliere.
+
+### Cambiato
+
+- **Le citazioni col numero di collezione risolvono da sole.** Una lista che
+  scrive `009/264 - S - Dark Maul, Sith Avéré` adesso trova la carta senza che
+  nessuno debba collegarla a mano.
+
+### Corretto
+
+- **Un nome che più carte condividono non viene più indovinato.** La protezione
+  esisteva ma non copriva il caso per cui era stata scritta: un nome scritto da
+  solo aveva già una risposta prima ancora di arrivare al controllo, e rispondeva
+  con la prima carta trovata. Ora resta senza risposta, e compare fra le carte
+  non risolte.
+- Togliere un collegamento che non esiste non risponde più che è stato tolto.
+
+## [1.11.0] - 2026-09-07
+
+### Cambiato
+
+- **Le decklist si leggono come melee le pubblica.** Fino a ieri leggevamo un
+  blocco di testo semplice e deducevamo tutto il resto: le zone da quattro parole
+  dentro quel testo, e leader e base dal **titolo** della lista quando il testo
+  non li dava. Il titolo lo scrive il giocatore, e ne è uscito un archetipo il
+  cui leader erano novecento caratteri di elenco di carte. Ora si legge la lista
+  vera: le zone sono le sezioni che melee stesso disegna, e ogni carta porta il
+  collegamento con cui melee la identifica.
+- **Una carta chiamata come un'altra non è più un'incognita.** «Millennium
+  Falcon» sono cinque carte diverse, tutte legali insieme: dal nome scritto non
+  si può sapere quale, ma melee l'ha già scelta quando ha disegnato la pagina, e
+  adesso lo leggiamo da lì. Prima, in un caso, ne veniva scelta una a caso.
+- **Una lista che melee dichiara non valida non conta più come mazzo.** Ne
+  teniamo leader e base, perché quel marchio riguarda il regolamento del torneo e
+  non i nomi, ma le sue carte non entrano da nessuna parte.
+- **Una lista letta parziale non entra nelle percentuali delle carte.** Se melee
+  dichiara cinquantadue carte e noi ne leggiamo quarantasette, quelle cinque
+  mancanti facevano sembrare che il giocatore le avesse lasciate fuori, e
+  abbassavano la percentuale di ogni carta di quell'archetipo. Il mazzo resta,
+  col suo archetipo e i suoi match.
+- **Il riquadro della copertura dice perché una lista manca**: mai pubblicata,
+  rifiutata da melee, o letta parziale. Erano un numero solo, e sono tre
+  situazioni di tre persone diverse.
+
+### Corretto
+
+- **Un alias non può più essere una scommessa.** Collegare a mano un nome a una
+  carta è utile per un refuso o per una traduzione, ma non per un nome che più
+  carte condividono: «millenium falcon» scritto con una `n` di meno rispondeva
+  *Piece of Junk* ogni volta, e di Millennium Falcon ce ne sono cinque, tutti
+  legali insieme. Ora un collegamento del genere viene rifiutato spiegando
+  perché, e la risposta giusta la dà la pagina della lista.
+- **I titoli inventati non diventano più archetipi.** Un titolo troppo lungo per
+  essere il nome di una carta, o che contiene una `&` — che nessuna carta ha —
+  non viene più letto come leader. Un leader scritto in un'altra lingua o con un
+  refuso continua a passare: sono decklist vere, e rifiutarle per prendere le
+  poche false costerebbe più di quanto valga.
+
 ## [1.10.2] - 2026-09-14
 
 ### Corretto

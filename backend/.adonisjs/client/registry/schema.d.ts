@@ -415,6 +415,42 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/tournaments_controller').default['show']>>>
     }
   }
+  'cardAliases.cards.aliases': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/card-aliases'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['aliases']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['aliases']>>>
+    }
+  }
+  'cardAliases.cards.remove_alias': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/card-aliases/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['removeAlias']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['removeAlias']>>>
+    }
+  }
+  'cardSlots.cards.assign_slot': {
+    methods: ["POST"]
+    pattern: '/api/v1/card-slots'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/card').assignSlotValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/card').assignSlotValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['assignSlot']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['assignSlot']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'players.players.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/players'
