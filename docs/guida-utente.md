@@ -930,6 +930,13 @@ altre dello stesso archetipo, e lo dice in due elenchi.
 **Scelte di questa lista**: carte che meno di un terzo delle altre gioca. Sono
 le decisioni di chi l'ha costruita, il motivo per cui vale la pena aprirla.
 
+**Copie diverse dal solito**: carte che ci sono, ma in un numero diverso da
+quello che la maggioranza gioca — due dove quasi tutti ne mettono tre. Non è né
+una scelta rara né un'assenza, ed è spesso l'unica differenza vera fra una lista
+vincente e le altre. Il confronto è con il numero che *la maggioranza* gioca,
+non con la media: una carta giocata in tre da metà delle liste e in una
+dall'altra metà fa media due, e due è quello che non gioca nessuno.
+
 **Di solito c'è, qui manca**: carte che almeno l'80% delle liste gioca e che
 questa non ha. Una sola di queste righe dice più di venti carte uguali a tutte
 le altre.
@@ -941,6 +948,11 @@ carte in *fondamentali*, *comuni* e *flessibili*: se due pagine dicessero
 Accanto al titolo c'è su quante liste il confronto è fatto. Se sono poche, il
 confronto vale poco, ed è per questo che il numero è scritto invece che
 sottinteso.
+
+Nel sideboard, accanto a ogni carta, c'è quante liste dell'archetipo la tengono
+lì. Un sideboard è fatto di risposte, e quanto una risposta sia comune è metà di
+quello che dice: la carta che hanno tutti è il piano condiviso, quella che ha
+solo lui è la sua lettura del campo.
 
 Di ciascun elenco si vedono le poche righe che contano davvero — le scelte più
 rare e le assenze più clamorose — e sotto è scritto quante altre ce ne sono. Una

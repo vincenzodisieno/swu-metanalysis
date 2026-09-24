@@ -26,11 +26,15 @@ in one file and missing from the other is published with the text it has.
   - so the shares add up past a hundred - and cards with no aspect get a line of
   their own, because they are the ones that make the guess fail. On an
   archetype's page the numbers are the average list, not the sum.
-- **What a list does that its archetype does not.** Beside the cards, two lists:
-  the cards fewer than a third of the others run, which are the choices whoever
-  built it made, and the ones at least 80% run that are missing here. The
+- **What a list does that its archetype does not.** Beside the cards, three
+  lists: the cards fewer than a third of the others run, which are the choices
+  whoever built it made; the ones run in a different number of copies than most
+  lists choose; and the ones at least 80% run that are missing here. The
   thresholds are the ones the archetype page uses to split core, common and
   flexible.
+- **The sideboard says how common each answer is.** Beside every card, how many
+  of the archetype's lists keep it there: the one everybody has is the shared
+  plan, the one only they have is their own read of the field.
 
 ## [1.13.2] - 2026-09-24
 

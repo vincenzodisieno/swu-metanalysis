@@ -4,6 +4,7 @@ import type Card from '#models/card'
 import DeckCard from '#models/deck_card'
 import Entry from '#models/entry'
 import { cardKey } from '#constants/cards'
+import { streamDecklistPages } from '#managers/scraper_manager'
 import {
   BASE_LIMIT,
   isUnnamedDeck,
@@ -13,6 +14,73 @@ import {
   type DecklistData,
 } from '#constants/matches'
 import type { IsoDate } from '#constants/weeks'
+
+type StoredList = {
+  id: number
+  url: string
+  state: string
+  leader: string
+  base: string
+  slots: { name: string; quantity: number; zone: string }[]
+}
+
+export type VerifyReport = {
+  checked: number
+  agreed: number
+  /** Pages that could not be fetched at all; not a disagreement. */
+  failed: number
+  divergent: { entryId: number; url: string; notes: string[] }[]
+}
+
+/**
+ * What the page says now against what the archive holds.
+ *
+ * Leader and base are compared through `cardKey`, the same normalisation the
+ * import resolves them with: a difference in spacing or case is not a difference
+ * in the deck, and reporting it would bury the ones that are.
+ */
+function compareList(entry: StoredList, list: DecklistData): string[] {
+  const notes: string[] = []
+
+  if (list.state !== entry.state) {
+    notes.push(`state: stored ${entry.state}, page says ${list.state}`)
+  }
+
+  // A list the page no longer serves says nothing about the archive; see the
+  // empty pages in decklists:reread.
+  if (list.state === 'absent' && list.mainDeck.length === 0) return notes
+
+  for (const [label, mine, theirs] of [
+    ['leader', entry.leader, list.leader],
+    ['base', entry.base, list.base],
+  ] as const) {
+    if (theirs !== 'Unknown' && cardKey(mine) !== cardKey(theirs)) {
+      notes.push(`${label}: stored "${mine}", page says "${theirs}"`)
+    }
+  }
+
+  for (const zone of ['main', 'side'] as const) {
+    const stored = new Map(
+      entry.slots.filter((slot) => slot.zone === zone).map((slot) => [slot.name, slot.quantity])
+    )
+    const page = new Map(
+      (zone === 'main' ? list.mainDeck : list.sideboard).map((card) => [card.name, card.quantity])
+    )
+
+    for (const [name, quantity] of page) {
+      const held = stored.get(name)
+      if (held === undefined) notes.push(`${zone}: page has "${name}", the archive does not`)
+      else if (held !== quantity) {
+        notes.push(`${zone}: "${name}" stored ${held}, page says ${quantity}`)
+      }
+    }
+    for (const name of stored.keys()) {
+      if (!page.has(name)) notes.push(`${zone}: archive has "${name}", the page does not`)
+    }
+  }
+
+  return notes
+}
 
 export type DecklistCensusRow = {
   /** The set the events belong to, or `—` where they name none. */
@@ -292,6 +360,95 @@ export default class DecklistAuditManager {
    * Where it does not, whatever the standings said stays: it is the same
    * fallback the import uses, and this must not undo it.
    */
+  /**
+   * A sample of stored lists, read again and compared with what melee serves
+   * now.
+   *
+   * Everything else about a decklist is checked by counting: a name that
+   * resolves to nothing shows up on the unresolved page, a list read short is
+   * marked partial. What no count catches is a list read *wrongly* - the page
+   * changes shape, a selector matches something else, and the archive fills with
+   * decks that are plausible and untrue.
+   *
+   * Writes nothing. What it finds is repaired by rereading the window that
+   * drifted, once somebody has looked at it.
+   *
+   * The sample is random rather than the newest lists: the newest are the only
+   * ones anybody opens, so checking those would never catch a drift that started
+   * months ago.
+   */
+  async verifySample(options: {
+    sample: number
+    from?: IsoDate
+    to?: IsoDate
+    onProgress?: (done: number, total: number) => void
+  }): Promise<VerifyReport> {
+    const trx = transactionService.getTransaction()
+    const size = Math.max(1, Math.trunc(options.sample))
+
+    const rows = await trx.rawQuery(
+      `select e.id, e.decklist_url as url, e.deck_state as state,
+              e.leader_name as leader, e.base_name as base
+       from entries e
+       join tournaments t on t.id = e.tournament_id
+       where coalesce(e.decklist_url, '') <> ''
+         and e.deck_state in ('complete', 'invalid')
+         and (nullif(:from, '')::date is null or t.date >= nullif(:from, '')::date)
+         and (nullif(:to, '')::date is null or t.date <= nullif(:to, '')::date)
+       order by random()
+       limit :size`,
+      /* Empty string for "no bound": the driver's binding type has no null in
+         it, the same workaround the bulk update above uses for ids. */
+      { from: options.from ?? '', to: options.to ?? '', size }
+    )
+
+    const entries = new Map<string, StoredList>()
+    const byId = new Map<number, StoredList>()
+    for (const row of rows.rows as Record<string, unknown>[]) {
+      const entry: StoredList = {
+        id: Number(row.id),
+        url: String(row.url),
+        state: String(row.state),
+        leader: String(row.leader),
+        base: String(row.base),
+        slots: [],
+      }
+      entries.set(entry.url, entry)
+      byId.set(entry.id, entry)
+    }
+
+    if (byId.size === 0) return { checked: 0, agreed: 0, failed: 0, divergent: [] }
+
+    const slots = await trx.rawQuery(
+      `select entry_id, name, quantity, zone from deck_cards where entry_id in (${[...byId.keys()].join(', ')})`
+    )
+    for (const row of slots.rows as Record<string, unknown>[]) {
+      byId.get(Number(row.entry_id))?.slots.push({
+        name: String(row.name),
+        quantity: Number(row.quantity),
+        zone: String(row.zone),
+      })
+    }
+
+    const divergent: VerifyReport['divergent'] = []
+    let agreed = 0
+
+    const { failed } = await streamDecklistPages(
+      [...entries.keys()],
+      (url, list) => {
+        const entry = entries.get(url)
+        if (!entry) return
+
+        const notes = compareList(entry, list)
+        if (notes.length === 0) agreed += 1
+        else divergent.push({ entryId: entry.id, url: entry.url, notes })
+      },
+      options.onProgress
+    )
+
+    return { checked: entries.size, agreed, failed, divergent }
+  }
+
   async apply(entryId: number, list: DecklistData) {
     const trx = transactionService.getTransaction()
     const entry = await Entry.query({ client: trx }).where('id', entryId).firstOrFail()

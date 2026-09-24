@@ -110,4 +110,11 @@ export const SCHEDULES: ScheduleDefinition[] = [
     timezone: ROME,
     why: 'Sunday night, when nothing else is running: it walks the whole catalog.',
   },
+  {
+    key: 'verify-decklists',
+    label: 'controllo liste',
+    cron: '0 6 * * 1',
+    timezone: ROME,
+    why: "After Monday's import of the week just played, and before anybody reads it: a page melee has restyled is found by us rather than by a reader who notices a card nobody plays.",
+  },
 ]
