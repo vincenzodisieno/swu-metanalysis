@@ -1368,13 +1368,14 @@ const totalCards = (cards: CardData[]) => cards.reduce((sum, card) => sum + card
  * A page that cannot be fetched is left out of the answer rather than throwing:
  * one list nobody can read must not cost the tournament it belongs to.
  */
-export async function fetchDecklistPages(
+export async function streamDecklistPages(
   urls: string[],
+  onList: (url: string, list: DecklistData) => Promise<void> | void,
   onProgress?: (done: number, total: number) => void
-): Promise<Record<string, DecklistData>> {
-  const decklists: Record<string, DecklistData> = {}
+): Promise<{ read: number; failed: number }> {
   const queue = [...urls]
   let done = 0
+  let failed = 0
 
   const worker = async () => {
     for (;;) {
@@ -1386,8 +1387,9 @@ export async function fetchDecklistPages(
           signal: AbortSignal.timeout(MELEE_TIMEOUT_MS),
         })
         if (!response.ok) throw await released(response, `HTTP ${response.status}`)
-        decklists[url] = parseDecklistPage(await response.text())
+        await onList(url, parseDecklistPage(await response.text()))
       } catch (error) {
+        failed += 1
         console.error(`Failed to fetch decklist at ${url}: ${errorMessage(error)}`)
       }
       onProgress?.(++done, urls.length)
@@ -1398,6 +1400,25 @@ export async function fetchDecklistPages(
     Array.from({ length: Math.min(DECKLIST_CONCURRENCY, urls.length || 1) }, worker)
   )
 
+  return { read: done - failed, failed }
+}
+
+/**
+ * The same work, with every list kept.
+ *
+ * For the import, which reads one day of events - a few hundred lists whose
+ * parsed form is wanted together, because the tournament they belong to is
+ * persisted in one go afterwards. Rereading the archive must not use this: sixty
+ * thousand parsed lists do not fit in the heap a container gives the API, and
+ * holding them buys nothing, since each one is written on its own. See
+ * streamDecklistPages.
+ */
+export async function fetchDecklistPages(
+  urls: string[],
+  onProgress?: (done: number, total: number) => void
+): Promise<Record<string, DecklistData>> {
+  const decklists: Record<string, DecklistData> = {}
+  await streamDecklistPages(urls, (url, list) => void (decklists[url] = list), onProgress)
   return decklists
 }
 

@@ -12,6 +12,15 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.13.1] - 2026-09-24
+
+### Corretto
+
+- **Una lista che melee non restituisce più non viene più svuotata.** Quando la
+  pagina di una decklist viene cancellata o resa privata, melee risponde con una
+  pagina senza carte. La rilettura la prendeva per una lista vuota e cancellava
+  le carte già registrate; ora la lascia com'è e la segna da rileggere.
+
 ## [1.13.0] - 2026-09-09
 
 ### Cambiato

@@ -6,6 +6,15 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.13.1] - 2026-09-24
+
+### Fixed
+
+- **A list melee no longer serves is no longer emptied.** When a decklist page
+  is deleted or made private, melee answers with a page holding no cards. The
+  reread took that for an empty list and deleted the cards already recorded; it
+  now leaves the entry alone and marks it to be read again.
+
 ## [1.13.0] - 2026-09-09
 
 ### Changed
