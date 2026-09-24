@@ -37,7 +37,7 @@ export function baseColor(aspect: string | null | undefined): BaseColor {
  * distinction is in the card's rules text, which the catalog does not expose
  * as a field, but it holds for the whole set.
  */
-const COMMON_BASE_SUFFIX: Record<string, string> = {
+export const COMMON_BASE_SUFFIX: Record<string, string> = {
   LOF: ' Force',
   LAW: ' Splash',
 }
@@ -141,6 +141,7 @@ export const SET_IN_ORDER = [
   'LAW',
   'TS26',
   'ASH',
+  'HMW',
 ] as const
 
 export type SwuSet = (typeof SET_IN_ORDER)[number]

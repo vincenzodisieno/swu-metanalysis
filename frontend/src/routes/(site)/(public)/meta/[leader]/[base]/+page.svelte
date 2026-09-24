@@ -12,6 +12,7 @@
 	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import BiasNotice from '$lib/components/common/BiasNotice.svelte';
+	import AspectSpread from '$lib/components/meta/AspectSpread.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CoverageNote from '$lib/components/common/CoverageNote.svelte';
 	import Explain from '$lib/components/common/Explain.svelte';
@@ -127,6 +128,30 @@
 	} as ArchetypeExtra);
 
 	const report = $derived(body.current.cards);
+
+	/**
+	 * The aspects of the archetype's typical list, not of every list added up.
+	 *
+	 * Each card is worth the copies an average list of this archetype runs of it:
+	 * the copies in a bucket times the lists in that bucket, over the lists the
+	 * report rests on. Summed raw instead, an archetype with a thousand lists and
+	 * one with ten would produce numbers that cannot be read the same way - and
+	 * the question being asked is about one deck, the one across the table.
+	 *
+	 * Main deck only: a sideboard is not in the deck while the game is played.
+	 */
+	const spread = $derived.by(() => {
+		const decks = report?.baseline.decks ?? 0;
+		if (!report || decks === 0) return [];
+
+		return report.cards.map((card) => ({
+			aspects: card.aspects,
+			copies:
+				card.copies
+					.filter((copy) => copy.zone === 'main')
+					.reduce((sum, copy) => sum + copy.quantity * copy.decks, 0) / decks
+		}));
+	});
 	const baseline = $derived(report?.baseline ?? null);
 	const lists = $derived(baseline?.decks ?? 0);
 
@@ -766,6 +791,15 @@
 				<p class="text-sm text-warning">
 					{m.cards_versus_thin({ games: baseline?.games ?? 0 })}
 				</p>
+			{/if}
+
+			<!-- Which aspect to name when a card is taken from a deck of this archetype.
+				 The card tables answer what to play; this answers what to say, which is a
+				 question asked at the table. On its own row: it is one short list, and
+				 inside the grid below it took the main deck's column and pushed the
+				 sideboard out of line with it. -->
+			{#if spread.length > 0}
+				<Card><AspectSpread items={spread} note={m.aspects_spread_typical()} /></Card>
 			{/if}
 
 			<!-- Main and sideboard beside each other where there is room: they are two

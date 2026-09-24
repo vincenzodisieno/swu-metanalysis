@@ -12,6 +12,44 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.14.0] - 2026-09-24
+
+### Corretto
+
+- **Le carte di una lista non finiscono più tutte sotto "Altro".** Chi legge il
+  sito in una lingua diversa dall'inglese vedeva ogni unità in fondo, senza
+  distinzione fra terra e spazio: il raggruppamento cerca l'arena della carta, e
+  la riceveva tradotta. Ora le liste si dividono di nuovo in unità di terra,
+  unità spaziali, eventi e potenziamenti in ogni lingua.
+
+
+### Aggiunto
+
+- **Gli aspetti che restano nel mazzo.** Sotto ogni lista, e nella pagina di ogni
+  archetipo, quante copie portano ciascun aspetto: la risposta alla domanda che
+  si fa al tavolo quando una carta viene presa dal mazzo e bisogna indovinarne
+  l'aspetto. Si contano le copie e non i nomi, una carta con due aspetti conta in
+  entrambi — quindi le percentuali sommano oltre cento — e le carte senza aspetto
+  hanno una riga propria, perché sono quelle che fanno fallire la scommessa.
+  Nella pagina di un archetipo i numeri sono la lista media, non la somma.
+- **In cosa una lista si discosta dal suo archetipo.** Accanto alle carte, due
+  elenchi: le carte che meno di un terzo delle altre liste gioca, cioè le scelte
+  di chi l'ha costruita, e quelle che almeno l'80% gioca e qui mancano. Le soglie
+  sono le stesse che la pagina dell'archetipo usa per dividere fondamentali,
+  comuni e flessibili.
+
+## [1.13.2] - 2026-09-24
+
+### Cambiato
+
+- **La pagina di una lista mostra la base che il giocatore ha davvero giocato.**
+  Finora mostrava l'archetipo: le basi comuni di ogni aspetto valgono come quel
+  aspetto, quindi al posto della carta si leggeva *Vigilance*, e dietro quella
+  parola stanno quattordici basi diverse in un set solo. Ora si vede la carta,
+  con la sua immagine, e sotto l'archetipo con cui viene contata. Le classifiche
+  e le statistiche continuano a contare per aspetto, che è quello che rende
+  confrontabili i mazzi.
+
 ## [1.13.1] - 2026-09-24
 
 ### Corretto
