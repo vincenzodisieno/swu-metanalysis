@@ -32,11 +32,15 @@ Aggiunto, Cambiato, Corretto, Rimosso.
   entrambi — quindi le percentuali sommano oltre cento — e le carte senza aspetto
   hanno una riga propria, perché sono quelle che fanno fallire la scommessa.
   Nella pagina di un archetipo i numeri sono la lista media, non la somma.
-- **In cosa una lista si discosta dal suo archetipo.** Accanto alle carte, due
+- **In cosa una lista si discosta dal suo archetipo.** Accanto alle carte, tre
   elenchi: le carte che meno di un terzo delle altre liste gioca, cioè le scelte
-  di chi l'ha costruita, e quelle che almeno l'80% gioca e qui mancano. Le soglie
-  sono le stesse che la pagina dell'archetipo usa per dividere fondamentali,
-  comuni e flessibili.
+  di chi l'ha costruita; quelle giocate in un numero di copie diverso da quello
+  che la maggioranza sceglie; e quelle che almeno l'80% gioca e qui mancano. Le
+  soglie sono le stesse che la pagina dell'archetipo usa per dividere
+  fondamentali, comuni e flessibili.
+- **Il sideboard dice quanto è comune ogni risposta.** Accanto a ogni carta,
+  quante liste dell'archetipo la tengono in sideboard: quella che hanno tutti è
+  il piano condiviso, quella che ha solo lui è la sua lettura del campo.
 
 ## [1.13.2] - 2026-09-24
 

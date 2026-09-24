@@ -6,6 +6,7 @@ import BackfillCardPrices from '#jobs/backfill_card_prices'
 import ImportSwuArticles from '#jobs/import_swu_articles'
 import ImportUpcomingTournaments from '#jobs/import_upcoming_tournaments'
 import AnnounceWeeklyReport from '#jobs/announce_weekly_report'
+import VerifyDecklists from '#jobs/verify_decklists'
 import { IMPORT_MELEE_KEY } from '#constants/jobs'
 
 export type JobFieldType = 'text' | 'date' | 'daterange'
@@ -143,6 +144,20 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         hint: 'Optional. Any day inside the week to post. Defaults to the week that just closed.',
       },
       { name: 'format', label: 'Format', type: 'text', hint: 'Optional. Defaults to Premier.' },
+    ],
+  },
+  {
+    key: 'verify-decklists',
+    label: 'Decklist check',
+    job: VerifyDecklists,
+    fields: [
+      {
+        name: 'sample',
+        label: 'Lists to check',
+        type: 'text',
+        placeholder: '30',
+        hint: 'Optional. Reads that many stored lists from melee again and compares them against the archive. Writes nothing.',
+      },
     ],
   },
 ]

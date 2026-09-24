@@ -151,6 +151,21 @@
 			archetype.cards.map((card) => [card.name, (card.decks / decks) * 100])
 		);
 
+		/*
+		 * How many copies the archetype usually runs, which is the count most of
+		 * its lists chose rather than an average: a card played as a three-of by
+		 * half the lists and as a one-of by the other half averages to two, and two
+		 * is what nobody plays.
+		 */
+		const usual = new Map(
+			archetype.cards.map((card) => {
+				const main = card.copies
+					.filter((copy) => copy.zone === 'main')
+					.sort((a, b) => b.decks - a.decks)[0];
+				return [card.name, main?.quantity ?? null];
+			})
+		);
+
 		const mine = new Set((entry.mainDeck ?? []).map((slot) => slot.name));
 		const core = INCLUSION_BANDS[0].min;
 		const common = INCLUSION_BANDS[1].min;
@@ -159,6 +174,8 @@
 			.map((slot) => ({
 				name: cardLabel(slot),
 				share: inclusion.get(slot.name) ?? 0,
+				mine: null as number | null,
+				theirs: null as number | null,
 				type: slot.card?.type as CardType | undefined,
 				art: slot.card ? { front: slot.card.frontArt, back: slot.card.backArt } : null
 			}))
@@ -173,12 +190,47 @@
 			.map((card) => ({
 				name: card.name,
 				share: inclusion.get(card.name) ?? 0,
+				mine: null as number | null,
+				theirs: null as number | null,
 				type: undefined as CardType | undefined,
 				art: null
 			}))
 			.sort((a, b) => b.share - a.share);
 
-		return { decks, own, missing };
+		/*
+		 * Same card, different count. It is neither a rare choice nor an absence, so
+		 * it appears in neither list above - and in a winning list it is often the
+		 * whole difference. Only where the archetype has actually decided the card:
+		 * below a third of the lists there is no usual count to differ from.
+		 */
+		const copies = (entry.mainDeck ?? [])
+			.map((slot) => ({
+				name: cardLabel(slot),
+				share: inclusion.get(slot.name) ?? 0,
+				mine: slot.quantity as number | null,
+				theirs: (usual.get(slot.name) ?? null) as number | null,
+				type: slot.card?.type as CardType | undefined,
+				art: slot.card ? { front: slot.card.frontArt, back: slot.card.backArt } : null
+			}))
+			.filter((row) => row.share >= common && row.theirs !== null && row.theirs !== row.mine)
+			.sort((a, b) => b.share - a.share);
+
+		return { decks, own, missing, copies };
+	});
+
+	/** How many of the archetype's lists keep each card in the sideboard. */
+	const sideShare = $derived.by(() => {
+		const decks = archetype?.baseline.decks ?? 0;
+		if (!archetype || decks === 0) return null;
+
+		return new Map(
+			archetype.cards
+				.map((card) => {
+					const side = card.zones.find((zone) => zone.zone === 'side');
+					return side ? ([card.name, (side.decks / decks) * 100] as const) : null;
+				})
+				.filter((row): row is readonly [string, number] => row !== null)
+		);
 	});
 
 	const GROUP_LABEL: Record<GroupKey, () => string> = {
@@ -237,7 +289,7 @@
 	});
 </script>
 
-{#snippet cardRow(slot: Slot)}
+{#snippet cardRow(slot: Slot, share: number | null)}
 	<li class="flex items-center gap-2 py-1">
 		<span
 			class="w-5 shrink-0 text-right text-xs font-semibold text-muted-foreground tabular-nums"
@@ -265,10 +317,24 @@
 		<span class="w-6 shrink-0 text-right text-sm font-semibold tabular-nums">
 			{slot.quantity}
 		</span>
+		<!-- Only in the sideboard, and only once the archetype's report has arrived:
+			 how many of its lists keep this card there. A sideboard read without it is
+			 a list of cards; read with it, it is which answers this player expected to
+			 need and which they went looking for alone. -->
+		{#if share !== null}
+			<span class="w-24 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+				{m.deck_side_share({ percent: Math.round(share) })}
+			</span>
+		{/if}
 	</li>
 {/snippet}
 
-{#snippet section(title: string, entries: Slot[], total: number)}
+{#snippet section(
+	title: string,
+	entries: Slot[],
+	total: number,
+	shares: Map<string, number> | null
+)}
 	<div class="flex flex-col gap-3">
 		<div class="flex items-baseline justify-between">
 			<h2 class="text-lg font-semibold">{title}</h2>
@@ -276,6 +342,9 @@
 				{m.deck_cards_count({ count: total })}
 			</span>
 		</div>
+		{#if shares}
+			<p class="text-xs text-muted-foreground">{m.deck_side_note()}</p>
+		{/if}
 		<!-- Two columns, not three: at three the card names truncate, and a
 			 decklist you cannot read the names on is not worth much. The groups
 			 carry their own thin padding - a full Card inset around a list this
@@ -292,7 +361,7 @@
 					</div>
 					<ul class="divide-y divide-border/60">
 						{#each group.cards as entry (entry.name)}
-							{@render cardRow(entry)}
+							{@render cardRow(entry, shares?.get(entry.name) ?? null)}
 						{/each}
 					</ul>
 				</Card>
@@ -515,10 +584,10 @@
 								</span>
 							</div>
 
-							{#if comparison.own.length === 0 && comparison.missing.length === 0}
+							{#if comparison.own.length === 0 && comparison.missing.length === 0 && comparison.copies.length === 0}
 								<p class="text-sm text-muted-foreground">{m.deck_vs_none()}</p>
 							{:else}
-								{#each [{ id: 'own', rows: comparison.own, label: m.deck_vs_own(), hint: m.deck_vs_own_hint() }, { id: 'missing', rows: comparison.missing, label: m.deck_vs_missing(), hint: m.deck_vs_missing_hint() }] as group (group.id)}
+								{#each [{ id: 'own', rows: comparison.own, label: m.deck_vs_own(), hint: m.deck_vs_own_hint() }, { id: 'copies', rows: comparison.copies, label: m.deck_vs_copies(), hint: m.deck_vs_copies_hint() }, { id: 'missing', rows: comparison.missing, label: m.deck_vs_missing(), hint: m.deck_vs_missing_hint() }] as group (group.id)}
 									{#if group.rows.length > 0}
 										<div class="flex flex-col gap-1">
 											<span class="text-xs font-medium">{group.label}</span>
@@ -536,7 +605,11 @@
 															<span class="min-w-0 truncate" title={row.name}>{row.name}</span>
 														</span>
 														<span class="shrink-0 text-xs text-muted-foreground tabular-nums">
-															{m.deck_vs_inclusion({ percent: Math.round(row.share) })}
+															{#if row.mine !== null && row.theirs !== null}
+																{m.deck_vs_copies_value({ mine: row.mine, theirs: row.theirs })}
+															{:else}
+																{m.deck_vs_inclusion({ percent: Math.round(row.share) })}
+															{/if}
 														</span>
 													</li>
 												{/each}
@@ -566,11 +639,11 @@
 		{/if}
 
 		{#if entry.mainDeck.length > 0}
-			{@render section(m.deck_main(), entry.mainDeck, entry.mainCount)}
+			{@render section(m.deck_main(), entry.mainDeck, entry.mainCount, null)}
 		{/if}
 
 		{#if entry.sideboard.length > 0}
-			{@render section(m.deck_sideboard(), entry.sideboard, entry.sideboardCount)}
+			{@render section(m.deck_sideboard(), entry.sideboard, entry.sideboardCount, sideShare)}
 		{/if}
 	{/if}
 </div>
