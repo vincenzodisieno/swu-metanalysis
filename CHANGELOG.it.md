@@ -38,6 +38,23 @@ Aggiunto, Cambiato, Corretto, Rimosso.
   che la maggioranza sceglie; e quelle che almeno l'80% gioca e qui mancano. Le
   soglie sono le stesse che la pagina dell'archetipo usa per dividere
   fondamentali, comuni e flessibili.
+- **La classifica dei giocatori.** Tre colonne nuove con cui ordinare, scritte
+  come quelle del meta — il numero corretto sopra, sotto in piccolo su cosa
+  poggia: **Match vinti %** corretta per quanto uno ha giocato, **Top 8 %** sugli
+  eventi con un taglio, e **Eventi in positivo**, cioè in quanti tornei ha vinto
+  più match di quanti ne ha persi. La correzione è la stessa usata per gli
+  archetipi: chi ha poche prove viene avvicinato alla media del campo, chi ne ha
+  tante quasi non si muove — così tre match vinti su tre non battono più
+  trecento match al 65%. Con i filtri per paese e periodo diventa la classifica
+  nazionale.
+- **La pagina di un giocatore dice cosa gioca e come va.** Quattro riquadri
+  nuovi: gli archetipi che ha portato con il record di ciascuno, l'andamento mese
+  per mese, i suoi matchup personali contro gli altri archetipi e gli avversari
+  che ha incontrato più spesso, ciascuno con l'immagine del suo leader o la sua
+  foto: un mazzo si riconosce dal leader prima di leggerne il nome. Le iscrizioni
+  senza lista pubblicata non contano come archetipo — erano più numerose di
+  qualunque mazzo vero e avrebbero vinto ogni classifica — ma i loro match
+  restano nel record, perché sono stati giocati.
 - **Il sideboard dice quanto è comune ogni risposta.** Accanto a ogni carta,
   quante liste dell'archetipo la tengono in sideboard: quella che hanno tutti è
   il piano condiviso, quella che ha solo lui è la sua lettura del campo.

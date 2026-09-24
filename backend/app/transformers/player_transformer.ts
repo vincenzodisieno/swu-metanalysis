@@ -16,8 +16,34 @@ export default class PlayerTransformer extends BaseTransformer<Player> {
       // Game win rate, the same measure the meta table ranks archetypes by.
       gameWinPercentage:
         games > 0 ? Number(((Number(extras.gameWins ?? 0) / games) * 100).toFixed(1)) : 0,
-      matchWinPercentage:
-        matches > 0 ? Number(((Number(extras.matchWins ?? 0) / matches) * 100).toFixed(1)) : 0,
+      /*
+       * The database's figure, which counts a draw as half a win - the measure
+       * every other rate on this site uses, and the one the sortable column and
+       * the corrected rate are built on. Recomputed here without the draws, it
+       * disagreed with both: a player read 65.6 raw and 68.6 corrected, and a
+       * correction that raises a rate above the field average is not one.
+       */
+      matchWinPercentage: Number(extras.matchWinPercentage ?? 0),
+      /*
+       * The three the ranking is actually read by, corrected for how much each
+       * player has played; see PlayerManager.readPriors. Null rather than zero
+       * where there is nothing behind them: a player with no match has no rate,
+       * and a zero would be read as a bad one.
+       */
+      rating: extras.rating === null || extras.rating === undefined ? null : Number(extras.rating),
+      conversion:
+        extras.conversion === null || extras.conversion === undefined
+          ? null
+          : Number(extras.conversion),
+      consistency:
+        extras.consistency === null || extras.consistency === undefined
+          ? null
+          : Number(extras.consistency),
+      /** The denominators, so a corrected rate can be read against its evidence. */
+      cutEntries: Number(extras.cutEntries ?? 0),
+      top8: Number(extras.top8 ?? 0),
+      playedEvents: Number(extras.playedEvents ?? 0),
+      winningEvents: Number(extras.winningEvents ?? 0),
       latestArchetype: (extras.latestArchetype as string | null) ?? null,
       lastSeen: (extras.lastSeen as string | null) ?? null,
     }

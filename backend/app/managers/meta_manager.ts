@@ -416,7 +416,7 @@ const WIN_WEIGHT = 60
  * attendance.
  */
 const CONVERSION_CUT = 8
-const CONVERSION_MIN_PLAYERS = 16
+export const CONVERSION_MIN_PLAYERS = 16
 
 const META_SHARE_CAP = 15
 const WIN_BASELINE = 50
@@ -460,7 +460,7 @@ const PRICE_MAX_RATIO = 4
 const rate = (wins: number, draws: number, total: number) =>
   total > 0 ? (wins + draws / 2) / total : 0
 
-type Sample = { successes: number; trials: number }
+export type Sample = { successes: number; trials: number }
 
 /**
  * How hard to pull a small sample toward the field, measured from the field.
@@ -485,7 +485,7 @@ type Sample = { successes: number; trials: number }
  * every difference was luck and flattened a deck with 400 entries onto the
  * field average alongside the deck with one.
  */
-function shrinkage(samples: Sample[]): { mean: number; strength: number } {
+export function shrinkage(samples: Sample[]): { mean: number; strength: number } {
   const trials = samples.reduce((sum, s) => sum + s.trials, 0)
   const successes = samples.reduce((sum, s) => sum + s.successes, 0)
   const mean = trials > 0 ? successes / trials : 0.5
@@ -513,8 +513,11 @@ function shrinkage(samples: Sample[]): { mean: number; strength: number } {
   return { mean, strength: clamp(spread / between, 1, cap) }
 }
 
-const shrink = (successes: number, trials: number, prior: { mean: number; strength: number }) =>
-  (successes + prior.strength * prior.mean) / (trials + prior.strength)
+export const shrink = (
+  successes: number,
+  trials: number,
+  prior: { mean: number; strength: number }
+) => (successes + prior.strength * prior.mean) / (trials + prior.strength)
 
 /*
  * The archetype is stored nowhere. It is derived from the base card an entry

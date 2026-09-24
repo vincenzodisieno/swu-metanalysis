@@ -82,6 +82,7 @@ export interface ApiDefinition {
   players: {
     players: {
       index: typeof routes['players.players.index']
+      insights: typeof routes['players.players.insights']
       show: typeof routes['players.players.show']
     }
   }

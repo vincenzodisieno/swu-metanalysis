@@ -183,6 +183,8 @@ router
     router
       .group(() => {
         router.get('/', [controllers.Players, 'index'])
+        // Before `:id`, which would otherwise swallow the literal path.
+        router.get(':id/insights', [controllers.Players, 'insights'])
         router.get(':id', [controllers.Players, 'show'])
       })
       .prefix('players')

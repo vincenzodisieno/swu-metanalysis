@@ -463,6 +463,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/players_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'players.players.insights': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/players/:id/insights'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/player').showPlayerValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/players_controller').default['insights']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/players_controller').default['insights']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'players.players.show': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/players/:id'

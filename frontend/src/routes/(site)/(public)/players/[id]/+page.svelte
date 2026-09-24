@@ -4,10 +4,11 @@
 	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { archetypePath } from '$lib/archetype';
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
-	import { formatDate } from '$lib/utils';
+	import { deckLabel, formatDate } from '$lib/utils';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
@@ -23,6 +24,7 @@
 	import MethodLinks from '$lib/components/common/MethodLinks.svelte';
 
 	type Player = Registry['players.players.show']['types']['response']['data'];
+	type Insights = Registry['players.players.insights']['types']['response']['data'];
 
 	let { data }: PageProps = $props();
 
@@ -52,6 +54,15 @@
 	const query = createCareerListQuery();
 
 	const filters = $derived(tournamentFilters(query));
+
+	/* '2025-05' is a key, not a date: the reader gets the month named in their
+	   own language, and the year because a career crosses more than one. */
+	function monthLabel(month: string): string {
+		const [year, index] = month.split('-').map(Number);
+		return new Intl.DateTimeFormat(getLocale(), { month: 'short', year: 'numeric' }).format(
+			new Date(year, index - 1, 1)
+		);
+	}
 
 	/** Wherever an archetype is named, it is a way into the page that ranks it. */
 	function archetypeHref(deck: { leader: string | null; base: string | null }): string | null {
@@ -126,6 +137,34 @@
 		}));
 	});
 
+	/**
+	 * What they play and how it goes, asked after the page is drawn.
+	 *
+	 * Four aggregates over every match somebody has ever played; the record and
+	 * the events are what the page is opened for, and they are already here. A
+	 * failure costs these four boxes and nothing else.
+	 */
+	let insights = $state<Insights | null>(null);
+
+	$effect(() => {
+		const q = query.param;
+		let current = true;
+
+		void api
+			.request('players.players.insights', { params: { id }, query: { q } })
+			.safe()
+			.then(([result, error]) => {
+				if (current && !error) insights = result.data;
+			});
+
+		return () => {
+			current = false;
+		};
+	});
+
+	/** How many rows of each box are worth showing; the rest are counted. */
+	const INSIGHT_ROWS = 6;
+
 	$effect(() => {
 		cardArtState.load();
 		// Skipped while the server's answer still stands; see createServerSeed.
@@ -143,6 +182,151 @@
 			});
 	});
 </script>
+
+{#snippet insightBox(title: string, hint: string, rows: number, body: import('svelte').Snippet)}
+	<!-- min-w-0 on the card itself: a grid item's minimum is its content, so one
+		 row whose right-hand side refuses to shrink widens the whole column past
+		 the track - and on a phone, past the screen. -->
+	<Card class="min-w-0">
+		<div class="flex min-w-0 flex-col gap-2">
+			<div class="flex flex-wrap items-baseline justify-between gap-2">
+				<h2 class="text-sm font-medium">{title}</h2>
+				<span class="max-w-72 text-xs text-muted-foreground">{hint}</span>
+			</div>
+			{#if rows === 0}
+				<p class="text-sm text-muted-foreground">{m.players_insights_empty()}</p>
+			{:else}
+				{@render body()}
+			{/if}
+		</div>
+	</Card>
+{/snippet}
+
+<!-- One row shape for the three lists that name something and score it: the
+	 archetypes played, the archetypes faced, and the people faced. -->
+{#snippet insightRow(
+	label: string,
+	href: string | null,
+	aspect: string | null,
+	detail: string,
+	percent: number,
+	leader: string | null = null,
+	avatar: { name: string; src: string | null } | null = null
+)}
+	<li class="flex min-w-0 items-center gap-2 py-1.5 text-sm">
+		<!-- A deck is recognised by its leader faster than it is read, and a person
+			 by their face: these lists are scanned, not studied. -->
+		{#if leader}
+			<CardImage name={leader} type="Leader" class="h-10 w-15 shrink-0 rounded bg-muted" />
+		{:else if avatar}
+			<PlayerAvatar name={avatar.name} src={avatar.src} />
+		{/if}
+		<!-- Name over detail rather than beside it: side by side, two texts that both
+			 want the row's width leave the name with none of it, and a percentage with
+			 no card named beside it says nothing. -->
+		<span class="flex min-w-0 flex-1 flex-col leading-tight">
+			<span class="flex min-w-0 items-center gap-1.5">
+				{#if aspect}
+					<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(aspect)}"></span>
+				{/if}
+				{#if href}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the helpers resolve their own routes -->
+					<a {href} class="min-w-0 truncate hover:underline" title={label}>{label}</a>
+				{:else}
+					<span class="min-w-0 truncate" title={label}>{label}</span>
+				{/if}
+			</span>
+			<span class="min-w-0 truncate text-xs text-muted-foreground tabular-nums" title={detail}>
+				{detail}
+			</span>
+		</span>
+		<span class="w-12 shrink-0 text-right text-sm font-semibold tabular-nums">{percent}%</span>
+	</li>
+{/snippet}
+
+{#snippet more(total: number)}
+	{#if total > INSIGHT_ROWS}
+		<li class="py-1 text-xs text-muted-foreground">
+			{m.players_insights_more({ count: total - INSIGHT_ROWS })}
+		</li>
+	{/if}
+{/snippet}
+
+{#snippet playsRows()}
+	<ul class="flex flex-col divide-y divide-border/60">
+		{#each insights?.archetypes.slice(0, INSIGHT_ROWS) ?? [] as row (`${row.leader}|${row.base}`)}
+			{@render insightRow(
+				deckLabel(row.leader, row.base),
+				archetypeHref(row),
+				row.aspect,
+				`${m.players_insights_entries({ count: row.entries })}${row.best === null ? '' : ` · ${m.players_insights_best({ rank: row.best })}`}`,
+				row.winPercentage,
+				row.leader
+			)}
+		{/each}
+		{@render more(insights?.archetypes.length ?? 0)}
+	</ul>
+{/snippet}
+
+{#snippet matchupRows()}
+	<ul class="flex flex-col divide-y divide-border/60">
+		{#each insights?.matchups.slice(0, INSIGHT_ROWS) ?? [] as row (`${row.leader}|${row.base}`)}
+			{@render insightRow(
+				deckLabel(row.leader, row.base),
+				archetypeHref(row),
+				row.aspect,
+				m.players_insights_matches({ count: row.matches }),
+				row.winPercentage,
+				row.leader
+			)}
+		{/each}
+		{@render more(insights?.matchups.length ?? 0)}
+	</ul>
+{/snippet}
+
+{#snippet opponentRows()}
+	<ul class="flex flex-col divide-y divide-border/60">
+		{#each insights?.opponents.slice(0, INSIGHT_ROWS) ?? [] as row (row.id)}
+			{@render insightRow(
+				row.name,
+				resolve('/(site)/(public)/players/[id]', { id: String(row.id) }),
+				null,
+				m.players_insights_matches({ count: row.matches }),
+				row.winPercentage,
+				null,
+				{ name: row.name, src: row.profileImageUrl }
+			)}
+		{/each}
+		{@render more(insights?.opponents.length ?? 0)}
+	</ul>
+{/snippet}
+
+<!-- The months as bars rather than as a list of percentages: a career is read
+	 for its shape, and twelve numbers in a column do not have one. Newest last,
+	 the way time is drawn. -->
+{#snippet trendRows()}
+	<ul class="flex flex-col gap-1">
+		{#each (insights?.trend ?? []).slice(-12) as row (row.month)}
+			<li class="flex items-center gap-2 text-sm">
+				<span class="w-20 shrink-0 text-xs whitespace-nowrap text-muted-foreground"
+					>{monthLabel(row.month)}</span
+				>
+				<span class="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+					<span
+						class="block h-full rounded-full bg-primary"
+						style="width: {Math.min(100, row.winPercentage)}%"
+					></span>
+				</span>
+				<span class="w-10 shrink-0 text-right tabular-nums">{row.winPercentage}%</span>
+				<span
+					class="hidden w-20 shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums sm:inline"
+				>
+					{m.players_insights_matches({ count: row.matches })}
+				</span>
+			</li>
+		{/each}
+	</ul>
+{/snippet}
 
 {#snippet stat(label: string, value: string)}
 	<div class="flex flex-col">
@@ -270,6 +454,40 @@
 					</div>
 				</div>
 			</Card>
+		{/if}
+
+		<!-- The two questions a profile is opened for, and that the record alone
+			 cannot answer: what they play, and how it has gone. Loaded after the
+			 page is drawn, so the events are never waiting on four aggregates. -->
+		{#if insights}
+			<!-- items-start: a box with three rows should not be stretched to the
+				 height of one with six, which is where the white space came from. -->
+			<div class="grid items-start gap-4 lg:grid-cols-2">
+				{@render insightBox(
+					m.players_plays_title(),
+					m.players_plays_hint(),
+					insights.archetypes.length,
+					playsRows
+				)}
+				{@render insightBox(
+					m.players_trend_title(),
+					m.players_trend_hint(),
+					insights.trend.length,
+					trendRows
+				)}
+				{@render insightBox(
+					m.players_matchups_title(),
+					m.players_matchups_hint(),
+					insights.matchups.length,
+					matchupRows
+				)}
+				{@render insightBox(
+					m.players_opponents_title(),
+					m.players_opponents_hint(),
+					insights.opponents.length,
+					opponentRows
+				)}
+			</div>
 		{/if}
 
 		<Card>

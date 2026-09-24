@@ -34,6 +34,15 @@ export type Modifier = {
   /** Operators this field accepts; anything else is dropped. Default: all. */
   operators?: FilterOperator[]
   sortable?: boolean
+  /**
+   * Sort rows with no value last, whichever direction is asked for.
+   *
+   * Postgres puts nulls first on a descending sort, so a column that is null
+   * where there is nothing to measure - a win rate with no matches behind it -
+   * opens the table with the players who have never played. The absence of a
+   * number is not the highest number.
+   */
+  nullsLast?: boolean
 }
 
 export type ModifierMap = Record<string, Modifier>
@@ -64,8 +73,13 @@ export function applyListQuery<Model extends LucidModel>(
   for (const { field, direction } of requested.length > 0 ? requested : defaultSort) {
     const modifier = modifiers[field]
     if (!modifier) continue
+    const order = direction === 'desc' ? 'desc' : 'asc'
+    const nulls = modifier.nullsLast ? ' nulls last' : ''
+
     if (modifier.expression) {
-      query.orderByRaw(`(${modifier.expression}) ${direction === 'desc' ? 'desc' : 'asc'}`)
+      query.orderByRaw(`(${modifier.expression}) ${order}${nulls}`)
+    } else if (modifier.nullsLast) {
+      query.orderByRaw(`?? ${order}${nulls}`, [modifier.column])
     } else {
       query.orderBy(modifier.column, direction)
     }
