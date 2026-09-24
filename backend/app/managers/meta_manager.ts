@@ -66,6 +66,13 @@ export type CardZoneStats = {
 
 export type DeckCardStats = {
   name: string
+  /**
+   * The aspects of the printing this name resolved to, empty where it resolved
+   * to none - which is a card with no aspect, and also a name that resolved to
+   * nothing at all. Both are the same answer to the only question asked of it:
+   * naming this card's aspect cannot succeed.
+   */
+  aspects: string[]
   /** Decks running the card at all, in either zone; drives the default order. */
   decks: number
   copies: CardCopyStats[]
@@ -1169,7 +1176,14 @@ export default class MetaManager {
     for (const row of rows.rows as Record<string, unknown>[]) {
       const name = String(row.name)
       const games = Number(row.games)
-      const card = byCard.get(name) ?? { name, decks: 0, copies: [], zones: [], without: null }
+      const card = byCard.get(name) ?? {
+        name,
+        aspects: [],
+        decks: 0,
+        copies: [],
+        zones: [],
+        without: null,
+      }
       card.copies.push({
         zone: row.zone === 'side' ? 'side' : 'main',
         quantity: Number(row.quantity),
@@ -1285,6 +1299,33 @@ export default class MetaManager {
               }
             : null,
       })
+    }
+
+    /*
+     * The aspects of each name, asked once for the whole report.
+     *
+     * Not part of the queries above because those group by the decklist's text
+     * and this is a property of the printing behind it: joining the catalog
+     * there would multiply the rows of any name two printings share. A name the
+     * catalog never matched simply has none, which is the truthful answer -
+     * nothing can be said about the aspect of a card we could not identify.
+     */
+    const aspects = await trx.rawQuery(
+      `with ${ENTRY_STATS}
+       select dc.name, max(c.aspects::text) as aspects
+       from deck_cards dc
+       join entry_stats es on es.entry_id = dc.entry_id
+       join cards c on c.id = dc.card_id
+       group by dc.name`,
+      bindings
+    )
+
+    for (const row of aspects.rows as Record<string, unknown>[]) {
+      const card = byCard.get(String(row.name))
+      if (!card) continue
+
+      const parsed: unknown = JSON.parse(String(row.aspects ?? '[]'))
+      card.aspects = Array.isArray(parsed) ? parsed.map(String) : []
     }
 
     const cards = [...byCard.values()].sort(

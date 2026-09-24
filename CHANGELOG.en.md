@@ -6,6 +6,43 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.14.0] - 2026-09-24
+
+### Fixed
+
+- **A list's cards no longer all fall under "Other".** Anyone reading the site in
+  a language other than English saw every unit at the bottom, with no split
+  between ground and space: the grouping looks for the card's arena and was
+  handed it translated. Lists divide into ground units, space units, events and
+  upgrades again, in every language.
+
+
+### Added
+
+- **The aspects left in the deck.** Under every list, and on every archetype's
+  page, how many copies carry each aspect: the answer to the question asked at
+  the table when a card is taken from a deck and its aspect has to be named.
+  Copies are counted rather than names, a card with two aspects counts under both
+  - so the shares add up past a hundred - and cards with no aspect get a line of
+  their own, because they are the ones that make the guess fail. On an
+  archetype's page the numbers are the average list, not the sum.
+- **What a list does that its archetype does not.** Beside the cards, two lists:
+  the cards fewer than a third of the others run, which are the choices whoever
+  built it made, and the ones at least 80% run that are missing here. The
+  thresholds are the ones the archetype page uses to split core, common and
+  flexible.
+
+## [1.13.2] - 2026-09-24
+
+### Changed
+
+- **A list's page shows the base the player actually ran.** It used to show the
+  archetype: the common bases of each aspect count as that aspect, so where the
+  card should be it read *Vigilance* - and fourteen different bases stand behind
+  that word in one set alone. The card is now named, with its art, and the
+  archetype it is counted as sits under it. The rankings and the statistics keep
+  counting by aspect, which is what makes decks comparable.
+
 ## [1.13.1] - 2026-09-24
 
 ### Fixed

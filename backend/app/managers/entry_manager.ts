@@ -529,7 +529,15 @@ export function serializeCard(card: Card | null): EntryCardEntry['card'] {
     subtitle: translation?.subtitle ?? card.subtitle,
     type: card.type,
     aspects: card.aspects,
-    arenas: translation?.arenas?.length ? translation.arenas : card.arenas,
+    /*
+     * The catalog's own, never the translation's: this is what the decklist
+     * page groups units by - ground from space - and an Italian reader was
+     * handed "Terrestre", which matches neither, so every unit in every list
+     * fell into "Other". Same reason the type is not translated. Where arenas
+     * are shown to somebody rather than grouped by, the catalog page reads them
+     * through its own query, which does translate them.
+     */
+    arenas: card.arenas,
     traits: translation?.traits?.length ? translation.traits : card.traits,
     cost: card.cost,
     power: card.power,

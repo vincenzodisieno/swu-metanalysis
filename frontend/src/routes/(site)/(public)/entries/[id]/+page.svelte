@@ -3,10 +3,12 @@
 	import Info from '@lucide/svelte/icons/info';
 	import { resolve } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
-	import { archetypePath } from '$lib/archetype';
+	import { archetypePath, INCLUSION_BANDS } from '$lib/archetype';
+	import { api } from '$lib/services/client';
 	import { aspectDot, aspectSurface } from '$lib/aspects';
 	import { cardArtState, type CardType } from '$lib/cards.svelte';
 	import { GROUP_ORDER, compareCards, groupOf, type GroupKey } from '$lib/deck-groups';
+	import AspectSpread from '$lib/components/meta/AspectSpread.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
@@ -19,6 +21,7 @@
 
 	type Entry = Registry['entries.entries.show']['types']['response']['data'];
 	type Slot = Entry['mainDeck'][number];
+	type ArchetypeCards = Registry['meta.meta.deck_cards']['types']['response']['data'];
 
 	let { data }: PageProps = $props();
 
@@ -65,6 +68,119 @@
 	/** The archetype this list is one example of, on the page that ranks it. */
 	const archetypeHref = $derived(entry === null ? null : archetypePath(entry.leader, entry.base));
 
+	/**
+	 * The base this deck actually played, which is not what it is counted as.
+	 *
+	 * Every set prints two common bases per aspect, so the meta table reads them
+	 * all as their aspect - fourteen different bases stand behind "Vigilance" in
+	 * one set alone. That is right for a ranking and wrong for a list: the base a
+	 * player chose is part of the deck, and from HMW on a card can ask which
+	 * world it is.
+	 */
+	const basePrinting = $derived(entry?.baseCard?.name ?? entry?.base ?? '');
+
+	/**
+	 * What to call a slot: the card it resolved to, or the list's own text.
+	 *
+	 * A decklist registered in French writes French, and until now the page drew
+	 * that text verbatim - so an Italian reader got "Barrage Dévastateur" in a
+	 * list where the next row said "Collateral Damage", and neither in their own
+	 * language.
+	 */
+	const cardLabel = (slot: Slot) =>
+		slot.card
+			? `${slot.card.name}${slot.card.subtitle ? ` | ${slot.card.subtitle}` : ''}`
+			: slot.name;
+
+	/** The copies of each aspect left in the deck; see AspectSpread. */
+	const spread = $derived(
+		(entry?.mainDeck ?? []).map((slot) => ({
+			aspects: slot.card?.aspects ?? [],
+			copies: slot.quantity
+		}))
+	);
+
+	/**
+	 * How many of each side are worth showing.
+	 *
+	 * A list can hold thirty-four cards the archetype mostly leaves out - that is
+	 * a real one, not a worst case - and thirty-four rows stop being a comparison
+	 * and become a second decklist. The ones kept are the extremes of each side:
+	 * the rarest choices and the most universal omissions, which is where the
+	 * difference actually is.
+	 */
+	const COMPARISON_ROWS = 6;
+
+	/**
+	 * What this list does that its archetype does not, and the other way round.
+	 *
+	 * Fetched from the browser rather than in the load: it is the second question
+	 * somebody asks of a list, never the first, and waiting for it would hold up
+	 * the cards themselves. A failure costs the comparison and nothing else.
+	 */
+	let archetype = $state<ArchetypeCards | null>(null);
+
+	$effect(() => {
+		if (!entry) return;
+
+		let current = true;
+		void api
+			.request('meta.meta.deck_cards', { query: { leader: entry.leader, base: entry.base } })
+			.safe()
+			.then(([result, error]) => {
+				if (current && !error) archetype = result.data as ArchetypeCards;
+			});
+
+		return () => {
+			current = false;
+		};
+	});
+
+	/**
+	 * How much of the archetype runs each card, and what this list did with that.
+	 *
+	 * The bands are the ones the archetype page uses - under a third is a slot the
+	 * archetype leaves open, four lists in five is a card it has already decided -
+	 * so the two pages cannot disagree about what "usual" means.
+	 */
+	const comparison = $derived.by(() => {
+		if (!entry || !archetype || archetype.baseline.decks === 0) return null;
+
+		const decks = archetype.baseline.decks;
+		const inclusion = new Map(
+			archetype.cards.map((card) => [card.name, (card.decks / decks) * 100])
+		);
+
+		const mine = new Set((entry.mainDeck ?? []).map((slot) => slot.name));
+		const core = INCLUSION_BANDS[0].min;
+		const common = INCLUSION_BANDS[1].min;
+
+		const own = (entry.mainDeck ?? [])
+			.map((slot) => ({
+				name: cardLabel(slot),
+				share: inclusion.get(slot.name) ?? 0,
+				type: slot.card?.type as CardType | undefined,
+				art: slot.card ? { front: slot.card.frontArt, back: slot.card.backArt } : null
+			}))
+			.filter((row) => row.share < common)
+			.sort((a, b) => a.share - b.share);
+
+		// The archetype's report names cards without carrying their printing, so
+		// these have no art of their own: CardImage looks them up by name, which is
+		// what it does everywhere the caller knows nothing better.
+		const missing = archetype.cards
+			.filter((card) => !mine.has(card.name) && (inclusion.get(card.name) ?? 0) >= core)
+			.map((card) => ({
+				name: card.name,
+				share: inclusion.get(card.name) ?? 0,
+				type: undefined as CardType | undefined,
+				art: null
+			}))
+			.sort((a, b) => b.share - a.share);
+
+		return { decks, own, missing };
+	});
+
 	const GROUP_LABEL: Record<GroupKey, () => string> = {
 		ground: m.deck_group_ground,
 		space: m.deck_group_space,
@@ -86,19 +202,6 @@
 			};
 		}).filter((group) => group.cards.length > 0);
 	}
-
-	/**
-	 * What to call a slot: the card it resolved to, or the list's own text.
-	 *
-	 * A decklist registered in French writes French, and until now the page drew
-	 * that text verbatim - so an Italian reader got "Barrage Dévastateur" in a
-	 * list where the next row said "Collateral Damage", and neither in their own
-	 * language.
-	 */
-	const cardLabel = (slot: Slot) =>
-		slot.card
-			? `${slot.card.name}${slot.card.subtitle ? ` | ${slot.card.subtitle}` : ''}`
-			: slot.name;
 
 	/**
 	 * What became of the published list, said here rather than left to melee.
@@ -240,12 +343,19 @@
 					</div>
 					<!-- The base gets its art alongside the leader's: this is the one page
 						 with room for both, and a base is half of what identifies the deck.
-						 An aspect bucket has no printing to show, so CardImage falls back to
-						 a tile tinted with that aspect, carrying the name. -->
+						 The printing is named here, with the archetype under it: which base a
+						 deck actually played is a property of that deck, and the archetype is
+						 what it is counted as. A base that resolved to no printing has only
+						 the archetype, and CardImage falls back to a tile tinted with the
+						 aspect. -->
 					<div class="flex min-w-0 items-center gap-3">
 						<CardImage
-							name={entry.base}
+							name={basePrinting}
 							type="Base"
+							art={entry.baseCard
+								? { front: entry.baseCard.frontArt, back: entry.baseCard.backArt }
+								: null}
+							label={entry.base}
 							class="h-28 w-42 shrink-0"
 							tint={aspectSurface(entry.aspect)}
 						/>
@@ -253,8 +363,13 @@
 							<span class="text-xs text-muted-foreground">{m.deck_base()}</span>
 							<span class="flex min-w-0 items-center gap-1.5 font-semibold">
 								<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.aspect)}"></span>
-								<span class="truncate" title={entry.base}>{entry.base}</span>
+								<span class="truncate" title={basePrinting}>{basePrinting}</span>
 							</span>
+							{#if basePrinting !== entry.base}
+								<span class="truncate text-xs text-muted-foreground" title={entry.base}>
+									{m.deck_base_counted_as({ archetype: entry.base })}
+								</span>
+							{/if}
 						</div>
 					</div>
 				</a>
@@ -381,6 +496,64 @@
 					{/each}
 				</ul>
 			</Card>
+		{/if}
+
+		<!-- Two answers a reader wants before reading fifty card names: which aspect
+			 to name when a card is taken from this deck, and what this list does that
+			 its archetype does not. Side by side because both are read at a glance. -->
+		{#if spread.length > 0}
+			<div class="grid gap-4 lg:grid-cols-2">
+				<Card><AspectSpread items={spread} /></Card>
+
+				{#if comparison}
+					<Card>
+						<div class="flex flex-col gap-3">
+							<div class="flex flex-wrap items-baseline justify-between gap-2">
+								<h2 class="text-sm font-medium">{m.deck_vs_title()}</h2>
+								<span class="text-xs text-muted-foreground">
+									{m.deck_vs_scope({ decks: comparison.decks })}
+								</span>
+							</div>
+
+							{#if comparison.own.length === 0 && comparison.missing.length === 0}
+								<p class="text-sm text-muted-foreground">{m.deck_vs_none()}</p>
+							{:else}
+								{#each [{ id: 'own', rows: comparison.own, label: m.deck_vs_own(), hint: m.deck_vs_own_hint() }, { id: 'missing', rows: comparison.missing, label: m.deck_vs_missing(), hint: m.deck_vs_missing_hint() }] as group (group.id)}
+									{#if group.rows.length > 0}
+										<div class="flex flex-col gap-1">
+											<span class="text-xs font-medium">{group.label}</span>
+											<span class="text-xs text-muted-foreground">{group.hint}</span>
+											<ul class="flex flex-col divide-y divide-border/60">
+												{#each group.rows.slice(0, COMPARISON_ROWS) as row (row.name)}
+													<li class="flex items-center justify-between gap-3 py-1 text-sm">
+														<span class="flex min-w-0 items-center gap-2">
+															<CardImage
+																name={row.name}
+																type={row.type}
+																art={row.art}
+																class="h-12 w-9 shrink-0 bg-muted"
+															/>
+															<span class="min-w-0 truncate" title={row.name}>{row.name}</span>
+														</span>
+														<span class="shrink-0 text-xs text-muted-foreground tabular-nums">
+															{m.deck_vs_inclusion({ percent: Math.round(row.share) })}
+														</span>
+													</li>
+												{/each}
+												{#if group.rows.length > COMPARISON_ROWS}
+													<li class="py-1 text-xs text-muted-foreground">
+														{m.deck_vs_more({ count: group.rows.length - COMPARISON_ROWS })}
+													</li>
+												{/if}
+											</ul>
+										</div>
+									{/if}
+								{/each}
+							{/if}
+						</div>
+					</Card>
+				{/if}
+			</div>
 		{/if}
 
 		{#if deckNote}

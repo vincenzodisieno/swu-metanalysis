@@ -884,6 +884,69 @@ In cima alla lista aperta c'è la stessa riga: chi l'ha portata, come ha chiuso
 sul totale dei partecipanti, a quale evento, in che formato e in che data. Una
 lista senza niente di tutto questo attaccato è un mucchio di carte anonimo.
 
+Accanto ci sono leader e base, con le loro immagini, e la base è quella che il
+giocatore ha davvero giocato: la carta, non l'aspetto. Sotto compare *conta come
+Vigilance*, o qualunque sia l'archetipo, perché è così che quel mazzo entra
+nelle classifiche. Le due cose sono diverse apposta. Le basi comuni di ogni
+aspetto non fanno nulla se non reggere i danni, quindi per confrontare i mazzi
+valgono tutte come il loro aspetto — ma dietro *Vigilance* stanno quattordici
+basi diverse in un set solo, e quale hai scelto è parte del mazzo, non un
+dettaglio. Dal set HMW in poi lo è ancora di più, perché ci sono carte che
+guardano il mondo della base.
+
+### Gli aspetti che restano nel mazzo
+
+Sotto la lista c'è un riquadro con la **distribuzione degli aspetti**: quante
+copie, di quelle che il mazzo contiene, portano ciascun aspetto. Serve alla
+domanda che si fa al tavolo quando una carta viene presa dal mazzo e bisogna
+indovinarne l'aspetto: la risposta più probabile è scritta lì, con la sua
+percentuale.
+
+Tre cose da sapere per leggerlo senza sbagliare.
+
+Si contano le **copie**, non i nomi: tre copie della stessa carta sono tre
+occasioni che sia lei a uscire, e un mazzo non è un elenco di titoli.
+
+Le percentuali **sommano oltre cento**, ed è voluto. Una carta con due aspetti
+conta in entrambi, perché la domanda non è quale sia il suo aspetto ma se abbia
+quello che stai per dire — e nominare una delle due metà è comunque indovinare.
+
+Le carte **senza aspetto** hanno una riga tutta loro. Sono quelle che fanno
+fallire la scommessa, e nasconderle gonfierebbe ogni altra percentuale.
+
+Conta solo il mazzo principale: il sideboard, durante la partita, nel mazzo non
+c'è. Leader e base non entrano nel conto perché non sono carte del mazzo, ma
+sono ciò che ne decide gli aspetti, e infatti stanno lì accanto.
+
+Lo stesso riquadro c'è nella pagina di un archetipo, e lì i numeri sono la
+**lista media** di quell'archetipo, non la somma di tutte: è dichiarato sotto il
+riquadro, perché una media letta come totale è un numero sbagliato.
+
+### In cosa questa lista si discosta dal suo archetipo
+
+Accanto agli aspetti, un riquadro dice cosa questa lista fa di diverso dalle
+altre dello stesso archetipo, e lo dice in due elenchi.
+
+**Scelte di questa lista**: carte che meno di un terzo delle altre gioca. Sono
+le decisioni di chi l'ha costruita, il motivo per cui vale la pena aprirla.
+
+**Di solito c'è, qui manca**: carte che almeno l'80% delle liste gioca e che
+questa non ha. Una sola di queste righe dice più di venti carte uguali a tutte
+le altre.
+
+Le due soglie sono le stesse che la pagina dell'archetipo usa per dividere le
+carte in *fondamentali*, *comuni* e *flessibili*: se due pagine dicessero
+"solito" intendendo cose diverse, sarebbe peggio che non dirlo.
+
+Accanto al titolo c'è su quante liste il confronto è fatto. Se sono poche, il
+confronto vale poco, ed è per questo che il numero è scritto invece che
+sottinteso.
+
+Di ciascun elenco si vedono le poche righe che contano davvero — le scelte più
+rare e le assenze più clamorose — e sotto è scritto quante altre ce ne sono. Una
+lista può contenere trenta carte che l'archetipo di solito lascia fuori, e
+trenta righe non sarebbero più un confronto: sarebbero una seconda decklist.
+
 Sotto quella riga c'è il **percorso**: turno per turno, contro chi ha giocato,
 con quale mazzo, e come è finita — vinta, persa o pareggiata, con il punteggio
 delle singole partite accanto. Il nome dell'avversario apre la *sua* lista,
