@@ -569,64 +569,71 @@
 
 		<!-- Two answers a reader wants before reading fifty card names: which aspect
 			 to name when a card is taken from this deck, and what this list does that
-			 its archetype does not. Side by side because both are read at a glance. -->
+			 its archetype does not.
+			 Stacked, not side by side: the spread is five rows and the comparison is
+			 three lists, so in two columns of equal height the spread sat above eight
+			 hundred pixels of nothing. Each takes the width it can use - the bars
+			 want width, the three lists become three columns. -->
 		{#if spread.length > 0}
-			<div class="grid gap-4 lg:grid-cols-2">
-				<Card><AspectSpread items={spread} /></Card>
+			<Card><AspectSpread items={spread} /></Card>
+		{/if}
 
-				{#if comparison}
-					<Card>
-						<div class="flex flex-col gap-3">
-							<div class="flex flex-wrap items-baseline justify-between gap-2">
-								<h2 class="text-sm font-medium">{m.deck_vs_title()}</h2>
-								<span class="text-xs text-muted-foreground">
-									{m.deck_vs_scope({ decks: comparison.decks })}
-								</span>
-							</div>
+		{#if comparison}
+			<Card>
+				<div class="flex flex-col gap-3">
+					<div class="flex flex-wrap items-baseline justify-between gap-2">
+						<h2 class="text-sm font-medium">{m.deck_vs_title()}</h2>
+						<span class="text-xs text-muted-foreground">
+							{m.deck_vs_scope({ decks: comparison.decks })}
+						</span>
+					</div>
 
-							{#if comparison.own.length === 0 && comparison.missing.length === 0 && comparison.copies.length === 0}
-								<p class="text-sm text-muted-foreground">{m.deck_vs_none()}</p>
-							{:else}
-								{#each [{ id: 'own', rows: comparison.own, label: m.deck_vs_own(), hint: m.deck_vs_own_hint() }, { id: 'copies', rows: comparison.copies, label: m.deck_vs_copies(), hint: m.deck_vs_copies_hint() }, { id: 'missing', rows: comparison.missing, label: m.deck_vs_missing(), hint: m.deck_vs_missing_hint() }] as group (group.id)}
-									{#if group.rows.length > 0}
-										<div class="flex flex-col gap-1">
-											<span class="text-xs font-medium">{group.label}</span>
-											<span class="text-xs text-muted-foreground">{group.hint}</span>
-											<ul class="flex flex-col divide-y divide-border/60">
-												{#each group.rows.slice(0, COMPARISON_ROWS) as row (row.name)}
-													<li class="flex items-center justify-between gap-3 py-1 text-sm">
-														<span class="flex min-w-0 items-center gap-2">
-															<CardImage
-																name={row.name}
-																type={row.type}
-																art={row.art}
-																class="h-12 w-9 shrink-0 bg-muted"
-															/>
-															<span class="min-w-0 truncate" title={row.name}>{row.name}</span>
-														</span>
-														<span class="shrink-0 text-xs text-muted-foreground tabular-nums">
-															{#if row.mine !== null && row.theirs !== null}
-																{m.deck_vs_copies_value({ mine: row.mine, theirs: row.theirs })}
-															{:else}
-																{m.deck_vs_inclusion({ percent: Math.round(row.share) })}
-															{/if}
-														</span>
-													</li>
-												{/each}
-												{#if group.rows.length > COMPARISON_ROWS}
-													<li class="py-1 text-xs text-muted-foreground">
-														{m.deck_vs_more({ count: group.rows.length - COMPARISON_ROWS })}
-													</li>
-												{/if}
-											</ul>
-										</div>
-									{/if}
-								{/each}
-							{/if}
+					{#if comparison.own.length === 0 && comparison.missing.length === 0 && comparison.copies.length === 0}
+						<p class="text-sm text-muted-foreground">{m.deck_vs_none()}</p>
+					{:else}
+						<!-- The three lists as three columns where there is room: they are
+									 read against each other, not one after the other, and stacked
+									 they ran past the fold on their own. -->
+						<div class="grid gap-x-6 gap-y-4 lg:grid-cols-3">
+							{#each [{ id: 'own', rows: comparison.own, label: m.deck_vs_own(), hint: m.deck_vs_own_hint() }, { id: 'copies', rows: comparison.copies, label: m.deck_vs_copies(), hint: m.deck_vs_copies_hint() }, { id: 'missing', rows: comparison.missing, label: m.deck_vs_missing(), hint: m.deck_vs_missing_hint() }] as group (group.id)}
+								{#if group.rows.length > 0}
+									<div class="flex flex-col gap-1">
+										<span class="text-xs font-medium">{group.label}</span>
+										<span class="text-xs text-muted-foreground">{group.hint}</span>
+										<ul class="flex flex-col divide-y divide-border/60">
+											{#each group.rows.slice(0, COMPARISON_ROWS) as row (row.name)}
+												<li class="flex items-center justify-between gap-3 py-1 text-sm">
+													<span class="flex min-w-0 items-center gap-2">
+														<CardImage
+															name={row.name}
+															type={row.type}
+															art={row.art}
+															class="h-12 w-9 shrink-0 bg-muted"
+														/>
+														<span class="min-w-0 truncate" title={row.name}>{row.name}</span>
+													</span>
+													<span class="shrink-0 text-xs text-muted-foreground tabular-nums">
+														{#if row.mine !== null && row.theirs !== null}
+															{m.deck_vs_copies_value({ mine: row.mine, theirs: row.theirs })}
+														{:else}
+															{m.deck_vs_inclusion({ percent: Math.round(row.share) })}
+														{/if}
+													</span>
+												</li>
+											{/each}
+											{#if group.rows.length > COMPARISON_ROWS}
+												<li class="py-1 text-xs text-muted-foreground">
+													{m.deck_vs_more({ count: group.rows.length - COMPARISON_ROWS })}
+												</li>
+											{/if}
+										</ul>
+									</div>
+								{/if}
+							{/each}
 						</div>
-					</Card>
-				{/if}
-			</div>
+					{/if}
+				</div>
+			</Card>
 		{/if}
 
 		{#if deckNote}

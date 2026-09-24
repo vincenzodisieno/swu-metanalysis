@@ -1107,10 +1107,41 @@ e si apre sull'annuncio più recente che un confronto ce l'ha.
 
 ## Giocatori
 
-Lo storico personale. La lista si filtra **solo per nome**, di proposito: ogni
-numero qui è un aggregato sulla carriera, e la scheda che si apre cliccando mostra
-la carriera intera — filtrare la lista per set farebbe dire alle due pagine cose
-diverse.
+Lo storico personale, e la classifica. La lista si filtra per **nome, paese e
+periodo**: questi tre tagliano il campo su cui la classifica è misurata senza
+cambiare cosa viene misurato, e la scheda che si apre cliccando porta con sé gli
+stessi filtri, quindi le due pagine dicono la stessa cosa. Per set o per formato
+no, di proposito: quella sarebbe una domanda diversa su ciascuna delle due
+pagine, ed è su `/meta` che ogni numero risponde al taglio per set.
+
+Filtrando per paese si ottiene la classifica nazionale, che è il modo per cui
+questa pagina esiste.
+
+### Le colonne con cui si ordina
+
+Sono tre, e si leggono come quelle della tabella del meta: il numero grande è
+quello corretto, e sotto, in piccolo, c'è **su cosa poggia**.
+
+**Match vinti %** è quella da cui partire. La percentuale grezza premia chi ha
+giocato poco: tre match vinti su tre fanno 100%, e non dicono niente. Quella
+mostrata avvicina alla media del campo chi ha poche prove e lascia quasi intatto
+chi ne ha tante, con lo stesso metodo usato per gli archetipi. Sotto trovi la
+grezza e quanti match la reggono: chi ha 152 match passa da 83,9% a 79,3%, chi ne
+ha 319 passa da 76,6% a 74,8%. Più prove, meno correzione.
+
+**Top 8 %** è quante volte è arrivato nei primi otto, contata solo sugli eventi
+abbastanza grandi da avere un taglio — in un torneo da dieci persone arrivare
+ottavi non vuol dire niente — e smussata allo stesso modo. Sotto c'è il conto
+vero, per esempio *24 su 52 con taglio*.
+
+**Eventi in positivo** è in quanti tornei ha vinto più match di quanti ne ha
+persi, con sotto il conto. Distingue chi vince un torneo e poi sparisce da chi
+arriva in fondo quasi sempre.
+
+Dove al posto della percentuale c'è un trattino non significa zero: significa che
+non c'è niente dietro quel numero — nessun match giocato, o nessun evento con un
+taglio. Quei giocatori restano in fondo all'ordinamento invece di apparire in
+cima con la media del campo.
 
 Sotto ogni nome nell'elenco c'è **l'ultimo mazzo registrato** da quel giocatore:
 la carriera copre più set, e quello che uno gioca adesso dice più di quello che
@@ -1133,6 +1164,37 @@ base apre l'archetipo.
 
 Dove il giocatore ha una foto, **la miniatura in cima si apre**: a 48 pixel non
 si riconosce una faccia.
+
+### Cosa gioca, e come va
+
+Sotto lo storico ci sono quattro riquadri che rispondono alle due domande per cui
+una scheda si apre davvero.
+
+**Cosa gioca**: gli archetipi che ha portato, con quante liste, la percentuale di
+match vinti e il miglior piazzamento ottenuto con ciascuno.
+
+**Andamento nel tempo**: mese per mese, la percentuale di match vinti, disegnata
+come barre. Una carriera si legge per la forma che ha — se sta salendo, se è
+calata dopo una rotazione — e dodici numeri incolonnati quella forma non la
+mostrano.
+
+**Matchup personali**: contro quali archetipi ha giocato e come è andata. Solo
+da tre match in su: sotto quella soglia una percentuale è un lancio di moneta con
+la virgola.
+
+**Avversari più frequenti**: chi ha incontrato più spesso, e il bilancio con
+ciascuno.
+
+In tutti e tre gli elenchi di nomi ogni riga porta **l'immagine del leader** — o
+la foto dell'avversario, dove c'è: sei righe di testo si leggono una per una, sei
+leader si riconoscono in un colpo d'occhio.
+
+Due cose sul conteggio, perché cambiano i numeri. Un match è vinto quando le
+partite vinte superano le perse, non quando l'iscrizione si piazza bene: un
+record è fatto di match. E le iscrizioni di chi non ha pubblicato la lista **non
+contano come archetipo** — sono più numerose di qualunque mazzo vero e
+comparirebbero in cima a "cosa gioca" senza dire niente — però i loro match
+restano nel record e nell'andamento, perché quelle partite sono state giocate.
 
 ## Notizie
 

@@ -32,6 +32,22 @@ in one file and missing from the other is published with the text it has.
   lists choose; and the ones at least 80% run that are missing here. The
   thresholds are the ones the archetype page uses to split core, common and
   flexible.
+- **The player ranking.** Three new columns to sort by, written the way the meta
+  table writes the same idea — the corrected figure on top, what it rests on
+  underneath: **match win %** corrected for how much someone has played, **top 8
+  %** over events with a cut, and **winning events**, how many tournaments they
+  left having won more matches than they lost. The correction is the one the archetypes
+  already use: the less evidence there is, the closer the figure sits to the
+  field, so three matches won out of three no longer beat three hundred at 65%.
+  With the country and period filters it becomes a national ranking.
+- **A player's page says what they play and how it goes.** Four new boxes: the
+  archetypes they have brought with the record of each, how it has gone month by
+  month, their personal matchups against the other archetypes, and the opponents
+  they have met most often, each with its leader's art or their photo: a deck is
+  recognised by its leader before its name is read. Entries with no published
+  list do not count as an archetype — they outnumbered any real deck and would
+  have won every ranking — but their matches stay in the record, because they
+  were played.
 - **The sideboard says how common each answer is.** Beside every card, how many
   of the archetype's lists keep it there: the one everybody has is the shared
   plan, the one only they have is their own read of the field.

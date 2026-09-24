@@ -42,6 +42,7 @@ export type ScannedRoutes = {
     'cardAliases.cards.remove_alias': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cardSlots.cards.assign_slot': { paramsTuple?: []; params?: {} }
     'players.players.index': { paramsTuple?: []; params?: {} }
+    'players.players.insights': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers.organizers.index': { paramsTuple?: []; params?: {} }
     'organizers.organizers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -124,6 +125,7 @@ export type ScannedRoutes = {
     'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cardAliases.cards.aliases': { paramsTuple?: []; params?: {} }
     'players.players.index': { paramsTuple?: []; params?: {} }
+    'players.players.insights': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers.organizers.index': { paramsTuple?: []; params?: {} }
     'organizers.organizers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -190,6 +192,7 @@ export type ScannedRoutes = {
     'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cardAliases.cards.aliases': { paramsTuple?: []; params?: {} }
     'players.players.index': { paramsTuple?: []; params?: {} }
+    'players.players.insights': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers.organizers.index': { paramsTuple?: []; params?: {} }
     'organizers.organizers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

@@ -11,8 +11,7 @@
 	import PlayerAvatar from '$lib/components/common/PlayerAvatar.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import Stat from '$lib/components/common/Stat.svelte';
-	import { confidenceFloor } from '$lib/confidence';
-	import { createCareerListQuery } from '$lib/facets.svelte';
+	import { createCareerListQuery, facetsState } from '$lib/facets.svelte';
 	import { clearFiltersAction, type FilterDescriptor } from '$lib/list-query.svelte';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
@@ -43,19 +42,36 @@
 	 * is on /meta, where every number answers to the cut.
 	 */
 	const filters: FilterDescriptor[] = $derived([
-		{ field: 'name', label: m.filter_name(), type: 'text' }
+		{ field: 'name', label: m.filter_name(), type: 'text' },
+		/*
+		 * Country and period, and deliberately not set or format.
+		 *
+		 * These two cut the field the ranking is measured against without
+		 * changing what is being measured: "the best in Italy this season" is a
+		 * question about the same career numbers over fewer events, and the
+		 * career page the row opens carries the same two filters, so the two
+		 * pages agree. A set or format filter would answer a different question
+		 * on each page, which is why the list used to take neither.
+		 */
+		{
+			field: 'country',
+			label: m.filter_country(),
+			type: 'autocomplete',
+			options: facetsState.countries
+		},
+		/* A range of days, not the ban-to-ban periods: those are defined inside a
+		   set, and this page deliberately takes no set filter. */
+		{ field: 'date', label: m.filter_date(), type: 'dateRange' }
 	]);
 
 	const clearFilters = $derived(clearFiltersAction(filters, query, m.filters_clear()));
 
-	/**
-	 * The match counts seen so far, so the colouring bar can be read off the
-	 * table rather than fixed; see confidenceFloor. Only the loaded rows are
-	 * available - the list is paged - so it firms up as the reader scrolls
-	 * rather than being right from the first batch.
+	/*
+	 * The threshold that used to grey out a rate resting on too few matches is
+	 * gone, and so is the tally it was read from: the correction does that job
+	 * now, and it does it inside the number rather than beside it. A figure that
+	 * has already been pulled toward the field does not also need to be dimmed.
 	 */
-	let seenMatchCounts = $state<number[]>([]);
-	const minMatches = $derived(confidenceFloor(seenMatchCounts, 3));
 
 	async function loadMore(startIndex: number, count: number): Promise<Player[]> {
 		const page = Math.floor(startIndex / count) + 1;
@@ -73,10 +89,6 @@
 			return [];
 		}
 		loadError = false;
-		seenMatchCounts = [
-			...(startIndex === 0 ? [] : seenMatchCounts),
-			...result.data.map((player) => player.matchCount)
-		];
 		return result.data;
 	}
 </script>
@@ -114,29 +126,68 @@
 {#snippet matchesCell(p: Player)}
 	<span class="tabular-nums">{p.matchCount}</span>
 {/snippet}
-{#snippet matchWinCell(p: Player)}
-	<!-- Coloured only once there are enough matches to mean anything; a 2-0
-		 weekend is not a 100% player. -->
-	<span
-		class="tabular-nums {p.matchCount < minMatches
-			? 'text-muted-foreground'
-			: p.matchWinPercentage >= 55
-				? 'text-success'
-				: p.matchWinPercentage <= 45
-					? 'text-destructive'
-					: ''}"
-	>
-		{p.matchWinPercentage.toFixed(1)}%
-	</span>
+<!-- The three the ranking is read by, written the way the meta table writes the
+	 same idea: the corrected figure on top, and under it the raw one with the
+	 evidence behind it. A shrunk rate printed alone is a number somebody has to
+	 take on trust, and this site does not ask for that anywhere else.
+	 A dash, not a zero, where there is nothing behind it: a player with no match
+	 has no rate, and a zero would be read as a bad one. -->
+{#snippet ratingCell(p: Player)}
+	{#if p.rating === null}
+		<span class="text-muted-foreground">{m.players_metric_none()}</span>
+	{:else}
+		<div class="flex flex-col">
+			<span
+				class="font-medium tabular-nums {p.rating >= 55
+					? 'text-success'
+					: p.rating <= 45
+						? 'text-destructive'
+						: ''}"
+			>
+				{p.rating.toFixed(1)}%
+			</span>
+			<span class="text-sm text-muted-foreground tabular-nums">
+				{m.players_rating_detail({
+					raw: p.matchWinPercentage.toFixed(1),
+					matches: p.matchCount
+				})}
+			</span>
+		</div>
+	{/if}
 {/snippet}
-{#snippet gameWinCell(p: Player)}
-	<span class="text-muted-foreground tabular-nums">{p.gameWinPercentage.toFixed(1)}%</span>
+
+{#snippet conversionCell(p: Player)}
+	{#if p.conversion === null}
+		<span class="text-muted-foreground">{m.players_metric_none()}</span>
+	{:else}
+		<div class="flex flex-col">
+			<span class="tabular-nums">{p.conversion.toFixed(1)}%</span>
+			<span class="text-sm text-muted-foreground tabular-nums">
+				{m.players_conversion_detail({ top8: p.top8, events: p.cutEntries })}
+			</span>
+		</div>
+	{/if}
 {/snippet}
+
+{#snippet consistencyCell(p: Player)}
+	{#if p.consistency === null}
+		<span class="text-muted-foreground">{m.players_metric_none()}</span>
+	{:else}
+		<div class="flex flex-col">
+			<span class="tabular-nums">{p.consistency.toFixed(1)}%</span>
+			<span class="text-sm text-muted-foreground tabular-nums">
+				{m.players_consistency_detail({ won: p.winningEvents, events: p.playedEvents })}
+			</span>
+		</div>
+	{/if}
+{/snippet}
+
 {#snippet lastSeenCell(p: Player)}
 	<span class="whitespace-nowrap text-muted-foreground tabular-nums">
 		{formatDate(p.lastSeen)}
 	</span>
 {/snippet}
+
 {#snippet viewCell(p: Player)}
 	<div class="flex justify-end">
 		<Button
@@ -152,9 +203,6 @@
 	</div>
 {/snippet}
 
-<!-- On a phone the table had room for the name and one percentage; the rest of
-	 a player's record - events, matches, game win, last seen - was behind three
-	 breakpoints nobody on a phone reaches. Stacked, it all fits. -->
 {#snippet playerCard(p: Player)}
 	<a
 		href={resolve('/(site)/(public)/players/[id]', { id: String(p.id) })}
@@ -178,14 +226,17 @@
 		<div class="grid grid-cols-3 gap-2 border-t border-border pt-2">
 			<Stat label={m.players_column_tournaments()} value={String(p.tournamentCount)} />
 			<Stat label={m.players_column_matches()} value={String(p.matchCount)} />
+			<!-- The corrected figure, as in the table: two views of the same list
+				 showing two different numbers under the same idea is worse than
+				 either of them. -->
 			<Stat
-				label={m.players_column_match_win()}
-				value="{p.matchWinPercentage.toFixed(1)}%"
-				valueClass={p.matchCount < minMatches
+				label={m.players_column_rating()}
+				value={p.rating === null ? m.players_metric_none() : `${p.rating.toFixed(1)}%`}
+				valueClass={p.rating === null
 					? 'text-muted-foreground'
-					: p.matchWinPercentage >= 55
+					: p.rating >= 55
 						? 'text-success'
-						: p.matchWinPercentage <= 45
+						: p.rating <= 45
 							? 'text-destructive'
 							: ''}
 			/>
@@ -197,6 +248,11 @@
 	<PageTitle title={m.players_title()} />
 
 	<FilterBar {filters} {query} />
+
+	<!-- Said once, under the table, because a column heading has no room for it:
+		 two of these three are shrunk toward the field, and a percentage that has
+		 been corrected reads exactly like one that has not. -->
+	<p class="-mt-2 text-xs text-muted-foreground">{m.players_columns_hint()}</p>
 
 	<InfiniteTable
 		columns={[
@@ -216,18 +272,26 @@
 				sortField: 'matchCount'
 			},
 			{
-				key: 'matchWin',
-				header: m.players_column_match_win(),
-				cell: matchWinCell,
-				sortField: 'matchWinPercentage'
+				key: 'rating',
+				header: m.players_column_rating(),
+				cell: ratingCell,
+				sortField: 'rating'
 			},
 			{
-				key: 'gameWin',
-				header: m.players_column_game_win(),
-				cell: gameWinCell,
-				class: 'hidden lg:table-cell',
-				sortField: 'gameWinPercentage'
+				key: 'conversion',
+				header: m.players_column_conversion(),
+				cell: conversionCell,
+				class: 'hidden md:table-cell',
+				sortField: 'conversion'
 			},
+			{
+				key: 'consistency',
+				header: m.players_column_consistency(),
+				cell: consistencyCell,
+				class: 'hidden lg:table-cell',
+				sortField: 'consistency'
+			},
+
 			{
 				key: 'lastSeen',
 				header: m.players_column_last_seen(),
