@@ -2,7 +2,7 @@ import { BaseCommand, flags } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
 import db from '@adonisjs/lucid/services/db'
 import DecklistAuditManager, { type DecklistCensusRow } from '#managers/decklist_audit_manager'
-import { fetchDecklistPages } from '#managers/scraper_manager'
+import { streamDecklistPages } from '#managers/scraper_manager'
 import transactionService from '#services/transaction_service'
 import { isIsoDate } from '#constants/weeks'
 
@@ -96,8 +96,53 @@ export default class RereadDecklists extends BaseCommand {
 
     this.logger.info(`Rereading ${wanted.length} lists…`)
 
-    const pages = await fetchDecklistPages(
-      [...new Set(wanted.map((entry) => entry.url))],
+    /*
+     * One list at a time, written the moment it is read.
+     *
+     * Collecting them first and writing afterwards is what a first version did,
+     * and it died on the real archive: the API's container gives node a 432MB
+     * heap, and eleven thousand parsed decklists do not fit in it - the run
+     * aborted at fourteen hundred with the heap exhausted, having written
+     * nothing. Nothing here needs two lists at once.
+     */
+    const entriesByUrl = new Map<string, typeof wanted>()
+    for (const entry of wanted) {
+      const held = entriesByUrl.get(entry.url)
+      if (held) held.push(entry)
+      else entriesByUrl.set(entry.url, [entry])
+    }
+
+    const counted = new Map<string, number>()
+    let written = 0
+    let empty = 0
+
+    const { failed } = await streamDecklistPages(
+      [...entriesByUrl.keys()],
+      async (url, list) => {
+        /*
+         * A page that yielded nothing is a read that failed, not a list that is
+         * empty. Melee throttles a run this size, and answering with an empty
+         * page is how it does it: written down, that turns a complete list into
+         * an absent one and deletes the cards we already had. Thirty-five lists
+         * in one window of a test run. Left alone, they are read again next
+         * time - which is what `unread` in the census is for.
+         */
+        if (list.state === 'absent' && list.mainDeck.length === 0 && list.sideboard.length === 0) {
+          empty += 1
+          return
+        }
+
+        /*
+         * One transaction per entry, so a run that stops in the middle leaves
+         * every list it did reach applied whole, and the next run starts from a
+         * consistent archive rather than a half-written one.
+         */
+        for (const entry of entriesByUrl.get(url) ?? []) {
+          await this.inTransaction(() => audit.apply(entry.id, list))
+          counted.set(list.state, (counted.get(list.state) ?? 0) + 1)
+          written += 1
+        }
+      },
       (done, total) => {
         // Every hundred: one line per list would bury the census under
         // thousands of them.
@@ -105,30 +150,10 @@ export default class RereadDecklists extends BaseCommand {
       }
     )
 
-    const counted = new Map<string, number>()
-    let written = 0
-    let missed = 0
-
-    for (const entry of wanted) {
-      const list = pages[entry.url]
-      if (!list) {
-        missed += 1
-        continue
-      }
-
-      /*
-       * One transaction per entry, so a run that stops in the middle leaves
-       * every list it did reach applied whole, and the next run starts from a
-       * consistent archive rather than a half-written one.
-       */
-      await this.inTransaction(() => audit.apply(entry.id, list))
-      counted.set(list.state, (counted.get(list.state) ?? 0) + 1)
-      written += 1
-    }
-
     this.logger.info(
       `Rewritten ${written} lists` +
-        (missed > 0 ? `, ${missed} could not be fetched` : '') +
+        (failed > 0 ? `, ${failed} could not be fetched` : '') +
+        (empty > 0 ? `, ${empty} came back empty and were left as they were` : '') +
         ` — ${[...counted].map(([state, count]) => `${state} ${count}`).join(', ')}`
     )
 
