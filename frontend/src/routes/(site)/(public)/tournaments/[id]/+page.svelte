@@ -13,6 +13,11 @@
 	import Badge from '$lib/components/common/Badge.svelte';
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import Tabs from '$lib/components/common/Tabs.svelte';
+	import TournamentBracket, {
+		bracketRounds
+	} from '$lib/components/tournaments/TournamentBracket.svelte';
+	import TournamentCards from '$lib/components/tournaments/TournamentCards.svelte';
+	import TournamentMeta from '$lib/components/tournaments/TournamentMeta.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import type { PageProps } from './$types';
@@ -53,10 +58,28 @@
 		return archetypePath(deck.leader, deck.base);
 	}
 
+	/**
+	 * The rounds that are a top cut, or none; see bracketRounds.
+	 *
+	 * An event that ended in swiss has no bracket, and a tab that opens on
+	 * "nothing to draw" is worse than a tab that is not there.
+	 */
+	const bracket = $derived(bracketRounds(tournament?.rounds ?? []));
+
+	/*
+	 * The event's own answers to the questions the meta pages answer for a
+	 * season, then the record: what the room played, how the archetypes in it did
+	 * against each other, what it brought that the format does not, and the cut.
+	 * The standings and the round-by-round stay first because they are what
+	 * somebody who was there is looking for.
+	 */
 	const tabs = $derived(
 		tournament
 			? [
 					{ id: 'standings', label: m.tournaments_leaderboard() },
+					{ id: 'meta', label: m.tournament_tab_meta() },
+					{ id: 'cards', label: m.tournament_tab_cards() },
+					...(bracket.length > 0 ? [{ id: 'bracket', label: m.tournament_tab_bracket() }] : []),
 					...(tournament.rounds ?? []).map((round) => ({ id: String(round.id), label: round.name }))
 				]
 			: []
@@ -265,7 +288,7 @@
 						{#if tournament.organizer}
 							<a
 								class="text-primary hover:underline"
-								href={resolve('/(site)/(admin)/organizers/[id]', {
+								href={resolve('/(site)/(public)/organizers/[id]', {
 									id: String(tournament.organizer.id)
 								})}
 							>
@@ -406,6 +429,12 @@
 					{:else}
 						<p class="text-sm text-muted-foreground">{m.common_no_results()}</p>
 					{/if}
+				{:else if active === 'meta'}
+					<TournamentMeta tournamentId={tournament.id} />
+				{:else if active === 'cards'}
+					<TournamentCards tournamentId={tournament.id} />
+				{:else if active === 'bracket'}
+					<TournamentBracket rounds={bracket} entries={tournament.entries} />
 				{:else}
 					{#each tournament.rounds ?? [] as round (round.id)}
 						{#if active === String(round.id)}

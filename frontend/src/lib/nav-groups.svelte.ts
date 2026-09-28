@@ -100,6 +100,7 @@ export function navGroups(): NavGroup[] {
 					icon: SECTION_ICONS['/tournaments']
 				},
 				{ href: resolve('/players'), label: m.nav_players(), icon: SECTION_ICONS['/players'] },
+				{ href: resolve('/where'), label: m.where_title(), icon: SECTION_ICONS['/where'] },
 				{
 					href: resolve('/organizers'),
 					label: m.nav_organizers(),

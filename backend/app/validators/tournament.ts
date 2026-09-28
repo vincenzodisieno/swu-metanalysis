@@ -10,3 +10,8 @@ export const listTournamentsValidator = vine.create({
   type: vine.string().trim().optional(),
   set: vine.string().trim().optional(),
 })
+
+export const listPlacesValidator = vine.create({
+  /** Spelled as the archive stores it - "Italy" - which is what the facets return. */
+  country: vine.string().trim().minLength(1).optional(),
+})

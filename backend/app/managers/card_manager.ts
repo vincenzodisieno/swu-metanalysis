@@ -79,10 +79,23 @@ type OfficialCard = {
   aspects?: OfficialNamedList
   arenas?: OfficialNamedList
   traits?: OfficialNamedList
+  keywords?: OfficialNamedList
   variantTypes?: OfficialNamedList
   variantOf?: { data?: { attributes?: { cardUid?: string | null } } | null }
   artFront?: OfficialArt
   artBack?: OfficialArt
+  /* What the card does, and the two boxes that are not the main text: a
+     leader's deploy line and its epic action are printed apart from it on the
+     card and read apart from it. `rules` is the publisher's rulings and errata,
+     which belong to the card and not to a printing. */
+  text?: string | null
+  deployBox?: string | null
+  epicAction?: string | null
+  rules?: string | null
+  unique?: boolean | null
+  upgradePower?: number | string | null
+  upgradeHp?: number | string | null
+  artist?: string | null
 }
 
 type OfficialArt = {
@@ -478,6 +491,14 @@ export default class CardManager extends ReadManager<typeof Card> {
       card.setName = translation.setName ?? card.setName
       if (translation.traits?.length) card.traits = translation.traits
       if (translation.arenas?.length) card.arenas = translation.arenas
+      if (translation.keywords?.length) card.keywords = translation.keywords
+
+      // What the card says. A set is translated some weeks after it is
+      // released, so a card with no text in this language keeps the English -
+      // an empty rules box reads as a card that does nothing.
+      card.text = translation.text ?? card.text
+      card.deployBox = translation.deployBox ?? card.deployBox
+      card.epicAction = translation.epicAction ?? card.epicAction
 
       /*
        * The picture belongs to the printing, not to the card.
@@ -681,10 +702,19 @@ export default class CardManager extends ReadManager<typeof Card> {
         // without the subtitle - sources write it both ways.
         key: cardKey(card.title!, card.subtitle || undefined),
         nameKey: cardKey(card.title!),
-        meleeSlug: meleeSlug(card.title!, card.subtitle),
+        /* No melee slug here, unlike the card. melee publishes its decklists
+           against its own English card database, so the slug it links a card by
+           is built from the English name - a slug built from the Italian one
+           would match nothing, and `card_translations` has no column to put it
+           in. Writing it anyway made every translation import fail outright,
+           which is why translated rules text arrives only now. */
         type: named(card.type),
         traits: namedList(card.traits),
         arenas: namedList(card.arenas),
+        keywords: namedList(card.keywords),
+        text: card.text || null,
+        deployBox: card.deployBox || null,
+        epicAction: card.epicAction || null,
         rarity: named(card.rarity),
         setName,
         frontArt: artUrl(card.artFront),
@@ -732,6 +762,15 @@ export default class CardManager extends ReadManager<typeof Card> {
         power: asNumber(card.power),
         hp: asNumber(card.hp),
         rarity: named(card.rarity),
+        text: card.text || null,
+        deployBox: card.deployBox || null,
+        epicAction: card.epicAction || null,
+        rules: card.rules || null,
+        keywords: namedList(card.keywords),
+        isUnique: card.unique === true,
+        upgradePower: asNumber(card.upgradePower),
+        upgradeHp: asNumber(card.upgradeHp),
+        artist: card.artist || null,
         frontArt: artUrl(card.artFront)!,
         backArt: artUrl(card.artBack),
         mainSet,

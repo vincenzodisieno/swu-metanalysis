@@ -62,6 +62,9 @@ export interface ApiDefinition {
     tournaments: {
       index: typeof routes['tournaments.tournaments.index']
       facets: typeof routes['tournaments.tournaments.facets']
+      places: typeof routes['tournaments.tournaments.places']
+      cards: typeof routes['tournaments.tournaments.cards']
+      decks: typeof routes['tournaments.tournaments.decks']
       show: typeof routes['tournaments.tournaments.show']
     }
     upcoming: {
@@ -90,10 +93,14 @@ export interface ApiDefinition {
     organizers: {
       index: typeof routes['organizers.organizers.index']
       show: typeof routes['organizers.organizers.show']
-      contact: typeof routes['organizers.organizers.contact']
-      draft: typeof routes['organizers.organizers.draft']
-      send: typeof routes['organizers.organizers.send']
-      outcome: typeof routes['organizers.organizers.outcome']
+    }
+  }
+  organizersContact: {
+    organizers: {
+      contact: typeof routes['organizers_contact.organizers.contact']
+      draft: typeof routes['organizers_contact.organizers.draft']
+      send: typeof routes['organizers_contact.organizers.send']
+      outcome: typeof routes['organizers_contact.organizers.outcome']
     }
   }
   formatChanges: {
@@ -138,6 +145,7 @@ export interface ApiDefinition {
       alias: typeof routes['cards.cards.alias']
       prices: typeof routes['cards.cards.prices']
       printings: typeof routes['cards.cards.printings']
+      show: typeof routes['cards.cards.show']
       index: typeof routes['cards.cards.index']
     }
   }

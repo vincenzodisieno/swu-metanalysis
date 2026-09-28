@@ -11,9 +11,9 @@ import Newspaper from '@lucide/svelte/icons/newspaper';
 import Sigma from '@lucide/svelte/icons/sigma';
 import CalendarDays from '@lucide/svelte/icons/calendar-days';
 import Store from '@lucide/svelte/icons/store';
+import MapPin from '@lucide/svelte/icons/map-pin';
 import ScrollText from '@lucide/svelte/icons/scroll-text';
 import Rocket from '@lucide/svelte/icons/rocket';
-import Search from '@lucide/svelte/icons/search';
 import SearchX from '@lucide/svelte/icons/search-x';
 import Shield from '@lucide/svelte/icons/shield';
 import Swords from '@lucide/svelte/icons/swords';
@@ -41,7 +41,6 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/releases': Rocket,
 	'/meta': ChartColumn,
 	'/meta/trend': TrendingUp,
-	'/meta/card': Search,
 	'/matchups': Swords,
 	'/method': Sigma,
 	'/weekly': CalendarDays,
@@ -50,6 +49,7 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/tournaments': Trophy,
 	'/players': UsersRound,
 	'/organizers': Store,
+	'/where': MapPin,
 	'/cards': Layers,
 	'/sign-ins': DoorOpen,
 	'/entries': ScrollText,

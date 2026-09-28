@@ -1,6 +1,7 @@
+import MetaManager from '#managers/meta_manager'
 import TournamentManager from '#managers/tournament_manager'
 import TournamentTransformer from '#transformers/tournament_transformer'
-import { listTournamentsValidator } from '#validators/tournament'
+import { listPlacesValidator, listTournamentsValidator } from '#validators/tournament'
 import type { HttpContext } from '@adonisjs/core/http'
 
 export default class TournamentsController {
@@ -12,9 +13,38 @@ export default class TournamentsController {
     return serialize(TournamentTransformer.paginate(tournaments.all(), tournaments.getMeta()))
   }
 
+  /**
+   * Where the game is played, by country and venue; see TournamentManager.places.
+   *
+   * Takes one country and nothing else: the page is either the world or one
+   * country, and every other narrowing it could offer would be a filter on a
+   * question - "is there anything near me" - that has no other axis.
+   */
+  async places({ request }: HttpContext) {
+    const { country } = await request.validateUsing(listPlacesValidator)
+
+    return { data: await new TournamentManager().places(country) }
+  }
+
   /** The values the filter bar offers; see TournamentManager.facets. */
   async facets({}: HttpContext) {
     return { data: await new TournamentManager().facets() }
+  }
+
+  /**
+   * What this event played, and what it played differently from its field.
+   *
+   * On the tournament rather than on meta: the scope is the event itself, and
+   * the answer is about it rather than about a card. See
+   * MetaManager.getTournamentCards.
+   */
+  async cards({ params }: HttpContext) {
+    return { data: await new MetaManager().getTournamentCards(Number(params.id)) }
+  }
+
+  /** The room's composition against the field's; see MetaManager.getTournamentDecks. */
+  async decks({ params }: HttpContext) {
+    return { data: await new MetaManager().getTournamentDecks(Number(params.id)) }
   }
 
   async show({ params, serialize }: HttpContext) {

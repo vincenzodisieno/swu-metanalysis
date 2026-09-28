@@ -48,7 +48,7 @@
 	}
 
 	const href = (row: Organizer) =>
-		resolve('/(site)/(admin)/organizers/[id]', { id: String(row.id) });
+		resolve('/(site)/(public)/organizers/[id]', { id: String(row.id) });
 </script>
 
 <!-- L'insegna occupa uno slot fisso come l'avatar nella lista giocatori, così

@@ -297,6 +297,56 @@ export type CardPriceMove = {
   to: string
 }
 
+/** One archetype as an event brought it, against how the field brings it. */
+export type TournamentDeck = {
+  leader: string
+  base: string
+  aspect: string
+  /** Decklists of this archetype at the event, and the share of the room that is. */
+  entries: number
+  share: number
+  /** The same share over the field this event is read against. */
+  fieldShare: number | null
+  delta: number | null
+  matches: number
+  wins: number
+  draws: number
+  /** Raw, always: five rounds leave nothing to shrink toward. */
+  winPercentage: number | null
+  /** Best finish the archetype reached here, null where nobody was placed. */
+  best: number | null
+}
+
+export type TournamentDecksReport = {
+  entries: number
+  fieldEntries: number
+  field: { set: string | null; format: string | null }
+  decks: TournamentDeck[]
+}
+
+/** One card as an event ran it, against how the wider field runs the same card. */
+export type TournamentCard = {
+  cardId: number | null
+  name: string
+  /** Decklists of this event with it in the main deck. */
+  decks: number
+  inclusion: number
+  /** The same share over the field this event is read against. Null if unplayed there. */
+  fieldInclusion: number | null
+  delta: number | null
+  averageCopies: number
+}
+
+export type TournamentCardsReport = {
+  /** Countable decklists in the event, and in the field it is compared against. */
+  decks: number
+  fieldDecks: number
+  /** What the comparison is against, in words the page can print. */
+  field: { set: string | null; format: string | null }
+  mostPlayed: TournamentCard[]
+  standOut: TournamentCard[]
+}
+
 export type CardHighlightsReport = {
   /** The field the two shortlists are measured over, so a reader can size them. */
   decks: number
@@ -421,6 +471,12 @@ export const CONVERSION_MIN_PLAYERS = 16
 const META_SHARE_CAP = 15
 const WIN_BASELINE = 50
 const WIN_SOFTNESS = 10
+
+/** How many cards each of the tournament's two shortlists holds. */
+const TOURNAMENT_CARD_LIMIT = 12
+
+/** A card has to be in this share of the room before it can be a signature. */
+const STAND_OUT_FLOOR = 0.05
 
 /** How many cards each dashboard shortlist holds, unless the caller asks otherwise. */
 const HIGHLIGHT_LIMIT = 5
@@ -1486,6 +1542,239 @@ export default class MetaManager {
       summary: cardSummary(rows, archetypes, decks),
       trend: await this.getCardTrend(cardId, scope),
       archetypes,
+    }
+  }
+
+  /**
+   * What the room was made of, read against the field it belongs to.
+   *
+   * A list of archetypes with their counts is the standings again, in fewer
+   * words. The question this can answer and the standings cannot is which decks
+   * this room had *more* of than the format does, and which ones stayed home -
+   * so every archetype carries its share here beside its share over every event
+   * of the same set and format, and the gap between the two.
+   *
+   * The win rate is raw, and stays raw: over the handful of rounds an event
+   * lasts there is nothing to shrink toward, and a corrected figure would
+   * answer "how good is this deck", which no single Sunday can.
+   */
+  async getTournamentDecks(tournamentId: number): Promise<TournamentDecksReport> {
+    const trx = transactionService.getTransaction()
+
+    const event = await trx.rawQuery(`select "set", format from tournaments where id = :id`, {
+      id: tournamentId,
+    })
+    const row = (event.rows as Record<string, unknown>[])[0]
+    if (!row) throw new Error(`No tournament with id ${tournamentId}`)
+
+    const set = (row.set as string | null) ?? null
+    const format = (row.format as string | null) ?? null
+
+    /*
+     * Entries lead and matches follow, rather than the usual way round: a deck
+     * that was registered and dropped before round one is still part of what
+     * the room was made of, and the join the other way would lose it.
+     */
+    const result = await trx.rawQuery(
+      `with here as (
+         select e.id as entry_id, ${LEADER} as leader, ${BASE} as base, ${ASPECT} as aspect,
+                min(e."rank") as rank,
+                count(m.id) filter (where m.opponent_entry_id is not null)::int as matches,
+                count(m.id) filter (
+                  where m.opponent_entry_id is not null and m.winner = 'player'
+                )::int as wins,
+                count(m.id) filter (
+                  where m.opponent_entry_id is not null and m.winner = 'draw'
+                )::int as draws
+         from entries e
+         left join cards lc on lc.id = e.leader_card_id
+         left join cards bc on bc.id = e.base_card_id
+         left join matches m on m.entry_id = e.id
+         where e.tournament_id = :id and ${KNOWN}
+         group by e.id, 2, 3, 4
+       ),
+       field as (
+         select ${LEADER} as leader, ${BASE} as base, count(distinct e.id)::int as entries
+         from entries e
+         join tournaments t on t.id = e.tournament_id
+         left join cards lc on lc.id = e.leader_card_id
+         left join cards bc on bc.id = e.base_card_id
+         where ${KNOWN}
+           and (:set = '' or t."set" = :set)
+           and (:format = '' or t.format = :format)
+         group by 1, 2
+       )
+       select h.leader, h.base, max(h.aspect) as aspect,
+              count(*)::int as entries,
+              min(h.rank)::int as best,
+              coalesce(sum(h.matches), 0)::int as matches,
+              coalesce(sum(h.wins), 0)::int as wins,
+              coalesce(sum(h.draws), 0)::int as draws,
+              max(f.entries)::int as "fieldEntries",
+              (select count(*) from here)::int as "hereTotal",
+              (select coalesce(sum(entries), 0) from field)::int as "fieldTotal"
+       from here h
+       left join field f on f.leader = h.leader and f.base = h.base
+       group by h.leader, h.base`,
+      // Empty strings rather than nulls; see getTournamentCards.
+      { id: tournamentId, set: set ?? '', format: format ?? '' }
+    )
+
+    const rows = result.rows as Record<string, unknown>[]
+    const entries = Number(rows[0]?.hereTotal ?? 0)
+    const fieldEntries = Number(rows[0]?.fieldTotal ?? 0)
+
+    const decks: TournamentDeck[] = rows
+      .map((deck) => {
+        const count = Number(deck.entries ?? 0)
+        const share = entries > 0 ? round2((count / entries) * 100) : 0
+        const inField = deck.fieldEntries === null ? null : Number(deck.fieldEntries)
+        const fieldShare =
+          inField === null || fieldEntries === 0 ? null : round2((inField / fieldEntries) * 100)
+        const matches = Number(deck.matches ?? 0)
+        const wins = Number(deck.wins ?? 0)
+        const draws = Number(deck.draws ?? 0)
+
+        return {
+          leader: String(deck.leader),
+          base: String(deck.base),
+          aspect: String(deck.aspect ?? ''),
+          entries: count,
+          share,
+          fieldShare,
+          delta: fieldShare === null ? null : round2(share - fieldShare),
+          matches,
+          wins,
+          draws,
+          // A draw is half a win, as everywhere else on this site.
+          winPercentage: matches > 0 ? round2(((wins + draws / 2) / matches) * 100) : null,
+          best: deck.best === null ? null : Number(deck.best),
+        }
+      })
+      .sort((a, b) => b.entries - a.entries || a.leader.localeCompare(b.leader))
+
+    return { entries, fieldEntries, field: { set, format }, decks }
+  }
+
+  /**
+   * What an event played, and what it played differently.
+   *
+   * The first half is the obvious one - the cards most of the room ran. The
+   * second is the half worth opening the page for: the same cards measured
+   * against the field this event belongs to, so a reader sees what this room
+   * brought that the rest of the format does not, and what the rest of the
+   * format runs that this room left at home.
+   *
+   * The comparison is against the same set and format across every event,
+   * because those are what decide which cards are legal - comparing a Premier
+   * event to a pool that includes Limited decks would report the whole card
+   * base as an anomaly. The event itself stays in the baseline: taking it out
+   * would make a large event stand out against a field it largely is.
+   */
+  async getTournamentCards(
+    tournamentId: number,
+    limit = TOURNAMENT_CARD_LIMIT
+  ): Promise<TournamentCardsReport> {
+    const trx = transactionService.getTransaction()
+    const size = Math.max(1, Math.trunc(limit))
+
+    const event = await trx.rawQuery(`select "set", format from tournaments where id = :id`, {
+      id: tournamentId,
+    })
+    const row = (event.rows as Record<string, unknown>[])[0]
+    if (!row) throw new Error(`No tournament with id ${tournamentId}`)
+
+    const set = (row.set as string | null) ?? null
+    const format = (row.format as string | null) ?? null
+
+    /*
+     * Decks, not copies, on both sides: "three quarters of the room had one"
+     * is the statement being compared, and a card someone ran four of is not
+     * four decks. The average copies ride along because two decks running one
+     * copy and two running four are the same inclusion and not the same choice.
+     */
+    const result = await trx.rawQuery(
+      `with here as (
+         select e.id
+         from entries e
+         where e.tournament_id = :id and ${COUNTABLE_DECK}
+       ),
+       field as (
+         select e.id
+         from entries e
+         join tournaments t on t.id = e.tournament_id
+         where ${COUNTABLE_DECK}
+           and (:set = '' or t."set" = :set)
+           and (:format = '' or t.format = :format)
+       ),
+       here_cards as (
+         select dc.card_id, min(dc.name) as name,
+                count(distinct dc.entry_id)::int as decks,
+                avg(dc.quantity)::float8 as copies
+         from deck_cards dc
+         join here on here.id = dc.entry_id
+         where dc.zone = 'main'
+         group by dc.card_id
+       ),
+       field_cards as (
+         select dc.card_id, count(distinct dc.entry_id)::int as decks
+         from deck_cards dc
+         join field on field.id = dc.entry_id
+         where dc.zone = 'main'
+         group by dc.card_id
+       )
+       select h.card_id as "cardId", h.name, h.decks, h.copies,
+              f.decks as "fieldDecks",
+              (select count(*) from here)::int as "hereTotal",
+              (select count(*) from field)::int as "fieldTotal"
+       from here_cards h
+       left join field_cards f on f.card_id is not distinct from h.card_id`,
+      // Empty strings rather than nulls: a bound null would have to be cast on
+      // both sides of the comparison to be read as text at all.
+      { id: tournamentId, set: set ?? '', format: format ?? '' }
+    )
+
+    const rows = result.rows as Record<string, unknown>[]
+    const decks = Number(rows[0]?.hereTotal ?? 0)
+    const fieldDecks = Number(rows[0]?.fieldTotal ?? 0)
+
+    const cards: TournamentCard[] = rows.map((card) => {
+      const here = Number(card.decks ?? 0)
+      const inField = card.fieldDecks === null ? null : Number(card.fieldDecks)
+      const inclusion = decks > 0 ? round2((here / decks) * 100) : 0
+      const fieldInclusion =
+        inField === null || fieldDecks === 0 ? null : round2((inField / fieldDecks) * 100)
+
+      return {
+        cardId: card.cardId === null ? null : Number(card.cardId),
+        name: String(card.name ?? ''),
+        decks: here,
+        inclusion,
+        fieldInclusion,
+        delta: fieldInclusion === null ? null : round2(inclusion - fieldInclusion),
+        averageCopies: round2(Number(card.copies ?? 0)),
+      }
+    })
+
+    /*
+     * A card two people played is a coincidence, not a signature. The floor is
+     * read off the event rather than fixed, for the reason confidenceFloor
+     * gives on the frontend: a 600-player qualifier and a 14-player store event
+     * do not agree on what "a few decks" means.
+     */
+    const floor = Math.max(2, Math.ceil(decks * STAND_OUT_FLOOR))
+
+    return {
+      decks,
+      fieldDecks,
+      field: { set, format },
+      mostPlayed: [...cards]
+        .sort((a, b) => b.decks - a.decks || a.name.localeCompare(b.name))
+        .slice(0, size),
+      standOut: cards
+        .filter((card) => card.delta !== null && card.decks >= floor)
+        .sort((a, b) => (b.delta ?? 0) - (a.delta ?? 0))
+        .slice(0, size),
     }
   }
 

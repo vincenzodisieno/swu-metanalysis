@@ -6,6 +6,59 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.15.0] - 2026-09-24
+
+### Added
+
+- **Every card has a page of its own.** A card's name, in a list or in the
+  catalog, now opens its own page: the art, **the card's text** in your language,
+  the deploy box and epic action of leaders, the official rulings where there are
+  any, price and printings, and below them which decks play it and how much
+  better or worse those decks do. Until yesterday the catalog could show a card
+  but not link to one: the panel that opened over the grid had no address to send
+  anybody.
+- **Card text, translated.** The catalog stored a card's numbers and its picture
+  and nothing it says. Now it keeps the text too — card text, deploy box, epic
+  action, keywords, uniqueness, artist — in your language wherever the publisher
+  has translated it. Until a new set is translated those cards stay in English
+  rather than reading empty.
+- **A tournament says what was in the room.** Three new tabs on an event's page:
+  what the room was made of **against the field** — which decks it had more of
+  than the rest of the format and which fewer — the cards seen there and nowhere
+  else, and the **bracket** of the top cut, from the first pairings to the final,
+  every name opening that player's list.
+- **Where people play.** A page per country: the venues that have run
+  tournaments, with the organizer and how much they have drawn, and the events
+  already announced. An organizer's page is now public — what they run, how many
+  players, since when; contact details stay behind a permission, where they have
+  always been.
+- **The catalog leads to the card, and coming back you are where you were.**
+  Touching a card in the grid no longer opens a panel over it: it opens its page.
+  Coming back, the grid is as it was, with the cards you had already scrolled
+  past and in the same position.
+
+### Changed
+
+- **The *Card usage* page is gone, and nothing is missing.** It asked you to pick
+  a card from a menu and then answered exactly what that card's own page answers.
+  That answer, filters included, now sits at the bottom of the card's page, and
+  the old addresses lead there by themselves.
+- **Inside a tournament, the matchup matrix has been removed.** Over a single
+  event nearly every cell rested on one match: forty rows of dots saying nothing.
+  In its place the *Event meta* tab now says what the standings do not — **which
+  decks that room had more of than the format does, and which fewer** — instead
+  of restating the standings in other words.
+
+### Fixed
+
+- **Italian pages arrived in English on a first visit.** Opening an `/it/...`
+  address without having been on the site before returned the English page from
+  the server, translated a moment later by the browser — which is exactly what a
+  search engine and a shared link's preview see.
+- **Card translations had not updated since September.** Every language import
+  failed silently on a field that does not exist, so names and subtitles were
+  frozen at that date and card text never arrived at all.
+
 ## [1.14.0] - 2026-09-24
 
 ### Fixed

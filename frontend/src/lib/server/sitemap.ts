@@ -45,6 +45,7 @@ export const STATIC_PATHS = [
 	{ path: '/decklists', priority: '0.8', changefreq: 'daily' },
 	{ path: '/tournaments', priority: '0.8', changefreq: 'daily' },
 	{ path: '/players', priority: '0.6', changefreq: 'weekly' },
+	{ path: '/where', priority: '0.6', changefreq: 'weekly' },
 	{ path: '/cards', priority: '0.6', changefreq: 'weekly' },
 	{ path: '/changes', priority: '0.7', changefreq: 'weekly' },
 	{ path: '/method', priority: '0.7', changefreq: 'monthly' },
@@ -56,7 +57,8 @@ export const STATIC_PATHS = [
 export const RESOURCE_PATHS = {
 	tournaments: '/tournaments',
 	entries: '/entries',
-	players: '/players'
+	players: '/players',
+	cards: '/cards'
 } as const;
 
 export type SitemapResource = keyof typeof RESOURCE_PATHS;

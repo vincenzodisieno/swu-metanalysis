@@ -36,7 +36,10 @@ export type ScannedRoutes = {
     'jobRuns.job_runs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'tournaments.tournaments.index': { paramsTuple?: []; params?: {} }
     'tournaments.tournaments.facets': { paramsTuple?: []; params?: {} }
+    'tournaments.tournaments.places': { paramsTuple?: []; params?: {} }
     'tournaments.upcoming.index': { paramsTuple?: []; params?: {} }
+    'tournaments.tournaments.cards': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'tournaments.tournaments.decks': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cardAliases.cards.aliases': { paramsTuple?: []; params?: {} }
     'cardAliases.cards.remove_alias': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -46,10 +49,10 @@ export type ScannedRoutes = {
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers.organizers.index': { paramsTuple?: []; params?: {} }
     'organizers.organizers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'organizers.organizers.contact': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'organizers.organizers.draft': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'organizers.organizers.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'organizers.organizers.outcome': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'emailId': ParamValue} }
+    'organizers_contact.organizers.contact': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'organizers_contact.organizers.draft': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'organizers_contact.organizers.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'organizers_contact.organizers.outcome': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'emailId': ParamValue} }
     'format_changes.format_changes.index': { paramsTuple?: []; params?: {} }
     'format_changes.format_changes.impact': { paramsTuple?: []; params?: {} }
     'format_changes.format_changes.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -76,6 +79,7 @@ export type ScannedRoutes = {
     'cards.cards.alias': { paramsTuple?: []; params?: {} }
     'cards.cards.prices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.printings': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'cards.cards.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
     'sitemap.sitemap.index': { paramsTuple?: []; params?: {} }
     'sitemap.sitemap.archetypes': { paramsTuple?: []; params?: {} }
@@ -121,7 +125,10 @@ export type ScannedRoutes = {
     'jobRuns.job_runs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'tournaments.tournaments.index': { paramsTuple?: []; params?: {} }
     'tournaments.tournaments.facets': { paramsTuple?: []; params?: {} }
+    'tournaments.tournaments.places': { paramsTuple?: []; params?: {} }
     'tournaments.upcoming.index': { paramsTuple?: []; params?: {} }
+    'tournaments.tournaments.cards': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'tournaments.tournaments.decks': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cardAliases.cards.aliases': { paramsTuple?: []; params?: {} }
     'players.players.index': { paramsTuple?: []; params?: {} }
@@ -129,8 +136,8 @@ export type ScannedRoutes = {
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers.organizers.index': { paramsTuple?: []; params?: {} }
     'organizers.organizers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'organizers.organizers.contact': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'organizers.organizers.draft': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'organizers_contact.organizers.contact': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'organizers_contact.organizers.draft': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'format_changes.format_changes.index': { paramsTuple?: []; params?: {} }
     'format_changes.format_changes.impact': { paramsTuple?: []; params?: {} }
     'format_changes.format_changes.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -153,6 +160,7 @@ export type ScannedRoutes = {
     'cards.cards.unresolved': { paramsTuple?: []; params?: {} }
     'cards.cards.prices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.printings': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'cards.cards.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
     'sitemap.sitemap.index': { paramsTuple?: []; params?: {} }
     'sitemap.sitemap.archetypes': { paramsTuple?: []; params?: {} }
@@ -188,7 +196,10 @@ export type ScannedRoutes = {
     'jobRuns.job_runs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'tournaments.tournaments.index': { paramsTuple?: []; params?: {} }
     'tournaments.tournaments.facets': { paramsTuple?: []; params?: {} }
+    'tournaments.tournaments.places': { paramsTuple?: []; params?: {} }
     'tournaments.upcoming.index': { paramsTuple?: []; params?: {} }
+    'tournaments.tournaments.cards': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'tournaments.tournaments.decks': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'tournaments.tournaments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cardAliases.cards.aliases': { paramsTuple?: []; params?: {} }
     'players.players.index': { paramsTuple?: []; params?: {} }
@@ -196,8 +207,8 @@ export type ScannedRoutes = {
     'players.players.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers.organizers.index': { paramsTuple?: []; params?: {} }
     'organizers.organizers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'organizers.organizers.contact': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'organizers.organizers.draft': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'organizers_contact.organizers.contact': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'organizers_contact.organizers.draft': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'format_changes.format_changes.index': { paramsTuple?: []; params?: {} }
     'format_changes.format_changes.impact': { paramsTuple?: []; params?: {} }
     'format_changes.format_changes.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -220,6 +231,7 @@ export type ScannedRoutes = {
     'cards.cards.unresolved': { paramsTuple?: []; params?: {} }
     'cards.cards.prices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.printings': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'cards.cards.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
     'sitemap.sitemap.index': { paramsTuple?: []; params?: {} }
     'sitemap.sitemap.archetypes': { paramsTuple?: []; params?: {} }
@@ -255,8 +267,8 @@ export type ScannedRoutes = {
     'users.users.store': { paramsTuple?: []; params?: {} }
     'users.users.invite': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cardSlots.cards.assign_slot': { paramsTuple?: []; params?: {} }
-    'organizers.organizers.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'organizers.organizers.outcome': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'emailId': ParamValue} }
+    'organizers_contact.organizers.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'organizers_contact.organizers.outcome': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'emailId': ParamValue} }
     'format_changes.format_changes.store': { paramsTuple?: []; params?: {} }
     'cards.cards.alias': { paramsTuple?: []; params?: {} }
     'collection.collection.store': { paramsTuple?: []; params?: {} }

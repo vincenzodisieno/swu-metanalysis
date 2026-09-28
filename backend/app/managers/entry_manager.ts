@@ -23,6 +23,8 @@ export type EntryCardEntry = {
   quantity: number
   /** Null when the name matches no printing in the catalog. */
   card: {
+    /* The catalog row, so a slot in a list is a link to the card's own page. */
+    id: number
     set: string
     number: string
     name: string
@@ -516,6 +518,7 @@ export function serializeCard(card: Card | null): EntryCardEntry['card'] {
   const translation = card.translations?.[0]
 
   return {
+    id: card.id,
     set: card.set,
     number: card.number,
     /*

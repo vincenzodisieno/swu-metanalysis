@@ -129,7 +129,7 @@ export class CardPriceSchema extends BaseModel {
 }
 
 export class CardTranslationSchema extends BaseModel {
-  static $columns = ['arenas', 'backArt', 'cardId', 'createdAt', 'frontArt', 'id', 'key', 'locale', 'name', 'nameKey', 'rarity', 'setName', 'subtitle', 'traits', 'type', 'updatedAt'] as const
+  static $columns = ['arenas', 'backArt', 'cardId', 'createdAt', 'deployBox', 'epicAction', 'frontArt', 'id', 'key', 'keywords', 'locale', 'name', 'nameKey', 'rarity', 'setName', 'subtitle', 'text', 'traits', 'type', 'updatedAt'] as const
   $columns = CardTranslationSchema.$columns
   @column()
   declare arenas: any | null
@@ -140,11 +140,17 @@ export class CardTranslationSchema extends BaseModel {
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column()
+  declare deployBox: string | null
+  @column()
+  declare epicAction: string | null
+  @column()
   declare frontArt: string | null
   @column({ isPrimary: true })
   declare id: number
   @column()
   declare key: string | null
+  @column()
+  declare keywords: any | null
   @column()
   declare locale: string
   @column()
@@ -157,6 +163,8 @@ export class CardTranslationSchema extends BaseModel {
   declare setName: string | null
   @column()
   declare subtitle: string | null
+  @column()
+  declare text: string | null
   @column()
   declare traits: any | null
   @column()
@@ -197,10 +205,12 @@ export class CardVariantSchema extends BaseModel {
 }
 
 export class CardSchema extends BaseModel {
-  static $columns = ['arenas', 'aspects', 'backArt', 'cardUid', 'cost', 'createdAt', 'frontArt', 'hp', 'id', 'key', 'mainSet', 'meleeSlug', 'name', 'nameKey', 'number', 'parentSet', 'power', 'rarity', 'set', 'setName', 'setSort', 'subtitle', 'traits', 'type', 'updatedAt', 'variantOfUid', 'variantType'] as const
+  static $columns = ['arenas', 'artist', 'aspects', 'backArt', 'cardUid', 'cost', 'createdAt', 'deployBox', 'epicAction', 'frontArt', 'hp', 'id', 'isUnique', 'key', 'keywords', 'mainSet', 'meleeSlug', 'name', 'nameKey', 'number', 'parentSet', 'power', 'rarity', 'rules', 'set', 'setName', 'setSort', 'subtitle', 'text', 'traits', 'type', 'updatedAt', 'upgradeHp', 'upgradePower', 'variantOfUid', 'variantType'] as const
   $columns = CardSchema.$columns
   @column()
   declare arenas: any
+  @column()
+  declare artist: string | null
   @column()
   declare aspects: any
   @column()
@@ -212,13 +222,21 @@ export class CardSchema extends BaseModel {
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column()
+  declare deployBox: string | null
+  @column()
+  declare epicAction: string | null
+  @column()
   declare frontArt: string
   @column()
   declare hp: number | null
   @column({ isPrimary: true })
   declare id: number
   @column()
+  declare isUnique: boolean
+  @column()
   declare key: string
+  @column()
+  declare keywords: any
   @column()
   declare mainSet: boolean
   @column()
@@ -236,6 +254,8 @@ export class CardSchema extends BaseModel {
   @column()
   declare rarity: string | null
   @column()
+  declare rules: string | null
+  @column()
   declare set: string
   @column()
   declare setName: string | null
@@ -244,11 +264,17 @@ export class CardSchema extends BaseModel {
   @column()
   declare subtitle: string | null
   @column()
+  declare text: string | null
+  @column()
   declare traits: any
   @column()
   declare type: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare upgradeHp: number | null
+  @column()
+  declare upgradePower: number | null
   @column()
   declare variantOfUid: string | null
   @column()

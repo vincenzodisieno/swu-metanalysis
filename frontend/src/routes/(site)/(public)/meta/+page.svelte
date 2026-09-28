@@ -405,11 +405,11 @@
 			{/snippet}
 			{m.trend_link()}
 		</Button>
-		<Button variant="outline" size="sm" href={resolve('/meta/card')}>
+		<Button variant="outline" size="sm" href={resolve('/cards')}>
 			{#snippet leadingIcon()}
 				<Layers class="size-4" aria-hidden="true" />
 			{/snippet}
-			{m.card_meta_link()}
+			{m.nav_catalog()}
 		</Button>
 	</div>
 

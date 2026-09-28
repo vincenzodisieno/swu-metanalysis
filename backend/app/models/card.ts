@@ -22,6 +22,9 @@ export default class Card extends CardSchema {
   @column(jsonColumn)
   declare traits: string[]
 
+  @column(jsonColumn)
+  declare keywords: string[]
+
   @hasMany(() => CardPrice)
   declare prices: HasMany<typeof CardPrice>
 
@@ -135,6 +138,15 @@ export const CARD_READ_FIELDS = [
   'power',
   'hp',
   'rarity',
+  'keywords',
+  'text',
+  'deployBox',
+  'epicAction',
+  'rules',
+  'isUnique',
+  'upgradePower',
+  'upgradeHp',
+  'artist',
   'frontArt',
   'backArt',
   'setName',

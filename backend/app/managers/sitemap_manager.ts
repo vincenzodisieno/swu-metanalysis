@@ -25,6 +25,10 @@ const SOURCES = {
   tournaments: { table: 'tournaments', changed: 'updated_at' },
   entries: { table: 'entries', changed: 'updated_at' },
   players: { table: 'players', changed: 'updated_at' },
+  /* One page per card, which is what a search for a card name should land on -
+     and the one page here that answers a question asked outside this hobby's
+     own vocabulary. */
+  cards: { table: 'cards', changed: 'updated_at' },
 } as const
 
 export type SitemapResource = keyof typeof SOURCES

@@ -15,6 +15,9 @@ export default class CardTranslation extends CardTranslationSchema {
   @column(jsonColumn)
   declare arenas: string[]
 
+  @column(jsonColumn)
+  declare keywords: string[]
+
   @belongsTo(() => Card)
   declare card: BelongsTo<typeof Card>
 }

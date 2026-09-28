@@ -143,8 +143,12 @@ router
       .group(() => {
         router.get('/', [controllers.Tournaments, 'index'])
         router.get('facets', [controllers.Tournaments, 'facets'])
+        router.get('places', [controllers.Tournaments, 'places'])
         // Before `:id`, which would otherwise swallow the literal path.
         router.get('upcoming', [controllers.Upcoming, 'index'])
+        // Before the bare parameter, or `cards` would be read as an id.
+        router.get(':id/cards', [controllers.Tournaments, 'cards'])
+        router.get(':id/decks', [controllers.Tournaments, 'decks'])
         router.get(':id', [controllers.Tournaments, 'show'])
       })
       .prefix('tournaments')
@@ -191,13 +195,26 @@ router
       .as('players')
       .use(middleware.publicCache())
 
-    // Administrative as a whole, though the list itself is not: the prefix also
-    // carries contact addresses and the outbound mailbox, so it stays behind a
-    // session until the public half is split out.
+    /*
+     * Split down the middle, which is what this prefix always needed.
+     *
+     * Who runs events, where and how often is a fact about the game, like a
+     * tournament or a player: it belongs to the public half, and a reader
+     * looking for somewhere to play should not need an account to find one.
+     * The contact address and the outbound mailbox are a different thing
+     * entirely, and stay behind a session and a permission each.
+     */
     router
       .group(() => {
         router.get('/', [controllers.Organizers, 'index'])
         router.get(':id', [controllers.Organizers, 'show'])
+      })
+      .prefix('organizers')
+      .as('organizers')
+      .use(middleware.publicCache())
+
+    router
+      .group(() => {
         // Its own route, and its own permission; see OrganizersController.
         router
           .get(':id/contact', [controllers.Organizers, 'contact'])
@@ -213,7 +230,7 @@ router
           .use(middleware.permission({ permissions: [PERMISSION_SLUGS.ORGANIZERS_WRITE_TO] }))
       })
       .prefix('organizers')
-      .as('organizers')
+      .as('organizers_contact')
       .use(middleware.auth())
 
     /*
@@ -293,6 +310,8 @@ router
           ])
         router.get(':id/prices', [controllers.Cards, 'prices'])
         router.get(':id/printings', [controllers.Cards, 'printings'])
+        // After its own sub-paths, so `prices` is never read as an id.
+        router.get(':id', [controllers.Cards, 'show'])
         router.get('/', [controllers.Cards, 'index'])
       })
       .prefix('cards')
