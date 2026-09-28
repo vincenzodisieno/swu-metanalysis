@@ -106,7 +106,20 @@ function isListSort(value: unknown): value is ListSort {
  * `country` while another expects `tournamentCountry` is the kind of drift this
  * exists to prevent.
  */
-export const TOURNAMENT_SCOPE_FIELDS = ['format', 'country', 'set', 'type', 'date'] as const
+export const TOURNAMENT_SCOPE_FIELDS = [
+  'format',
+  'country',
+  'set',
+  'type',
+  'date',
+  /*
+   * One event, by id, which is how a tournament's own page asks the meta
+   * queries the questions the meta page asks of a whole season. Not offered on
+   * a filter bar anywhere - nobody picks an event out of ten thousand from a
+   * dropdown - and deliberately not sticky: see STICKY_SCOPE_FIELDS.
+   */
+  'tournament',
+] as const
 
 export type TournamentScopeField = (typeof TOURNAMENT_SCOPE_FIELDS)[number]
 
@@ -129,4 +142,7 @@ export const PLACEMENT_CUTS = [8, 16, 32, 64] as const
  * filter bar is a search box: a name typed to find one player belongs to that
  * visit and would be baffling to find still applied a day later.
  */
-export const STICKY_SCOPE_FIELDS = [...TOURNAMENT_SCOPE_FIELDS, PLACEMENT_FIELD] as const
+export const STICKY_SCOPE_FIELDS = [
+  ...TOURNAMENT_SCOPE_FIELDS.filter((field) => field !== 'tournament'),
+  PLACEMENT_FIELD,
+] as const

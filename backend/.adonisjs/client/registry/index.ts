@@ -198,11 +198,29 @@ const routes = {
     tokens: [{"old":"/api/v1/tournaments/facets","type":0,"val":"api","end":""},{"old":"/api/v1/tournaments/facets","type":0,"val":"v1","end":""},{"old":"/api/v1/tournaments/facets","type":0,"val":"tournaments","end":""},{"old":"/api/v1/tournaments/facets","type":0,"val":"facets","end":""}],
     types: placeholder as Registry['tournaments.tournaments.facets']['types'],
   },
+  'tournaments.tournaments.places': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/tournaments/places',
+    tokens: [{"old":"/api/v1/tournaments/places","type":0,"val":"api","end":""},{"old":"/api/v1/tournaments/places","type":0,"val":"v1","end":""},{"old":"/api/v1/tournaments/places","type":0,"val":"tournaments","end":""},{"old":"/api/v1/tournaments/places","type":0,"val":"places","end":""}],
+    types: placeholder as Registry['tournaments.tournaments.places']['types'],
+  },
   'tournaments.upcoming.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/tournaments/upcoming',
     tokens: [{"old":"/api/v1/tournaments/upcoming","type":0,"val":"api","end":""},{"old":"/api/v1/tournaments/upcoming","type":0,"val":"v1","end":""},{"old":"/api/v1/tournaments/upcoming","type":0,"val":"tournaments","end":""},{"old":"/api/v1/tournaments/upcoming","type":0,"val":"upcoming","end":""}],
     types: placeholder as Registry['tournaments.upcoming.index']['types'],
+  },
+  'tournaments.tournaments.cards': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/tournaments/:id/cards',
+    tokens: [{"old":"/api/v1/tournaments/:id/cards","type":0,"val":"api","end":""},{"old":"/api/v1/tournaments/:id/cards","type":0,"val":"v1","end":""},{"old":"/api/v1/tournaments/:id/cards","type":0,"val":"tournaments","end":""},{"old":"/api/v1/tournaments/:id/cards","type":1,"val":"id","end":""},{"old":"/api/v1/tournaments/:id/cards","type":0,"val":"cards","end":""}],
+    types: placeholder as Registry['tournaments.tournaments.cards']['types'],
+  },
+  'tournaments.tournaments.decks': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/tournaments/:id/decks',
+    tokens: [{"old":"/api/v1/tournaments/:id/decks","type":0,"val":"api","end":""},{"old":"/api/v1/tournaments/:id/decks","type":0,"val":"v1","end":""},{"old":"/api/v1/tournaments/:id/decks","type":0,"val":"tournaments","end":""},{"old":"/api/v1/tournaments/:id/decks","type":1,"val":"id","end":""},{"old":"/api/v1/tournaments/:id/decks","type":0,"val":"decks","end":""}],
+    types: placeholder as Registry['tournaments.tournaments.decks']['types'],
   },
   'tournaments.tournaments.show': {
     methods: ["GET","HEAD"],
@@ -258,29 +276,29 @@ const routes = {
     tokens: [{"old":"/api/v1/organizers/:id","type":0,"val":"api","end":""},{"old":"/api/v1/organizers/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/organizers/:id","type":0,"val":"organizers","end":""},{"old":"/api/v1/organizers/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['organizers.organizers.show']['types'],
   },
-  'organizers.organizers.contact': {
+  'organizers_contact.organizers.contact': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/organizers/:id/contact',
     tokens: [{"old":"/api/v1/organizers/:id/contact","type":0,"val":"api","end":""},{"old":"/api/v1/organizers/:id/contact","type":0,"val":"v1","end":""},{"old":"/api/v1/organizers/:id/contact","type":0,"val":"organizers","end":""},{"old":"/api/v1/organizers/:id/contact","type":1,"val":"id","end":""},{"old":"/api/v1/organizers/:id/contact","type":0,"val":"contact","end":""}],
-    types: placeholder as Registry['organizers.organizers.contact']['types'],
+    types: placeholder as Registry['organizers_contact.organizers.contact']['types'],
   },
-  'organizers.organizers.draft': {
+  'organizers_contact.organizers.draft': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/organizers/:id/draft',
     tokens: [{"old":"/api/v1/organizers/:id/draft","type":0,"val":"api","end":""},{"old":"/api/v1/organizers/:id/draft","type":0,"val":"v1","end":""},{"old":"/api/v1/organizers/:id/draft","type":0,"val":"organizers","end":""},{"old":"/api/v1/organizers/:id/draft","type":1,"val":"id","end":""},{"old":"/api/v1/organizers/:id/draft","type":0,"val":"draft","end":""}],
-    types: placeholder as Registry['organizers.organizers.draft']['types'],
+    types: placeholder as Registry['organizers_contact.organizers.draft']['types'],
   },
-  'organizers.organizers.send': {
+  'organizers_contact.organizers.send': {
     methods: ["POST"],
     pattern: '/api/v1/organizers/:id/send',
     tokens: [{"old":"/api/v1/organizers/:id/send","type":0,"val":"api","end":""},{"old":"/api/v1/organizers/:id/send","type":0,"val":"v1","end":""},{"old":"/api/v1/organizers/:id/send","type":0,"val":"organizers","end":""},{"old":"/api/v1/organizers/:id/send","type":1,"val":"id","end":""},{"old":"/api/v1/organizers/:id/send","type":0,"val":"send","end":""}],
-    types: placeholder as Registry['organizers.organizers.send']['types'],
+    types: placeholder as Registry['organizers_contact.organizers.send']['types'],
   },
-  'organizers.organizers.outcome': {
+  'organizers_contact.organizers.outcome': {
     methods: ["POST"],
     pattern: '/api/v1/organizers/:id/emails/:emailId/outcome',
     tokens: [{"old":"/api/v1/organizers/:id/emails/:emailId/outcome","type":0,"val":"api","end":""},{"old":"/api/v1/organizers/:id/emails/:emailId/outcome","type":0,"val":"v1","end":""},{"old":"/api/v1/organizers/:id/emails/:emailId/outcome","type":0,"val":"organizers","end":""},{"old":"/api/v1/organizers/:id/emails/:emailId/outcome","type":1,"val":"id","end":""},{"old":"/api/v1/organizers/:id/emails/:emailId/outcome","type":0,"val":"emails","end":""},{"old":"/api/v1/organizers/:id/emails/:emailId/outcome","type":1,"val":"emailId","end":""},{"old":"/api/v1/organizers/:id/emails/:emailId/outcome","type":0,"val":"outcome","end":""}],
-    types: placeholder as Registry['organizers.organizers.outcome']['types'],
+    types: placeholder as Registry['organizers_contact.organizers.outcome']['types'],
   },
   'format_changes.format_changes.index': {
     methods: ["GET","HEAD"],
@@ -437,6 +455,12 @@ const routes = {
     pattern: '/api/v1/cards/:id/printings',
     tokens: [{"old":"/api/v1/cards/:id/printings","type":0,"val":"api","end":""},{"old":"/api/v1/cards/:id/printings","type":0,"val":"v1","end":""},{"old":"/api/v1/cards/:id/printings","type":0,"val":"cards","end":""},{"old":"/api/v1/cards/:id/printings","type":1,"val":"id","end":""},{"old":"/api/v1/cards/:id/printings","type":0,"val":"printings","end":""}],
     types: placeholder as Registry['cards.cards.printings']['types'],
+  },
+  'cards.cards.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/cards/:id',
+    tokens: [{"old":"/api/v1/cards/:id","type":0,"val":"api","end":""},{"old":"/api/v1/cards/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/cards/:id","type":0,"val":"cards","end":""},{"old":"/api/v1/cards/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['cards.cards.show']['types'],
   },
   'cards.cards.index': {
     methods: ["GET","HEAD"],

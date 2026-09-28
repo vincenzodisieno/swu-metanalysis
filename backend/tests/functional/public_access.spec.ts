@@ -22,6 +22,11 @@ const PUBLIC_ROUTES = [
   '/api/v1/releases',
   '/api/v1/format-changes',
   '/api/v1/sitemap',
+  /* Who runs the events is a fact about the game, like a tournament: what is
+     not public is the address to write to them at, which is a route of its own
+     and is asserted closed below. */
+  '/api/v1/organizers',
+  '/api/v1/tournaments/places',
 ]
 
 const CLOSED_ROUTES = [
@@ -35,7 +40,7 @@ const CLOSED_ROUTES = [
   '/api/v1/roles',
   '/api/v1/permissions',
   '/api/v1/sign-ins',
-  '/api/v1/organizers',
+  '/api/v1/organizers/1/contact',
   '/api/v1/cards/unresolved',
 ]
 

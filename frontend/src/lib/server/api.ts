@@ -1,7 +1,7 @@
 import { env } from '$env/dynamic/private';
 import { env as publicEnv } from '$env/dynamic/public';
 import { DEFAULT_FORMAT } from '$lib/facets.svelte';
-import { cookieName } from '$lib/paraglide/runtime';
+import { cookieName, getLocale } from '$lib/paraglide/runtime';
 import { encodeListQuery, LIST_QUERY_PARAM } from '$shared/list_query';
 
 /**
@@ -155,6 +155,15 @@ export async function defaultQuery(url: URL, options: ApiOptions): Promise<strin
  * The locale is read from the cookie Paraglide writes rather than from
  * `x-locale`: that header is set by the browser's own API client and does not
  * exist on a document request. Same source, one step earlier.
+ *
+ * ...and the locale this request resolved to wins over both, because it is the
+ * one that already accounts for the address: `/it/...` is the Italian page by
+ * definition, and a reader arriving on it for the first time has no cookie yet.
+ * Without it the server rendered the Italian address in English and only the
+ * second, client-side read came back translated - which is exactly what a
+ * crawler and a shared link never see. `getLocale()` reads what the paraglide
+ * middleware resolved for this request in hooks.server.ts, so the answer is the
+ * same one the page is being rendered in.
  */
 export function optionsFrom(event: {
 	fetch: LoadFetch;
@@ -164,6 +173,6 @@ export function optionsFrom(event: {
 	return {
 		fetch: event.fetch,
 		cookie: event.request.headers.get('cookie'),
-		locale: event.cookies.get(cookieName)
+		locale: getLocale() ?? event.cookies.get(cookieName)
 	};
 }

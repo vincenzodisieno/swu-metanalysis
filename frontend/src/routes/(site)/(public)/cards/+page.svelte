@@ -1,31 +1,18 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import FlipHorizontal from '@lucide/svelte/icons/flip-horizontal';
-	import ImageOff from '@lucide/svelte/icons/image-off';
-	import X from '@lucide/svelte/icons/x';
+	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { encodeListQuery } from '$shared/list_query';
-	import { PRICE_SOURCE_LABELS } from '$shared/prices';
-	import { formatDate } from '$lib/utils';
 	import { cardPreviewState } from '$lib/card-preview.svelte';
 	import { pointerState } from '$lib/pointer.svelte';
 	import type { CardType } from '$lib/cards.svelte';
-	import Card from '$lib/components/common/Card.svelte';
-	import Button from '$lib/components/common/Button.svelte';
 	import Tabs from '$lib/components/common/Tabs.svelte';
-	import TrendChart from '$lib/components/common/TrendChart.svelte';
 	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
-	import { errorOf, printingsOf, type PrintingOption } from '$lib/collection.svelte';
 	import { ownedClass, ownedState } from '$lib/owned.svelte';
-	import CardHolding from '$lib/components/cards/CardHolding.svelte';
-	import SignInPrompt from '$lib/components/auth/SignInPrompt.svelte';
-	import { authState } from '$lib/auth.svelte';
 	import type { PageProps } from './$types';
-	import { toastState } from '$lib/toast.svelte';
-	import { getLocale } from '$lib/paraglide/runtime';
 
 	type CatalogCard = Registry['cards.cards.index']['types']['response']['data'][number];
 	type TypeOption = { id: CardType; label: string };
@@ -75,7 +62,6 @@
 	let loading = $state(false);
 	let loadError = $state(false);
 	let done = $state(false);
-	let selected = $state<CatalogCard | null>(null);
 
 	/**
 	 * The catalog opens on every set with no type filter, which is exactly what
@@ -84,6 +70,48 @@
 	 * the tab strip and the type picker.
 	 */
 	let seeded = server.cards !== null;
+
+	/**
+	 * What the reader had scrolled to, kept in the history entry.
+	 *
+	 * The grid is built a page at a time as somebody scrolls, so coming back from
+	 * a card - which is now a page rather than a panel - would otherwise land on
+	 * the first sixty cards again, and the browser would restore a scroll
+	 * position into a document that no longer reaches it. Restoring the rows
+	 * themselves is what makes the scroll restore mean anything.
+	 *
+	 * Capped, because this rides in the history entry: somebody who has scrolled
+	 * through eight hundred cards gets the top of that back and one more request
+	 * for the rest, which is the cheaper end of the trade.
+	 */
+	const SNAPSHOT_CARDS = 600;
+
+	export const snapshot = {
+		capture: () => ({
+			cards: cards.slice(0, SNAPSHOT_CARDS),
+			page: Math.min(page, Math.ceil(SNAPSHOT_CARDS / PER_PAGE)),
+			done,
+			set,
+			types: selectedTypes
+		}),
+		restore: (value: {
+			cards: CatalogCard[];
+			page: number;
+			done: boolean;
+			set: string;
+			types: TypeOption[];
+		}) => {
+			cards = value.cards;
+			page = value.page;
+			done = value.done;
+			set = value.set;
+			selectedTypes = value.types;
+			// The filters are being restored, not changed: without this the effect
+			// below reads them as a new query and throws the rows away.
+			seeded = true;
+			attempt += 1;
+		}
+	};
 
 	/**
 	 * Every set the catalog holds, asked for rather than listed here.
@@ -130,173 +158,6 @@
 		}).format(price.amount);
 	}
 
-	/**
-	 * The open card's price and its history, fetched when it opens.
-	 *
-	 * Not carried by the grid: the list already ships sixty cards a page and the
-	 * history is a row per day per card, which nobody reads until they open one.
-	 */
-	type CardPrices = Registry['cards.cards.prices']['types']['response']['data'];
-
-	let prices = $state<CardPrices | null>(null);
-	// Keyed by the version rather than by the card: opening the prestige row of
-	// a card already on screen is a different request for the same id.
-	let pricesFor = $state<string | null>(null);
-
-	$effect(() => {
-		const card = selected;
-		if (!card) return;
-
-		untrack(async () => {
-			prices = null;
-			printing = null;
-			pricesFor = card.printingUid;
-			const [result, error] = await api
-				.request('cards.cards.prices', {
-					params: { id: String(card.id) },
-					// The version that was opened, so what comes back is its
-					// finishes rather than every printing the card ever had.
-					query: { printing: card.variantType }
-				})
-				.safe();
-			// Discarded if the reader has already moved to another card.
-			if (!error && pricesFor === card.printingUid) prices = result.data;
-		});
-	});
-
-	/**
-	 * Which finish of this version the reader is looking at.
-	 *
-	 * A version is one entry and several products - the plain printing, its
-	 * foil, the hyperspace art and that art's foil - and they are not versions
-	 * of one price: a hyperspace foil routinely runs many times its plain twin.
-	 * So each is quoted on its own line and the chart follows whichever is
-	 * chosen, rather than averaging them into a figure that describes no copy
-	 * anyone can buy.
-	 */
-	let printing = $state<string | null>(null);
-
-	const printings = $derived(prices?.variants ?? []);
-	const shown = $derived(
-		printings.find((entry) => entry.variant === printing) ?? printings[0] ?? null
-	);
-
-	/*
-	 * The same printings, by row id rather than by the shop's word for a finish.
-	 *
-	 * The strip above is priced, and prices are filed under the finish a shop
-	 * sells - which is not what a collection counts. Owning something means
-	 * owning one `card_variants` row, so the two lists are matched on the
-	 * publisher's own label to turn the one the reader clicked into an id.
-	 */
-	// Only for somebody who has a collection to compare against: for everyone
-	// else this is a request that can only answer 401, in front of a catalog that
-	// is otherwise open.
-	$effect(() => {
-		if (authState.isAuthenticated) ownedState.load();
-	});
-
-	let ownable = $state<PrintingOption[]>([]);
-	let owning = $state(false);
-	/** Bumped after a count changes, so the holdings panel below reloads. */
-	let holdingVersion = $state(0);
-
-	const ownablePrinting = $derived(
-		shown ? (ownable.find((row) => row.variantType === shown.variant) ?? null) : null
-	);
-
-	$effect(() => {
-		const card = selected;
-		if (!card) {
-			ownable = [];
-			return;
-		}
-		printingsOf(card.id).then((rows) => (ownable = rows));
-	});
-
-	/**
-	 * Sets how many of this printing you have, from the picture of it.
-	 *
-	 * Two buttons rather than a form: the question asked while looking at a card
-	 * is "have I got this, and how many", and the answer moves by one. The
-	 * language is the one the site is being read in, which is the language of
-	 * the copies somebody reading in Italian is most likely holding; a different
-	 * language is a row of its own and is set from the collection page.
-	 *
-	 * The count is sent outright rather than as a difference: two taps racing
-	 * each other would otherwise both add one to the number each of them read.
-	 * The badge is updated from what was asked for rather than by re-reading it,
-	 * so it moves under the finger.
-	 */
-	async function setOwned(next: number) {
-		const target = ownablePrinting;
-		if (!target || next < 0) return;
-
-		owning = true;
-		const [, error] = await api
-			.request('collection.collection.set_printing', {
-				params: { id: String(target.id) },
-				body: { locale: getLocale(), quantity: next }
-			})
-			.safe();
-		owning = false;
-
-		if (error) {
-			toastState.error(errorOf(error) ?? m.common_error_generic());
-			return;
-		}
-
-		ownedState.set(selected!.id, target.id, target.variantType, next);
-		holdingVersion += 1;
-	}
-
-	/*
-	 * The publisher's own names for its printings, so nothing has to be
-	 * translated into a vocabulary of ours. Only the plain one reads badly as
-	 * "Standard" beside a price, and gets a word instead.
-	 */
-	const printingLabel = (variant: string) =>
-		variant === 'Standard' ? m.catalog_printing_normal() : variant;
-
-	/**
-	 * The figure to lead with: today's price, or the last one recorded.
-	 *
-	 * The two can exist apart. A price import covers the sets it was asked for,
-	 * while the history reaches back over whatever the archive held - so a card
-	 * can have a month of readings and no current row, and gating the whole
-	 * block on the current one hid the history along with it.
-	 */
-	/**
-	 * The picture the detail draws: the finish on show, falling back to the
-	 * version's own.
-	 *
-	 * One picture, not two. A hyperspace is a different piece of art, so
-	 * choosing it replaces what is on screen - drawing it underneath instead
-	 * left the plain printing above it and read as a card with two fronts.
-	 */
-	const shownArt = $derived(shown?.frontArt ?? selected?.frontArt ?? null);
-	const shownBackArt = $derived(shown?.backArt ?? selected?.backArt ?? null);
-
-	const headlinePrice = $derived.by(() => {
-		if (!shown) return null;
-		if (shown.amount !== null) return { amount: shown.amount, day: shown.day };
-
-		for (let index = shown.prices.length - 1; index >= 0; index -= 1) {
-			const amount = shown.prices[index];
-			if (amount !== null) return { amount, day: shown.days[index] };
-		}
-		return null;
-	});
-
-	const priceCurrency = $derived(shown?.currency ?? 'USD');
-	const priceFormat = $derived.by(() => {
-		const format = new Intl.NumberFormat(undefined, {
-			style: 'currency',
-			currency: priceCurrency
-		});
-		return (value: number) => format.format(value);
-	});
-
 	// A filter change is a different list, not more of the same one, so the
 	// accumulated pages are dropped rather than appended to. load() is untracked
 	// because it reads the same state it writes - tracked, the effect would
@@ -314,9 +175,20 @@
 		untrack(() => load(1));
 	});
 
+	/**
+	 * Which request the rows on screen belong to.
+	 *
+	 * Bumped by every read and by a restore, and checked once the answer is back:
+	 * coming back from a card, the effect below starts fetching page one before
+	 * the snapshot has been handed over, and without this that answer landed a
+	 * moment later and wiped the rows that had just been restored.
+	 */
+	let attempt = 0;
+
 	async function load(next: number) {
 		if (loading) return;
 		loading = true;
+		const mine = (attempt += 1);
 		const [result, error] = await api
 			.request('cards.cards.index', {
 				query: {
@@ -328,6 +200,7 @@
 			})
 			.safe();
 		loading = false;
+		if (mine !== attempt) return;
 		if (error) {
 			loadError = true;
 			return;
@@ -347,6 +220,9 @@
 		observer.observe(node);
 		return { destroy: () => observer.disconnect() };
 	}
+
+	/** Leaders and bases are printed sideways; everything else stands up. */
+	const landscape = (card: CatalogCard) => card.type === 'Leader' || card.type === 'Base';
 
 	// The address the catalog stores, not one built from set and number: the
 	// publisher hashes its file names, so there is nothing to build.
@@ -369,25 +245,7 @@
 			event.clientY
 		);
 	}
-
-	// Ctrl is not reachable on a touch device, so the detail overlay carries its
-	// own flip control instead of relying on the hover preview's modifier.
-	let showBack = $state(false);
-	function open(card: CatalogCard) {
-		selected = card;
-		showBack = false;
-		cardPreviewState.hide();
-	}
 </script>
-
-{#snippet stat(label: string, value: string | number | null)}
-	{#if value !== null && value !== ''}
-		<div class="flex justify-between gap-4 border-b border-border py-1.5 last:border-0">
-			<dt class="text-muted-foreground">{label}</dt>
-			<dd class="text-right font-medium">{value}</dd>
-		</div>
-	{/if}
-{/snippet}
 
 <div class="flex flex-col gap-6">
 	<PageTitle title={m.catalog_title()} subtitle={m.catalog_subtitle()} />
@@ -436,17 +294,30 @@
 			{#if card.tier && (card.tier !== cards[index - 1]?.tier || card.section !== cards[index - 1]?.section)}
 				<h3 class="col-span-full mt-1 text-[0.7rem] text-muted-foreground/80">{card.tier}</h3>
 			{/if}
-			<button
-				type="button"
+			<!-- A link, not a button that opens a panel: the card has a page of its
+				 own now, and a panel over the grid has no address to send anybody and
+				 no way back that a browser understands. -->
+			<a
+				href={resolve('/(site)/(public)/cards/[id]', { id: String(card.id) })}
 				class="group flex flex-col gap-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-				onclick={() => open(card)}
+				onclick={() => cardPreviewState.hide()}
 			>
+				<!-- The shape is declared rather than discovered.
+					 A lazy image has no height until it decodes, so a grid of them grows
+					 as it loads: rows above the viewport pushing everything down is what
+					 made coming back from a card land a few rows off from where the
+					 reader left. Leaders and bases are landscape, everything else is
+					 portrait, and `object-contain` means declaring it crops nothing. -->
 				<img
 					src={art(card)}
 					alt={fullName(card)}
 					loading="lazy"
 					decoding="async"
-					class="w-full cursor-zoom-in rounded transition-transform group-hover:scale-105"
+					class="w-full cursor-zoom-in rounded object-contain transition-transform group-hover:scale-105 {landscape(
+						card
+					)
+						? 'aspect-7/5'
+						: 'aspect-5/7'}"
 					onmouseenter={(event) => preview(card, event)}
 					onmousemove={(event) =>
 						!pointerState.coarse && cardPreviewState.move(event.clientX, event.clientY)}
@@ -488,7 +359,7 @@
 						{card.variantType}
 					</span>
 				{/if}
-			</button>
+			</a>
 		{/each}
 	</div>
 
@@ -498,175 +369,3 @@
 		</div>
 	{/if}
 </div>
-
-{#if selected}
-	<!-- A detail overlay rather than a route: the list response already carries
-		 every field, so opening a card costs no request. -->
-	<div
-		class="fixed inset-0 z-40 flex items-center justify-center bg-background/80 p-4 backdrop-blur"
-		role="presentation"
-		onclick={() => (selected = null)}
-	>
-		<div role="presentation" onclick={(event) => event.stopPropagation()} class="w-full max-w-2xl">
-			<Card class="max-h-[85vh] overflow-y-auto">
-				<div class="flex items-start justify-between gap-4">
-					<div class="min-w-0">
-						<h2 class="truncate text-lg font-semibold">{selected.name}</h2>
-						{#if selected.subtitle}
-							<p class="truncate text-sm text-muted-foreground">{selected.subtitle}</p>
-						{/if}
-					</div>
-					<Button
-						variant="ghost"
-						size="icon"
-						aria-label={m.catalog_close()}
-						onclick={() => (selected = null)}
-					>
-						<X class="size-4" aria-hidden="true" />
-					</Button>
-				</div>
-
-				<div class="mt-4 grid gap-4 sm:grid-cols-[minmax(0,14rem)_1fr]">
-					{#if selected.frontArt}
-						<div class="flex flex-col gap-2 self-start">
-							<img
-								src={showBack ? (shownBackArt ?? shownArt) : shownArt}
-								alt={fullName(selected)}
-								class="w-full rounded"
-							/>
-							{#if shownBackArt}
-								<Button variant="outline" size="sm" onclick={() => (showBack = !showBack)}>
-									<FlipHorizontal class="size-4" aria-hidden="true" />
-									{showBack ? m.catalog_show_front() : m.catalog_show_back()}
-								</Button>
-							{/if}
-						</div>
-					{:else}
-						<div class="flex aspect-5/7 items-center justify-center rounded bg-muted">
-							<ImageOff class="size-6 text-muted-foreground" aria-hidden="true" />
-						</div>
-					{/if}
-
-					<dl class="text-sm">
-						{@render stat(m.catalog_set(), selected.setName ?? selected.set)}
-						{@render stat(m.catalog_number(), `${selected.set} ${selected.number}`)}
-						{@render stat(m.catalog_type(), typeLabels[selected.type] ?? selected.type)}
-						{@render stat(m.catalog_rarity(), selected.rarity)}
-						{@render stat(m.catalog_cost(), selected.cost)}
-						{@render stat(m.catalog_power(), selected.power)}
-						{@render stat(m.catalog_hp(), selected.hp)}
-						{@render stat(m.catalog_aspects(), selected.aspects.join(', '))}
-						{@render stat(m.catalog_arenas(), selected.arenas.join(', '))}
-						{@render stat(m.catalog_traits(), selected.traits.join(', '))}
-					</dl>
-
-					{#if selected}
-						<CardHolding cardId={selected.id} refresh={holdingVersion} />
-					{/if}
-
-					{#if printings.length > 0}
-						<div class="flex flex-col gap-3 border-t border-border pt-3 sm:col-span-2">
-							<!-- One row per finish, each its own price: see `printing`. The
-								 strip scrolls rather than wrapping so a version with four of
-								 them does not push the dialog wider than a phone. Picking one
-								 redraws the picture above rather than adding a second. -->
-							{#if printings.length > 1}
-								<div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-									{#each printings as entry (entry.variant)}
-										<button
-											type="button"
-											class="flex shrink-0 flex-col items-start gap-0.5 rounded-md border px-2.5 py-1.5 text-left transition-colors {entry.variant ===
-											shown?.variant
-												? 'border-primary bg-primary/10'
-												: 'border-border hover:bg-muted'}"
-											onclick={() => (printing = entry.variant)}
-										>
-											<span class="text-[0.7rem] text-muted-foreground">
-												{printingLabel(entry.variant)}
-											</span>
-											<span class="text-sm font-semibold tabular-nums">
-												{entry.amount === null
-													? m.catalog_printing_unpriced()
-													: money({ amount: entry.amount, currency: entry.currency })}
-											</span>
-										</button>
-									{/each}
-								</div>
-							{/if}
-
-							{#if ownablePrinting && !authState.isAuthenticated}
-								<!-- The control that would have been here needs somebody to
-									 count for, so it is replaced by the ask rather than shown
-									 disabled: a reader can see what an account is for at the
-									 moment it starts to be worth one. -->
-								<SignInPrompt message={m.collection_needs_account()} />
-							{:else if ownablePrinting}
-								{@const owned = ownedState.ofVariant(ownablePrinting.id)}
-								<div class="flex flex-wrap items-center gap-2">
-									<span class="text-xs text-muted-foreground">
-										{m.catalog_owned_of_printing({ printing: ownablePrinting.variantType })}
-									</span>
-									<span
-										class="min-w-6 rounded-full border px-2 text-center text-xs font-semibold tabular-nums {ownedClass(
-											owned
-										)}"
-									>
-										{owned}
-									</span>
-									<Button
-										variant="outline"
-										size="sm"
-										disabled={owning || owned === 0}
-										onclick={() => setOwned(owned - 1)}
-									>
-										-1
-									</Button>
-									<Button
-										variant="outline"
-										size="sm"
-										disabled={owning}
-										onclick={() => setOwned(owned + 1)}
-									>
-										+1
-									</Button>
-								</div>
-							{/if}
-
-							{#if headlinePrice}
-								<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-									<span class="text-xl font-semibold tabular-nums">
-										{money({ amount: headlinePrice.amount, currency: priceCurrency })}
-									</span>
-									<span class="text-xs text-muted-foreground">
-										{printingLabel(shown?.variant ?? 'Standard')} ·
-										{m.card_meta_price_source({
-											source:
-												PRICE_SOURCE_LABELS[
-													(shown?.source ?? 'tcgplayer') as keyof typeof PRICE_SOURCE_LABELS
-												] ?? 'TCGplayer',
-											date: formatDate(headlinePrice.day)
-										})}
-										{#if priceCurrency === 'EUR'}
-											· {m.price_converted()}
-										{/if}
-									</span>
-								</div>
-							{/if}
-
-							{#if shown && shown.days.length > 1}
-								<TrendChart
-									values={shown.prices}
-									labels={shown.days}
-									format={priceFormat}
-									caption={m.card_meta_price_axis()}
-								/>
-							{:else}
-								<p class="text-xs text-muted-foreground">{m.card_meta_price_history_empty()}</p>
-							{/if}
-						</div>
-					{/if}
-				</div>
-			</Card>
-		</div>
-	</div>
-{/if}

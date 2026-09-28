@@ -133,7 +133,7 @@
 
 	/** The card page opens on a card the same way the deck page opens on a pair. */
 	function cardHref(card: { cardId: number }): string {
-		return `${resolve('/meta/card')}?cardId=${card.cardId}`;
+		return resolve('/(site)/(public)/cards/[id]', { id: String(card.cardId) });
 	}
 
 	function moneyOf(move: PriceMove): string {
@@ -518,7 +518,7 @@
 				</div>
 			{/if}
 		{/snippet}
-		{@render tile(m.dashboard_cards(), resolve('/meta/card'), m.dashboard_open(), cardsBody)}
+		{@render tile(m.dashboard_cards(), resolve('/cards'), m.dashboard_open(), cardsBody)}
 
 		{#snippet pricesBody()}
 			{#if loading}

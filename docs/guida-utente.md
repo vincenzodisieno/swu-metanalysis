@@ -510,9 +510,9 @@ Da computer il menu in alto ha una voce per domanda: **Dashboard**, **Meta**,
 **Scontri**, **Settimana**, **Ban e rotazioni**, **Metodo**, **Risultati**,
 **Carte**, **Notizie** e **Sistema** — prima quello che il sito calcola, poi come
 lo calcola, poi l'archivio da cui l'ha calcolato. *Meta nel
-tempo* e *Utilizzo carta* non ci sono di proposito: sono la stessa classifica
-tagliata in un altro modo, e i due pulsanti che le aprono stanno subito sotto il
-titolo della classifica, dove si è già quando viene voglia di aprirle.
+tempo* non c'è di proposito: è la stessa classifica tagliata in un altro modo, e
+il pulsante che la apre sta subito sotto il titolo della classifica, dove si è
+già quando viene voglia di aprirla.
 
 Il **menu in alto, da telefono, non le ripete**: elenca solo quello che la barra
 in basso non ha già. Elencando tutto erano una ventina di voci, cioè un pannello
@@ -611,9 +611,9 @@ Ed è richiesta una quota minima, altrimenti i primi in elenco sarebbero sempre
 mazzi passati da una iscrizione a due, che in percentuale è il movimento più
 grande possibile e in ogni altro senso il più piccolo.
 
-**Carte del momento** è la via d'ingresso alla pagina *Utilizzo carta*, che
-altrimenti non si può aprire senza avere già una carta in mente — che è il verso
-sbagliato quando un set è appena uscito. Due elenchi: *le più giocate*, con la
+**Carte del momento** è la via d'ingresso al catalogo per chi non ha ancora una
+carta in mente — che è il verso in cui si sta quando un set è appena uscito; ogni
+riga apre la pagina di quella carta. Due elenchi: *le più giocate*, con la
 quota di liste che le contiene, e *quelle che rendono di più*, ordinate per
 quanti punti percentuali guadagna chi le gioca rispetto a chi nello stesso
 archetipo le ha lasciate fuori. Solo mazzo principale. Il secondo elenco chiede
@@ -743,14 +743,20 @@ presenza. Così un grafico qui e una barra là hanno la stessa altezza, e due
 visite a distanza di una settimana disegnano lo stesso mazzo alla stessa quota.
 Un mazzo che supera il 15% allunga la scala, non viene tagliato.
 
-## Utilizzo carta
+## Nel meta, dalla pagina di una carta
 
-Il rovescio della pagina precedente: si sceglie una carta e si vede **chi la
-gioca**. È la domanda che pone un set nuovo, quando nessuno sa ancora in quali
-gusci finirà.
+Il rovescio della classifica: presa una carta, **chi la gioca**. È la domanda che
+pone un set nuovo, quando nessuno sa ancora in quali gusci finirà.
 
-In cima, il riepilogo della carta su tutto l'ambito filtrato. Ogni numero porta
-sotto di sé il conto da cui esce, così non serve tenere a mente i denominatori.
+Non è più una pagina a sé. Stava su *Utilizzo carta*, dove bisognava prima
+scegliere una carta da un menu, e rispondeva esattamente quello che risponde la
+pagina della carta — due pagine per una domanda sola. Ora è la parte bassa della
+**pagina di una carta**, con la stessa barra dei filtri di prima; i vecchi
+indirizzi `/meta/card?cardId=…` portano lì da soli.
+
+In cima alla sezione, il riepilogo della carta su tutto l'ambito filtrato. Ogni
+numero porta sotto di sé il conto da cui esce, così non serve tenere a mente i
+denominatori.
 
 *Quanto si gioca:*
 
@@ -1066,6 +1072,40 @@ Aprendo un torneo: i dati dell'evento con il link a melee.gg, la **Classifica**
 e una scheda per ogni round con tutti gli accoppiamenti. Da lì si arriva alla
 lista di ogni giocatore, dove le carte sono raggruppate per tipo con la curva dei
 costi.
+
+Fra la classifica e i round ci sono tre schede che rispondono a quello che la
+classifica non dice.
+
+**Meta dell'evento**: com'era fatta la sala, **letta contro il campo**. In cima i
+mazzi che qui erano più portati che nel resto del formato e quelli che erano meno
+portati — il confronto è con tutte le iscrizioni dello stesso set, in tutti gli
+eventi — e sotto l'elenco completo con quota, scarto, match vinti e miglior
+piazzamento. Un elenco di archetipi con i loro conteggi sarebbe la classifica
+detta con meno parole; lo scarto no, quello è la sola cosa che questa pagina può
+dire e la classifica non può. Nei due elenchi in cima compaiono solo i mazzi che
+almeno due persone hanno portato: uno solo è la scelta di quella persona, e in
+percentuale è sempre il movimento più grande.
+
+La percentuale di match vinti qui è **il record vero, non corretto**: in cinque o
+otto turni non c'è niente da correggere, e il numero va letto come un record —
+«ha fatto 3-1» — e non come il valore del mazzo, che è quello che dice la
+classifica generale su migliaia di partite.
+
+**Carte**: da una parte le carte che più liste hanno portato, dall'altra —
+quella per cui vale la pena aprire la scheda — le stesse carte confrontate con
+**tutte le liste dello stesso set e dello stesso formato**, in tutti gli eventi.
+Lo scarto dice cosa quella sala ha portato che il resto del formato non porta. Il
+confronto è a parità di set e formato perché sono quelli a decidere quali carte
+si possono giocare; l'evento stesso resta dentro il campo di confronto, perché
+toglierlo farebbe risultare anomalo un evento grande rispetto a un campo che in
+buona parte è lui.
+
+**Tabellone**: il taglio finale, dai primi incroci alla finale, con il vincitore
+di ogni incrocio in evidenza e il punteggio a lato. C'è solo dove un taglio c'è
+stato: lo riconosciamo dalla forma dei turni — l'ultimo un match, quello prima
+due, poi quattro — e non dal nome, perché melee chiama quasi sempre i turni del
+taglio «Round 9», «Round 10» come gli altri. Ogni nome apre la lista che quel
+giocatore ha registrato.
 
 Nella classifica e negli accoppiamenti **il nome del giocatore apre la sua
 scheda** — negli accoppiamenti è l'unico posto in cui si incontra un avversario
@@ -1454,17 +1494,81 @@ e il suo numero — che quella veste esista è già una risposta.
 
 Il **grafico giorno per giorno** sotto il prezzo segue la stampa scelta: quanto
 costava una copia in ciascuno dei giorni raccolti, con la data sotto ogni punto.
-È la stessa fonte e lo stesso storico della pagina *Utilizzo carta*, quindi
+È la stessa fonte e lo stesso storico del grafico dei prezzi, quindi
 valgono le stesse avvertenze — mercato americano in dollari, e lo storico parte
 dal primo import. Le stampe aggiunte ora partono da oggi: il loro grafico si
 riempie con i giorni che verranno.
 
 Se una carta ha lo storico ma non un prezzo di oggi, in testa compare **l'ultima
 lettura registrata**, con la sua data: i due dati si raccolgono con job diversi e
-possono non coprire gli stessi set. Cliccando
-una carta si apre a schermo intero; i leader e le basi hanno un retro, che si
-mostra col pulsante apposito. Serve a controllare una stampa, non ci sono
-statistiche.
+possono non coprire gli stessi set.
+
+Tutto questo — le stampe, i prezzi, il grafico — sta **sulla pagina della
+carta**, che è dove la griglia porta quando ne tocchi una. Prima si apriva un
+riquadro sopra la griglia; ora si cambia pagina, e **tornando indietro la griglia
+è dove l'avevi lasciata**, con le carte che avevi già scorso e nella stessa
+posizione.
+
+### La pagina di una carta
+
+Il nome di una carta, ovunque compaia — in una lista, nelle schede di un torneo,
+nel catalogo — **apre la pagina di quella carta**. Prima il catalogo sapeva
+mostrare una carta e non sapeva collegarla: il riquadro che si apriva sulla
+griglia non aveva un indirizzo, quindi non si poteva mandare a nessuno, non lo si
+poteva linkare da una lista e non lo trovava nessun motore di ricerca.
+
+Sulla pagina: la figura, con il retro dove c'è; **il testo della carta**, il
+riquadro di quando viene schierata e l'azione epica dei leader, ognuno al suo
+posto come sono stampati sulla carta; i chiarimenti ufficiali dell'editore, dove
+li ha pubblicati, tenuti separati dal testo perché non sono stampati sulla carta
+e chi ce l'ha in mano cerca proprio cosa è cambiato dopo; e la scheda con set,
+numero, tipo, rarità, costo, potenza, punti ferita, aspetti, arene, tratti,
+parole chiave, unicità e chi l'ha illustrata.
+
+Il testo è **nella lingua in cui stai leggendo**, quando l'editore l'ha tradotta.
+Un set viene tradotto qualche settimana dopo l'uscita: finché non lo è, quella
+carta resta in inglese invece di restare vuota.
+
+Sotto, affiancati, i due andamenti che si leggono insieme: **quanto costa una
+copia** giorno per giorno, con le stampe da scegliere sopra, e **quanta parte del
+campo la gioca**, settimana per settimana. E infine **come va nel meta**: in
+quanti mazzi entra, in quali
+archetipi, con quante copie, e quanto vanno meglio o peggio i mazzi che la
+giocano rispetto ai mazzi dello stesso archetipo che non la giocano. È la stessa
+analisi che prima stava sulla pagina *Utilizzo carta*, filtri compresi: quella
+pagina non c'è più, perché rispondeva due volte alla stessa domanda.
+
+Un **leader** non ha questa parte, e non è una mancanza: un leader non è una
+carta della lista, è il mazzo, e come va lo dicono gli archetipi che guida. Al
+suo posto c'è il collegamento a quelli.
+
+## Dove si gioca
+
+La domanda che non si poteva fare al sito: **c'è qualcosa vicino a me**.
+
+In cima, i paesi con almeno un evento in archivio, il più attivo per primo.
+Sceglierne uno cambia l'indirizzo, quindi «dove si gioca in Italia» è una pagina
+che si può mandare a qualcuno.
+
+Scelto un paese: quanti eventi ha ospitato, quante iscrizioni in tutto, quanti
+luoghi diversi e quand'è stato l'ultimo. Poi due elenchi.
+
+**In programma** sono gli eventi *annunciati* — la stessa fonte del calendario
+dei prossimi weekend nella pagina *Tornei*, con lo stesso avvertimento: sono
+mostrati come li pubblica chi li pubblica, e ogni riga porta al suo annuncio.
+
+**Dove si è giocato** è ogni luogo che compare in almeno un evento in archivio,
+dal più attivo, con l'organizzatore e quante iscrizioni ha mosso in tutto. Il
+nome dell'organizzatore apre la sua scheda: quali eventi organizza, quanti
+giocatori, da quando. I recapiti non ci sono e non compaiono a nessuno che non
+abbia il permesso di vederli — stanno dietro un'altra porta, non dentro questa
+pagina nascosti bene.
+
+I luoghi passati e gli eventi annunciati **non vengono accoppiati fra loro**.
+L'archivio registra il locale come lo scrive melee («Fireball Lido di Ostia,
+Italy»), il calendario registra la città da sola («Roma»), e indovinare quali dei
+due sono lo stesso posto sbaglierebbe abbastanza spesso da essere peggio che non
+provarci. Il paese è l'unica chiave su cui i due sono d'accordo.
 
 ## Sistema
 

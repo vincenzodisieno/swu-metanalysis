@@ -12,6 +12,60 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.15.0] - 2026-09-24
+
+### Aggiunto
+
+- **Ogni carta ha la sua pagina.** Il nome di una carta, in una lista o nel
+  catalogo, ora apre una pagina sua: la figura, **il testo della carta** nella
+  tua lingua, il riquadro di schieramento e l'azione epica dei leader, i
+  chiarimenti ufficiali dove ci sono, prezzo e stampe, e sotto in quali mazzi si
+  gioca e quanto vanno meglio o peggio quelli che la giocano. Fino a ieri il
+  catalogo sapeva mostrare una carta ma non collegarla: il riquadro che si apriva
+  sulla griglia non aveva un indirizzo da mandare a nessuno.
+- **Il testo delle carte, tradotto.** Il catalogo salvava di ogni carta solo i
+  suoi numeri e la figura. Ora tiene anche quello che la carta dice — testo,
+  schieramento, azione epica, parole chiave, unicità, illustratore — e lo tiene
+  in italiano dove l'editore l'ha tradotto. Finché un set nuovo non è tradotto,
+  quelle carte restano in inglese invece di restare vuote.
+- **Il torneo dice cosa aveva in sala.** Nella pagina di un evento tre schede
+  nuove: com'era composta la sala **rispetto al campo** — quali mazzi qui erano
+  più portati che nel resto del formato e quali meno — le carte che si sono viste
+  lì e altrove no, e il **tabellone** del taglio finale, dai primi incroci alla
+  finale, con ogni nome che apre la lista di quel giocatore.
+- **Dove si gioca.** Una pagina per paese: i locali che hanno organizzato tornei,
+  con l'organizzatore e quanto hanno mosso, e gli eventi già annunciati. La
+  scheda di un organizzatore è ora pubblica — quali eventi fa, quanti giocatori,
+  da quando; i recapiti restano dietro permesso, dove sono sempre stati.
+
+- **Il catalogo porta alla carta, e tornando indietro sei dov'eri.** Toccare una
+  carta nella griglia non apre più un riquadro sopra di essa: apre la sua pagina.
+  Tornando indietro la griglia è com'era, con le carte che avevi già scorso e
+  nella stessa posizione.
+
+### Cambiato
+
+- **La pagina *Utilizzo carta* non c'è più, e non manca niente.** Chiedeva di
+  scegliere una carta da un menu per poi rispondere esattamente quello che
+  risponde la pagina di quella carta. Ora quella risposta, filtri compresi, sta
+  in fondo alla pagina della carta, e i vecchi indirizzi ci portano da soli.
+- **Dentro un torneo, la matrice degli scontri è stata tolta.** Su un solo evento
+  quasi ogni casella poggiava su un match: quaranta righe di puntini che non
+  dicono niente. Al suo posto la scheda *Meta dell'evento* ora dice la cosa che
+  la classifica non dice — **quali mazzi quella sala aveva più del resto del
+  formato, e quali meno** — invece di riassumere la classifica con altre parole.
+
+### Corretto
+
+- **Le pagine in italiano arrivavano in inglese alla prima visita.** Chi apriva
+  un indirizzo `/it/...` senza essere mai passato dal sito riceveva dal server la
+  pagina in inglese, tradotta solo un istante dopo dal browser — ed è esattamente
+  quello che vedono un motore di ricerca e l'anteprima di un link condiviso.
+- **Le traduzioni delle carte non si aggiornavano da settembre.** Ogni import
+  della lingua falliva in silenzio su un campo che non esisteva, quindi nomi e
+  sottotitoli erano fermi a quella data e il testo delle carte non arrivava
+  affatto.
+
 ## [1.14.0] - 2026-09-24
 
 ### Corretto

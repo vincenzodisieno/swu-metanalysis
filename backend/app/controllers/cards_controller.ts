@@ -17,6 +17,20 @@ export default class CardsController {
     return { data: await new CardManager().printingsOf(params.id) }
   }
 
+  /**
+   * One card, at an address of its own.
+   *
+   * The catalog's overlay carries the same fields without a request, but an
+   * overlay has no URL: it cannot be linked from a decklist, sent to somebody,
+   * or indexed. This is the page those three want.
+   */
+  async show({ params, serialize }: HttpContext) {
+    const card = await new CardManager().get(params.id)
+    card.displayRate = await new CurrencyManager().rate()
+
+    return serialize(CardTransformer.transform(card))
+  }
+
   async index({ request, serialize }: HttpContext) {
     const params = await request.validateUsing(listCardsValidator)
     const manager = new CardManager()

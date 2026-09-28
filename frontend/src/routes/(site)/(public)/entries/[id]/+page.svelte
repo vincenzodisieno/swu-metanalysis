@@ -305,8 +305,21 @@
 		/>
 		<!-- The catalog's name in the reader's language, and the list's own text
 			 only where nothing was resolved. Both are worth having, so the raw text
-			 stays on the tooltip: it is what tells you why a row is unresolved. -->
-		<span class="min-w-0 flex-1 truncate text-sm" title={slot.name}>{cardLabel(slot)}</span>
+			 stays on the tooltip: it is what tells you why a row is unresolved.
+			 A resolved row is a link to the card: what it does, what it costs and
+			 which decks run it are the three questions a list raises, and until
+			 there was a page for them a decklist was a dead end. -->
+		{#if slot.card}
+			<a
+				href={resolve('/(site)/(public)/cards/[id]', { id: String(slot.card.id) })}
+				class="min-w-0 flex-1 truncate text-sm hover:underline"
+				title={slot.name}
+			>
+				{cardLabel(slot)}
+			</a>
+		{:else}
+			<span class="min-w-0 flex-1 truncate text-sm" title={slot.name}>{cardLabel(slot)}</span>
+		{/if}
 		{#if slot.card?.aspects?.length}
 			<span class="flex shrink-0 gap-0.5">
 				{#each slot.card.aspects as aspect, i (`${aspect}-${i}`)}

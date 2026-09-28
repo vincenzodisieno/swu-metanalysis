@@ -391,6 +391,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/tournaments_controller').default['facets']>>>
     }
   }
+  'tournaments.tournaments.places': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/tournaments/places'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/tournament').listPlacesValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/tournaments_controller').default['places']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/tournaments_controller').default['places']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'tournaments.upcoming.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/tournaments/upcoming'
@@ -401,6 +413,30 @@ export interface Registry {
       query: ExtractQueryForGet<InferInput<(typeof import('#validators/upcoming').upcomingCalendarValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/upcoming_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/upcoming_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'tournaments.tournaments.cards': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/tournaments/:id/cards'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/tournaments_controller').default['cards']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/tournaments_controller').default['cards']>>>
+    }
+  }
+  'tournaments.tournaments.decks': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/tournaments/:id/decks'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/tournaments_controller').default['decks']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/tournaments_controller').default['decks']>>>
     }
   }
   'tournaments.tournaments.show': {
@@ -511,7 +547,7 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['show']>>>
     }
   }
-  'organizers.organizers.contact': {
+  'organizers_contact.organizers.contact': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/organizers/:id/contact'
     types: {
@@ -523,7 +559,7 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['contact']>>>
     }
   }
-  'organizers.organizers.draft': {
+  'organizers_contact.organizers.draft': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/organizers/:id/draft'
     types: {
@@ -535,7 +571,7 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['draft']>>>
     }
   }
-  'organizers.organizers.send': {
+  'organizers_contact.organizers.send': {
     methods: ["POST"]
     pattern: '/api/v1/organizers/:id/send'
     types: {
@@ -547,7 +583,7 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['send']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
-  'organizers.organizers.outcome': {
+  'organizers_contact.organizers.outcome': {
     methods: ["POST"]
     pattern: '/api/v1/organizers/:id/emails/:emailId/outcome'
     types: {
@@ -869,6 +905,18 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['printings']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['printings']>>>
+    }
+  }
+  'cards.cards.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/cards/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['show']>>>
     }
   }
   'cards.cards.index': {

@@ -40,6 +40,30 @@ type EntryDraft = {
   slots: { name: string; quantity: number; zone: DeckZone; slug?: string | null }[]
 }
 
+/** One country, one venue, one announced event: the three rows of "where". */
+export type PlacesReport = {
+  countries: { country: string; tournaments: number; players: number; lastDate: string | null }[]
+  venues: {
+    country: string
+    location: string
+    tournaments: number
+    players: number
+    lastDate: string | null
+    organizerId: number | null
+    organizer: string | null
+  }[]
+  upcoming: {
+    country: string
+    city: string
+    name: string
+    format: string
+    date: string
+    players: number | null
+    infoUrl: string | null
+    meleeLink: string | null
+  }[]
+}
+
 export default class TournamentManager extends ReadManager<typeof Tournament> {
   protected model = Tournament
   protected filters = [
@@ -90,6 +114,92 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
    * used, which is what the data pages narrow to by default: a meta table
    * averaged over every set that ever existed describes no format anyone plays.
    */
+  /**
+   * Where the game is actually played, past and announced.
+   *
+   * The archive knows every venue that has ever run an event and the calendar
+   * knows what is coming, and neither was reachable by anyone asking the only
+   * question a new player has: is there anything near me. So: one row per
+   * country with what it has run, one row per venue inside it, and the
+   * announced events attached to the country they will be held in.
+   *
+   * Venue and city are not matched across the two halves on purpose. The
+   * archive stores a venue as melee prints it ("FFG Dallas Fort Worth, USA")
+   * and the calendar stores a city on its own ("Dallas"), and a join that
+   * guesses which of those are the same place would be wrong often enough to
+   * be worse than not joining at all. Country is the one key both agree on.
+   */
+  async places(country?: string): Promise<PlacesReport> {
+    const trx = transactionService.getTransaction()
+    const bindings = { country: country ?? '' }
+
+    const countries = await trx.rawQuery(
+      `select t.country,
+              count(*)::int as tournaments,
+              coalesce(sum(t.players), 0)::int as players,
+              max(t.date)::text as "lastDate"
+       from tournaments t
+       where t.country <> '' and (:country = '' or t.country = :country)
+       group by t.country
+       order by count(*) desc, t.country`,
+      bindings
+    )
+
+    const venues = await trx.rawQuery(
+      `select t.country, t.location,
+              count(*)::int as tournaments,
+              coalesce(sum(t.players), 0)::int as players,
+              max(t.date)::text as "lastDate",
+              max(o.id)::int as "organizerId",
+              max(o.name) as organizer
+       from tournaments t
+       left join organizers o on o.id = t.organizer_id
+       where t.location <> '' and (:country = '' or t.country = :country)
+       group by t.country, t.location
+       order by count(*) desc, t.location`,
+      bindings
+    )
+
+    /* Only what has not happened yet: a calendar entry for last month is a
+       tournament, and the archive already has it. */
+    const upcoming = await trx.rawQuery(
+      `select u.country, u.city, u.name, u.format, u.date::text as date,
+              u.players, u.info_url as "infoUrl", u.melee_link as "meleeLink"
+       from upcoming_tournaments u
+       where u.date >= current_date and (:country = '' or u.country = :country)
+       order by u.date, u.country, u.city`,
+      bindings
+    )
+
+    return {
+      countries: (countries.rows as Record<string, unknown>[]).map((row) => ({
+        country: String(row.country),
+        tournaments: Number(row.tournaments ?? 0),
+        players: Number(row.players ?? 0),
+        lastDate: (row.lastDate as string | null) ?? null,
+      })),
+      venues: (venues.rows as Record<string, unknown>[]).map((row) => ({
+        country: String(row.country ?? ''),
+        location: String(row.location),
+        tournaments: Number(row.tournaments ?? 0),
+        players: Number(row.players ?? 0),
+        lastDate: (row.lastDate as string | null) ?? null,
+        organizerId: row.organizerId === null ? null : Number(row.organizerId),
+        organizer: (row.organizer as string | null) ?? null,
+      })),
+      upcoming: (upcoming.rows as Record<string, unknown>[]).map((row) => ({
+        country: String(row.country ?? ''),
+        city: String(row.city ?? ''),
+        name: String(row.name ?? ''),
+        format: String(row.format ?? ''),
+        date: String(row.date),
+        players: row.players === null ? null : Number(row.players),
+        infoUrl: (row.infoUrl as string | null) ?? null,
+        meleeLink: (row.meleeLink as string | null) ?? null,
+      })),
+    }
+  }
+
   async facets() {
     const trx = transactionService.getTransaction()
     const rows = await trx.rawQuery(

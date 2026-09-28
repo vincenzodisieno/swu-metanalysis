@@ -21,8 +21,8 @@
 	import type { Registry } from '$api-registry/schema';
 
 	type Detail = Registry['organizers.organizers.show']['types']['response'];
-	type Contact = Registry['organizers.organizers.contact']['types']['response']['data'];
-	type DraftResponse = Registry['organizers.organizers.draft']['types']['response'];
+	type Contact = Registry['organizers_contact.organizers.contact']['types']['response']['data'];
+	type DraftResponse = Registry['organizers_contact.organizers.draft']['types']['response'];
 	type Tournament = Registry['tournaments.tournaments.index']['types']['response']['data'][number];
 
 	const id = $derived(page.params.id ?? '');
@@ -90,7 +90,7 @@
 		if (!id || !canSeeContact) return;
 
 		api
-			.request('organizers.organizers.contact', { params: { id } })
+			.request('organizers_contact.organizers.contact', { params: { id } })
 			.safe()
 			.then(([result, error]) => {
 				contact = error ? null : result.data;
@@ -106,7 +106,7 @@
 		const attempt = mailNonce;
 
 		api
-			.request('organizers.organizers.draft', { params: { id } })
+			.request('organizers_contact.organizers.draft', { params: { id } })
 			.safe()
 			.then(([result, error]) => {
 				if (attempt !== mailNonce) return;
@@ -144,7 +144,9 @@
 		if (sending || draft?.data.blocked) return;
 		sending = true;
 
-		const [, error] = await api.request('organizers.organizers.send', { params: { id } }).safe();
+		const [, error] = await api
+			.request('organizers_contact.organizers.send', { params: { id } })
+			.safe();
 
 		sending = false;
 		if (error) {
@@ -168,7 +170,7 @@
 		recording = emailId;
 
 		const [result, error] = await api
-			.request('organizers.organizers.outcome', {
+			.request('organizers_contact.organizers.outcome', {
 				params: { id, emailId: String(emailId) },
 				body: { outcome }
 			})
@@ -240,10 +242,13 @@
 {/snippet}
 
 <div class="flex flex-col gap-6">
+	<!-- Back to where the game is played, not to the organizer list: that list is
+		 the contact CRM and answers a reader without an account with a login form.
+		 Whoever has one still reaches it from the nav. -->
 	<PageTitle
 		title={detail?.data.name ?? m.organizers_title()}
-		back={resolve('/organizers')}
-		backLabel={m.organizers_title()}
+		back={resolve('/where')}
+		backLabel={m.where_title()}
 	/>
 
 	{#if loadError}

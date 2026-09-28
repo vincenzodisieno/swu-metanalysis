@@ -23,6 +23,7 @@ const COLUMNS: Record<TournamentScopeField, string> = {
   set: 'set',
   type: 'type',
   date: 'date',
+  tournament: 'id',
 }
 
 export type SqlScope = {

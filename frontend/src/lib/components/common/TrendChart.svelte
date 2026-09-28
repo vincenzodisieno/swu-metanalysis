@@ -22,6 +22,8 @@
 		/** Drawn as a hairline behind the data - 50% on a win-rate plot. */
 		reference?: number | null;
 		caption?: string;
+		/** The caller has given it a column: fill it, cap and all. */
+		wide?: boolean;
 	}
 
 	let {
@@ -30,7 +32,8 @@
 		format,
 		colorClass = 'text-primary',
 		reference = null,
-		caption
+		caption,
+		wide = false
 	}: Props = $props();
 
 	let hovered = $state<number | null>(null);
@@ -86,8 +89,11 @@
 </script>
 
 <!-- Capped rather than full-bleed: the plot keeps a 3:1 box, so on a desktop
-	 the full width of the page makes it as tall as a phone screen. -->
-<div class="flex w-full max-w-xl flex-col gap-2">
+	 the full width of the page makes it as tall as a phone screen. The cap comes
+	 off where the caller has already given the chart a column of its own - two
+	 charts side by side are each half a page wide, and a cap inside a half column
+	 is a second margin nobody asked for. -->
+<div class="flex min-w-0 flex-col gap-2 {wide ? 'w-full' : 'w-full max-w-xl'}">
 	<div class="flex items-baseline justify-between gap-3">
 		{#if caption}
 			<span class="text-xs text-muted-foreground">{caption}</span>
