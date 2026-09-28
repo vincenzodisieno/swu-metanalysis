@@ -151,7 +151,7 @@ campione. Sono la stessa cosa che si otterrebbe dai filtri, in un clic.
 | **Paese** | Un solo paese |
 | **Tipo** | Il tipo di evento (Planetary Qualifier, Store Showdown…) |
 | **Data** | Intervallo, estremi **inclusi**. Un clic sceglie l'inizio, il secondo la fine; cliccando due volte lo stesso giorno si ottiene quel giorno soltanto |
-| **Piazzamento** | Solo le iscrizioni che hanno fatto un certo taglio (Top 8, 16, 32, 64). Presente solo dove le righe sono mazzi |
+| **Piazzamento** | Solo le iscrizioni che hanno fatto un certo taglio (Top 8, 16, 32, 64). Presente dove le righe sono mazzi, tranne sulla classifica: lì è una scelta a sé, *Su quali mazzi* |
 
 Tutti a valore singolo, di proposito: due set o due formati mediati insieme
 descrivono un meta che nessuno ha giocato, e dal numero non si capisce quale dei
@@ -632,6 +632,47 @@ stampa sbagliata. Cliccando una carta si apre la sua pagina.
 
 La classifica. Una riga per archetipo, ordinata per punteggio.
 
+### Tre modi di guardarla
+
+Sopra la tabella ci sono tre scelte che non sono filtri: non cambiano *di cosa*
+parlano i numeri, ma a che grana sono contati, su quali mazzi e come sono
+disegnati. Stanno nell'indirizzo, quindi «il formato per aspetti, solo i
+vincitori» è una pagina che si manda a qualcuno, e il tasto indietro del browser
+ripercorre le letture.
+
+**Raggruppa per** — la stessa riga di partite contata a sei grane diverse:
+
+- **Leader e base**, che è l'archetipo e resta quello di partenza;
+- **Leader**, cioè un leader con tutte le basi che gli sono state messe sotto;
+- **Base**, che risponde a quali basi reggono il formato;
+- **Aspetto**, le quattro quote più le liste di cui non sappiamo la base;
+- **Aspetti del leader**, la coppia su cui un leader è costruito — Aggression e
+  Villainy, per dire. È la lettura più veloce del formato, e per chi inizia
+  spesso l'unica comprensibile. Le due metà sono ordinate sempre allo stesso
+  modo, o la stessa coppia comparirebbe due volte;
+- **Set del leader**, che dice se si sta ancora giocando con i mazzi della
+  stagione scorsa.
+
+Le quote sommano a cento su ognuna, perché è la stessa somma divisa in modo
+diverso. E su ogni grana valgono le stesse regole di sempre: vittorie smussate,
+punteggio, conversione.
+
+**Su quali mazzi** — tutti, solo quelli che hanno chiuso in Top 8, solo i
+vincitori. Era un filtro sepolto nella barra e quasi nessuno lo trovava, ed è
+invece una delle domande che si fanno più spesso. Scegliendo qualcosa di diverso
+da *tutti* compare l'avviso di sempre: guardare solo chi ha vinto significa
+guardare i mazzi dopo aver saputo com'è andata, e il Top 8 % perde senso perché
+numeratore e denominatore coincidono.
+
+**Tabella o grafico** — il grafico è una barra per riga: la lunghezza è la quota
+di meta, in scala sulla barra più alta in elenco e non su un massimo fisso,
+altrimenti in un formato senza mazzi dominanti sarebbero tutte corte uguali. A
+destra una seconda barra più piccola è lo scarto dal 50% di vittorie, disegnata
+da metà: a destra chi vince più della media, a sinistra chi vince meno. Il 50 è
+l'asse e non il fondo, perché ogni match è registrato da entrambe le parti e la
+media del campo è cinquanta per costruzione. I numeri restano scritti accanto
+alle barre: la scala serve a confrontare, non a sostituirli.
+
 | Colonna | Cosa dice |
 |---|---|
 | **#** | Posizione nell'ordinamento a schermo. Riordinando per un'altra colonna si rinumera |
@@ -686,9 +727,9 @@ molto.
 Sopra c'è la stima smussata (quella su cui ordina la colonna), sotto la grezza e
 il numero di iscrizioni su cui poggia.
 
-> **Attenzione**: col filtro **Piazzamento** attivo questa colonna perde senso.
-> Quel filtro tiene solo le iscrizioni che hanno fatto il taglio, quindi
-> numeratore e denominatore coincidono.
+> **Attenzione**: con *Su quali mazzi* diverso da **tutti** questa colonna perde
+> senso. Restano solo le iscrizioni che hanno fatto il taglio, quindi numeratore
+> e denominatore coincidono.
 
 ## Meta nel tempo
 
@@ -1020,6 +1061,27 @@ poggia su qualcosa.
 Sotto ogni percentuale il record: vittorie, sconfitte, pareggi. Le celle grigie
 non hanno abbastanza match; la soglia è unica per tutta la griglia, altrimenti la
 stessa coppia risulterebbe colorata da un lato e grigia dall'altro.
+
+### Come contare, e a che grana
+
+Come la classifica, anche questa pagina si guarda in più modi, e la scelta sta
+nell'indirizzo.
+
+**Raggruppa per** sono gli stessi sei assi della classifica. La matrice per
+archetipo è trecento righe per trecento colonne e va cercata; **quella per
+aspetto è quattro per quattro e sta in uno schermo**, ed è la forma di questa
+pagina che si legge senza sapere già cosa si cerca.
+
+**Conta** sceglie l'unità: **match** o **partite**. Un match lo vince chi prende
+più partite, quindi le due cose non dicono la stessa cosa apposta — un mazzo che
+vince i suoi match 2-1 e perde 0-2 sta sopra la media sui match e sotto sulle
+partite. Quale delle due serve dipende da cosa stai decidendo: i match sono come
+si vince un torneo, le partite quanto è larga la differenza.
+
+**Percentuale o record** decide cosa c'è scritto nella casella: la quota, con il
+record sotto, oppure il record da solo. Le celle restano grigie sotto la stessa
+soglia in tutti e quattro i modi, e **la soglia è sempre sui match**: un match è
+un match che si sia chiuso in due partite o in tre.
 
 Righe e colonne seguono l'ordine della classifica, così le due pagine si leggono
 allo stesso modo. La griglia scorre in entrambe le direzioni con intestazioni

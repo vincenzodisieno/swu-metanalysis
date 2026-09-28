@@ -260,9 +260,20 @@ export function tournamentFilters(query?: ListQueryState): FilterDescriptor[] {
  * Single-valued like the rest, and for its own reason too: a cut is cumulative -
  * 16 already contains 8 - so picking several would only ever mean the widest.
  */
-export function deckFilters(query?: ListQueryState): FilterDescriptor[] {
+export function deckFilters(
+	query?: ListQueryState,
+	/**
+	 * The standings page draws the placement as an axis of its own - every deck,
+	 * the cut, the winners - rather than as a chip in the bar, and offering both
+	 * would be two controls for one setting that could disagree on screen.
+	 */
+	options?: { placement?: boolean }
+): FilterDescriptor[] {
+	const bar = tournamentFilters(query);
+	if (options?.placement === false) return bar;
+
 	return [
-		...tournamentFilters(query),
+		...bar,
 		{
 			field: PLACEMENT_FIELD,
 			label: m.filter_placement(),

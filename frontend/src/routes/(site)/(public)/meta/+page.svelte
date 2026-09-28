@@ -1,5 +1,7 @@
 <script lang="ts">
 	import Layers from '@lucide/svelte/icons/layers';
+	import ChartBar from '@lucide/svelte/icons/chart-bar';
+	import TableIcon from '@lucide/svelte/icons/table';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
 	import { resolve } from '$lib/paths';
 	import Button from '$lib/components/common/Button.svelte';
@@ -25,6 +27,18 @@
 	import type { PeriodOption } from '$lib/list-query.svelte';
 	import { clearFiltersAction } from '$lib/list-query.svelte';
 	import { decodeListQuery, encodeListQuery, PLACEMENT_FIELD } from '$shared/list_query';
+	import {
+		DEFAULT_META_DIMENSION,
+		isMetaDimension,
+		META_DIMENSIONS,
+		POPULATION_CUTS,
+		type MetaDimension,
+		type MetaPopulation
+	} from '$shared/meta';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import Tabs from '$lib/components/common/Tabs.svelte';
+	import MetaBars from '$lib/components/meta/MetaBars.svelte';
 	import { createReveal } from '$lib/viewport.svelte';
 	import { untrack } from 'svelte';
 	import { createServerSeed } from '$lib/ssr';
@@ -58,8 +72,74 @@
 	const query = scoped.query;
 	const ready = $derived(scoped.ready);
 
-	const filters = $derived(deckFilters(query));
+	// The placement is an axis here, not a chip; see deckFilters.
+	const filters = $derived(deckFilters(query, { placement: false }));
 	const clearFilters = $derived(clearFiltersAction(filters, query, m.filters_clear()));
+
+	/**
+	 * Three settings that are not filters: at what grain the rows are grouped,
+	 * which decks are counted, and whether the answer is a table or bars.
+	 *
+	 * In the address rather than in the stored scope. A filter narrows what the
+	 * numbers are about and belongs to the reader across pages; these three are
+	 * how one page is being read right now, and what makes a view worth sending
+	 * to somebody - "look at the format by aspect, winners only" is a link or it
+	 * is nothing. The browser's back button then walks the readings, which is
+	 * what it is for.
+	 */
+	const dimension = $derived.by(() => {
+		const value = page.url.searchParams.get('dimension') ?? '';
+		return isMetaDimension(value) ? value : DEFAULT_META_DIMENSION;
+	});
+
+	const view = $derived(page.url.searchParams.get('view') === 'chart' ? 'chart' : 'table');
+
+	/* Read off the filter rather than off `placementCut`, which is declared
+	   further down: one source, and no ordering to keep in mind. */
+	const population = $derived.by(() => {
+		const value = query.valueOf(PLACEMENT_FIELD);
+		const cut = Number(Array.isArray(value) ? value[0] : value);
+		if (!Number.isFinite(cut) || cut <= 0) return 'all';
+		return cut <= 1 ? 'winners' : 'cut';
+	});
+
+	function setParam(name: string, value: string | null) {
+		/* Built from the address bar rather than from `page.url`: the filters are
+		   written with `replaceState`, which produces no navigation, so the store
+		   still reports the URL the page was opened on - and a link built from it
+		   would drop the scope the reader is looking at. See bindQueryToUrl. */
+		const url = new URL(window.location.href);
+		if (value === null) url.searchParams.delete(name);
+		else url.searchParams.set(name, value);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- this is the current URL with one search param changed, not a route to resolve
+		goto(url, { replaceState: false, keepFocus: true, noScroll: true });
+	}
+
+	/** The population writes the placement filter the whole site already reads. */
+	function setPopulation(next: MetaPopulation) {
+		const cut = POPULATION_CUTS[next];
+		if (cut === null) query.clear(PLACEMENT_FIELD);
+		else query.set(PLACEMENT_FIELD, 'eq', String(cut));
+	}
+
+	const DIMENSION_LABELS: Record<MetaDimension, () => string> = {
+		leaderBase: m.meta_axis_leader_base,
+		leader: m.meta_axis_leader,
+		base: m.meta_axis_base,
+		aspect: m.meta_axis_aspect,
+		leaderAspects: m.meta_axis_leader_aspects,
+		set: m.meta_axis_set
+	};
+
+	const dimensionTabs = $derived(
+		META_DIMENSIONS.map((id) => ({ id, label: DIMENSION_LABELS[id]() }))
+	);
+
+	const populationTabs = $derived([
+		{ id: 'all', label: m.meta_population_all() },
+		{ id: 'cut', label: m.meta_population_cut() },
+		{ id: 'winners', label: m.meta_population_winners() }
+	]);
 
 	/**
 	 * Sorted here rather than by the API: the whole table arrives in one
@@ -136,9 +216,10 @@
 	const CARD_CLASS =
 		'flex flex-col gap-3 rounded-lg border border-border bg-card p-3 active:bg-accent/50';
 
-	/** Archetype is identified by leader + base, so both travel in the query. */
-	function deckHref(deck: DeckScore): string {
-		return archetypePath(deck.leader, deck.base);
+	/** Archetype is identified by leader + base, so both travel in the query -
+	 *  and an axis that names only one of them opens nothing. */
+	function deckHref(deck: DeckScore): string | null {
+		return deck.leader && deck.base ? archetypePath(deck.leader, deck.base) : null;
 	}
 
 	/**
@@ -168,7 +249,8 @@
 	 */
 	let fallback = $state<PeriodOption | null>(null);
 
-	const ask = async (q: string) => api.request('meta.meta.deck_scores', { query: { q } }).safe();
+	const ask = async (q: string, axis: MetaDimension) =>
+		api.request('meta.meta.deck_scores', { query: { q, dimension: axis } }).safe();
 
 	/** The same scope with its date bounds replaced. */
 	function withPeriod(q: string, period: PeriodOption): string {
@@ -181,11 +263,11 @@
 		});
 	}
 
-	async function load(q: string) {
+	async function load(q: string, axis: MetaDimension) {
 		loading = true;
 		loadError = false;
 		fallback = null;
-		const [result, error] = await ask(q);
+		const [result, error] = await ask(q, axis);
 		if (error) {
 			loading = false;
 			loadError = true;
@@ -205,7 +287,7 @@
 				: null;
 
 			if (previous) {
-				const [earlier] = await ask(withPeriod(q, previous));
+				const [earlier] = await ask(withPeriod(q, previous), axis);
 				if (earlier && earlier.data.length > 0) {
 					decks = earlier.data;
 					fallback = previous;
@@ -229,6 +311,7 @@
 	}
 
 	$effect(() => {
+		const axis = dimension;
 		// Fetched once per session; the state guards against duplicate calls.
 		cardArtState.load();
 		// Held until the default scope is in place, so the table is never drawn
@@ -236,9 +319,9 @@
 		if (!ready) return;
 		// ...and skipped entirely when the reader's scope is the one the server
 		// already answered, which is the common case for anybody arriving on a
-		// link.
-		if (seed.covers(query.param)) return;
-		load(query.param);
+		// link. Only on the default axis: the server answered for that one.
+		if (axis === DEFAULT_META_DIMENSION && seed.covers(query.param)) return;
+		load(query.param, axis);
 	});
 </script>
 
@@ -257,23 +340,41 @@
 	</span>
 {/snippet}
 
-{#snippet deckCell(deck: DeckScore)}
-	<!-- Art at two thirds of the size it was, names capped shorter: the table has
-		 seven columns and the deck one was taking a third of the row on its own,
-		 which is what pushed the rest of them off the side of a laptop screen. -->
-	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- deckHref() resolves the route and appends the archetype as a query string; the rule cannot see through the call -->
-	<a href={deckHref(deck)} class="flex items-center gap-2.5 hover:underline">
+<!-- Art at two thirds of the size it was, names capped shorter: the table has
+	 seven columns and the deck one was taking a third of the row on its own,
+	 which is what pushed the rest of them off the side of a laptop screen. -->
+{#snippet deckBody(deck: DeckScore)}
+	{#if deck.leader}
 		<CardImage name={deck.leader} type="Leader" class="h-14 w-21 shrink-0 bg-muted" />
-		<div class="flex min-w-0 items-center gap-2">
+	{/if}
+	<div class="flex min-w-0 items-center gap-2">
+		{#if deck.aspect}
 			<span class="h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
-			<div class="flex min-w-0 flex-col">
-				<span class="block max-w-40 truncate font-medium" title={deck.leader}>{deck.leader}</span>
+		{/if}
+		<div class="flex min-w-0 flex-col">
+			<span class="block max-w-40 truncate font-medium" title={deck.leader || deck.base}>
+				{deck.leader || deck.base}
+			</span>
+			{#if deck.leader && deck.base}
 				<span class="block max-w-40 truncate text-sm text-muted-foreground" title={deck.base}>
 					{deck.base}
 				</span>
-			</div>
+			{/if}
 		</div>
-	</a>
+	</div>
+{/snippet}
+
+<!-- Only an archetype has a page to open: on the other axes a row is a leader
+	 over all its bases, or a colour, and there is nothing at the end of it. -->
+{#snippet deckCell(deck: DeckScore)}
+	{#if deckHref(deck)}
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- deckHref() resolves the route and appends the archetype as a query string; the rule cannot see through the call -->
+		<a href={deckHref(deck)} class="flex items-center gap-2.5 hover:underline">
+			{@render deckBody(deck)}
+		</a>
+	{:else}
+		<div class="flex items-center gap-2.5">{@render deckBody(deck)}</div>
+	{/if}
 {/snippet}
 
 {#snippet matchesCell(deck: DeckScore)}
@@ -342,7 +443,7 @@
 
 {#snippet deckCard(deck: DeckScore, rank: number)}
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- see deckCell -->
-	<a href={deckHref(deck)} class={CARD_CLASS}>
+	<svelte:element this={deckHref(deck) ? 'a' : 'div'} href={deckHref(deck)} class={CARD_CLASS}>
 		<div class="flex items-center gap-3">
 			<span
 				class="w-5 shrink-0 text-sm tabular-nums {rank === 1
@@ -351,12 +452,18 @@
 			>
 				{rank}
 			</span>
-			<CardImage name={deck.leader} type="Leader" class="h-14 w-21 shrink-0 bg-muted" />
+			{#if deck.leader}
+				<CardImage name={deck.leader} type="Leader" class="h-14 w-21 shrink-0 bg-muted" />
+			{/if}
 			<div class="flex min-w-0 flex-1 items-start gap-2">
-				<span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
+				{#if deck.aspect}
+					<span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
+				{/if}
 				<div class="flex min-w-0 flex-col">
-					<span class="truncate text-sm font-medium">{deck.leader}</span>
-					<span class="truncate text-xs text-muted-foreground">{deck.base}</span>
+					<span class="truncate text-sm font-medium">{deck.leader || deck.base}</span>
+					{#if deck.leader && deck.base}
+						<span class="truncate text-xs text-muted-foreground">{deck.base}</span>
+					{/if}
 				</div>
 			</div>
 		</div>
@@ -389,7 +496,7 @@
 				raw: deck.rawWinPercentage.toFixed(1)
 			})}
 		</p>
-	</a>
+	</svelte:element>
 {/snippet}
 
 <div class="flex flex-col gap-6">
@@ -416,6 +523,56 @@
 	<TimeWindows {query} />
 
 	<FilterBar {filters} {query} />
+
+	<!-- The three settings that are not filters, said out loud instead of hidden
+		 in a menu: at what grain, over which decks, drawn how. Each is one tap and
+		 each is in the address. -->
+	<div class="flex flex-col gap-3">
+		<div class="flex min-w-0 flex-col gap-1">
+			<span class="text-xs text-muted-foreground">{m.meta_axis_label()}</span>
+			<Tabs
+				tabs={dimensionTabs}
+				active={dimension}
+				onChange={(id) => setParam('dimension', id === DEFAULT_META_DIMENSION ? null : id)}
+			/>
+		</div>
+
+		<div class="flex flex-wrap items-end justify-between gap-3">
+			<div class="flex min-w-0 flex-col gap-1">
+				<span class="text-xs text-muted-foreground">{m.meta_population_label()}</span>
+				<Tabs
+					tabs={populationTabs}
+					active={population}
+					onChange={(id) => setPopulation(id as MetaPopulation)}
+				/>
+			</div>
+
+			<!-- Two buttons rather than a third strip of tabs: this one changes how
+				 the same rows are drawn, not which rows they are. -->
+			<div class="flex gap-2">
+				<Button
+					variant={view === 'table' ? 'primary' : 'outline'}
+					size="sm"
+					onclick={() => setParam('view', null)}
+				>
+					{#snippet leadingIcon()}
+						<TableIcon class="size-4" aria-hidden="true" />
+					{/snippet}
+					{m.meta_view_table()}
+				</Button>
+				<Button
+					variant={view === 'chart' ? 'primary' : 'outline'}
+					size="sm"
+					onclick={() => setParam('view', 'chart')}
+				>
+					{#snippet leadingIcon()}
+						<ChartBar class="size-4" aria-hidden="true" />
+					{/snippet}
+					{m.meta_view_chart()}
+				</Button>
+			</div>
+		</div>
+	</div>
 
 	<!-- What the three percentages actually count, in a line above the table.
 		 Two of them are shrunk and one is only measured at part of the field, and
@@ -444,9 +601,11 @@
 		 that happened, and only one of those two is what a reader assumes. -->
 	<CoverageNote q={query.param} />
 
-	<!-- The cards below have no column headers to click, so the orders they
-		 would have offered are buttons instead. -->
-	<div class="flex flex-col gap-2 sm:hidden">
+	<!-- The cards and the bars have no column headers to click, so the orders they
+		 would have offered are buttons instead. On the table it is the phone's
+		 control alone; in the chart it is everybody's, because a chart has no
+		 headings at any width. -->
+	<div class="flex flex-col gap-2 {view === 'chart' ? '' : 'sm:hidden'}">
 		<span class="text-xs text-muted-foreground">{m.meta_sort_by()}</span>
 		<div class="flex flex-wrap gap-2">
 			{#each SORTS as option (option.field)}
@@ -461,85 +620,91 @@
 		</div>
 	</div>
 
-	<div class="flex flex-col gap-2 sm:hidden">
-		{#if loading}
-			<!-- Shaped like the cards it stands in for, so the list does not jump
+	{#if view === 'chart'}
+		<!-- One drawing for both screens: bars are the view that already works at
+			 390px, so there is no second markup for the phone here. -->
+		<MetaBars {rows} {loading} href={deckHref} />
+	{:else}
+		<div class="flex flex-col gap-2 sm:hidden">
+			{#if loading}
+				<!-- Shaped like the cards it stands in for, so the list does not jump
 				 when they land. -->
-			{#each { length: 6 }, index (index)}
-				<div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-3">
-					<div class="flex items-center gap-3">
-						<Skeleton class="h-14 w-21 shrink-0" rounded="md" />
-						<div class="flex min-w-0 flex-1 flex-col gap-1.5">
-							<Skeleton class="h-3.5 w-2/3" />
-							<Skeleton class="h-3 w-1/2" />
+				{#each { length: 6 }, index (index)}
+					<div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-3">
+						<div class="flex items-center gap-3">
+							<Skeleton class="h-14 w-21 shrink-0" rounded="md" />
+							<div class="flex min-w-0 flex-1 flex-col gap-1.5">
+								<Skeleton class="h-3.5 w-2/3" />
+								<Skeleton class="h-3 w-1/2" />
+							</div>
+						</div>
+						<div class="grid grid-cols-4 gap-2 border-t border-border pt-2">
+							{#each { length: 4 }, cell (cell)}
+								<Skeleton class="h-6 w-full" />
+							{/each}
 						</div>
 					</div>
-					<div class="grid grid-cols-4 gap-2 border-t border-border pt-2">
-						{#each { length: 4 }, cell (cell)}
-							<Skeleton class="h-6 w-full" />
-						{/each}
-					</div>
+				{/each}
+			{:else if loadError}
+				<p class="rounded-lg border border-border p-4 text-sm text-destructive">
+					{m.common_error_loading()}
+				</p>
+			{:else if rows.length === 0}
+				<div
+					class="flex flex-wrap items-center gap-2 rounded-lg border border-border p-4 text-sm text-muted-foreground"
+				>
+					{clearFilters ? m.common_no_results_filtered() : m.common_no_results()}
+					{#if clearFilters}
+						<Button variant="outline" size="sm" onclick={clearFilters.onclick}>
+							{clearFilters.label}
+						</Button>
+					{/if}
 				</div>
-			{/each}
-		{:else if loadError}
-			<p class="rounded-lg border border-border p-4 text-sm text-destructive">
-				{m.common_error_loading()}
-			</p>
-		{:else if rows.length === 0}
-			<div
-				class="flex flex-wrap items-center gap-2 rounded-lg border border-border p-4 text-sm text-muted-foreground"
-			>
-				{clearFilters ? m.common_no_results_filtered() : m.common_no_results()}
-				{#if clearFilters}
-					<Button variant="outline" size="sm" onclick={clearFilters.onclick}>
-						{clearFilters.label}
-					</Button>
+			{:else}
+				{#each cards as deck, index (deck.label)}
+					{@render deckCard(deck, index + 1)}
+				{/each}
+				<p class="pt-1 text-center text-xs text-muted-foreground tabular-nums">
+					{m.common_showing({ shown: cards.length, total: rows.length })}
+				</p>
+				{#if cards.length < rows.length}
+					<div use:reveal.sentinel={() => rows.length} class="h-10"></div>
 				{/if}
-			</div>
-		{:else}
-			{#each cards as deck, index (`${deck.leader}\n${deck.base}`)}
-				{@render deckCard(deck, index + 1)}
-			{/each}
-			<p class="pt-1 text-center text-xs text-muted-foreground tabular-nums">
-				{m.common_showing({ shown: cards.length, total: rows.length })}
-			</p>
-			{#if cards.length < rows.length}
-				<div use:reveal.sentinel={() => rows.length} class="h-10"></div>
 			{/if}
-		{/if}
-	</div>
+		</div>
 
-	<div class="hidden sm:block">
-		<Table
-			columns={[
-				{ key: 'rank', header: m.meta_rank(), cell: rankCell },
-				{ key: 'deck', header: m.meta_deck(), cell: deckCell, sortField: 'deck' },
-				{ key: 'matches', header: m.meta_matches(), cell: matchesCell, sortField: 'matches' },
-				{ key: 'win', header: m.meta_win_rate(), cell: winCell, sortField: 'win' },
-				{
-					key: 'conversion',
-					header: m.meta_conversion(),
-					cell: conversionCell,
-					class: 'hidden md:table-cell',
-					sortField: 'conversion'
-				},
-				{ key: 'meta', header: m.meta_share(), cell: metaCell, sortField: 'meta' },
-				{
-					key: 'total',
-					header: m.meta_total_score(),
-					cell: totalCell,
-					class: 'text-right',
-					sortField: 'total'
-				} satisfies Column<DeckScore>
-			]}
-			{rows}
-			rowKey={(deck) => `${deck.leader}\n${deck.base}`}
-			{loading}
-			error={loadError}
-			sort={query.sort}
-			onSort={(field) => query.toggleSort(field)}
-			emptyAction={clearFilters}
-			fit
-		/>
-	</div>
+		<div class="hidden sm:block">
+			<Table
+				columns={[
+					{ key: 'rank', header: m.meta_rank(), cell: rankCell },
+					{ key: 'deck', header: m.meta_deck(), cell: deckCell, sortField: 'deck' },
+					{ key: 'matches', header: m.meta_matches(), cell: matchesCell, sortField: 'matches' },
+					{ key: 'win', header: m.meta_win_rate(), cell: winCell, sortField: 'win' },
+					{
+						key: 'conversion',
+						header: m.meta_conversion(),
+						cell: conversionCell,
+						class: 'hidden md:table-cell',
+						sortField: 'conversion'
+					},
+					{ key: 'meta', header: m.meta_share(), cell: metaCell, sortField: 'meta' },
+					{
+						key: 'total',
+						header: m.meta_total_score(),
+						cell: totalCell,
+						class: 'text-right',
+						sortField: 'total'
+					} satisfies Column<DeckScore>
+				]}
+				{rows}
+				rowKey={(deck) => deck.label}
+				{loading}
+				error={loadError}
+				sort={query.sort}
+				onSort={(field) => query.toggleSort(field)}
+				emptyAction={clearFilters}
+				fit
+			/>
+		</div>
+	{/if}
 </div>
