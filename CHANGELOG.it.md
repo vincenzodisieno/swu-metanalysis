@@ -12,6 +12,48 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.16.0] - 2026-09-28
+
+### Aggiunto
+
+- **La classifica si guarda come vuoi tu.** Sopra la tabella tre scelte nuove:
+  **a che grana** contare — leader e base come sempre, oppure il leader da solo,
+  la base, l'aspetto, la coppia di aspetti del leader o il set da cui viene —
+  **su quali mazzi** leggerla: tutti, chi ha chiuso in Top 8, o solo i vincitori
+  — e **come disegnarla**: la tabella di sempre o un grafico a barre. Sono tre
+  domande diverse sulle stesse partite, e finora il sito ne rispondeva una sola.
+- **Il grafico a barre.** La lunghezza è la quota di meta, in scala sulla barra
+  più alta dell'elenco; accanto, una barra più piccola per lo scarto dal 50% di
+  vittorie, disegnata da metà — a destra chi vince più della media, a sinistra
+  chi vince meno. I numeri restano scritti accanto: la scala serve a confrontare,
+  non a sostituirli. Da telefono è la vista che si legge meglio.
+- **Gli aspetti come chiave di lettura.** Raggruppando per *aspetti del leader*
+  il formato si legge in una decina di righe colorate invece che in trecento: per
+  chi comincia è spesso l'unico modo comprensibile di vedere cosa si sta
+  giocando.
+- **Anche la matrice degli scontri si guarda come vuoi.** Gli stessi sei assi
+  della classifica — e quella **per aspetto è quattro righe per quattro colonne,
+  cioè sta in uno schermo**, mentre quella per archetipo va cercata. Più la
+  scelta di cosa conta una casella: match o partite, come percentuale o come
+  record. Un match lo vince chi prende più partite, quindi le due unità non
+  dicono la stessa cosa: un mazzo che vince 2-1 e perde 0-2 sta sopra la media
+  sui match e sotto sulle partite.
+
+### Cambiato
+
+- **Il piazzamento non è più un filtro nascosto nella barra della classifica.**
+  È diventato una delle tre scelte in cima, *Su quali mazzi*, dove si vede. Era
+  una delle domande che si fanno più spesso e una delle meno trovate.
+- **Ogni scelta sta nell'indirizzo.** «Il formato per aspetti, solo i vincitori»
+  è una pagina che si manda a qualcuno, e il tasto indietro del browser
+  ripercorre le letture invece di uscire dalla pagina.
+
+### Corretto
+
+- **La matrice restava vuota quando i dati arrivavano dopo la pagina.** Si vedeva
+  cambiando qualcosa che obbliga a rileggere l'archivio: la griglia sapeva quante
+  righe disegnare e non le disegnava.
+
 ## [1.15.0] - 2026-09-24
 
 ### Aggiunto

@@ -6,6 +6,47 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.16.0] - 2026-09-28
+
+### Added
+
+- **The standings are read the way you want.** Three new choices above the
+  table: **at what grain** to count — leader and base as always, or the leader
+  alone, the base, the aspect, the leader's pair of aspects, or the set it comes
+  from — **over which decks** to read it: every deck, those that made Top 8, or
+  the winners alone — and **how to draw it**: the usual table or a bar chart.
+  Three different questions about the same matches, and until now the site
+  answered one.
+- **The bar chart.** Length is the meta share, scaled to the tallest bar listed;
+  beside it a smaller bar for the distance from a 50% win rate, drawn from the
+  middle — right of the line wins more than the field, left of it less. The
+  numbers stay written next to the bars: the scale is there to compare, not to
+  replace them. On a phone it is the view that reads best.
+- **Aspects as a way in.** Grouped by the *leader aspects*, the format reads as
+  a dozen coloured rows instead of three hundred: for somebody starting out it is
+  often the only comprehensible view of what is being played.
+- **The matchup matrix is read the way you want too.** The same six axes as the
+  standings — and **by aspect it is four rows by four columns, so it fits one
+  screen**, where the archetype one has to be searched. Plus the choice of what a
+  cell counts: matches or games, as a percentage or as a record. A match is won
+  by whoever takes more games, so the two units disagree on purpose: a deck that
+  wins 2-1 and loses 0-2 is above the field on matches and below it on games.
+
+### Changed
+
+- **Placement is no longer a filter buried in the standings' bar.** It is one of
+  the three choices at the top, *Over which decks*, where it can be seen. It was
+  one of the most asked questions and one of the least found.
+- **Every choice lives in the address.** "The format by aspect, winners only" is
+  a page you can send somebody, and the browser's back button walks the readings
+  instead of leaving the page.
+
+### Fixed
+
+- **The matrix stayed empty when its data arrived after the page.** It showed on
+  anything that made the archive be read again: the grid knew how many rows to
+  draw and drew none of them.
+
 ## [1.15.0] - 2026-09-24
 
 ### Added

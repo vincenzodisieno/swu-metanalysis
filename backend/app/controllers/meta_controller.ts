@@ -17,7 +17,12 @@ export default class MetaController {
     const params = await request.validateUsing(deckScoresValidator)
     const manager = new MetaManager()
 
-    return { data: await manager.getDeckScores(decodeListQuery(params[LIST_QUERY_PARAM]).filters) }
+    return {
+      data: await manager.getDeckScores(
+        decodeListQuery(params[LIST_QUERY_PARAM]).filters,
+        params.dimension
+      ),
+    }
   }
 
   /**
@@ -39,7 +44,7 @@ export default class MetaController {
     const manager = new MetaManager()
     const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
 
-    return { data: await manager.getMatchups(params.limit ?? null, filters) }
+    return { data: await manager.getMatchups(params.limit ?? null, filters, params.dimension) }
   }
 
   async deckMatchups({ request }: HttpContext) {

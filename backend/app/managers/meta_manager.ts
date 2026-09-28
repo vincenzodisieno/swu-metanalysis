@@ -1,5 +1,11 @@
 import transactionService from '#services/transaction_service'
-import { aspectSql, baseArchetypeSql, leaderLabelSql, MAX_COPIES } from '#constants/star_wars'
+import {
+  ASPECTS,
+  aspectSql,
+  baseArchetypeSql,
+  leaderLabelSql,
+  MAX_COPIES,
+} from '#constants/star_wars'
 import {
   DEFAULT_VARIANT,
   DISPLAY_CURRENCY,
@@ -11,6 +17,7 @@ import CurrencyManager from '#managers/currency_manager'
 import { entryScope, mergeScopes, tournamentScope, type SqlScope } from '#managers/sql_scope'
 import { weekendOf, weekStartSql } from '#constants/weeks'
 import type { ListFilter } from '#constants/list_query'
+import { DEFAULT_META_DIMENSION, type MetaDimension } from '#constants/meta'
 
 /**
  * How many unimported events the coverage report names before it stops.
@@ -163,10 +170,21 @@ export type DeckCardsReport = {
   cards: DeckCardStats[]
 }
 
-export type MatchupArchetype = {
+/** The games under the matches, which are a second reading of the same rows. */
+export type GameRecord = {
+  games: number
+  gameWins: number
+  gameLosses: number
+  gameDraws: number
+  gameWinPercentage: number
+}
+
+export type MatchupArchetype = GameRecord & {
   leader: string
   base: string
   aspect: string
+  /** The row's name, whichever of the two above the axis filled in. */
+  label: string
   matches: number
   wins: number
   losses: number
@@ -174,7 +192,7 @@ export type MatchupArchetype = {
   winPercentage: number
 }
 
-export type MatchupCell = {
+export type MatchupCell = GameRecord & {
   player: number
   opponent: number
   matches: number
@@ -416,10 +434,13 @@ export type TrendReport = {
 }
 
 export type DeckScore = {
+  /** Empty on an axis that does not name a leader; see DIMENSION_SQL. */
   leader: string
   base: string
-  /** SWU aspect the archetype is coloured by. */
+  /** SWU aspect the archetype is coloured by. Empty where the axis has none. */
   aspect: string
+  /** The row's name, whichever of the two above the axis filled in. */
+  label: string
   /** Decklists brought, the unit meta share is counted in. */
   entries: number
   /** Byes excluded: a free win is not evidence about the deck. */
@@ -452,6 +473,25 @@ const round2 = (value: number) => Number(value.toFixed(2))
 /** Map key for one archetype. The separator cannot occur in a card name, so
  *  two different pairs can never collapse onto the same key. */
 const archetypeKey = (leader: string, base: string) => `${leader}||${base}`
+
+/** What a row is called when the axis left both halves empty. */
+const UNKNOWN_LABEL = 'Unknown'
+
+/** The three game counts a row carries, and the rate they make. */
+function gameRecord(row: Record<string, unknown>): GameRecord {
+  const gameWins = Number(row.gameWins ?? 0)
+  const gameLosses = Number(row.gameLosses ?? 0)
+  const gameDraws = Number(row.gameDraws ?? 0)
+  const games = gameWins + gameLosses + gameDraws
+
+  return {
+    games,
+    gameWins,
+    gameLosses,
+    gameDraws,
+    gameWinPercentage: round2(rate(gameWins, gameDraws, games) * 100),
+  }
+}
 
 const META_WEIGHT = 40
 const WIN_WEIGHT = 60
@@ -590,6 +630,99 @@ const ASPECT = aspectSql('bc', 'e.base_name')
 const OPP_ASPECT = aspectSql('obc', 'oe.base_name')
 
 /**
+ * What each axis groups by, as the three columns every reading of the ranking
+ * needs: the leader it names, the base it names, and the aspect it is coloured
+ * by.
+ *
+ * Built per side rather than written twice, because the matchup matrix groups
+ * both halves of a match the same way: the player's side reads from `lc`/`bc`
+ * and the opponent's from `olc`/`obc`, and a matrix whose two axes disagreed
+ * about what a row is would not mirror.
+ *
+ * An axis that does not name one of the two leaves it empty rather than null:
+ * the column is what the table prints and what the row is keyed by, and a null
+ * would have to be handled at every one of those. Empty says "this axis does
+ * not answer for that", which is exactly what it means.
+ */
+type DimensionGroup = { leader: string; base: string; aspect: string }
+
+export function dimensionSql(
+  dimension: MetaDimension,
+  side: 'player' | 'opponent'
+): DimensionGroup {
+  const leaderCard = side === 'player' ? 'lc' : 'olc'
+  const baseCard = side === 'player' ? 'bc' : 'obc'
+  const entry = side === 'player' ? 'e' : 'oe'
+
+  const leader = leaderLabelSql(leaderCard, `${entry}.leader_name`)
+  const base = baseArchetypeSql(baseCard, `${entry}.base_name`)
+  const aspect = aspectSql(baseCard, `${entry}.base_name`)
+
+  /* An aspect we could not read and a base we could not resolve are the same
+     answer - we do not know - so they are one row rather than two both called
+     Unknown. */
+  const unknownAspect = `case when coalesce(${aspect}, '') in ('', 'Unknown') then 'Unknown' else ${aspect} end`
+
+  /*
+   * Sorted, or one pair is two rows.
+   *
+   * The publisher stores a leader's aspects in the order they are printed, and
+   * that order is not the same for every card: Aggression/Heroism and
+   * Heroism/Aggression are the same two colours and were coming back as two
+   * separate archetypes, each with half the decks.
+   */
+  const leaderAspects = `coalesce(
+    nullif(
+      array_to_string(array(select jsonb_array_elements_text(${leaderCard}.aspects) order by 1), ' '),
+      ''
+    ),
+    'Unknown'
+  )`
+
+  /*
+   * The coloured half of the pair.
+   *
+   * A leader carries one of the four aspects and one alignment - Heroism or
+   * Villainy - and only the four have a colour of their own; taking whichever
+   * came first alphabetically painted half the rows neutral grey. The colour has
+   * to be part of the grouping, or one pair becomes two rows, so it is picked
+   * here rather than on the client.
+   */
+  const leaderAspectColour = `coalesce(
+    (
+      select value from jsonb_array_elements_text(${leaderCard}.aspects) as t(value)
+      where value in (${ASPECTS.map((aspect_) => `'${aspect_}'`).join(', ')})
+      order by value
+      limit 1
+    ),
+    ''
+  )`
+
+  switch (dimension) {
+    case 'leader':
+      // A leader's own aspects, not its base's: grouped by leader, the base is
+      // whatever each of its players chose and colouring by it would be
+      // arbitrary.
+      return { leader, base: `''`, aspect: `coalesce(${leaderCard}.aspects->>0, '')` }
+    case 'base':
+      return { leader: `''`, base, aspect }
+    case 'aspect':
+      return { leader: `''`, base: unknownAspect, aspect: unknownAspect }
+    case 'leaderAspects':
+      /* The pair of aspects a leader is built on - Vigilance/Heroism, and so on
+         - which is the reading a beginner can hold in their head: two colours,
+         and what everybody is doing with them. */
+      return { leader: `''`, base: leaderAspects, aspect: leaderAspectColour }
+    case 'set':
+      // The set the leader came from, which is the coarsest reading there is:
+      // whether a format is still being played with last season's decks.
+      return { leader: `''`, base: `coalesce(${leaderCard}.set, '')`, aspect: `''` }
+    default:
+      return { leader, base, aspect }
+  }
+}
+
+/**
  * A match with the player's side resolved to an archetype.
  *
  * tournaments is joined even when nothing is being filtered on it: every one of
@@ -642,14 +775,24 @@ export default class MetaManager {
    * of the deck, and a deck that drew two of them would otherwise carry two
    * free wins into its win rate.
    */
-  async getDeckScores(filters: ListFilter[] = []): Promise<DeckScore[]> {
+  async getDeckScores(
+    filters: ListFilter[] = [],
+    dimension: MetaDimension = DEFAULT_META_DIMENSION
+  ): Promise<DeckScore[]> {
     const trx = transactionService.getTransaction()
     const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
+    const group = dimensionSql(dimension, 'player')
 
+    /*
+     * Everything below this line is the same statement at every grain: the
+     * scoring, the shrinking and the share are computed over whatever the rows
+     * come back as, so an axis is a `group by` and nothing else. That is what
+     * keeps the shares adding up to a hundred on all five.
+     */
     const result = await trx.rawQuery(
-      `select ${LEADER} as leader,
-              ${BASE} as base,
-              ${ASPECT} as aspect,
+      `select ${group.leader} as leader,
+              ${group.base} as base,
+              ${group.aspect} as aspect,
               count(distinct e.id)::int as "playCount",
               count(*) filter (where m.opponent_entry_id is not null)::int as "matches",
               count(*) filter (
@@ -728,6 +871,10 @@ export default class MetaManager {
         leader: s.leader,
         base: s.base,
         aspect: s.aspect,
+        /* What the row is called, decided here rather than by each page: an
+           axis that names only one of the two would otherwise be printed as
+           "Vigilance " with a stray separator on every client that forgets. */
+        label: [s.leader, s.base].filter(Boolean).join(' · ') || UNKNOWN_LABEL,
         entries: s.playCount,
         totalMatches: s.matches,
         totalGames: s.games,
@@ -940,7 +1087,8 @@ export default class MetaManager {
    */
   async getMatchups(
     limit: number | null = null,
-    filters: ListFilter[] = []
+    filters: ListFilter[] = [],
+    dimension: MetaDimension = DEFAULT_META_DIMENSION
   ): Promise<MatchupReport> {
     const trx = transactionService.getTransaction()
     /*
@@ -963,13 +1111,22 @@ export default class MetaManager {
      */
     const limitClause = limit === null ? '' : `limit ${Math.trunc(limit)}`
 
+    /*
+     * Both sides grouped the same way, and both records counted: a match is won
+     * by whoever took more games, and the games underneath it are a second
+     * reading of the same rows - a 2-0 and a 2-1 are one match each and not the
+     * same afternoon. Which of the two a reader wants is their choice.
+     */
+    const mine = dimensionSql(dimension, 'player')
+    const theirs = dimensionSql(dimension, 'opponent')
+
     const rows = await trx.rawQuery(
       `with played as (
-         select ${LEADER} as leader,
-                ${BASE} as base,
-                ${OPP_LEADER} as opp_leader,
-                ${OPP_BASE} as opp_base,
-                m.winner
+         select ${mine.leader} as leader,
+                ${mine.base} as base,
+                ${theirs.leader} as opp_leader,
+                ${theirs.base} as opp_base,
+                m.winner, m.wins as game_wins, m.losses as game_losses, m.draws as game_draws
          ${FROM_BOTH}
          where ${KNOWN} and ${OPP_KNOWN}${scope.sql}
        ),
@@ -984,7 +1141,10 @@ export default class MetaManager {
               count(*)::int as matches,
               count(*) filter (where p.winner = 'player')::int as wins,
               count(*) filter (where p.winner = 'opponent')::int as losses,
-              count(*) filter (where p.winner = 'draw')::int as draws
+              count(*) filter (where p.winner = 'draw')::int as draws,
+              coalesce(sum(p.game_wins), 0)::int as "gameWins",
+              coalesce(sum(p.game_losses), 0)::int as "gameLosses",
+              coalesce(sum(p.game_draws), 0)::int as "gameDraws"
        from played p
        join ranked r1 on r1.leader = p.leader and r1.base = p.base
        join ranked r2 on r2.leader = p.opp_leader and r2.base = p.opp_base
@@ -993,13 +1153,16 @@ export default class MetaManager {
     )
 
     const totals = await trx.rawQuery(
-      `select ${LEADER} as leader,
-              ${BASE} as base,
-              ${ASPECT} as aspect,
+      `select ${mine.leader} as leader,
+              ${mine.base} as base,
+              ${mine.aspect} as aspect,
               count(*)::int as matches,
               count(*) filter (where m.winner = 'player')::int as wins,
               count(*) filter (where m.winner = 'opponent')::int as losses,
-              count(*) filter (where m.winner = 'draw')::int as draws
+              count(*) filter (where m.winner = 'draw')::int as draws,
+              coalesce(sum(m.wins), 0)::int as "gameWins",
+              coalesce(sum(m.losses), 0)::int as "gameLosses",
+              coalesce(sum(m.draws), 0)::int as "gameDraws"
        ${FROM_BOTH}
        where ${KNOWN} and ${OPP_KNOWN}${scope.sql}
        group by 1, 2, 3
@@ -1015,18 +1178,20 @@ export default class MetaManager {
         leader: String(row.leader),
         base: String(row.base),
         aspect: String(row.aspect ?? ''),
+        label: [String(row.leader), String(row.base)].filter(Boolean).join(' · ') || UNKNOWN_LABEL,
         matches,
         wins: Number(row.wins),
         losses: Number(row.losses),
         draws,
         winPercentage: round2(rate(Number(row.wins), draws, matches) * 100),
+        ...gameRecord(row),
       }
     })
 
     // Meta order, so the first row of the matrix is the deck at the top of
     // /meta and the two pages read the same way. Archetypes the meta table
     // does not score - they only ever appear as an opponent - sort last.
-    const scores = await this.getDeckScores(filters)
+    const scores = await this.getDeckScores(filters, dimension)
     const rankOf = new Map(scores.map((score, i) => [archetypeKey(score.leader, score.base), i]))
     const rank = (a: MatchupArchetype) =>
       rankOf.get(archetypeKey(a.leader, a.base)) ?? Number.MAX_SAFE_INTEGER
@@ -1049,6 +1214,7 @@ export default class MetaManager {
         losses: Number(row.losses),
         draws,
         winPercentage: round2(rate(Number(row.wins), draws, matches) * 100),
+        ...gameRecord(row),
       })
     }
 
@@ -1086,7 +1252,10 @@ export default class MetaManager {
               count(*)::int as matches,
               count(*) filter (where m.winner = 'player')::int as wins,
               count(*) filter (where m.winner = 'opponent')::int as losses,
-              count(*) filter (where m.winner = 'draw')::int as draws
+              count(*) filter (where m.winner = 'draw')::int as draws,
+              coalesce(sum(m.wins), 0)::int as "gameWins",
+              coalesce(sum(m.losses), 0)::int as "gameLosses",
+              coalesce(sum(m.draws), 0)::int as "gameDraws"
        ${FROM_BOTH}
        where ${KNOWN} and ${OPP_KNOWN}
          and ${LEADER} = :leader and ${BASE} = :base${scope.sql}
@@ -1102,11 +1271,13 @@ export default class MetaManager {
         leader: String(row.leader),
         base: String(row.base),
         aspect: String(row.aspect ?? ''),
+        label: [String(row.leader), String(row.base)].filter(Boolean).join(' · ') || UNKNOWN_LABEL,
         matches,
         wins: Number(row.wins),
         losses: Number(row.losses),
         draws,
         winPercentage: round2(rate(Number(row.wins), draws, matches) * 100),
+        ...gameRecord(row),
       }
     })
   }

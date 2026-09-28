@@ -23,6 +23,15 @@
 	import TimeWindows from '$lib/components/common/TimeWindows.svelte';
 	import { PLACEMENT_FIELD } from '$shared/list_query';
 	import { untrack } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import Tabs from '$lib/components/common/Tabs.svelte';
+	import {
+		DEFAULT_META_DIMENSION,
+		isMetaDimension,
+		META_DIMENSIONS,
+		type MetaDimension
+	} from '$shared/meta';
 	import { deckFilters, createScopedListQuery } from '$lib/facets.svelte';
 	import { createServerSeed } from '$lib/ssr';
 	import type { PageProps } from './$types';
@@ -110,6 +119,11 @@
 	$effect(() => {
 		const count = report?.archetypes.length ?? 0;
 		const { row, col } = grid;
+		/* Read so the effect runs again when the box appears: the grid only exists
+		   once there is something to draw in it, so on a matrix whose data arrives
+		   after the page - anything but the axis the server answered for - the
+		   virtualizer was configured while its scroll element was still null. */
+		void scrollEl;
 		get(rowVirtualizerStore).setOptions({
 			count,
 			getScrollElement: () => scrollEl ?? null,
@@ -123,16 +137,30 @@
 			estimateSize: () => col,
 			overscan: 6
 		});
+
+		/*
+		 * Re-measured, not only re-optioned.
+		 *
+		 * Setting the count does not on its own tell the virtualizer to work out
+		 * which rows are now visible, so a matrix whose data arrived after mount
+		 * stayed empty: the page had five archetypes and drew none of them. It
+		 * never showed while the standings' axis was the only one, because the
+		 * server's answer was already in hand before these were created.
+		 */
+		get(rowVirtualizerStore).measure();
+		get(colVirtualizerStore).measure();
 	});
 
 	$effect(() => {
+		const axis = dimension;
 		cardArtState.load();
 		if (!ready) return;
-		// Skipped while the server's answer still stands; see createServerSeed.
-		if (seed.covers(query.param)) return;
+		// Skipped while the server's answer still stands; see createServerSeed -
+		// which answered for the default axis and for no other.
+		if (axis === DEFAULT_META_DIMENSION && seed.covers(query.param)) return;
 		loading = true;
 		api
-			.request('meta.meta.matchups', { query: { q: query.param } })
+			.request('meta.meta.matchups', { query: { q: query.param, dimension } })
 			.safe()
 			.then(([result, error]) => {
 				loading = false;
@@ -177,11 +205,100 @@
 		)
 	);
 
-	/** Wherever an archetype is named, it is a way into the page that ranks it. */
-	function archetypeHref(deck: { leader: string; base: string }): string {
-		return archetypePath(deck.leader, deck.base);
+	/** Wherever an archetype is named, it is a way into the page that ranks it -
+	 *  and an axis that names only half of one opens nothing. */
+	function archetypeHref(deck: { leader: string; base: string }): string | null {
+		return deck.leader && deck.base ? archetypePath(deck.leader, deck.base) : null;
 	}
 
+	/**
+	 * The same two settings the standings carry, for the same reason: at what
+	 * grain the matrix is grouped, and in the address so a view can be sent.
+	 *
+	 * The matrix by aspect is four rows by four columns and fits a screen, which
+	 * is the one shape of this page a beginner can read - the archetype matrix is
+	 * three hundred squared and has to be searched.
+	 */
+	const dimension = $derived.by(() => {
+		const value = page.url.searchParams.get('dimension') ?? '';
+		return isMetaDimension(value) ? value : DEFAULT_META_DIMENSION;
+	});
+
+	/**
+	 * What a cell counts, and how it says it.
+	 *
+	 * Four readings of the same rows: matches or games, as a rate or as a record.
+	 * A match is won by whoever took more games, so the two units disagree on
+	 * purpose - a deck that wins its matches 2-1 and loses them 0-2 is above even
+	 * on matches and below it on games, and which of those somebody wants depends
+	 * on what they are deciding.
+	 */
+	const unit = $derived(page.url.searchParams.get('unit') === 'game' ? 'game' : 'match');
+	const shape = $derived(page.url.searchParams.get('shape') === 'record' ? 'record' : 'percent');
+
+	function setParam(name: string, value: string | null) {
+		// Built from the address bar, not from `page.url`: the filters are written
+		// with replaceState, which produces no navigation. See bindQueryToUrl.
+		const url = new URL(window.location.href);
+		if (value === null) url.searchParams.delete(name);
+		else url.searchParams.set(name, value);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the current URL with one search param changed, not a route to resolve
+		goto(url, { keepFocus: true, noScroll: true });
+	}
+
+	const DIMENSION_LABELS: Record<MetaDimension, () => string> = {
+		leaderBase: m.meta_axis_leader_base,
+		leader: m.meta_axis_leader,
+		base: m.meta_axis_base,
+		aspect: m.meta_axis_aspect,
+		leaderAspects: m.meta_axis_leader_aspects,
+		set: m.meta_axis_set
+	};
+
+	const dimensionTabs = $derived(
+		META_DIMENSIONS.map((id) => ({ id, label: DIMENSION_LABELS[id]() }))
+	);
+
+	type Counts = {
+		matches: number;
+		wins: number;
+		losses: number;
+		draws: number;
+		winPercentage: number;
+		games: number;
+		gameWins: number;
+		gameLosses: number;
+		gameDraws: number;
+		gameWinPercentage: number;
+	};
+
+	/** The four numbers of whichever unit is on show. */
+	const counted = (entry: Counts) =>
+		unit === 'game'
+			? {
+					total: entry.games,
+					wins: entry.gameWins,
+					losses: entry.gameLosses,
+					draws: entry.gameDraws,
+					percentage: entry.gameWinPercentage
+				}
+			: {
+					total: entry.matches,
+					wins: entry.wins,
+					losses: entry.losses,
+					draws: entry.draws,
+					percentage: entry.winPercentage
+				};
+
+	/** What a cell leads with, and what it says underneath. */
+	const headline = (entry: Counts) => {
+		const shown = counted(entry);
+		return shape === 'record' ? record(shown).join(' ') : `${shown.percentage.toFixed(0)}%`;
+	};
+
+	/* Greyed on the match count whichever unit is on show: the floor is about how
+	   much evidence a cell rests on, and one match is one match whether it was
+	   decided in two games or three. */
 	function cellClass(winPercentage: number, matches: number): string {
 		if (matches < minMatches) return WEAK_CLASS;
 		if (winPercentage >= 50 + EDGE) return 'text-success font-medium';
@@ -283,35 +400,45 @@
 		 the matrix says how a pair went, and the next question is always what the
 		 deck is made of. -->
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- archetypeHref() resolves the route and appends the pair as a query string -->
-	<a
+	<svelte:element
+		this={archetypeHref(archetype) ? 'a' : 'div'}
 		href={archetypeHref(archetype)}
 		class="hidden min-w-0 items-center gap-2 hover:underline sm:flex"
-		title="{archetype.leader} / {archetype.base}"
+		title={archetype.label}
 	>
-		<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 shrink-0 bg-muted" />
+		{#if archetype.leader}
+			<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 shrink-0 bg-muted" />
+		{/if}
 		<span class="flex min-w-0 flex-col leading-tight">
-			<span class="max-w-36 truncate" title={archetype.leader}>{archetype.leader}</span>
-			<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
-				<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(archetype.aspect)}"></span>
-				<span class="max-w-28 truncate">{archetype.base}</span>
+			<span class="max-w-36 truncate" title={archetype.leader || archetype.base}>
+				{archetype.leader || archetype.base}
 			</span>
+			{#if archetype.leader && archetype.base}
+				<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
+					<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(archetype.aspect)}"></span>
+					<span class="max-w-28 truncate">{archetype.base}</span>
+				</span>
+			{/if}
 		</span>
-	</a>
+	</svelte:element>
 	<!-- w-full, not width-by-content: this is a flex item of the row header, so
 		 without it the block is as wide as whatever is inside it, and centring
 		 the art in a box that grows with the base name moved the art a few
 		 pixels right on every row whose name was long enough to truncate. -->
-	<a
+	<svelte:element
+		this={archetypeHref(archetype) ? 'a' : 'div'}
 		href={archetypeHref(archetype)}
 		class="flex w-full min-w-0 flex-col items-center gap-0.5 sm:hidden"
-		title="{archetype.leader} / {archetype.base}"
+		title={archetype.label}
 	>
-		<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 shrink-0 bg-muted" />
+		{#if archetype.leader}
+			<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 shrink-0 bg-muted" />
+		{/if}
 		<span class="flex w-full min-w-0 items-center justify-center gap-1 text-xs leading-tight">
 			<span class="h-1.5 w-1.5 shrink-0 rounded-full {aspectDot(archetype.aspect)}"></span>
-			<span class="truncate">{archetype.base}</span>
+			<span class="truncate">{archetype.base || archetype.leader}</span>
 		</span>
-	</a>
+	</svelte:element>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}
 
@@ -332,6 +459,57 @@
 	<TimeWindows {query} />
 
 	<FilterBar {filters} {query} />
+
+	<!-- The two settings that are not filters: at what grain the two axes are
+		 grouped, and what a cell counts. Both in the address, so a reading is a
+		 link. -->
+	<div class="flex flex-col gap-3">
+		<div class="flex min-w-0 flex-col gap-1">
+			<span class="text-xs text-muted-foreground">{m.meta_axis_label()}</span>
+			<Tabs
+				tabs={dimensionTabs}
+				active={dimension}
+				onChange={(id) => setParam('dimension', id === DEFAULT_META_DIMENSION ? null : id)}
+			/>
+		</div>
+
+		<div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+			<div class="flex items-center gap-2">
+				<span class="text-xs text-muted-foreground">{m.matchups_unit_label()}</span>
+				<Button
+					variant={unit === 'match' ? 'primary' : 'outline'}
+					size="sm"
+					onclick={() => setParam('unit', null)}
+				>
+					{m.matchups_unit_match()}
+				</Button>
+				<Button
+					variant={unit === 'game' ? 'primary' : 'outline'}
+					size="sm"
+					onclick={() => setParam('unit', 'game')}
+				>
+					{m.matchups_unit_game()}
+				</Button>
+			</div>
+
+			<div class="flex items-center gap-2">
+				<Button
+					variant={shape === 'percent' ? 'primary' : 'outline'}
+					size="sm"
+					onclick={() => setParam('shape', null)}
+				>
+					{m.matchups_shape_percent()}
+				</Button>
+				<Button
+					variant={shape === 'record' ? 'primary' : 'outline'}
+					size="sm"
+					onclick={() => setParam('shape', 'record')}
+				>
+					{m.matchups_shape_record()}
+				</Button>
+			</div>
+		</div>
+	</div>
 
 	<MethodLinks
 		topics={[
@@ -413,11 +591,11 @@
 						<span class="text-xs text-muted-foreground">{m.matchups_overall()}</span>
 						<span
 							class="text-lg font-semibold tabular-nums {cellClass(
-								pickedRow.winPercentage,
+								counted(pickedRow).percentage,
 								pickedRow.matches
 							)}"
 						>
-							{pickedRow.winPercentage.toFixed(0)}%
+							{headline(pickedRow)}
 						</span>
 					</div>
 				</div>
@@ -446,12 +624,17 @@
 						</a>
 						<div class="flex shrink-0 flex-col items-end">
 							<span
-								class="text-sm tabular-nums {cellClass(row.cell.winPercentage, row.cell.matches)}"
+								class="text-sm tabular-nums {cellClass(
+									counted(row.cell).percentage,
+									row.cell.matches
+								)}"
 							>
-								{row.cell.winPercentage.toFixed(0)}%
+								{headline(row.cell)}
 							</span>
 							<span class="text-xs text-muted-foreground tabular-nums">
-								{record(row.cell).join(' ')}
+								{shape === 'record'
+									? m.matchups_of_total({ total: counted(row.cell).total })
+									: record(counted(row.cell)).join(' ')}
 							</span>
 						</div>
 					</li>
@@ -461,7 +644,10 @@
 		{/if}
 	{:else if report && report.archetypes.length > 0}
 		<p class="text-sm text-muted-foreground">
-			{m.matchups_hint()}
+			{shape === 'record' ? m.matchups_hint_record() : m.matchups_hint()}
+			{#if unit === 'game'}
+				{m.matchups_hint_games()}
+			{/if}
 			<span class="tabular-nums">
 				{m.matchups_archetype_count({ count: report.archetypes.length })}
 			</span>
@@ -516,18 +702,26 @@
 					{/if}
 					{#each colItems as vcol (vcol.key)}
 						{@const archetype = report.archetypes[vcol.index]}
-						<div
-							class="flex shrink-0 flex-col items-center justify-center gap-1 border-r border-border bg-muted px-1 py-2 last:border-r-0"
-							style="width: {vcol.size}px"
-							title="{archetype.leader} / {archetype.base}"
-							role="columnheader"
-						>
-							<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 bg-muted" />
-							<span class="h-2 w-2 rounded-full {aspectDot(archetype.aspect)}"></span>
-							<span class="line-clamp-2 max-w-16 text-center text-xs leading-tight">
-								{archetype.base}
-							</span>
-						</div>
+						<!-- Guarded because the two do not change together: switching axis
+							 replaces a report of three hundred archetypes with one of four
+							 while the virtualizer still holds the old window, and for that
+							 frame the column it asks for does not exist. -->
+						{#if archetype}
+							<div
+								class="flex shrink-0 flex-col items-center justify-center gap-1 border-r border-border bg-muted px-1 py-2 last:border-r-0"
+								style="width: {vcol.size}px"
+								title={archetype.label}
+								role="columnheader"
+							>
+								{#if archetype.leader}
+									<CardImage name={archetype.leader} type="Leader" class="h-10 w-14 bg-muted" />
+								{/if}
+								<span class="h-2 w-2 rounded-full {aspectDot(archetype.aspect)}"></span>
+								<span class="line-clamp-2 max-w-16 text-center text-xs leading-tight">
+									{archetype.base || archetype.leader}
+								</span>
+							</div>
+						{/if}
 					{/each}
 					{#if colRightPad > 0}
 						<div style="width: {colRightPad}px" class="shrink-0"></div>
@@ -548,66 +742,78 @@
 
 				{#each rowItems as vrow (vrow.key)}
 					{@const row = report.archetypes[vrow.index]}
-					<div
-						class="flex shrink-0 border-b border-border hover:bg-accent/40"
-						style="height: {vrow.size}px"
-						role="row"
-					>
+					{#if row}
 						<div
-							class="sticky left-0 z-10 flex w-20 shrink-0 items-center border-r border-border bg-background px-1 py-2 sm:w-56 sm:px-2"
-							role="rowheader"
+							class="flex shrink-0 border-b border-border hover:bg-accent/40"
+							style="height: {vrow.size}px"
+							role="row"
 						>
-							{@render leaderCell(row)}
-						</div>
-						<div
-							class="flex shrink-0 flex-col items-center justify-center border-r border-border/60 px-2 py-2 text-center"
-							style="width: {grid.overall}px"
-							role="gridcell"
-						>
-							<span
-								class="tabular-nums {compact.current ? 'text-base font-semibold' : ''} {cellClass(
-									row.winPercentage,
-									row.matches
-								)}"
-							>
-								{row.winPercentage.toFixed(0)}%
-							</span>
-							{@render recordLines(row)}
-						</div>
-						{#if colLeftPad > 0}
-							<div style="width: {colLeftPad}px" class="shrink-0"></div>
-						{/if}
-						{#each colItems as vcol (vcol.key)}
-							{@const cell = byPair[`${vrow.index}:${vcol.index}`]}
 							<div
-								class="flex shrink-0 flex-col items-center justify-center border-r border-border/60 px-1 py-2 text-center {vrow.index ===
-								vcol.index
-									? 'bg-muted/40'
-									: ''}"
-								style="width: {vcol.size}px"
-								title={cell ? m.matchups_cell_detail({ matches: cell.matches }) : undefined}
+								class="sticky left-0 z-10 flex w-20 shrink-0 items-center border-r border-border bg-background px-1 py-2 sm:w-56 sm:px-2"
+								role="rowheader"
+							>
+								{@render leaderCell(row)}
+							</div>
+							<div
+								class="flex shrink-0 flex-col items-center justify-center border-r border-border/60 px-2 py-2 text-center"
+								style="width: {grid.overall}px"
 								role="gridcell"
 							>
-								{#if !cell}
-									<span class="text-muted-foreground">&mdash;</span>
-								{:else if vrow.index === vcol.index}
-									<span class="text-xs text-muted-foreground">{m.matchups_mirror()}</span>
-								{:else}
-									<span
-										class="tabular-nums {compact.current
-											? 'text-base font-semibold'
-											: ''} {cellClass(cell.winPercentage, cell.matches)}"
-									>
-										{cell.winPercentage.toFixed(0)}%
-									</span>
-									{@render recordLines(cell)}
+								<span
+									class="tabular-nums {compact.current ? 'text-base font-semibold' : ''} {cellClass(
+										counted(row).percentage,
+										row.matches
+									)}"
+								>
+									{headline(row)}
+								</span>
+								{#if shape !== 'record'}
+									{@render recordLines(counted(row))}
 								{/if}
 							</div>
-						{/each}
-						{#if colRightPad > 0}
-							<div style="width: {colRightPad}px" class="shrink-0"></div>
-						{/if}
-					</div>
+							{#if colLeftPad > 0}
+								<div style="width: {colLeftPad}px" class="shrink-0"></div>
+							{/if}
+							{#each colItems as vcol (vcol.key)}
+								{@const cell = report.archetypes[vcol.index]
+									? byPair[`${vrow.index}:${vcol.index}`]
+									: undefined}
+								<div
+									class="flex shrink-0 flex-col items-center justify-center border-r border-border/60 px-1 py-2 text-center {vrow.index ===
+									vcol.index
+										? 'bg-muted/40'
+										: ''}"
+									style="width: {vcol.size}px"
+									title={cell
+										? m.matchups_cell_detail({ matches: cell.matches, games: cell.games })
+										: undefined}
+									role="gridcell"
+								>
+									{#if !cell}
+										<span class="text-muted-foreground">&mdash;</span>
+									{:else if vrow.index === vcol.index}
+										<span class="text-xs text-muted-foreground">{m.matchups_mirror()}</span>
+									{:else}
+										<span
+											class="tabular-nums {compact.current
+												? 'text-base font-semibold'
+												: ''} {cellClass(counted(cell).percentage, cell.matches)}"
+										>
+											{headline(cell)}
+										</span>
+										<!-- The record under the rate, and nothing under a record: the
+										 same three numbers twice would be the whole cell. -->
+										{#if shape !== 'record'}
+											{@render recordLines(counted(cell))}
+										{/if}
+									{/if}
+								</div>
+							{/each}
+							{#if colRightPad > 0}
+								<div style="width: {colRightPad}px" class="shrink-0"></div>
+							{/if}
+						</div>
+					{/if}
 				{/each}
 
 				{#if rowBottomPad > 0}

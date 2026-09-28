@@ -1,5 +1,6 @@
 import vine from '@vinejs/vine'
 import { listQueryFields } from '#validators/common'
+import { META_DIMENSIONS } from '#constants/meta'
 import { TREND_BUCKETS } from '#managers/meta_manager'
 
 export const deckCardsValidator = vine.create({
@@ -17,6 +18,8 @@ export const deckCardsValidator = vine.create({
 
 export const deckScoresValidator = vine.create({
   ...listQueryFields,
+  /** Which grain the ranking is grouped at; see META_DIMENSIONS. */
+  dimension: vine.enum(META_DIMENSIONS).optional(),
 })
 
 export const coverageValidator = vine.create({
@@ -31,6 +34,8 @@ export const deckMatchupsValidator = vine.create({
 
 export const matchupsValidator = vine.create({
   ...listQueryFields,
+  /** The same axes the standings take; see META_DIMENSIONS. */
+  dimension: vine.enum(META_DIMENSIONS).optional(),
   /**
    * Optional cut of the matrix, most played archetypes first. Omitted, the
    * matrix covers every leader and base pair on record.
