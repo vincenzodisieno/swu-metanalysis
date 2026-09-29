@@ -241,10 +241,13 @@ suoi matchup, e in cosa il nostro conto è diverso.
 Sulle pagine di meta, sotto i filtri, c'è un riquadro che dichiara la
 **copertura dell'ambito**: quanti eventi risultano sul nostro registro, quanti
 hanno pubblicato la classifica, quante liste sono state registrate sulle
-iscrizioni totali, la data dell'ultimo torneo e quella dell'ultimo
-aggiornamento.
+iscrizioni totali, e la data dell'ultimo torneo. Resta lì, sopra la tabella,
+perché è la premessa di tutto quello che viene dopo — ma in una riga sola:
+*Cosa manca* apre il resto, cioè l'ultimo aggiornamento e il dettaglio qui
+sotto. Sulla pagina *Tornei* è sempre aperto, perché lì il dettaglio è
+l'argomento e non la premessa.
 
-Sotto, quando ce ne sono, c'è **perché** le liste che mancano mancano. Erano un
+Aperto, quando ce ne sono, c'è **perché** le liste che mancano mancano. Erano un
 numero solo e sono tre situazioni diverse, di tre persone diverse:
 
 | Cosa dice | Vuol dire |
@@ -664,6 +667,15 @@ da *tutti* compare l'avviso di sempre: guardare solo chi ha vinto significa
 guardare i mazzi dopo aver saputo com'è andata, e il Top 8 % perde senso perché
 numeratore e denominatore coincidono.
 
+**Le colonne** — sopra la tabella, da computer, ci sono i nomi delle colonne
+facoltative: si accendono e si spengono a piacere e la scelta resta anche
+cambiando pagina. Oltre a quelle di sempre ce ne sono due nuove: **Record**, cioè
+vittorie, sconfitte e pareggi scritti per esteso — 57% su quattrocento match e
+57% su nove sono lo stesso numero e non la stessa affermazione — e **Partite %**,
+le partite vinte invece dei match. Il mazzo e la posizione non si possono
+spegnere: senza quei due la riga non è di nessuno. Da telefono non compaiono,
+perché lì ogni riga è già una scheda con ogni numero etichettato.
+
 **Tabella o grafico** — il grafico è una barra per riga: la lunghezza è la quota
 di meta, in scala sulla barra più alta in elenco e non su un massimo fisso,
 altrimenti in un formato senza mazzi dominanti sarebbero tutte corte uguali. A
@@ -730,6 +742,82 @@ il numero di iscrizioni su cui poggia.
 > **Attenzione**: con *Su quali mazzi* diverso da **tutti** questa colonna perde
 > senso. Restano solo le iscrizioni che hanno fatto il taglio, quindi numeratore
 > e denominatore coincidono.
+
+### Com'è fatto il campo
+
+Sopra la tabella, chiuso, un riquadro dice in una riga il gruppo che si
+discosta di più: *«Base con abilità, portata dal 49.7% del campo, vince il 55.3%
+dei tornei, +5.5»*. Aperto — *Vedi tutti i gruppi* — raggruppa **tutto il campo**
+e, per ogni gruppo,
+mette una accanto all'altra due letture: quanto quel gruppo **viene portato** e
+quanto **arriva a vincere**. La barra è la prima, la tacca verticale sulla stessa
+riga è la seconda; il numero colorato a destra è la distanza fra le due. Sopra lo
+zero vuol dire che quel gruppo vince più spesso di quanto viene giocato.
+
+È una cosa che la classifica non può dire. Ogni archetipo è qualche punto
+percentuale del campo, quindi un'abitudine condivisa da un terzo della sala —
+tutti su una base semplice, tutti su un leader con il Force — non si vede finché
+il campo non viene raggruppato per quella.
+
+Due raggruppamenti, e il primo è quello che la gente discute davvero.
+
+**Basi**, in tre categorie e non due, perché tre sono le scelte di costruzione:
+
+- **Base semplice** — solo punti ferita, nessun testo. È la base generica di un
+  aspetto, quella che dà il nome all'archetipo quando non c'è altro da dire.
+- **Base Force** e **base splash** — sono comuni e generiche come le semplici, ma
+  portano l'azione epica fissa che tutto il set condivide: quelle di *Legends of
+  the Force* danno accesso al Force, quelle di *Lords of the Ash* a uno splash
+  d'aspetto. Costano punti ferita in cambio: 30 la semplice, 28 la Force, 27 la
+  splash.
+- **Base con abilità** — le rare e le speciali, quelle con un testo proprio:
+  *Data Vault*, *Energy Conversion Lab*, *Tarkintown*. Lì la base **è**
+  l'archetipo.
+
+Un gruppo che in quell'ambito non esiste non compare: un set che non ha stampato
+basi splash non ha quella riga, ed è la verità su quel set. *Base non
+riconosciuta* raccoglie le iscrizioni in cui la base non si è risolta a nessuna
+carta.
+
+**Leader** divide per il **tratto Force sul leader**, che è una cosa diversa
+dalle basi Force nonostante il nome condiviso: qui si guarda la carta del leader.
+
+Accanto a ogni riga, dove l'ambito ha un periodo precedente, c'è anche di quanto
+è cambiato **il portato** rispetto a quello — e il periodo precedente è quello
+definito dai ban, non "trenta giorni fa", perché è l'unico confronto che non
+scavalca un cambio di carte legali.
+
+Le percentuali di vittoria di questo riquadro **non sono smussate**, unica
+eccezione nel sito: i gruppi sono l'uno il campo dell'altro, e avvicinarli alla
+media comune vorrebbe dire cancellare la differenza che si sta guardando.
+
+Terra contro spazio non c'è, e non è una dimenticanza: un mazzo non è terrestre o
+spaziale, lo sono le sue unità, ed è una domanda sulle carte.
+
+## Confronto fra due ambiti
+
+«Com'era prima del ban e com'è dopo», «l'Europa gioca come il Nord America».
+Ogni altra pagina risponde su una fetta sola dell'archivio; questa ne prende due
+e mostra la distanza.
+
+Si apre già con una risposta: il periodo che si è appena aperto contro quello
+prima, nel formato predefinito. Da lì ogni lato è un **ambito normale con la sua
+barra dei filtri** — set, formato, paese, tipo, date, piazzamento — quindi non
+c'è niente di nuovo da imparare per fare una domanda nuova. *Scambia i due lati*
+inverte prima e dopo.
+
+Per ogni mazzo: la quota da una parte, la quota dall'altra, e lo spostamento, con
+una barra disegnata **da metà** — a destra chi è cresciuto, a sinistra chi è
+calato. Una barra che partisse da zero farebbe puntare nella stessa direzione chi
+ha raddoppiato e chi si è dimezzato. Accanto, le due percentuali di vittorie e la
+loro differenza.
+
+Un mazzo che manca da un lato vale **zero di quota** ma **non ha percentuale di
+vittorie**: non è stato giocato, non è che abbia perso. Sono due cose diverse e
+la pagina le tiene distinte.
+
+Vale anche qui la scelta di *Raggruppa per*: il confronto per aspetti dice se un
+ban ha spostato un colore, quello per archetipi quali liste si sono mosse.
 
 ## Meta nel tempo
 

@@ -110,6 +110,15 @@ export function createListQuery(initial: Partial<ListQuery> = {}) {
 			filters = filters.filter((filter) => filter.field !== field);
 		},
 
+		/**
+		 * Replaces filters and order at once, for a query being restored wholesale
+		 * - a link, or the two halves of a comparison changing places.
+		 */
+		replace(next: ListQuery) {
+			filters = next.filters;
+			sort = next.sort;
+		},
+
 		/** Replaces the order wholesale, for a query being restored from a link. */
 		setSort(entries: ListSort[]) {
 			sort = entries;

@@ -727,6 +727,30 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['cardMeta']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'meta.meta.compare': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/meta/compare'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/meta').compareScopesValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['compare']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['compare']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'meta.meta.split': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/meta/split'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/meta').splitValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['split']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['split']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'meta.meta.card_highlights': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/meta/card-highlights'

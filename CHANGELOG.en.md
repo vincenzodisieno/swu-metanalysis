@@ -25,6 +25,24 @@ in one file and missing from the other is published with the text it has.
 - **Aspects as a way in.** Grouped by the *leader aspects*, the format reads as
   a dozen coloured rows instead of three hundred: for somebody starting out it is
   often the only comprehensible view of what is being played.
+- **Two scopes compared.** A new page that takes two slices of the archive and
+  shows the distance between them: "how it was before the ban and how it is
+  after", "does Europe play the same game as North America". Each side is an
+  ordinary scope with its own filter bar, and the move is drawn from the middle —
+  right of the line grew, left of it shrank. A deck missing from one side is a
+  zero share but has no win rate: it was not played, it did not lose.
+- **What the field is made of.** Above the standings, a panel that groups the
+  whole field and shows two readings side by side for each group: how much of the
+  room brings it, and how much of it wins, with the distance between the two.
+  Bases come in three kinds — plain, Force or splash, with an ability — because
+  those are three different deckbuilding decisions; the second grouping is the
+  Force trait on the leader, which is a different thing despite the shared name.
+  It shows what the standings cannot: every archetype is a few points of the
+  field, and a habit shared by a third of the room is invisible until the field
+  is grouped by it.
+- **You pick the standings' columns.** On a computer they switch on and off, and
+  the choice survives a navigation. Two new ones: **Record**, with wins, losses
+  and draws spelled out, and **Games %**, games won rather than matches.
 - **The matchup matrix is read the way you want too.** The same six axes as the
   standings — and **by aspect it is four rows by four columns, so it fits one
   screen**, where the archetype one has to be searched. Plus the choice of what a
@@ -34,6 +52,13 @@ in one file and missing from the other is published with the text it has.
 
 ### Changed
 
+- **The standings start sooner.** On the *Meta* page you scrolled nearly two
+  phone screens before the first deck. The two context panels — what the field is
+  made of, data coverage — now state their most important line and keep the rest
+  behind a *See all*; the links to the other readings sit beside the heading
+  rather than in a band of their own, and the scope strip is one scrolling row
+  instead of three wrapped ones. Nothing was removed: the first row of the
+  ranking is simply 600 pixels higher on a phone and 225 on a computer.
 - **Placement is no longer a filter buried in the standings' bar.** It is one of
   the three choices at the top, *Over which decks*, where it can be seen. It was
   one of the most asked questions and one of the least found.

@@ -49,3 +49,38 @@ export const POPULATION_CUTS: Record<MetaPopulation, number | null> = {
   cut: 8,
   winners: 1,
 }
+
+/**
+ * The ways the whole field can be split into groups and read at once.
+ *
+ * Not dimensions: a dimension ranks archetypes against each other, and these
+ * ask what the field is made of - a question no single archetype is large
+ * enough to answer, because each one is a slice of a few per cent.
+ *
+ * `base` is the one people argue about: a base is either plain hit points, or
+ * hit points plus a fixed epic action the whole set shares - Force in LOF,
+ * splash access in LAW - or a card with an ability of its own, which is then
+ * the archetype. Three different deckbuilding decisions, not two.
+ *
+ * `leaderForce` is the leader's own trait, and is deliberately named after the
+ * leader: "Force" also names a kind of base, and a cut called Force with bases
+ * in it was read as the other thing entirely.
+ */
+export const META_CUTS = ['base', 'leaderForce'] as const
+
+export type MetaCut = (typeof META_CUTS)[number]
+
+export const isMetaCut = (value: string): value is MetaCut =>
+  (META_CUTS as readonly string[]).includes(value)
+
+/**
+ * The groups each cut can produce, in the order they are shown.
+ *
+ * A group with nothing in it is left out by the query rather than listed empty:
+ * a set that printed no splash bases has no splash row, which is the truth
+ * about that set.
+ */
+export const CUT_GROUPS: Record<MetaCut, readonly string[]> = {
+  base: ['plain', 'force', 'splash', 'ability', 'unknown'],
+  leaderForce: ['force', 'other'],
+}
