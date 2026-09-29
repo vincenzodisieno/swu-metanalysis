@@ -2,6 +2,7 @@ import transactionService from '#services/transaction_service'
 import {
   ASPECTS,
   aspectSql,
+  COMMON_BASE_SUFFIX,
   baseArchetypeSql,
   leaderLabelSql,
   MAX_COPIES,
@@ -17,7 +18,12 @@ import CurrencyManager from '#managers/currency_manager'
 import { entryScope, mergeScopes, tournamentScope, type SqlScope } from '#managers/sql_scope'
 import { weekendOf, weekStartSql } from '#constants/weeks'
 import type { ListFilter } from '#constants/list_query'
-import { DEFAULT_META_DIMENSION, type MetaDimension } from '#constants/meta'
+import {
+  CUT_GROUPS,
+  DEFAULT_META_DIMENSION,
+  type MetaCut,
+  type MetaDimension,
+} from '#constants/meta'
 
 /**
  * How many unimported events the coverage report names before it stops.
@@ -446,6 +452,10 @@ export type DeckScore = {
   /** Byes excluded: a free win is not evidence about the deck. */
   totalMatches: number
   totalGames: number
+  /** The record behind the rate, for a reader who wants it spelled out. */
+  matchWins: number
+  matchLosses: number
+  matchDraws: number
   rawWinPercentage: number
   winPercentage: number
   /** Games rather than matches, for a reader who wants the 2-1s. Always raw. */
@@ -465,6 +475,63 @@ export type DeckScore = {
   rawConversionPercentage: number | null
   /** The denominator above, so a reader can see how much it rests on. */
   conversionEntries: number
+}
+
+/** One group of the field, at the three levels the field is read at. */
+export type SplitGroup = {
+  /** Matches a key in CUT_GROUPS; the client names it. */
+  key: string
+  entries: number
+  /** Share of every deck in scope. */
+  share: number
+  /** Entries at events big enough to have a cut, and how many made it. */
+  cutEntries: number
+  cutMade: number
+  /** Share of the decks that made a cut, rather than of the decks brought. */
+  cutShare: number
+  winners: number
+  winnerShare: number
+  matches: number
+  /** Raw: the groups are each other's opponents, so there is no field to shrink
+   *  toward that is not one of them. */
+  winPercentage: number
+}
+
+export type SplitReport = {
+  cut: MetaCut
+  groups: SplitGroup[]
+  /** The denominators, so a client can say what a share is a share of. */
+  entries: number
+  cutEntries: number
+  winners: number
+}
+
+/** One side of a comparison, or null where that scope never saw the deck. */
+export type ComparedSide = {
+  entries: number
+  share: number
+  matches: number
+  winPercentage: number
+  rawWinPercentage: number
+}
+
+export type ComparedDeck = {
+  leader: string
+  base: string
+  aspect: string
+  label: string
+  left: ComparedSide | null
+  right: ComparedSide | null
+  /** Points of share gained or lost, counting an absence as zero. */
+  deltaShare: number
+  /** Null unless both sides played it; see compareScopes. */
+  deltaWin: number | null
+}
+
+export type ScopeComparison = {
+  decks: ComparedDeck[]
+  leftEntries: number
+  rightEntries: number
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max))
@@ -878,6 +945,9 @@ export default class MetaManager {
         entries: s.playCount,
         totalMatches: s.matches,
         totalGames: s.games,
+        matchWins: s.matchWins,
+        matchDraws: s.matchDraws,
+        matchLosses: s.matches - s.matchWins - s.matchDraws,
         rawWinPercentage: round2(rawWin),
         winPercentage: round2(smoothedWin),
         gameWinPercentage: round2(rate(s.gameWins, s.gameDraws, s.games) * 100),
@@ -896,6 +966,189 @@ export default class MetaManager {
     })
 
     return scored.sort((a, b) => b.totalScore - a.totalScore)
+  }
+
+  /**
+   * The same ranking twice, side by side.
+   *
+   * "How it was before the ban and how it is after", "Europe against North
+   * America": two scopes, one row per archetype, and the gap between them. It is
+   * two readings of the same statement rather than a statement of its own, which
+   * is why it runs getDeckScores twice instead of growing a query - each side
+   * has to be shrunk against its own field, or a quiet weekend would make every
+   * deck in it look worse than the same deck in a busy one.
+   *
+   * A deck missing from a side is a zero share and a null rate, and the two are
+   * different things: nobody brought it, so it has no record - but its absence
+   * is exactly the movement the page exists to show.
+   */
+  async compareScopes(
+    left: ListFilter[],
+    right: ListFilter[],
+    dimension: MetaDimension = DEFAULT_META_DIMENSION
+  ): Promise<ScopeComparison> {
+    const [was, now] = await Promise.all([
+      this.getDeckScores(left, dimension),
+      this.getDeckScores(right, dimension),
+    ])
+
+    const rows = new Map<string, ComparedDeck>()
+    const blank = (deck: DeckScore): ComparedDeck => ({
+      leader: deck.leader,
+      base: deck.base,
+      aspect: deck.aspect,
+      label: deck.label,
+      left: null,
+      right: null,
+      deltaShare: 0,
+      deltaWin: null,
+    })
+
+    const side = (deck: DeckScore) => ({
+      entries: deck.entries,
+      share: deck.metaPercentage,
+      matches: deck.totalMatches,
+      winPercentage: deck.winPercentage,
+      rawWinPercentage: deck.rawWinPercentage,
+    })
+
+    for (const deck of was) {
+      const row = rows.get(deck.label) ?? blank(deck)
+      row.left = side(deck)
+      rows.set(deck.label, row)
+    }
+
+    for (const deck of now) {
+      const row = rows.get(deck.label) ?? blank(deck)
+      row.right = side(deck)
+      rows.set(deck.label, row)
+    }
+
+    const compared = [...rows.values()].map((row) => ({
+      ...row,
+      deltaShare: round2((row.right?.share ?? 0) - (row.left?.share ?? 0)),
+      /* Only where both sides have a rate: a deck nobody brought on one side has
+         no rate there, and treating that as zero would read as "it lost every
+         match" rather than "it was not played". */
+      deltaWin:
+        row.left && row.right ? round2(row.right.winPercentage - row.left.winPercentage) : null,
+    }))
+
+    return {
+      decks: compared.sort((a, b) => Math.abs(b.deltaShare) - Math.abs(a.deltaShare)),
+      leftEntries: was.reduce((sum, deck) => sum + deck.entries, 0),
+      rightEntries: now.reduce((sum, deck) => sum + deck.entries, 0),
+    }
+  }
+
+  /**
+   * What the field is made of, read at the three levels it is read at.
+   *
+   * What everybody brought, what made a cut, and what won: a group can be half
+   * the room and a third of the winners, and that gap is the whole point of
+   * asking. The three are shares of different denominators on purpose - among
+   * entries, among the entries that made a cut, among winners - so they are not
+   * three readings of one number.
+   *
+   * The win rate is raw here and nowhere else. Shrinking pulls a group toward
+   * the field's mean, and these groups between them *are* the field: they would
+   * be shrunk toward each other, which is a way of deleting the difference being
+   * asked about.
+   */
+  async getSplit(filters: ListFilter[] = [], cut: MetaCut = 'base'): Promise<SplitReport> {
+    const trx = transactionService.getTransaction()
+    const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
+
+    /*
+     * The variants are read off the same table the archetype names them from,
+     * so a set that prints a new kind of common base is one entry in
+     * COMMON_BASE_SUFFIX away from being counted correctly here too.
+     */
+    const variant = Object.entries(COMMON_BASE_SUFFIX)
+      .map(([set, suffix]) => `when '${set}' then '${suffix.trim().toLowerCase()}'`)
+      .join(' ')
+
+    const GROUP_SQL: Record<MetaCut, string> = {
+      base: `case
+               when bc.id is null then 'unknown'
+               when bc.rarity <> 'Common' then 'ability'
+               else (case bc.set ${variant} else 'plain' end)
+             end`,
+      leaderForce: `case when exists (
+                      select 1
+                      from jsonb_array_elements_text(coalesce(lc.traits, '[]'::jsonb)) as t(value)
+                      where t.value = 'Force'
+                    ) then 'force' else 'other' end`,
+    }
+
+    const result = await trx.rawQuery(
+      `with decks as (
+         select e.id as entry_id,
+                ${GROUP_SQL[cut]} as grp,
+                max(e."rank") as rank,
+                max(t.players) as players,
+                count(*) filter (where m.opponent_entry_id is not null)::int as matches,
+                count(*) filter (
+                  where m.opponent_entry_id is not null and m.winner = 'player'
+                )::int as wins,
+                count(*) filter (
+                  where m.opponent_entry_id is not null and m.winner = 'draw'
+                )::int as draws
+         ${FROM_PLAYER}
+         where ${KNOWN}${scope.sql}
+         group by 1, 2
+       )
+       select grp,
+              count(*)::int as entries,
+              count(*) filter (where players >= ${CONVERSION_MIN_PLAYERS})::int as "cutEntries",
+              count(*) filter (
+                where players >= ${CONVERSION_MIN_PLAYERS}
+                  and rank is not null and rank <= ${CONVERSION_CUT}
+              )::int as "cutMade",
+              count(*) filter (where rank = 1)::int as winners,
+              coalesce(sum(matches), 0)::int as matches,
+              coalesce(sum(wins), 0)::int as wins,
+              coalesce(sum(draws), 0)::int as draws
+       from decks
+       group by grp`,
+      scope.bindings
+    )
+
+    const rows = result.rows as Record<string, unknown>[]
+    const sum = (key: string) => rows.reduce((total, row) => total + Number(row[key] ?? 0), 0)
+    const entries = sum('entries')
+    const cutMade = sum('cutMade')
+    const winners = sum('winners')
+    const share = (part: number, whole: number) => (whole > 0 ? round2((part / whole) * 100) : 0)
+
+    /* In the declared order, and only the groups that exist: a set that printed
+       no splash base has no splash row, which is the truth about that set. */
+    const groups: SplitGroup[] = CUT_GROUPS[cut].flatMap((key) => {
+      const row = rows.find((candidate) => candidate.grp === key)
+      if (!row) return []
+
+      const count = Number(row.entries ?? 0)
+      const matches = Number(row.matches ?? 0)
+      const made = Number(row.cutMade ?? 0)
+      const won = Number(row.winners ?? 0)
+
+      return [
+        {
+          key,
+          entries: count,
+          share: share(count, entries),
+          cutEntries: Number(row.cutEntries ?? 0),
+          cutMade: made,
+          cutShare: share(made, cutMade),
+          winners: won,
+          winnerShare: share(won, winners),
+          matches,
+          winPercentage: round2(rate(Number(row.wins ?? 0), Number(row.draws ?? 0), matches) * 100),
+        },
+      ]
+    })
+
+    return { cut, groups, entries, cutEntries: cutMade, winners }
   }
 
   /**

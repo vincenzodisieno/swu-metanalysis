@@ -366,6 +366,18 @@ const routes = {
     tokens: [{"old":"/api/v1/meta/card-meta","type":0,"val":"api","end":""},{"old":"/api/v1/meta/card-meta","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/card-meta","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/card-meta","type":0,"val":"card-meta","end":""}],
     types: placeholder as Registry['meta.meta.card_meta']['types'],
   },
+  'meta.meta.compare': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/meta/compare',
+    tokens: [{"old":"/api/v1/meta/compare","type":0,"val":"api","end":""},{"old":"/api/v1/meta/compare","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/compare","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/compare","type":0,"val":"compare","end":""}],
+    types: placeholder as Registry['meta.meta.compare']['types'],
+  },
+  'meta.meta.split': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/meta/split',
+    tokens: [{"old":"/api/v1/meta/split","type":0,"val":"api","end":""},{"old":"/api/v1/meta/split","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/split","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/split","type":0,"val":"split","end":""}],
+    types: placeholder as Registry['meta.meta.split']['types'],
+  },
   'meta.meta.card_highlights': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/meta/card-highlights',

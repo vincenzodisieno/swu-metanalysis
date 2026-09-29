@@ -31,6 +31,25 @@ Aggiunto, Cambiato, Corretto, Rimosso.
   il formato si legge in una decina di righe colorate invece che in trecento: per
   chi comincia è spesso l'unico modo comprensibile di vedere cosa si sta
   giocando.
+- **Confronto fra due ambiti.** Una pagina nuova che prende due tagli
+  dell'archivio e mostra la distanza: «com'era prima del ban e com'è dopo»,
+  «l'Europa gioca come il Nord America». Ogni lato è un ambito normale con la sua
+  barra dei filtri, e la barra dello spostamento è disegnata da metà — a destra
+  chi è cresciuto, a sinistra chi è calato. Un mazzo assente da un lato vale zero
+  di quota ma non ha percentuale di vittorie: non è stato giocato, non è che
+  abbia perso.
+- **Com'è fatto il campo.** Sopra la classifica, un riquadro che raggruppa tutto
+  il campo e per ogni gruppo mostra due letture accanto: quanto viene portato e
+  quanto arriva a vincere, con la distanza fra le due. Le basi sono divise in tre
+  — semplice, Force o splash, con abilità — perché tre sono le scelte di
+  costruzione; il secondo raggruppamento è il tratto Force sul leader, che è
+  un'altra cosa nonostante il nome. Serve a vedere quello che la classifica non
+  può dire: ogni archetipo è qualche punto del campo, e un'abitudine condivisa da
+  un terzo della sala non si vede finché non si raggruppa per quella.
+- **Le colonne della classifica le scegli tu.** Da computer si accendono e si
+  spengono, e la scelta resta anche cambiando pagina. Due nuove: **Record**, con
+  vittorie, sconfitte e pareggi per esteso, e **Partite %**, le partite vinte
+  invece dei match.
 - **Anche la matrice degli scontri si guarda come vuoi.** Gli stessi sei assi
   della classifica — e quella **per aspetto è quattro righe per quattro colonne,
   cioè sta in uno schermo**, mentre quella per archetipo va cercata. Più la
@@ -41,6 +60,14 @@ Aggiunto, Cambiato, Corretto, Rimosso.
 
 ### Cambiato
 
+- **La classifica comincia prima.** Sulla pagina *Meta* si scorreva quasi due
+  schermate di telefono prima di vedere il primo mazzo. I due riquadri di
+  contesto — com'è fatto il campo, copertura dei dati — ora dicono la loro riga
+  più importante e tengono il resto dietro un *Vedi tutto*; i collegamenti alle
+  altre letture stanno accanto al titolo invece che in una fascia propria, e la
+  scelta dell'ambito è una riga che scorre di lato invece di tre che vanno a
+  capo. Niente è stato tolto: la prima riga di classifica è solo 600 pixel più
+  in alto su telefono e 225 su computer.
 - **Il piazzamento non è più un filtro nascosto nella barra della classifica.**
   È diventato una delle tre scelte in cima, *Su quali mazzi*, dove si vede. Era
   una delle domande che si fanno più spesso e una delle meno trovate.

@@ -218,7 +218,8 @@
 	<!-- Which weekends are short, and by how much. On the meta pages the coverage
 		 is a caveat under the numbers; here the list *is* the events, so the gaps
 		 in it are the subject rather than a footnote. -->
-	<CoverageNote q={query.param} weeks />
+	<!-- Open: here the breakdown is the subject, not the caveat. -->
+	<CoverageNote q={query.param} weeks collapsible={false} />
 
 	<!-- The first page comes from the server load, so the rows are in the document
 		 rather than fetched after it. Until the reader's own scope is known the

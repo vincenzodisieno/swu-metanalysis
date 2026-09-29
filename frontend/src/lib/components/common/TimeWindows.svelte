@@ -86,12 +86,16 @@
 {#if windows.length > 0}
 	<div class="flex flex-col gap-1.5">
 		<span class="text-xs text-muted-foreground">{m.window_title()}</span>
-		<div class="flex flex-wrap gap-2">
+		<!-- One row that scrolls, rather than a block that wraps: wrapped, five
+			 buttons this size are three rows and most of a phone screen between the
+			 heading and the table. Scrolling sideways keeps them one tap away and
+			 costs one row. -->
+		<div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
 			{#each windows as entry (entry.id)}
 				{@const active = isActive(entry)}
 				<button
 					type="button"
-					class="flex min-h-11 flex-col items-start rounded-lg border px-3 py-1.5 text-left {active
+					class="flex min-h-11 shrink-0 flex-col items-start rounded-lg border px-3 py-1.5 text-left {active
 						? 'border-primary bg-primary/10 text-foreground'
 						: 'border-border text-muted-foreground hover:border-border hover:bg-accent/50 hover:text-foreground'}"
 					aria-pressed={active}

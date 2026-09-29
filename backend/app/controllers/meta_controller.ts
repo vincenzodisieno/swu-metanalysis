@@ -8,6 +8,8 @@ import {
   deckScoresValidator,
   deckTrendValidator,
   matchupsValidator,
+  compareScopesValidator,
+  splitValidator,
 } from '#validators/meta'
 import { decodeListQuery, LIST_QUERY_PARAM } from '#constants/list_query'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -69,6 +71,30 @@ export default class MetaController {
     const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
 
     return { data: await manager.getCardHighlights(filters, params.limit) }
+  }
+
+  /** Two scopes side by side; see MetaManager.compareScopes. */
+  async compare({ request }: HttpContext) {
+    const params = await request.validateUsing(compareScopesValidator)
+    const manager = new MetaManager()
+
+    return {
+      data: await manager.compareScopes(
+        decodeListQuery(params[LIST_QUERY_PARAM]).filters,
+        decodeListQuery(params.qb).filters,
+        params.dimension
+      ),
+    }
+  }
+
+  /** The field cut in two; see MetaManager.getSplit. */
+  async split({ request }: HttpContext) {
+    const params = await request.validateUsing(splitValidator)
+    const manager = new MetaManager()
+
+    return {
+      data: await manager.getSplit(decodeListQuery(params[LIST_QUERY_PARAM]).filters, params.cut),
+    }
   }
 
   async deckTrend({ request }: HttpContext) {

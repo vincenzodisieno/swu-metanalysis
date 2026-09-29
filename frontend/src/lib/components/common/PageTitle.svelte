@@ -46,9 +46,18 @@
 		backLabel?: string;
 		/** For the odd page that centres its heading rather than left-aligning it. */
 		class?: string;
+		/**
+		 * Buttons that belong to the page rather than to its content - the other
+		 * readings of the same data, usually.
+		 *
+		 * Beside the heading rather than in a band of their own: on a phone a row
+		 * of buttons under the title is another eighty pixels between the reader
+		 * and the thing they opened the page for.
+		 */
+		actions?: import('svelte').Snippet;
 	}
 
-	let { title, icon, subtitle, back, backLabel, class: className }: Props = $props();
+	let { title, icon, subtitle, back, backLabel, class: className, actions }: Props = $props();
 
 	/** True where the page's own load already said what the document is called. */
 	const declared = $derived(Boolean((page.data.meta as { title?: string } | undefined)?.title));
@@ -99,11 +108,22 @@
 			{@render backContent()}
 		</button>
 	{/if}
-	<div class={cn('flex items-center gap-2', className)}>
-		{#if Icon}
-			<Icon class="size-6 shrink-0 text-primary" aria-hidden="true" />
+	<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+		<div class={cn('flex items-center gap-2', className)}>
+			{#if Icon}
+				<Icon class="size-6 shrink-0 text-primary" aria-hidden="true" />
+			{/if}
+			<h1 class="text-2xl font-bold tracking-tight">{title}</h1>
+		</div>
+		{#if actions}
+			<!-- Scrolls rather than wraps, for the same reason the scope strip does:
+				 on a phone three of these are two rows before anything else. -->
+			<div
+				class="-mx-1 flex max-w-full gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible"
+			>
+				{@render actions()}
+			</div>
 		{/if}
-		<h1 class="text-2xl font-bold tracking-tight">{title}</h1>
 	</div>
 	{#if subtitle}
 		<p class="text-sm text-muted-foreground">{subtitle}</p>

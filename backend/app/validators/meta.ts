@@ -1,6 +1,6 @@
 import vine from '@vinejs/vine'
 import { listQueryFields } from '#validators/common'
-import { META_DIMENSIONS } from '#constants/meta'
+import { META_CUTS, META_DIMENSIONS } from '#constants/meta'
 import { TREND_BUCKETS } from '#managers/meta_manager'
 
 export const deckCardsValidator = vine.create({
@@ -63,4 +63,22 @@ export const deckTrendValidator = vine.create({
    * asking for another page, so it needs the whole ranking up front.
    */
   limit: vine.number().positive().withoutDecimals().min(1).optional(),
+})
+
+export const compareScopesValidator = vine.create({
+  ...listQueryFields,
+  /**
+   * The second scope, encoded exactly like the first.
+   *
+   * A second parameter rather than two halves of one object: both sides are
+   * ordinary list queries, and every page that builds one already knows how to
+   * spell it.
+   */
+  qb: vine.string().optional(),
+  dimension: vine.enum(META_DIMENSIONS).optional(),
+})
+
+export const splitValidator = vine.create({
+  ...listQueryFields,
+  cut: vine.enum(META_CUTS).optional(),
 })

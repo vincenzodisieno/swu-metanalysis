@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Layers from '@lucide/svelte/icons/layers';
+	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 	import ChartBar from '@lucide/svelte/icons/chart-bar';
 	import TableIcon from '@lucide/svelte/icons/table';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
@@ -39,6 +40,7 @@
 	import { page } from '$app/state';
 	import Tabs from '$lib/components/common/Tabs.svelte';
 	import MetaBars from '$lib/components/meta/MetaBars.svelte';
+	import MetaSplit from '$lib/components/meta/MetaSplit.svelte';
 	import { createReveal } from '$lib/viewport.svelte';
 	import { untrack } from 'svelte';
 	import { createServerSeed } from '$lib/ssr';
@@ -193,6 +195,97 @@
 			2
 		)
 	);
+
+	/**
+	 * Which columns the table carries, and the reader's say in it.
+	 *
+	 * The table had seven fixed columns, which is one answer to "what is worth
+	 * knowing about a deck" - and the answer differs by who is asking: somebody
+	 * building for a qualifier wants the Top 8 rate, somebody testing a matchup
+	 * wants the record and the games. Two are not optional: the deck a row is
+	 * about, and its position in the order on screen.
+	 *
+	 * Kept in this browser rather than on the account. It is a preference about
+	 * how one page looks, it has to survive a navigation - which is what the plan
+	 * asks of it - and storing it on the server would mean a request before the
+	 * table can be drawn.
+	 */
+	const COLUMN_KEYS = ['matches', 'record', 'win', 'games', 'conversion', 'meta', 'total'] as const;
+
+	type ColumnKey = (typeof COLUMN_KEYS)[number];
+
+	const DEFAULT_COLUMNS: ColumnKey[] = ['matches', 'win', 'conversion', 'meta', 'total'];
+
+	const COLUMN_STORE = 'meta.columns';
+
+	let columns = $state<ColumnKey[]>(DEFAULT_COLUMNS);
+
+	$effect(() => {
+		/* Reading storage can throw outright in a locked-down browser, and a table
+		   that does not draw because a preference could not be read is worse than
+		   one drawn with the columns everybody starts with. */
+		try {
+			const stored = localStorage.getItem(COLUMN_STORE);
+			if (!stored) return;
+			const wanted = JSON.parse(stored) as string[];
+			const known = COLUMN_KEYS.filter((key) => wanted.includes(key));
+			if (known.length > 0) columns = known;
+		} catch {
+			// The default stands.
+		}
+	});
+
+	function toggleColumn(key: ColumnKey) {
+		const next = columns.includes(key)
+			? columns.filter((column) => column !== key)
+			: COLUMN_KEYS.filter((column) => column === key || columns.includes(column));
+		columns = next;
+		try {
+			localStorage.setItem(COLUMN_STORE, JSON.stringify(next));
+		} catch {
+			// Nothing to do: the choice holds for this visit.
+		}
+	}
+
+	const COLUMN_LABELS: Record<ColumnKey, () => string> = {
+		matches: m.meta_matches,
+		record: m.meta_record,
+		win: m.meta_win_rate,
+		games: m.meta_game_win_rate,
+		conversion: m.meta_conversion,
+		meta: m.meta_share,
+		total: m.meta_total_score
+	};
+
+	/**
+	 * Every optional column, in the one order they are ever shown in.
+	 *
+	 * Declared once rather than assembled in the markup: which of them are on is
+	 * the reader's business, but where each one sits is not - a table whose
+	 * columns moved about as they were switched on would be a different table
+	 * every time.
+	 */
+	const ALL_COLUMNS: Column<DeckScore>[] = $derived([
+		{ key: 'matches', header: m.meta_matches(), cell: matchesCell, sortField: 'matches' },
+		{ key: 'record', header: m.meta_record(), cell: recordCell },
+		{ key: 'win', header: m.meta_win_rate(), cell: winCell, sortField: 'win' },
+		{ key: 'games', header: m.meta_game_win_rate(), cell: gamesCell },
+		{
+			key: 'conversion',
+			header: m.meta_conversion(),
+			cell: conversionCell,
+			class: 'hidden md:table-cell',
+			sortField: 'conversion'
+		},
+		{ key: 'meta', header: m.meta_share(), cell: metaCell, sortField: 'meta' },
+		{
+			key: 'total',
+			header: m.meta_total_score(),
+			cell: totalCell,
+			class: 'text-right',
+			sortField: 'total'
+		}
+	]);
 
 	/** The orders worth offering where there are no column headers to click. */
 	const SORTS = $derived([
@@ -432,6 +525,27 @@
 	</div>
 {/snippet}
 
+<!-- The record behind the rate, for a reader who wants it spelled out: 57% of
+	 four hundred and 57% of nine are the same number and not the same claim. -->
+{#snippet recordCell(deck: DeckScore)}
+	<span class="tabular-nums">
+		{m.matchups_record({
+			wins: deck.matchWins,
+			draws: deck.matchDraws,
+			losses: deck.matchLosses
+		})}
+	</span>
+{/snippet}
+
+{#snippet gamesCell(deck: DeckScore)}
+	<div class="flex flex-col">
+		<span class="tabular-nums">{deck.gameWinPercentage.toFixed(1)}%</span>
+		<span class="text-sm text-muted-foreground tabular-nums">
+			{m.meta_games_detail({ games: deck.totalGames })}
+		</span>
+	</div>
+{/snippet}
+
 {#snippet totalCell(deck: DeckScore)}
 	<!-- The score, and nothing else. Two more numbers explaining how it was
 		 reached belong to whoever goes looking for them, and printing them under
@@ -500,25 +614,33 @@
 {/snippet}
 
 <div class="flex flex-col gap-6">
-	<PageTitle title={m.meta_title()} subtitle={m.meta_subtitle()} />
-
-	<!-- The two readings of this same ranking, directly under it rather than in
-		 the nav: both are the standings cut a different way - week by week, and by
-		 the cards inside the decks - so they belong to this page, not beside it. -->
-	<div class="-mt-2 flex flex-wrap gap-2">
-		<Button variant="outline" size="sm" href={resolve('/meta/trend')}>
-			{#snippet leadingIcon()}
-				<TrendingUp class="size-4" aria-hidden="true" />
-			{/snippet}
-			{m.trend_link()}
-		</Button>
-		<Button variant="outline" size="sm" href={resolve('/cards')}>
-			{#snippet leadingIcon()}
-				<Layers class="size-4" aria-hidden="true" />
-			{/snippet}
-			{m.nav_catalog()}
-		</Button>
-	</div>
+	<!-- The other readings of this same ranking, beside the heading rather than in
+		 a band of their own: they are the standings cut a different way - week by
+		 week, two scopes against each other, by the cards inside the decks - so
+		 they belong to this page, and a row of buttons under the title was eighty
+		 pixels of phone before anything a reader came for. -->
+	<PageTitle title={m.meta_title()} subtitle={m.meta_subtitle()}>
+		{#snippet actions()}
+			<Button variant="outline" size="sm" href={resolve('/meta/trend')}>
+				{#snippet leadingIcon()}
+					<TrendingUp class="size-4" aria-hidden="true" />
+				{/snippet}
+				{m.trend_link()}
+			</Button>
+			<Button variant="outline" size="sm" href={resolve('/meta/compare')}>
+				{#snippet leadingIcon()}
+					<ArrowLeftRight class="size-4" aria-hidden="true" />
+				{/snippet}
+				{m.compare_link()}
+			</Button>
+			<Button variant="outline" size="sm" href={resolve('/cards')}>
+				{#snippet leadingIcon()}
+					<Layers class="size-4" aria-hidden="true" />
+				{/snippet}
+				{m.nav_catalog()}
+			</Button>
+		{/snippet}
+	</PageTitle>
 
 	<TimeWindows {query} />
 
@@ -527,6 +649,10 @@
 	<!-- The three settings that are not filters, said out loud instead of hidden
 		 in a menu: at what grain, over which decks, drawn how. Each is one tap and
 		 each is in the address. -->
+	<!-- Stacked, not side by side: on a wide screen the two strips would fit one
+		 row, but the axis tabs and the two controls beside them are read in that
+		 order, and putting them level made the eye start in the middle. The fifty
+		 pixels are worth less than the reading order. -->
 	<div class="flex flex-col gap-3">
 		<div class="flex min-w-0 flex-col gap-1">
 			<span class="text-xs text-muted-foreground">{m.meta_axis_label()}</span>
@@ -549,7 +675,27 @@
 
 			<!-- Two buttons rather than a third strip of tabs: this one changes how
 				 the same rows are drawn, not which rows they are. -->
-			<div class="flex gap-2">
+			<div class="flex flex-wrap items-center gap-2">
+				<!-- The columns, on the widths that have a table. On a phone the rows
+					 are cards with every figure labelled, so there is nothing to choose
+					 between. -->
+				{#if view !== 'chart'}
+					<span class="hidden items-center gap-1.5 sm:flex">
+						<span class="text-xs text-muted-foreground">{m.meta_columns()}</span>
+						{#each COLUMN_KEYS as key (key)}
+							<button
+								type="button"
+								class="rounded-md border px-2 py-1 text-xs transition-colors {columns.includes(key)
+									? 'border-primary bg-primary/10'
+									: 'border-border text-muted-foreground hover:bg-muted'}"
+								aria-pressed={columns.includes(key)}
+								onclick={() => toggleColumn(key)}
+							>
+								{COLUMN_LABELS[key]()}
+							</button>
+						{/each}
+					</span>
+				{/if}
 				<Button
 					variant={view === 'table' ? 'primary' : 'outline'}
 					size="sm"
@@ -595,6 +741,11 @@
 	{/if}
 
 	<BiasNotice cut={placementCut} />
+
+	<!-- One question about the whole field, above the three hundred rows that
+		 cannot answer it: each archetype is too small a slice to show that the
+		 room is playing something that is not winning. -->
+	<MetaSplit q={query.param} />
 
 	<!-- What the table was computed from, before the table: a ranking over the
 		 events that published their standings is not a ranking over the events
@@ -678,23 +829,7 @@
 				columns={[
 					{ key: 'rank', header: m.meta_rank(), cell: rankCell },
 					{ key: 'deck', header: m.meta_deck(), cell: deckCell, sortField: 'deck' },
-					{ key: 'matches', header: m.meta_matches(), cell: matchesCell, sortField: 'matches' },
-					{ key: 'win', header: m.meta_win_rate(), cell: winCell, sortField: 'win' },
-					{
-						key: 'conversion',
-						header: m.meta_conversion(),
-						cell: conversionCell,
-						class: 'hidden md:table-cell',
-						sortField: 'conversion'
-					},
-					{ key: 'meta', header: m.meta_share(), cell: metaCell, sortField: 'meta' },
-					{
-						key: 'total',
-						header: m.meta_total_score(),
-						cell: totalCell,
-						class: 'text-right',
-						sortField: 'total'
-					} satisfies Column<DeckScore>
+					...ALL_COLUMNS.filter((column) => columns.includes(column.key as ColumnKey))
 				]}
 				{rows}
 				rowKey={(deck) => deck.label}
