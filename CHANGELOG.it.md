@@ -16,6 +16,11 @@ Aggiunto, Cambiato, Corretto, Rimosso.
 
 ### Aggiunto
 
+- **Un torneo può essere seguito mentre si gioca.** Finora un evento entrava in
+  archivio quando compariva sul calendario di swu-competitivehub, cioè spesso
+  dopo che era finito — e certi eventi lì non compaiono affatto. Ora basta il suo
+  link di melee: classifica, accoppiamenti e liste si aggiornano a ogni passata,
+  quindi un torneo si legge sul sito mentre è in corso.
 - **La classifica si guarda come vuoi tu.** Sopra la tabella tre scelte nuove:
   **a che grana** contare — leader e base come sempre, oppure il leader da solo,
   la base, l'aspetto, la coppia di aspetti del leader o il set da cui viene —
