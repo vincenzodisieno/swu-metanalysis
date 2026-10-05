@@ -10,6 +10,11 @@ in one file and missing from the other is published with the text it has.
 
 ### Added
 
+- **A tournament can be followed while it is being played.** Until now an event
+  entered the archive when it appeared on swu-competitivehub's calendar, which is
+  often after it finished — and some events never appear there at all. Its melee
+  link is now enough: standings, pairings and lists refresh on every pass, so a
+  tournament can be read on the site while it is still running.
 - **The standings are read the way you want.** Three new choices above the
   table: **at what grain** to count — leader and base as always, or the leader
   alone, the base, the aspect, the leader's pair of aspects, or the set it comes

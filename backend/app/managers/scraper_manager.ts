@@ -246,16 +246,33 @@ export function parseMeleeOrganizer(html: string, meleeId: number): MeleeOrganiz
 }
 
 export default class ScraperManager {
-  private page: Page
+  private page?: Page
   /** One listing per organizer: a day often holds several flights of the same one. */
   private organizationTournaments = new Map<string, MeleeOrgTournamentRow[]>()
 
-  constructor(page: Page) {
+  /**
+   * The browser is optional, and only half of this class needs it.
+   *
+   * competitivehub publishes its calendar through a DataTable that has to be
+   * driven - a page, a search box, a redraw - while everything melee answers is
+   * plain HTTP. A caller that already knows which event it wants therefore needs
+   * no Chromium at all, which is what makes following one tournament cheap
+   * enough to repeat every few minutes.
+   */
+  constructor(page?: Page) {
     this.page = page
   }
 
+  /** The browser, or a failure that says which half of this class was called. */
+  private get browser(): Page {
+    if (!this.page) {
+      throw new Error('This scrape needs a browser page; construct ScraperManager with one')
+    }
+    return this.page
+  }
+
   public async getTournamentsByDate(date: DateTime): Promise<string[]> {
-    const page = this.page
+    const page = this.browser
     const targetDateString = date.toISODate()
     if (!targetDateString) {
       // Playwright's failure for a null selector value says nothing about where
@@ -309,7 +326,7 @@ export default class ScraperManager {
    * table is expensive to rebuild - it reloads only if the page moved away.
    */
   private async openTournamentTable(): Promise<void> {
-    const page = this.page
+    const page = this.browser
 
     if (page.url().startsWith(TOURNAMENTS_URL)) {
       await this.afterRedraw(() => page.fill(TOURNAMENT_SEARCH, ''))
@@ -343,7 +360,7 @@ export default class ScraperManager {
    * exactly the thing that was asked for.
    */
   private async afterRedraw(action: () => Promise<unknown>): Promise<void> {
-    const page = this.page
+    const page = this.browser
     const info = page.locator(TOURNAMENT_INFO)
     const read = async () => ((await info.textContent().catch(() => null)) ?? '').trim()
 
@@ -376,7 +393,7 @@ export default class ScraperManager {
    * The loop is still there for the day it is not.
    */
   public async getUpcomingEvents(): Promise<AnnouncedRow[]> {
-    const page = this.page
+    const page = this.browser
 
     await page.goto(UPCOMING_URL, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector(`${UPCOMING_TABLE} tbody tr`, { timeout: REDRAW_TIMEOUT })
@@ -455,7 +472,7 @@ export default class ScraperManager {
     urls: string[],
     onProgress?: ScrapePageProgress
   ): Promise<ScrapePagesResult> {
-    const page = this.page
+    const page = this.browser
 
     const tournaments: TournamentData[] = []
     const failed: ScrapeFailure[] = []

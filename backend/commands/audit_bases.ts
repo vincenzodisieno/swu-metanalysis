@@ -8,6 +8,8 @@ type BaseRow = {
   set: string
   aspect: string | null
   hp: number | null
+  /** Commons that carry rules text, which a plain base never does. */
+  withText: number
   names: string[]
 }
 
@@ -44,6 +46,7 @@ export default class AuditBases extends BaseCommand {
       const result = await transactionService.runWithTrx(trx, () =>
         trx.rawQuery(
           `select set, aspects->>0 as aspect, min(hp) as hp_min, max(hp) as hp_max,
+                  count(*) filter (where coalesce(text, '') <> '')::int as with_text,
                   array_agg(name order by name) as names
            from cards
            where type = 'Base' and rarity = 'Common' and main_set
@@ -56,6 +59,7 @@ export default class AuditBases extends BaseCommand {
         set: String(row.set),
         aspect: row.aspect === null ? null : String(row.aspect),
         hp: row.hp_min === row.hp_max ? Number(row.hp_min) : null,
+        withText: Number(row.with_text ?? 0),
         names: (row.names as string[]) ?? [],
       }))
 
@@ -97,17 +101,31 @@ export default class AuditBases extends BaseCommand {
         const hp = hps.length === 1 ? hps[0] : null
         const aspectless = group.filter((row) => row.aspect === null)
 
+        /*
+         * What makes a set need a rule is that its commons are not plain, and
+         * `hit points plus rules text` is what "not plain" means. How many it
+         * prints per aspect is not evidence of anything: Homeworlds prints four,
+         * all thirty hit points and all blank, which is four ways to say
+         * Vigilance and one archetype - exactly what the rule already does.
+         */
+        const withText = group.reduce((sum, row) => sum + row.withText, 0)
+        const total = group.reduce((sum, row) => sum + row.names.length, 0)
+
         const notes: string[] = []
         if (hp === null) notes.push('hit points differ inside the set')
         else if (hp !== standard && !rule)
           notes.push(`hp ${hp}, not ${standard}, and no rule: add one`)
         else if (hp === standard && rule)
           notes.push(`rule "${rule.trim()}" but the hp are standard`)
-        if (counts.length !== 1 || counts[0] !== 2)
-          notes.push(`${counts.join('/')} bases per aspect`)
+        if (withText > 0 && withText < total)
+          notes.push(`${withText} of ${total} carry rules text: two kinds in one set`)
         if (aspectless.length > 0) notes.push(`${aspectless.length} with no aspect`)
 
         if (notes.length > 0) wrong.push(`${set}: ${notes.join('; ')}`)
+
+        /* Said, never failed: a set is free to print as many plain bases per
+           aspect as it likes, and Homeworlds does. */
+        const shape = counts.length === 1 && counts[0] === 2 ? '' : `${counts.join('/')} per aspect`
 
         table.row([
           set,
@@ -115,7 +133,7 @@ export default class AuditBases extends BaseCommand {
           counts.join('/'),
           hps.map((value) => (value === null ? '?' : String(value))).join('/'),
           rule ? `"${rule.trim()}"` : '-',
-          notes.length === 0 ? 'ok' : notes.join('; '),
+          notes.length === 0 ? (shape ? `ok · ${shape}` : 'ok') : notes.join('; '),
         ])
       }
 

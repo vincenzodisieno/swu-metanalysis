@@ -7,6 +7,7 @@ import ImportSwuArticles from '#jobs/import_swu_articles'
 import ImportUpcomingTournaments from '#jobs/import_upcoming_tournaments'
 import AnnounceWeeklyReport from '#jobs/announce_weekly_report'
 import VerifyDecklists from '#jobs/verify_decklists'
+import TrackMeleeTournament from '#jobs/track_melee_tournament'
 import { IMPORT_MELEE_KEY } from '#constants/jobs'
 
 export type JobFieldType = 'text' | 'date' | 'daterange'
@@ -59,6 +60,60 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         label: 'Melee links',
         type: 'text',
         hint: 'Optional. Comma-separated melee.gg links to restrict the import',
+      },
+    ],
+  },
+  {
+    /*
+     * One event, followed by its link. Scheduled every few minutes it keeps a
+     * tournament current while it is being played, and deleting the schedule is
+     * how it stops - see TrackMeleeTournament.
+     */
+    key: 'track-melee',
+    label: 'Follow one tournament',
+    job: TrackMeleeTournament,
+    fields: [
+      {
+        name: 'link',
+        label: 'Melee link',
+        type: 'text',
+        hint: 'Required. The event page: https://melee.gg/Tournament/View/<id>',
+      },
+      {
+        name: 'date',
+        label: 'Date',
+        type: 'text',
+        hint: 'Optional. YYYY-MM-DD. Defaults to today in Rome.',
+      },
+      {
+        name: 'type',
+        label: 'Type',
+        type: 'text',
+        hint: 'Optional. Planetary Qualifier, Store Showdown… Defaults to "Tournament".',
+      },
+      {
+        name: 'set',
+        label: 'Set',
+        type: 'text',
+        hint: 'Optional. The set code the event is played in.',
+      },
+      {
+        name: 'country',
+        label: 'Country',
+        type: 'text',
+        hint: 'Optional. As the archive spells it: Italy, USA…',
+      },
+      {
+        name: 'location',
+        label: 'Venue',
+        type: 'text',
+        hint: 'Optional. Where it is being played.',
+      },
+      {
+        name: 'format',
+        label: 'Format',
+        type: 'text',
+        hint: 'Optional. melee states it on the page and wins; this is only the fallback.',
       },
     ],
   },
