@@ -81,9 +81,6 @@ export type AnnouncedRow = {
   infoUrl: string | null
 }
 
-/** The listing prints its dates as days; anything else is a header or a footer. */
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
-
 export type ScrapeContentProgress = (event: {
   done: number
   total: number
@@ -97,16 +94,52 @@ const errorMessage = (error: unknown) => (error instanceof Error ? error.message
 
 const TOURNAMENTS_URL = 'https://www.swu-competitivehub.com/tournaments-results'
 export const UPCOMING_URL = 'https://www.swu-competitivehub.com/upcoming-events/'
-const UPCOMING_TABLE = '#tableUpcoming'
-/** The listing's own page-size select; its largest option clears the whole list. */
-const UPCOMING_LENGTH = 'select[name="tableUpcoming_length"]'
-const TOURNAMENT_SEARCH = '#tableTournaments_filter input'
+
+/*
+ * competitivehub rebuilt its site, and nothing it used to be selected by
+ * survived.
+ *
+ * It was a jQuery DataTable - `#tableTournaments`, `#tableTournaments_filter`,
+ * the "Showing 1 to 10 of N entries" line, `#tableTournaments_next` - and it is
+ * now a React page whose class names are build hashes
+ * (`Table-module__ceAsYa__tableau`). A hash changes on their next deploy, so
+ * nothing here may lean on one: every selector below is either an id they chose
+ * to keep (`#range`), a role (`input[type="search"]`), or plain table structure.
+ *
+ * The failure this caused is the one worth remembering: the scrape kept
+ * working. Each day's search matched no rows, every import reported success
+ * over zero tournaments, and the archive simply stopped growing - silently,
+ * for as long as nobody looked at a weekend they had played in. That is why
+ * `tournamentRows` now fails loudly where it used to return nothing.
+ */
+const TOURNAMENT_ROWS = 'table tbody tr'
+const TOURNAMENT_SEARCH = 'input[type="search"]'
 const TOURNAMENT_RANGE = '#range'
 /** The select's value for "All"; it opens on "3" (months). */
 const TOURNAMENT_RANGE_ALL = '0'
-/** DataTables' own "Showing 1 to 10 of N entries" line, one per draw. */
-const TOURNAMENT_INFO = '#tableTournaments_info'
+/** The page-size select, which carries no id. Its largest option is 100. */
+const TOURNAMENT_PAGE_SIZE = 'select:not(#range)'
+/** The same control on the calendar, where the other selects are filters. */
+const TOURNAMENT_PAGE_SIZE_ANY = 'select:not([id])'
+const TOURNAMENT_PAGE_SIZE_MAX = '100'
+/** The pager's own control, named rather than classed. */
+const TOURNAMENT_NEXT = 'button:has-text("Next"), a:has-text("Next")'
 const REDRAW_TIMEOUT = 15000
+
+/**
+ * How competitivehub writes a day, which is not how everyone else does.
+ *
+ * Their search box matches the date column as it is printed - `2026/10/11` -
+ * and an ISO date typed into it matches nothing at all. One of the two reasons
+ * the import went quiet.
+ */
+const hubDate = (date: DateTime): string => date.toFormat('yyyy/MM/dd')
+
+/** ...and back, for the rows that are read rather than searched for. */
+const isoDay = (value: string): string | null => {
+  const match = /^(\d{4})\/(\d{2})\/(\d{2})$/.exec(value.trim())
+  return match ? `${match[1]}-${match[2]}-${match[3]}` : null
+}
 
 /**
  * `location` is `<venue> <city>, <country>`, and the venue slot is a shop name -
@@ -273,45 +306,80 @@ export default class ScraperManager {
 
   public async getTournamentsByDate(date: DateTime): Promise<string[]> {
     const page = this.browser
-    const targetDateString = date.toISODate()
-    if (!targetDateString) {
+    const wanted = date.isValid ? hubDate(date) : null
+    if (!wanted) {
       // Playwright's failure for a null selector value says nothing about where
       // the null came from, and the payload is where it came from.
       throw new Error(`Cannot scrape an invalid date: ${date.invalidReason ?? date.toString()}`)
     }
-    console.log(`Looking for tournaments on: ${targetDateString}`)
+    console.log(`Looking for tournaments on: ${wanted}`)
 
     await this.openTournamentTable()
 
-    // The table's own search box, rather than paging until the date shows up:
-    // it filters the whole set server-side of the DataTable, so one day costs
-    // one query instead of walking every event more recent than it.
-    await this.afterRedraw(() => page.fill(TOURNAMENT_SEARCH, targetDateString))
+    // The listing's own search box, rather than paging until the date shows up:
+    // it filters the whole archive at once, so one day costs one query instead
+    // of walking every event more recent than it.
+    await page.fill(TOURNAMENT_SEARCH, wanted)
+    await this.settled(wanted)
 
-    const tournamentUrls: string[] = []
+    const urls: string[] = []
 
     while (true) {
-      const rows = await page.locator('#tableTournaments tbody tr').all()
-
-      for (const row of rows) {
-        const dateText = await row.locator('td:nth-child(1)').textContent()
+      for (const row of await page.locator(TOURNAMENT_ROWS).all()) {
+        const cells = await row.locator('td').allTextContents()
         // The search matches the whole row, so the date column still has to
         // agree - a tournament named after a date would otherwise come along.
-        if (dateText?.trim() !== targetDateString) continue
+        if ((cells[0] ?? '').trim() !== wanted) continue
 
-        const link = await row.locator('td:nth-child(2) a').getAttribute('href')
-        if (link) tournamentUrls.push(link)
+        const href = await row.locator('a[href^="/event/"]').first().getAttribute('href')
+        if (href) urls.push(new URL(href, TOURNAMENTS_URL).toString())
       }
 
-      const nextButton = page.locator('#tableTournaments_next')
-      const buttonClass = await nextButton.getAttribute('class')
-      if (buttonClass?.includes('disabled')) break
+      const next = page.locator(TOURNAMENT_NEXT).first()
+      if ((await next.count()) === 0 || (await next.isDisabled().catch(() => true))) break
 
-      await this.afterRedraw(() => nextButton.click())
+      await next.click()
+      await this.settled(wanted)
     }
 
-    console.log(`Scraping complete. Found ${tournamentUrls.length} tournaments.`)
-    return tournamentUrls
+    console.log(`Scraping complete. Found ${urls.length} tournaments.`)
+    return urls
+  }
+
+  /**
+   * Waits for the table to be showing the day that was asked for.
+   *
+   * There is no draw counter to watch any more, so the signal is the answer
+   * itself: every row carries a date, and the search is done when they all
+   * carry this one. An empty table counts as settled - plenty of days have no
+   * events - but a table still showing another day does not, and running out of
+   * time on one throws rather than returning nothing.
+   *
+   * That last part is the whole point. The previous version waited on a line
+   * that no longer existed, read whatever was on screen, matched nothing, and
+   * reported a quiet zero. A scrape that cannot see what it was sent for has to
+   * say so.
+   */
+  private async settled(wanted: string): Promise<void> {
+    const page = this.browser
+
+    /* Polled through locators rather than in a `waitForFunction`: the callback
+       of one runs in the browser, and this project compiles without the DOM
+       library on purpose. See getUpcomingEvents. */
+    const deadline = Date.now() + REDRAW_TIMEOUT
+
+    while (Date.now() < deadline) {
+      const dates = await page.locator(`${TOURNAMENT_ROWS} td:first-child`).allTextContents()
+      if (dates.length === 0) return
+      if (dates.every((value) => value.trim() === wanted)) return
+      await page.waitForTimeout(150)
+    }
+
+    const showing = await page.locator(TOURNAMENT_ROWS).count()
+    throw new Error(
+      `The results table never settled on ${wanted} (${showing} rows on screen). ` +
+        'competitivehub may have changed its markup again.'
+    )
   }
 
   /**
@@ -329,12 +397,12 @@ export default class ScraperManager {
     const page = this.browser
 
     if (page.url().startsWith(TOURNAMENTS_URL)) {
-      await this.afterRedraw(() => page.fill(TOURNAMENT_SEARCH, ''))
+      await page.fill(TOURNAMENT_SEARCH, '')
       return
     }
 
     await page.goto(TOURNAMENTS_URL, { waitUntil: 'domcontentloaded' })
-    await page.waitForTimeout(3000)
+    await page.waitForSelector(TOURNAMENT_ROWS, { timeout: REDRAW_TIMEOUT })
 
     try {
       const bannerAcceptButton = page.locator('button[onclick="__npcmp(\'save\')"]')
@@ -345,39 +413,14 @@ export default class ScraperManager {
       console.log('No cookie banner found (or it took too long). Moving on.')
     }
 
-    await this.afterRedraw(() => page.selectOption(TOURNAMENT_RANGE, TOURNAMENT_RANGE_ALL))
-  }
-
-  /**
-   * Runs something that redraws the table, and waits for the draw it caused.
-   *
-   * Every one of these used to be a fixed sleep, which is a bet on how fast the
-   * machine is: on a loaded worker the search ran against the rows of the
-   * previous range, so an older date read zero tournaments and the job reported
-   * success on an empty day. A late redraw arriving mid-pagination also resets
-   * the table to page 1 and cuts the loop short. The "Showing ... of N entries"
-   * line changes once per draw, so waiting for it to change is waiting for
-   * exactly the thing that was asked for.
-   */
-  private async afterRedraw(action: () => Promise<unknown>): Promise<void> {
-    const page = this.browser
-    const info = page.locator(TOURNAMENT_INFO)
-    const read = async () => ((await info.textContent().catch(() => null)) ?? '').trim()
-
-    const before = await read()
-    await action()
-
-    const deadline = Date.now() + REDRAW_TIMEOUT
-    while (Date.now() < deadline) {
-      const current = await read()
-      if (current && current !== before) return
-      await page.waitForTimeout(100)
-    }
-
-    // A draw that lands on the same summary line - re-filtering to the same
-    // count - is indistinguishable from one that never came, so fall back to
-    // the old fixed wait rather than failing the day outright.
-    await page.waitForTimeout(2000)
+    await page.selectOption(TOURNAMENT_RANGE, TOURNAMENT_RANGE_ALL)
+    /* A hundred rows a page rather than fifty: a day's search fits in one
+       either way, but a range import pages through the tail of a busy weekend
+       and every page is a render. */
+    await page
+      .selectOption(TOURNAMENT_PAGE_SIZE, TOURNAMENT_PAGE_SIZE_MAX)
+      .catch(() => console.log('No page-size select; the default stands.'))
+    await page.waitForTimeout(1500)
   }
 
   /**
@@ -396,17 +439,14 @@ export default class ScraperManager {
     const page = this.browser
 
     await page.goto(UPCOMING_URL, { waitUntil: 'domcontentloaded' })
-    await page.waitForSelector(`${UPCOMING_TABLE} tbody tr`, { timeout: REDRAW_TIMEOUT })
+    await page.waitForSelector(TOURNAMENT_ROWS, { timeout: REDRAW_TIMEOUT })
 
-    const sizes = await page.locator(`${UPCOMING_LENGTH} option`).allTextContents()
-    const largest = sizes
-      .map((value) => Number(value.trim()))
-      .filter(Number.isFinite)
-      .sort((a, b) => b - a)[0]
-    if (largest) {
-      await page.selectOption(UPCOMING_LENGTH, String(largest))
-      await page.waitForTimeout(500)
-    }
+    /* The page-size select has no id of its own here either, and the calendar
+       is short enough that its largest option holds all of it. */
+    await page
+      .selectOption(TOURNAMENT_PAGE_SIZE_ANY, TOURNAMENT_PAGE_SIZE_MAX)
+      .catch(() => console.log('No page-size select; the default stands.'))
+    await page.waitForTimeout(1000)
 
     const rows: AnnouncedRow[] = []
 
@@ -418,7 +458,7 @@ export default class ScraperManager {
        * the one place where that shows up as a compile error. It costs a handful
        * of protocol round trips per row on a table of eighty, once a day.
        */
-      for (const row of await page.locator(`${UPCOMING_TABLE} tbody tr`).all()) {
+      for (const row of await page.locator(TOURNAMENT_ROWS).all()) {
         const cells = row.locator('td')
         const text = async (index: number) => ((await cells.nth(index).textContent()) ?? '').trim()
 
@@ -434,37 +474,36 @@ export default class ScraperManager {
           return found ? await found.getAttribute(name) : null
         }
 
-        const date = await text(0)
+        const day = isoDay(await text(0))
         const name = await text(1)
-        // A footer row, or the "no data" placeholder DataTables draws.
-        if (!ISO_DAY.test(date) || name === '') continue
+        // A footer row, or the placeholder drawn when nothing matches.
+        if (!day || name === '') continue
 
-        // The flag is an image and the country is its alt text; the cell's own
-        // text is empty on every row that carries one.
+        // The flag is an image and the country is its alt text; on this listing
+        // the cell carries both, and the image is the one that is always right.
         const flagged = await attribute(4, 'img', 'alt')
-        const players = Number(await text(5))
+        const players = Number(await text(6))
 
         rows.push({
-          date,
+          date: day,
           name,
           format: (await text(2)) || 'Premier',
           city: await text(3),
           country: flagged ?? (await text(4)),
           players: Number.isFinite(players) && players > 0 ? players : null,
-          meleeLink: await attribute(6, 'a', 'href'),
-          infoUrl: await attribute(7, 'a', 'href'),
+          meleeLink: await attribute(8, 'a[href*="melee.gg"]', 'href'),
+          infoUrl: await attribute(8, 'a:not([href*="melee.gg"])', 'href'),
         })
       }
 
-      const nextButton = page.locator(`${UPCOMING_TABLE}_next`)
-      const buttonClass = await nextButton.getAttribute('class').catch(() => null)
-      if (!buttonClass || buttonClass.includes('disabled')) break
+      const next = page.locator(TOURNAMENT_NEXT).first()
+      if ((await next.count()) === 0 || (await next.isDisabled().catch(() => true))) break
 
-      await nextButton.click()
-      await page.waitForTimeout(500)
+      await next.click()
+      await page.waitForTimeout(1200)
     }
 
-    console.log(`Upcoming events found: ${rows.length}`)
+    console.log(`Found ${rows.length} announced events.`)
     return rows
   }
 
@@ -482,46 +521,57 @@ export default class ScraperManager {
         await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30000 })
         await page.waitForTimeout(3000)
 
-        const type = await page.locator('.event-level').textContent()
-        const playersText = await page
-          .locator('div.ct-text-block:has-text("players") span')
+        /*
+         * Read off the definition list by its labels - Date, Type, Location,
+         * Structure - rather than by class name. The page is built with CSS
+         * modules, so every class carries a build hash
+         * (`EnteteEvent-module__oyQ7Ga__valeur`) that changes with their next
+         * deploy; the labels are the part of it written for a reader, and the
+         * part that stays.
+         */
+        const field = async (label: string): Promise<string> => {
+          const [found] = await page.locator(`dl div:has(> dt:text-is("${label}")) dd`).all()
+          return found ? ((await found.textContent()) ?? '').trim() : ''
+        }
+
+        /* One line holding three facts, separated by the interpunct the page
+           draws between them: "Special Tournament·39 players·Set HMW". */
+        const typeText = await field('Type')
+        const typeLine = typeText.split('·').map((part) => part.trim())
+        const type = typeLine[0] ?? ''
+        const playersText = typeLine.find((part) => /\d+\s+players/i.test(part)) ?? ''
+        const set = (typeLine.find((part) => /^set\s/i.test(part)) ?? '').replace(/^set\s+/i, '')
+
+        const date = isoDay(await field('Date'))
+
+        /* "Spell Bounds Games·London, England·View on Melee": the venue, where
+           it is, and the link out. The last part is a label for the anchor read
+           below, not a place. */
+        const locationText = await field('Location')
+        const locationParts = locationText
+          .split('·')
+          .map((part) => part.trim())
+          .filter((part) => part !== '' && !/^view on melee$/i.test(part))
+        const location = locationParts.join(', ')
+
+        const structure = await field('Structure')
+
+        const meleeLink = await page
+          .locator('a[href*="melee.gg/Tournament/View"]')
           .first()
-          .textContent()
-        const set = await page.locator('div[set]').first().getAttribute('set')
-        const date = await page
-          .locator('div:has(> b:has-text("Date:")) + div span')
-          .first()
-          .textContent()
+          .getAttribute('href')
+          .catch(() => null)
 
-        const locationBlock = await page
-          .locator('div.ct-div-block:has(> div > b:has-text("Location:"))')
-          .textContent()
-        const location = locationBlock
-          ? locationBlock
-              .replace('Location:', '')
-              .replace('Melee.gg Link', '')
-              .replace(/\//g, '')
-              .replace(/\s+/g, ' ')
-              .trim()
-          : ''
-
-        const structureBlock = await page
-          .locator('div.ct-div-block:has(> div > b:has-text("Structure:"))')
-          .textContent()
-        const structure = structureBlock ? structureBlock.replace('Structure:', '').trim() : ''
-
-        const meleeLink = await page.locator('a:has-text("Melee.gg Link")').getAttribute('href')
-
-        const rawType = type?.trim() || ''
+        const rawType = type.trim()
         const format = deriveFormat(rawType, location)
         const cleanType = rawType.replace(/\s+(Limited|Eternal)$/i, '').trim()
-        const players = playersText ? Number.parseInt(playersText.trim(), 10) : undefined
+        const players = playersText ? Number.parseInt(playersText, 10) : undefined
 
         tournaments.push({
           type: cleanType,
           players: players,
-          set: set?.trim(),
-          date: date?.trim(),
+          set: set.trim() || undefined,
+          date: date ?? undefined,
           location: location,
           country: location?.split(',').pop()?.trim(),
           structure: structure,

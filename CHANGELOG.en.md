@@ -6,6 +6,25 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.16.1] - 2026-10-12
+
+### Fixed
+
+- **Tournaments stopped entering the archive and nothing said so.**
+  swu-competitivehub, where the site reads each day's list of events, rebuilt
+  its pages: the table changed and the date has to be written another way. Our
+  reader was looking for the old page, found no events, and a day with no events
+  is indistinguishable from a day nobody played — so the import closed as a
+  success and the archive stood still. The list is now read from the new pages,
+  and if the source changes again the import stops with an error instead of
+  pretending it finished. Days left behind are recovered by running the import
+  again over that range of dates.
+- **An event that cannot be read now says so.** It happens for a legitimate
+  reason — melee has not published that tournament's rounds yet — but the count
+  of saved events and the count of found ones did not add up and the reason
+  appeared nowhere. The import's result now lists the link, the stage and the
+  reason, ready to be handed back to the import once the source catches up.
+
 ## [1.16.0] - 2026-09-28
 
 ### Added
