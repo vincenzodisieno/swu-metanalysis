@@ -104,9 +104,35 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
           lerp(DATES_FROM, DATES_TO, fraction(index, dates.length)),
           `finding tournaments — ${day.toISODate()} (${index + 1}/${dates.length})`
         )
-        const dayUrls = await scraper.getTournamentsByDate(day)
-        for (const url of dayUrls) urlSet.add(url)
+        try {
+          const dayUrls = await scraper.getTournamentsByDate(day)
+          for (const url of dayUrls) urlSet.add(url)
+        } catch (error) {
+          /*
+           * One unreadable day is a day, not the run. A backfill is a month of
+           * them in one call, and a timeout on the ninth threw away the other
+           * thirty - including everything already found. The day goes in the
+           * tally with its reason, where `retryLinks` leaves it alone because
+           * it is a date rather than a URL.
+           */
+          this.failures.push({
+            link: day.toISODate() ?? day.toString(),
+            phase: 'search',
+            reason: errorMessage(error),
+          })
+        }
       }
+
+      /*
+       * Unless none of them could be read, which is not a bad day: it is the
+       * listing itself having moved, and the run has nothing to stand on.
+       */
+      if (this.failures.length === dates.length && dates.length > 0) {
+        throw new Error(
+          `No day in this window could be read. First reason: ${this.failures[0].reason}`
+        )
+      }
+
       const urls = [...urlSet]
 
       const pages = await scraper.scrapeTournamentPages(urls, (done, total) =>

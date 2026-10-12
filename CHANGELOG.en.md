@@ -6,6 +6,22 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.16.2] - 2026-10-12
+
+### Fixed
+
+- **A day with no tournaments made the whole backfill fail.** Yesterday's fix
+  taught the import to stop when it cannot read the calendar, and an ordinary
+  Wednesday — when nobody simply plays — looked exactly like that: a month-long
+  recovery died on its second day and threw away the tournaments it had already
+  found. An empty day is now an empty day, recognised by the shape of the table
+  rather than by the sentence written in it, which changes with the site's
+  language.
+- **One unreadable day no longer takes the others with it.** It ended the whole
+  run; now it is listed with its date and its reason and the remaining days carry
+  on. If no day in the window can be read the import still stops: that is not a
+  bad day, that is the site having changed again.
+
 ## [1.16.1] - 2026-10-12
 
 ### Fixed
