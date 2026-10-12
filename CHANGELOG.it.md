@@ -12,6 +12,23 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.16.2] - 2026-10-12
+
+### Corretto
+
+- **Un giorno senza tornei faceva fallire tutto il recupero.** La correzione di
+  ieri insegnava all'import a fermarsi quando non riesce a leggere il calendario,
+  e un mercoledì qualunque — in cui semplicemente non si gioca — gli sembrava
+  esattamente quello: il recupero di un mese moriva al secondo giorno e buttava
+  via anche i tornei già trovati. Ora un giorno vuoto è un giorno vuoto, e si
+  riconosce dalla forma della tabella invece che dalla frase che ci scrive
+  dentro, che cambia con la lingua del sito.
+- **Un giorno illeggibile non si porta dietro gli altri.** Finiva tutta
+  l'esecuzione; adesso finisce in elenco con la sua data e il suo motivo, e gli
+  altri giorni proseguono. Se invece nessun giorno della finestra si lascia
+  leggere, l'import si ferma comunque: quello non è un brutto giorno, è il sito
+  che è cambiato di nuovo.
+
 ## [1.16.1] - 2026-10-12
 
 ### Corretto

@@ -52,8 +52,9 @@ export type ScrapedTournamentData = {
 }
 
 export type ScrapeFailure = {
+  /** The event's URL, or the day itself when the day's listing is what failed. */
   link: string
-  phase: 'metadata' | 'scrape' | 'persist'
+  phase: 'search' | 'metadata' | 'scrape' | 'persist'
   reason: string
 }
 
@@ -350,15 +351,22 @@ export default class ScraperManager {
    * Waits for the table to be showing the day that was asked for.
    *
    * There is no draw counter to watch any more, so the signal is the answer
-   * itself: every row carries a date, and the search is done when they all
-   * carry this one. An empty table counts as settled - plenty of days have no
-   * events - but a table still showing another day does not, and running out of
-   * time on one throws rather than returning nothing.
+   * itself: the search is done once a row carries the day that was asked for,
+   * or once the table says it has nothing. A table still showing another day is
+   * mid-redraw, and running out of time on one throws rather than returning
+   * nothing.
    *
    * That last part is the whole point. The previous version waited on a line
    * that no longer existed, read whatever was on screen, matched nothing, and
    * reported a quiet zero. A scrape that cannot see what it was sent for has to
    * say so.
+   *
+   * Which makes the empty day the case to get right, and the one that broke
+   * first: most weekdays have no events, and a search that matches nothing
+   * leaves one placeholder row in the table rather than none. It is told apart
+   * from a real one by its shape - a single cell spanning the table, where an
+   * event has a cell per column - because its wording is the site's and would
+   * have to be guessed in whatever language it is served in.
    */
   private async settled(wanted: string): Promise<void> {
     const page = this.browser
@@ -369,9 +377,15 @@ export default class ScraperManager {
     const deadline = Date.now() + REDRAW_TIMEOUT
 
     while (Date.now() < deadline) {
+      const rows = await page.locator(TOURNAMENT_ROWS).all()
+      if (rows.length === 0) return
+      if (rows.length === 1 && (await rows[0].locator('td').count()) <= 1) return
+
       const dates = await page.locator(`${TOURNAMENT_ROWS} td:first-child`).allTextContents()
-      if (dates.length === 0) return
-      if (dates.every((value) => value.trim() === wanted)) return
+      /* One row is enough: the search matches whole rows, so an event named
+         after another date rides along, and waiting for every row to agree
+         hung on it. The caller checks the date column again per row. */
+      if (dates.some((value) => value.trim() === wanted)) return
       await page.waitForTimeout(150)
     }
 
