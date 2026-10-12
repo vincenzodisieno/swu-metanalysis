@@ -130,7 +130,7 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
        * written. Saving each tournament as it lands means the heap stays flat
        * and a run that dies keeps everything it had already imported.
        */
-      await scraper.saveMeleePageContent(
+      const scraped = await scraper.saveMeleePageContent(
         tournaments,
         ({ done, total, message }) =>
           this.progress(
@@ -139,6 +139,17 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
           ),
         (data) => this.persistOne(data)
       )
+
+      /*
+       * The scrape's own failures, which were being thrown away.
+       *
+       * Only the metadata pass's failures were collected, so an event melee had
+       * not published rounds for - the ordinary case for a tournament that has
+       * just been announced - vanished between "found 5" and "saved 4", with
+       * nothing in the result to say which one or why. They also belong in
+       * `retryLinks`: that is exactly the list worth running again tomorrow.
+       */
+      this.failures.push(...scraped.failed)
 
       return this.summary()
     } finally {

@@ -12,6 +12,26 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.16.1] - 2026-10-12
+
+### Corretto
+
+- **I tornei smettevano di entrare in archivio senza che niente lo dicesse.**
+  swu-competitivehub, da cui il sito prende l'elenco degli eventi di ogni
+  giorno, ha rifatto le sue pagine: la tabella è cambiata e la data va scritta
+  in un altro modo. Il nostro lettore cercava la pagina vecchia, non trovava
+  nessun evento, e un giorno senza eventi è indistinguibile da un giorno in cui
+  non si è giocato — così l'import si chiudeva come riuscito e l'archivio
+  restava fermo. Ora l'elenco si legge dalle pagine nuove, e se la sorgente
+  cambia di nuovo l'import si ferma con un errore invece di far finta di aver
+  finito. I giorni rimasti indietro si recuperano rilanciando l'import su
+  quell'intervallo di date.
+- **Un evento che non si riesce a leggere ora lo dice.** Capita per un motivo
+  legittimo — melee non ha ancora pubblicato i turni di quel torneo — ma il
+  conto dei salvati e quello dei trovati non tornavano e il motivo non compariva
+  da nessuna parte. Adesso il risultato dell'import elenca il link, la fase e la
+  ragione, ed è pronto per essere ridato all'import quando la fonte si sistema.
+
 ## [1.16.0] - 2026-09-28
 
 ### Aggiunto
