@@ -1531,7 +1531,8 @@ passandoci sopra compare il nome completo.
 
 L'ordine è fisso: prima **le espansioni dalla più recente**, poi i **promo per
 anno** (*P26*, *P25*), poi *CONV*, *JUDGE* e infine *OTHER*, che raccoglie quel
-che resta — la gift box e le promo Gamegenic.
+che resta — la gift box, le promo Gamegenic, la promo del film e le esclusive
+Costco.
 
 I set piccoli non hanno una scheda propria. I promo settimanali, i prerelease,
 gli eventi e i gettoni stanno **in fondo all'espansione a cui appartengono**:
@@ -1554,23 +1555,48 @@ sua intestazione**. L'ordine dentro una scheda è sempre lo stesso:
 Gli altri gruppi seguono **la prima carta stampata di ciascuno**, non l'ordine
 alfabetico.
 
-I due set di promo dell'anno — *P25* e *P26* — sono divisi **per programma**, e
-i programmi seguono la scala dell'organizzato: *Store Showdown*, *Planetary
-Qualifier*, *Sector Qualifier*, *Regional Qualifier*, *Galactic Championship*.
-Le carte che valgono di più stanno in fondo. Dentro ognuno c'è un **secondo livello, più
-piccolo**, che dice per cosa la carta è stata data: *Prize Wall*, *Event Pack*,
-*Silver Pack*, *Black Pack*, *VIP Promo*. I piazzamenti — champion, finalist, i
-vari top, la partecipazione e il judge — stanno insieme sotto *Placements*:
-tenerli separati avrebbe voluto dire otto intestazioni da due carte l'una.
+I due set di promo dell'anno — *P25* e *P26* — sono divisi **per programma e per
+evento**. I programmi seguono la scala dell'organizzato: *Store Showdown*,
+*Planetary Qualifier*, *Sector Qualifier*, *Regional Qualifier*, *Galactic
+Championship*. Le carte che valgono di più stanno in fondo.
 
-**Queste carte si vedono due volte, ed è voluto.** Un premio è una carta di
+Ogni programma è poi diviso **per kit**, perché ogni espansione ha i suoi store
+showdown, planetary, sector e regional, e ognuno distribuisce carte sue.
+L'intestazione dice quale: *Sector Qualifier · Ashes of the Empire* sono le
+carte date ai sector giocati durante Ashes of the Empire, e non quelle dei
+sector di Secrets of Power, che hanno un'intestazione propria. I kit dello
+stesso programma sono nell'ordine in cui si sono giocati gli eventi. Il galactic
+championship è uno all'anno e porta l'anno (*Galactic Championship · 2026*); i
+sector e i regional della *Season 0*, la prima stagione, non erano legati a
+un'espansione e portano quel nome.
+
+Dentro ogni kit c'è un **secondo livello, più piccolo**, che dice per cosa la
+carta è stata data: *Prize Wall*, *Event Pack*, *VIP Promo*. I piazzamenti —
+champion, finalist, i vari top, il day two, la partecipazione e il judge — stanno
+insieme sotto *Placements*, in fondo al kit: tenerli separati avrebbe voluto dire
+otto intestazioni da due carte l'una.
+
+**Una carta può stare sotto due kit.** Un kit riusa spesso carte di uno
+precedente: l'event pack dei sector di Ashes of the Empire contiene anche carte
+già stampate per quelli di Secrets of Power, e le trovi sotto tutti e due.
+L'intestazione risponde a «cosa si vinceva a quell'evento», non a «quando è stata
+stampata la carta».
+
+Il kit di un evento futuro può essere **incompleto**: mostra solo le carte che
+l'editore ha già messo nel suo database, che spesso sono quelle riusate. Una
+stampa nuova che non è ancora stata assegnata a un kit compare sotto il solo
+nome del programma, senza espansione.
+
+**Queste carte si vedono più volte, ed è voluto.** Un premio è una carta di
 un'espansione in una veste diversa, quindi compare **in fondo all'espansione da
-cui viene** — dopo le promo settimanali — e resta anche nel set dell'anno. Sono
-i due modi in cui la si cerca: per stagione di premi, o sfogliando il set a cui
-la carta appartiene. Vale per tutti i programmi, non solo per i qualifier.
+cui viene** — dopo le promo settimanali, con la stessa divisione per kit — e
+resta anche nel set dell'anno. Sono i due modi in cui la si cerca: per stagione
+di premi, o sfogliando il set a cui la carta appartiene. Vale per tutti i
+programmi, non solo per i qualifier.
 
-Sono le uniche carte che il catalogo mostra due volte: se sommi i conteggi delle
-schede ottieni più del totale, il motivo è questo e non un errore.
+Sono le uniche carte che il catalogo mostra più di una volta: se sommi i
+conteggi delle schede ottieni più del totale, il motivo è questo e non un
+errore.
 
 L'aggancio all'espansione è fatto **sul nome**, perché una promo porta il numero
 del set promo e non quello della carta originale. Le pochissime che non trovano

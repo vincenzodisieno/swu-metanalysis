@@ -277,7 +277,9 @@
 		 landscape while units and events are portrait, so a fixed box would
 		 letterbox half the catalog. -->
 	<div class="grid grid-cols-2 items-start gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-		{#each cards as card, index (card.printingUid)}
+		<!-- Keyed with the heading too: a prize two event kits handed out is listed
+			 under each of them. -->
+		{#each cards as card, index (`${card.printingUid}|${card.section}`)}
 			<!-- Two levels of heading, both spanning the grid so they break the row
 				 rather than sitting in a cell as if they were cards. The first marks
 				 the set or the award programme; the second, quieter, marks what the
