@@ -142,6 +142,7 @@ export const SET_IN_ORDER = [
   'TS26',
   'ASH',
   'HMW',
+  'IC27',
 ] as const
 
 export type SwuSet = (typeof SET_IN_ORDER)[number]
@@ -186,8 +187,9 @@ export const CATALOG_GROUPS: Record<string, { code: string; name: string }> = {
   J24: { code: 'JUDGE', name: 'Judge Promos' },
   J25: { code: 'JUDGE', name: 'Judge Promos' },
   /*
-   * What is left over: a gift box, an accessory promo, a film tie-in. A tab
-   * each would be three entries holding two cards, six and two.
+   * What is left over: a gift box, an accessory promo, a film tie-in, a store
+   * exclusive. A tab each would be four entries holding two cards, six, two and
+   * two.
    *
    * The store showdown sets are gone from here because they are gone from the
    * source: the publisher files a showdown prize as a printing of the card it
@@ -197,6 +199,7 @@ export const CATALOG_GROUPS: Record<string, { code: string; name: string }> = {
   G25: { code: 'OTHER', name: 'Other' },
   GG: { code: 'OTHER', name: 'Other' },
   MV26: { code: 'OTHER', name: 'Other' },
+  CST: { code: 'OTHER', name: 'Other' },
 }
 
 /**
@@ -357,16 +360,110 @@ export const PROGRAMME_ORDER: Record<string, string> = {
   GC: 'Galactic Championship',
 }
 
-/** Where a heading sits on that ladder; anything else sorts after all of them. */
+const KIT_SEPARATOR = ' · '
+
+/**
+ * Where a heading sits on that ladder; anything else sorts after all of them.
+ *
+ * Read off the part before the kit, so every kit of a programme sits on the
+ * programme's rung; see PROMO_KITS.
+ */
 export function programmeRankSql(alias: string): string {
   const cases = Object.values(PROGRAMME_ORDER)
-    .map((name, index) => `when ${cardSectionSql(alias)} = '${name}' then ${index}`)
+    .map(
+      (name, index) =>
+        `when split_part(${cardSectionSql(alias)}, '${KIT_SEPARATOR}', 1) = '${name}' then ${index}`
+    )
     .join('\n    ')
 
   return `case
     ${cases}
     else ${Object.keys(PROGRAMME_ORDER).length}
   end`
+}
+
+/**
+ * Which event's kit a year promo was handed out in, in the order the events
+ * ran.
+ *
+ * A programme is not one event. Every set has its own store showdowns and
+ * qualifiers, each with its own prize wall and packs, so under one "Sector
+ * Qualifier" heading the cards of one season sat mixed with the next one's,
+ * and nothing told a reader what was handed out at the event they went to.
+ * The year set records the programme and nothing else, and the publisher has
+ * no field for the season, so it is written down here - from the prize lists
+ * swu-competitivehub publishes per event.
+ *
+ * A list of numbers rather than a range, because kits reuse each other's
+ * cards: the Ashes of the Empire sector hands out six event-pack cards the
+ * Secrets of Power one had printed, and those are listed under both. The
+ * programme is part of the key because the numbers alone collide - 2025's
+ * championship VIP promos are numbered 1 to 4, over its first store showdown.
+ *
+ * `label` is a set code where the kit belongs to a set, shown as that set's
+ * name; season zero's qualifiers belonged to none, and a championship is one
+ * event a year, named by it - under an expansion two years of championship
+ * prizes otherwise share one heading. Printings not listed - a kit the
+ * publisher has printed since - stay under the bare programme heading until
+ * they are.
+ */
+export const PROMO_KITS: { set: string; programme: string; label: string; numbers: string }[] = [
+  { set: 'P25', programme: 'SS', label: 'JTL', numbers: '1-6' },
+  { set: 'P25', programme: 'PQ', label: 'JTL', numbers: '7-12' },
+  { set: 'P25', programme: 'SQ', label: 'Season 0', numbers: '39-51' },
+  { set: 'P25', programme: 'RQ', label: 'Season 0', numbers: '52-64' },
+  { set: 'P25', programme: 'SS', label: 'LOF', numbers: '13-18' },
+  { set: 'P25', programme: 'PQ', label: 'LOF', numbers: '19-24' },
+  { set: 'P25', programme: 'SQ', label: 'LOF', numbers: '119-149' },
+  { set: 'P25', programme: 'RQ', label: 'LOF', numbers: '151-177' },
+  { set: 'P25', programme: 'SS', label: 'SEC', numbers: '25-30' },
+  { set: 'P25', programme: 'PQ', label: 'SEC', numbers: '31-36' },
+  { set: 'P25', programme: 'GC', label: '2025', numbers: '1-117' },
+  { set: 'P26', programme: 'SQ', label: 'SEC', numbers: '38-68' },
+  { set: 'P26', programme: 'RQ', label: 'SEC', numbers: '70-79, 86-95, 102-108' },
+  { set: 'P26', programme: 'SS', label: 'LAW', numbers: '2-7' },
+  { set: 'P26', programme: 'PQ', label: 'LAW', numbers: '8-13' },
+  {
+    set: 'P26',
+    programme: 'RQ',
+    label: 'LAW',
+    numbers: '71, 73, 75, 79-85, 87, 89, 91, 95-101, 110-116',
+  },
+  { set: 'P26', programme: 'GC', label: '2026', numbers: '118-203' },
+  { set: 'P26', programme: 'SS', label: 'ASH', numbers: '14-19' },
+  { set: 'P26', programme: 'PQ', label: 'ASH', numbers: '20-25' },
+  { set: 'P26', programme: 'SQ', label: 'ASH', numbers: '50, 54, 56, 59-61, 204-239' },
+  { set: 'P26', programme: 'SS', label: 'HMW', numbers: '26-31' },
+  { set: 'P26', programme: 'PQ', label: 'HMW', numbers: '32-37' },
+  { set: 'P26', programme: 'SQ', label: 'HMW', numbers: '228-233' },
+  { set: 'P26', programme: 'RQ', label: 'HMW', numbers: '96-99, 101' },
+]
+
+/** `'70-79, 86'` is eleven collector numbers. */
+function kitNumbers(spec: string): number[] {
+  return spec.split(',').flatMap((part) => {
+    const [from, to = from] = part.split('-').map(Number)
+    return Array.from({ length: to - from + 1 }, (_, index) => from + index)
+  })
+}
+
+/**
+ * One row per printing per kit holding it, joined onto the catalog's
+ * printings by set, number and programme.
+ */
+export function promoKitsSql(): string {
+  const rows = PROMO_KITS.flatMap((kit, rank) =>
+    kitNumbers(kit.numbers).map(
+      (number) => `('${kit.set}', '${number}', '${kit.programme} %', '${kit.label}', ${rank})`
+    )
+  )
+
+  return `(
+    select kit.set, kit.number, kit.pattern, coalesce(expansion.set_name, kit.label) as name, kit.rank
+    from (values ${rows.join(', ')}) as kit(set, number, pattern, label, rank)
+    left join (select distinct on (set) set, set_name from cards where main_set) expansion
+      on expansion.set = kit.label
+  )`
 }
 
 /** A promo set filed by year rather than by expansion: `P25`, `P26`. */
@@ -414,7 +511,9 @@ export function catalogGroupSql(alias: string): string {
  * of a hundred and seventy cards, and the programme is the only thing telling
  * a store showdown prize from a galactic championship one. Not the expansion
  * the card comes from: a single programme hands out prizes from three or four
- * of them, so cutting that way turns six headings into twenty.
+ * of them, so cutting that way turns six headings into twenty. The expansion
+ * the event ran under is another matter - that is which kit the card was in,
+ * and it follows the programme in the heading; see PROMO_KITS.
  *
  * The promo's heading drops the expansion's name from the front of the set's -
  * under Spark of Rebellion the heading is "OP Promo", not "Spark of Rebellion -
@@ -433,7 +532,10 @@ export function cardSectionSql(alias: string): string {
     .join(', ')
 
   const programmes = Object.entries(PROGRAMME_ORDER)
-    .map(([prefix, name]) => `when ${alias}.variant_type like '${prefix} %' then '${name}'`)
+    .map(
+      ([prefix, name]) =>
+        `when ${alias}.variant_type like '${prefix} %' then '${name}' || coalesce('${KIT_SEPARATOR}' || ${alias}.kit, '')`
+    )
     .join('\n    ')
 
   return `case

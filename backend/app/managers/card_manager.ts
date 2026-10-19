@@ -36,6 +36,7 @@ import {
   printingRank,
   printingRankSql,
   programmeRankSql,
+  promoKitsSql,
   isYearPromoSet,
   CATALOG_GROUP_NAMES,
   SET_IN_ORDER,
@@ -96,6 +97,7 @@ type OfficialCard = {
   upgradePower?: number | string | null
   upgradeHp?: number | string | null
   artist?: string | null
+  serialCode?: string | null
 }
 
 type OfficialArt = {
@@ -110,14 +112,40 @@ type OfficialArt = {
 const named = (field?: OfficialNamed): string | null => field?.data?.attributes?.name ?? null
 
 /**
+ * Printings the publisher numbers as a kind it never named.
+ *
+ * The two digits after the set in a serial code are the printing's kind, and
+ * each kind is a row in the publisher's list of variant types - `p26870070` is
+ * `87`, RQ Prize Wall. The regional qualifier event pack has its digits, `88`,
+ * on the same pattern as SQ's `78` and GC's `98`, but no row: those cards come
+ * back with no variant at all, and read as `Standard` they were filed as plain
+ * cards of the year set instead of under the regional.
+ */
+const UNLISTED_VARIANTS: Record<string, string> = {
+  '88': 'RQ Event Pack',
+}
+
+/**
  * What kind of printing this is, in the publisher's own words.
  *
  * A printing is occasionally two things at once - a foil weekly play - and
  * both names are kept, joined, rather than one being picked: the pair is what
  * distinguishes it from the plain weekly play beside it.
+ *
+ * The serial code is read only against the card's own set: the expansions
+ * spell theirs another way - `0101029` - and have every kind named anyway.
  */
-const variantLabel = (card: OfficialCard): string =>
-  namedList(card.variantTypes).join(' ') || 'Standard'
+const variantLabel = (card: OfficialCard, set: string): string => {
+  const listed = namedList(card.variantTypes).join(' ')
+  if (listed) return listed
+
+  const code = card.serialCode?.toUpperCase().match(new RegExp(`^${set}(\\d{2})\\d{4}$`))?.[1]
+  return (code && UNLISTED_VARIANTS[code]) || 'Standard'
+}
+
+/** Oldest expansion first; see resolveNamesWith for why a reprint must not answer. */
+const byFirstPrinting = (a: { card?: Card | null }, b: { card?: Card | null }) =>
+  (a.card?.setSort ?? Number.MAX_SAFE_INTEGER) - (b.card?.setSort ?? Number.MAX_SAFE_INTEGER)
 
 /**
  * First row wins, by key.
@@ -245,13 +273,14 @@ const inSetFamily: Filter<typeof Card> = (query, filters) => {
  */
 function catalogSource(): string {
   return `(
-    select * from (
+    select printings.*, kit.name as kit, kit.rank as kit_rank from (
       select c.id, c.set, c.name, c.subtitle, c.type, c.aspects, c.arenas, c.traits,
              c.cost, c.power, c.hp, c.main_set, c.set_name, c.parent_set, c.set_sort,
              c.key, c.name_key, c.card_uid,
              v.card_uid as printing_uid,
              -- The row id of the printing, which is what a collection counts.
              v.id as printing_id,
+             v.set as printing_set,
              v.number, v.variant_type, v.front_art, v.back_art, v.rarity,
              -- Whether this is the version the card row itself is, which is
              -- what its prices are filed against; see familyPriceVariants.
@@ -263,6 +292,11 @@ function catalogSource(): string {
       from cards c
       join card_variants v on v.card_id = c.id
     ) printings
+    -- A prize two kits handed out is a row under each; see PROMO_KITS.
+    left join ${promoKitsSql()} kit
+      on kit.set = printings.printing_set
+      and kit.number = printings.number
+      and printings.variant_type like kit.pattern
     where rn = 1
   ) as cards`
 }
@@ -591,9 +625,21 @@ export default class CardManager extends ReadManager<typeof Card> {
         // The organised-play ladder first, so the championship prizes close a
         // set rather than open it; see PROGRAMME_ORDER.
         .orderByRaw(`${programmeRankSql('cards')} asc`)
+        // A programme's kits in the order the events ran, and the printings no
+        // kit lists yet after them; see PROMO_KITS.
+        .orderByRaw('cards.kit_rank asc nulls last')
         .orderByRaw(`${order} ${cardSectionSql('cards')}) asc nulls first`)
         .orderByRaw(`${cardSectionSql('cards')} asc nulls first`)
-        .orderByRaw(`${order} ${cardSectionSql('cards')}, ${cardTierSql('cards')}) asc nulls first`)
+        /*
+         * A tier by the highest number under it, not the lowest: a kit lists
+         * the cards it reuses from an older kit, printed earlier, and those
+         * pulled their tier ahead - the Ashes of the Empire sector opened on
+         * its event pack because six of its cards are numbered from Secrets of
+         * Power's.
+         */
+        .orderByRaw(
+          `max(cards.set || lpad(cards.number, 4, '0')) over (partition by ${cardSectionSql('cards')}, ${cardTierSql('cards')}) asc nulls first`
+        )
         .orderByRaw(`${cardTierSql('cards')} asc nulls first`)
         // The tokens of a set close it; see TOKEN_TYPES.
         .orderByRaw(`${isTokenSql('cards')} asc`)
@@ -777,7 +823,7 @@ export default class CardManager extends ReadManager<typeof Card> {
         setName: info?.name ?? null,
         parentSet: info?.parentSet ?? null,
         setSort: info?.sortValue ?? null,
-        variantType: variantLabel(card),
+        variantType: variantLabel(card, set.toUpperCase()),
       }))
 
     const trx = transactionService.getTransaction()
@@ -793,7 +839,7 @@ export default class CardManager extends ReadManager<typeof Card> {
       setName: info?.name ?? null,
       setSort: info?.sortValue ?? null,
       number: String(card.cardNumber),
-      variantType: variantLabel(card),
+      variantType: variantLabel(card, set.toUpperCase()),
       frontArt: artUrl(card.artFront)!,
       backArt: artUrl(card.artBack),
       rarity: named(card.rarity),
@@ -1251,11 +1297,14 @@ export default class CardManager extends ReadManager<typeof Card> {
     const cards = await Card.query({ client: trx })
       .where('mainSet', true)
       .whereIn('meleeSlug', wanted)
+      .orderBy('setSort', 'asc')
+      .orderBy('id', 'asc')
 
     const bySlug = new Map<string, Card>()
     for (const card of cards) {
-      // First wins: a card reprinted in two expansions shares one slug, and
-      // either row is the same card.
+      // First wins: a card reprinted in two expansions shares one slug, and the
+      // first printing is the one that answers - see resolveNamesWith for why
+      // it must not be the reprint.
       if (!bySlug.has(card.meleeSlug)) bySlug.set(card.meleeSlug, card)
     }
     return bySlug
@@ -1278,6 +1327,16 @@ export default class CardManager extends ReadManager<typeof Card> {
     const cards = await Card.query({ client: trx })
       .where('mainSet', true)
       .where((query) => query.whereIn('key', keys).orWhereIn('nameKey', [...keys, ...nameKeys]))
+      /*
+       * Oldest expansion first, because every pass below keeps the first row
+       * it meets for a key - so a reprint answers as its first printing.
+       * Icons 2027 reprints Echo Base, Mos Eisley and two more generic bases
+       * as Special rather than Common, and a base's rarity is what decides its
+       * archetype: had the reprint answered, every Mos Eisley deck would stop
+       * being a Cunning deck.
+       */
+      .orderBy('setSort', 'asc')
+      .orderBy('id', 'asc')
 
     /* How many different cards answer to each bare name; see below. */
     const cardsPerName = new Map<string, Set<string>>()
@@ -1346,6 +1405,7 @@ export default class CardManager extends ReadManager<typeof Card> {
       const translated = await CardTranslation.query({ client: trx })
         .whereIn('key', missing)
         .preload('card')
+      translated.sort(byFirstPrinting)
 
       /*
        * Counted in cards, not in rows. A card reprinted in a second set is two
@@ -1382,6 +1442,7 @@ export default class CardManager extends ReadManager<typeof Card> {
       const byName = await CardTranslation.query({ client: trx })
         .whereIn('nameKey', stillMissing)
         .preload('card')
+      byName.sort(byFirstPrinting)
 
       const cardsPerNameKey = new Map<string, Set<string>>()
       for (const row of byName) {
@@ -1733,6 +1794,9 @@ export default class CardManager extends ReadManager<typeof Card> {
     const cards = await Card.query({ client: trx })
       .where('mainSet', true)
       .select('id', 'set', 'number', 'key', 'nameKey', 'type', 'frontArt', 'backArt')
+      // The first printing draws the card, as it answers for it; see resolveNamesWith.
+      .orderBy('setSort', 'asc')
+      .orderBy('id', 'asc')
 
     /*
      * The art swaps with the language, the type does not.
