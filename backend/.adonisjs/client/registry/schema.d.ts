@@ -1063,6 +1063,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/releases_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'status.status.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/status'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/status_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/status_controller').default['show']>>>
+    }
+  }
   'collection.collection.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/collection'

@@ -144,7 +144,7 @@ export default class CollectionManager {
   }
 
   /**
-   * How many of everything this person owns, in two shapes.
+   * How many of everything this person owns, in each shape a page reads it in.
    *
    * The whole collection in one answer rather than a count per card: a catalog
    * page draws sixty tiles and scrolls to hundreds, and asking per tile would
@@ -158,30 +158,40 @@ export default class CollectionManager {
     byCard: Record<number, number>
     byVariant: Record<number, number>
     byFamily: Record<string, number>
+    byPrinting: Record<string, number>
   }> {
     const rows = await CollectionItem.query({ client: transactionService.getTransaction() })
       .where('userId', user.id)
       .join('card_variants as v', 'v.id', 'collection_items.card_variant_id')
-      .groupBy('v.card_id', 'collection_items.card_variant_id', 'v.variant_type')
       .select(
         'v.card_id as card_id',
         'collection_items.card_variant_id as variant_id',
-        'v.variant_type as variant_type'
+        'v.variant_type as variant_type',
+        'collection_items.locale',
+        'collection_items.quantity'
       )
-      .sum('collection_items.quantity as total')
 
     const byCard: Record<number, number> = {}
     const byVariant: Record<number, number> = {}
     const byFamily: Record<string, number> = {}
+    const byPrinting: Record<string, number> = {}
 
     for (const row of rows) {
       const extras = (row as unknown as { $extras: Record<string, string> }).$extras
       const cardId = Number(extras.card_id)
       const variantId = Number(extras.variant_id)
-      const total = Number(extras.total)
+      const total = row.quantity
 
       byCard[cardId] = (byCard[cardId] ?? 0) + total
-      byVariant[variantId] = total
+      byVariant[variantId] = (byVariant[variantId] ?? 0) + total
+
+      /*
+       * And by language, because that is what a count is set in: the card page
+       * moves one language's copies, and showing it the total of every language
+       * made one tap on +1 over two English copies, read in Italian, write three
+       * Italian ones.
+       */
+      byPrinting[`${variantId}:${row.locale}`] = total
 
       /*
        * By family as well, because a catalog tile is a family and not a row.
@@ -196,7 +206,7 @@ export default class CollectionManager {
       byFamily[key] = (byFamily[key] ?? 0) + total
     }
 
-    return { byCard, byVariant, byFamily }
+    return { byCard, byVariant, byFamily, byPrinting }
   }
 
   /**

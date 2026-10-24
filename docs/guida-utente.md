@@ -1484,21 +1484,38 @@ rosso, verde, giallo e blu qui significano Comando, Aggressività, Astuzia e
 Vigilanza, e un segno di quei colori su una carta si leggerebbe come l'aspetto
 invece che come "quante ne ho".
 
-Il numero è quello **di quella versione**, non della carta intera. La griglia
-mostra una piastrella per versione — Standard, Prestige, Weekly Play (il promo
-dei tornei) — e ognuna risponde per sé. Le stampe foil e hyperspace stanno
-dentro la Standard, perché è lì che il catalogo le raccoglie.
+Il numero è quello **di quella versione**, non della carta intera, e somma
+tutti i suoi gradi in tutte le lingue. La griglia mostra una piastrella per
+versione — Standard, Prestige, Weekly Play (il promo dei tornei) — e ognuna
+risponde per sé: la Standard conta normale, foil, hyperspace e hyperspace foil,
+la Prestige conta normale, foil e serialized.
 
-Aprendo la carta, sotto le stampe, c'è **Le tue copie**:
+Toccando una piastrella la carta si apre **su quella versione**: dalla Prestige
+si arriva alla Prestige, con la sua figura, il suo numero di collezione e i suoi
+prezzi, non alla stampa normale. In cima alla pagina, sotto il nome, la striscia
+**Versioni** ha un riquadro per ogni versione della carta, con lo stesso numero
+della piastrella, e si passa dall'una all'altra senza tornare al catalogo.
+
+Nel riquadro **Prezzo e stampe** c'è una riga per ogni grado della versione
+scelta, ciascuna con i suoi pulsanti `−` e `+`: per segnare una Prestige foil non
+serve selezionarla prima. Il numero accanto a ogni riga sono le copie **nella
+lingua scelta sopra la lista**, in *Copie in*: English, Italiano, Français,
+Deutsch o Español. È quella in cui `−` e `+` contano, e non dipende dalla lingua
+in cui leggi il sito: si può usare il sito in italiano e segnare un raccoglitore
+di carte inglesi. Finché non ne scegli una vale quella del sito; scelta una
+volta, il browser la ricorda da una carta all'altra.
+
+Se di quella stampa ne hai anche in altre lingue, la riga lo dice a parte («+2
+in altre lingue»): sono righe diverse della collezione, e passando a quella
+lingua compaiono col loro numero.
+
+Sotto c'è **Le tue copie**:
 
 - ogni versione che possiedi, con set, numero e lingua
 - la riga di riepilogo: quante in tutto, quante in prestito, quante disponibili
 - chi ha le tue copie, e il pulsante per segnarle tornate
-- `+1` e `-1` per dire quante ne hai della stampa selezionata
 
-Si aggiunge guardando l'immagine, che è il momento in cui uno sa se ce l'ha. La
-lingua è quella in cui stai leggendo il sito; una copia in un'altra lingua è una
-riga a sé e si aggiunge cambiando lingua al sito.
+Si aggiunge guardando l'immagine, che è il momento in cui uno sa se ce l'ha.
 
 ## Prestiti
 
@@ -1644,9 +1661,9 @@ L'eccezione è **la stessa veste venduta in più gradi**: la foil è la stessa
 figura su cartoncino lucido, la hyperspace esce dalle stesse buste, e la
 serialized è la cornice prestige numerata. Quelle stanno **sulla stessa voce** —
 sotto *Prestige* trovi normale, foil e serialized insieme. Aprendola compaiono
-affiancate, ciascuna col proprio prezzo; la prima è selezionata, e toccandone
-un'altra **cambiano figura, prezzo grande e grafico** — l'immagine viene
-sostituita, non aggiunta sotto. Nel riquadro compare solo quello che esiste
+una per riga, ciascuna col proprio set, numero e prezzo; la prima è selezionata,
+e toccando il nome di un'altra **cambiano figura, prezzo grande e grafico** —
+l'immagine viene sostituita, non aggiunta sotto. Nel riquadro compare solo quello che esiste
 davvero, quindi non tutte le carte hanno gli stessi gradi:
 
 - le **espansioni fino a Twilight of the Republic** avevano la foil della stampa
@@ -1680,7 +1697,8 @@ lettura registrata**, con la sua data: i due dati si raccolgono con job diversi 
 possono non coprire gli stessi set.
 
 Tutto questo — le stampe, i prezzi, il grafico — sta **sulla pagina della
-carta**, che è dove la griglia porta quando ne tocchi una. Prima si apriva un
+carta**, che è dove la griglia porta quando ne tocchi una, aperta sulla versione
+che hai toccato. Prima si apriva un
 riquadro sopra la griglia; ora si cambia pagina, e **tornando indietro la griglia
 è dove l'avevi lasciata**, con le carte che avevi già scorso e nella stessa
 posizione.
@@ -1699,7 +1717,9 @@ posto come sono stampati sulla carta; i chiarimenti ufficiali dell'editore, dove
 li ha pubblicati, tenuti separati dal testo perché non sono stampati sulla carta
 e chi ce l'ha in mano cerca proprio cosa è cambiato dopo; e la scheda con set,
 numero, tipo, rarità, costo, potenza, punti ferita, aspetti, arene, tratti,
-parole chiave, unicità e chi l'ha illustrata.
+parole chiave, unicità e chi l'ha illustrata. Set, numero e rarità sono quelli
+della versione che stai guardando: una prestige ha il suo numero di collezione,
+diverso da quello della normale.
 
 Il testo è **nella lingua in cui stai leggendo**, quando l'editore l'ha tradotta.
 Un set viene tradotto qualche settimana dopo l'uscita: finché non lo è, quella

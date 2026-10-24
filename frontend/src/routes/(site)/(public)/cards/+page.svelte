@@ -12,6 +12,8 @@
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import { ownedClass, ownedState } from '$lib/owned.svelte';
+	import { authState } from '$lib/auth.svelte';
+	import { printingFamily } from '$shared/star_wars';
 	import type { PageProps } from './$types';
 
 	type CatalogCard = Registry['cards.cards.index']['types']['response']['data'][number];
@@ -221,6 +223,24 @@
 		return { destroy: () => observer.disconnect() };
 	}
 
+	// The counts under the tiles. Nothing else on this page asked for them, so
+	// they appeared only once a card page had been opened in the same visit.
+	$effect(() => {
+		if (authState.isAuthenticated) ownedState.load();
+	});
+
+	/**
+	 * The card's page, opened on the version this tile is.
+	 *
+	 * Without the version a prestige tile opened the plain card: the right page,
+	 * showing a different object from the one that was tapped.
+	 */
+	function cardHref(card: CatalogCard): string {
+		const href = resolve('/(site)/(public)/cards/[id]', { id: String(card.id) });
+		const family = printingFamily(card.variantType ?? 'Standard');
+		return family === 'Standard' ? href : `${href}?version=${encodeURIComponent(family)}`;
+	}
+
 	/** Leaders and bases are printed sideways; everything else stands up. */
 	const landscape = (card: CatalogCard) => card.type === 'Leader' || card.type === 'Base';
 
@@ -299,11 +319,13 @@
 			<!-- A link, not a button that opens a panel: the card has a page of its
 				 own now, and a panel over the grid has no address to send anybody and
 				 no way back that a browser understands. -->
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- cardHref() resolves the route and appends the version as a query string; the rule cannot see through the call -->
 			<a
-				href={resolve('/(site)/(public)/cards/[id]', { id: String(card.id) })}
+				href={cardHref(card)}
 				class="group flex flex-col gap-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 				onclick={() => cardPreviewState.hide()}
 			>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				<!-- The shape is declared rather than discovered.
 					 A lazy image has no height until it decodes, so a grid of them grows
 					 as it loads: rows above the viewport pushing everything down is what
