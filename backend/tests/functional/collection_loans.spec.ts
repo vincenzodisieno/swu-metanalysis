@@ -638,3 +638,81 @@ test.group('Counting by what a tile stands for', () => {
     assert.equal(counts.byFamily[`${plain.cardId}:Standard`], 3)
   })
 })
+
+test.group('A card page, one version at a time', () => {
+  test('copies are counted per language as well as per printing', async ({ client, assert }) => {
+    const owner = await person('polyglot')
+    const plain = await printing('Sabine Wren')
+
+    await client
+      .post('/api/v1/collection')
+      .json({ cardVariantId: plain.id, locale: 'en', quantity: 2 })
+      .loginAs(owner)
+    await client
+      .post('/api/v1/collection')
+      .json({ cardVariantId: plain.id, locale: 'it', quantity: 1 })
+      .loginAs(owner)
+
+    const response = await client.get('/api/v1/collection/owned').loginAs(owner)
+    const counts = dataOf<{
+      byVariant: Record<string, number>
+      byPrinting: Record<string, number>
+    }>(response.body())
+
+    // The total is every language; what +1 moves is one of them.
+    assert.equal(counts.byVariant[plain.id], 3)
+    assert.equal(counts.byPrinting[`${plain.id}:en`], 2)
+    assert.equal(counts.byPrinting[`${plain.id}:it`], 1)
+  })
+
+  test('opening the prestige quotes its own finishes, each with its row id', async ({
+    client,
+    assert,
+  }) => {
+    const plain = await printing('Grand Inquisitor')
+    const prestige = async (variantType: string, suffix: string) =>
+      CardVariant.create({
+        cardId: plain.cardId,
+        cardUid: `${plain.cardUid}-${suffix}`,
+        set: 'ZZZ',
+        setName: 'Zed Set',
+        number: String(900 + seq++),
+        variantType,
+        frontArt: `https://example.org/${suffix}.png`,
+        backArt: null,
+        rarity: 'Legendary',
+      })
+    // Created out of order, so the answer has to put them in order itself.
+    const foil = await prestige('Foil Prestige', 'pf')
+    const standard = await prestige('Standard Prestige', 'ps')
+
+    const response = await client.get(`/api/v1/cards/${plain.cardId}/prices`).qs({
+      printing: 'Prestige',
+    })
+
+    response.assertStatus(200)
+    const { variants } = dataOf<{ variants: { printingId: number; variant: string }[] }>(
+      response.body()
+    )
+    assert.deepEqual(
+      variants.map((row) => [row.printingId, row.variant]),
+      [
+        [standard.id, 'Standard Prestige'],
+        [foil.id, 'Foil Prestige'],
+      ]
+    )
+  })
+
+  test('every printing carries its own back, for the versions a leader has', async ({
+    client,
+    assert,
+  }) => {
+    const plain = await printing('Hera Syndulla')
+    await plain.merge({ backArt: 'https://example.org/back.png' }).save()
+
+    const response = await client.get(`/api/v1/cards/${plain.cardId}/printings`)
+
+    const rows = dataOf<{ id: number; backArt: string | null }[]>(response.body())
+    assert.equal(rows.find((row) => row.id === plain.id)?.backArt, 'https://example.org/back.png')
+  })
+})

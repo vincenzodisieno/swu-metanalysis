@@ -73,6 +73,11 @@ secrets:
   discord_weekly_webhook_url:
     external: true
     name: ${SECRET_PREFIX}_discord_weekly_webhook_url_${SECRET_VERSION}
+  # Failed jobs, for the people who run the imports: a private channel, because
+  # the post carries the error and the payload.
+  discord_admin_webhook_url:
+    external: true
+    name: ${SECRET_PREFIX}_discord_admin_webhook_url_${SECRET_VERSION}
 
 # Shared by the backend and every worker, which run the same image and need the
 # same view of the world. Written once so a new queue service cannot drift from
@@ -86,6 +91,7 @@ x-backend-env: &backend-env
   SMTP_PASSWORD_FILE: /run/secrets/smtp_password
   DISCORD_RELEASE_WEBHOOK_URL_FILE: /run/secrets/discord_webhook_url
   DISCORD_WEEKLY_WEBHOOK_URL_FILE: /run/secrets/discord_weekly_webhook_url
+  DISCORD_ADMIN_WEBHOOK_URL_FILE: /run/secrets/discord_admin_webhook_url
 
 x-backend-secrets: &backend-secrets
   - app_key
@@ -94,6 +100,7 @@ x-backend-secrets: &backend-secrets
   - smtp_password
   - discord_webhook_url
   - discord_weekly_webhook_url
+  - discord_admin_webhook_url
 
 services:
   backend:

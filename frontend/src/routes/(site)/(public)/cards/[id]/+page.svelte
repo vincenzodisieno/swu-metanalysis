@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { page } from '$app/state';
+	import { replaceState } from '$app/navigation';
 	import FlipHorizontal from '@lucide/svelte/icons/flip-horizontal';
 	import ImageOff from '@lucide/svelte/icons/image-off';
 	import { resolve } from '$lib/paths';
@@ -19,6 +21,9 @@
 	import CardPrintings from '$lib/components/cards/CardPrintings.svelte';
 	import TrendChart from '$lib/components/common/TrendChart.svelte';
 	import { authState } from '$lib/auth.svelte';
+	import { printingsOf, type PrintingOption } from '$lib/collection.svelte';
+	import { ownedClass, ownedState } from '$lib/owned.svelte';
+	import { printingFamily, printingRank } from '$shared/star_wars';
 	import type { Registry } from '$api-registry/schema';
 	import type { PageProps } from './$types';
 
@@ -78,7 +83,71 @@
 		});
 	});
 
-	/** Which face the picture shows; the printing strip decides which art. */
+	/*
+	 * Every printing of the card, from the server when it answered and asked for
+	 * here when it did not - the same fallback every page has for an API hiccup
+	 * in front of the first paint.
+	 */
+	let fetched = $state<{ cardId: number; rows: PrintingOption[] } | null>(null);
+	const printings = $derived(data.printings ?? (fetched?.cardId === card.id ? fetched.rows : []));
+
+	$effect(() => {
+		if (data.printings) return;
+		const id = card.id;
+		untrack(() => printingsOf(id).then((rows) => (fetched = { cardId: id, rows })));
+	});
+
+	/**
+	 * The card's versions, each with the finishes it is sold in; see
+	 * PRINTING_FAMILIES.
+	 *
+	 * The catalog shows one tile per version and every tile used to open this
+	 * page on the plain one, so a prestige was a picture in the grid and nothing
+	 * anybody could price or count. The card's own version leads, the rest
+	 * follow in the order they were printed.
+	 */
+	const anchor = $derived(printingFamily(card.variantType ?? 'Standard'));
+	const versions = $derived.by(() => {
+		const groups: Record<string, PrintingOption[]> = {};
+		for (const row of printings) (groups[printingFamily(row.variantType)] ??= []).push(row);
+
+		return Object.entries(groups)
+			.map(([family, members]) => {
+				const ordered = [...members].sort(
+					(a, b) => printingRank(a.variantType) - printingRank(b.variantType)
+				);
+				return { family, lead: ordered[0] };
+			})
+			.sort((a, b) => Number(b.family === anchor) - Number(a.family === anchor));
+	});
+
+	/*
+	 * The tile the reader came from, carried as `?version=`. Written back with
+	 * `replaceState`, which moves no navigation - so `page.url` keeps the address
+	 * the page was opened on, and the choice made here overrides it until the
+	 * reader goes to another card.
+	 */
+	let version = $derived(page.url.searchParams.get('version') ?? anchor);
+	const current = $derived(
+		versions.find((entry) => entry.family === version) ?? versions[0] ?? null
+	);
+
+	function chooseVersion(family: string) {
+		version = family;
+		showBack = false;
+		printingArt = { front: null, back: null };
+
+		const next = new URL(window.location.href);
+		if (family === anchor) next.searchParams.delete('version');
+		else next.searchParams.set('version', family);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the current URL with one search param changed, not a route to resolve
+		replaceState(next, page.state);
+	}
+
+	const versionLabel = (family: string) =>
+		family === 'Standard' ? m.catalog_printing_normal() : family;
+
+	/** Which face the picture shows; the finish list decides which art. */
 	let showBack = $state(false);
 	let printingArt = $state<{ front: string | null; back: string | null }>({
 		front: null,
@@ -86,8 +155,20 @@
 	});
 	let holdingVersion = $state(0);
 
-	const front = $derived(printingArt.front ?? card.frontArt);
-	const back = $derived(printingArt.back ?? card.backArt);
+	const front = $derived(printingArt.front ?? current?.lead.frontArt ?? card.frontArt);
+	const back = $derived(printingArt.back ?? current?.lead.backArt ?? card.backArt);
+
+	/*
+	 * Where this version was printed, which is not where the card was: a prestige
+	 * carries its own collector number. The card's own set keeps its translated
+	 * name; a printing's set name only comes in English.
+	 */
+	const printedIn = $derived(current?.lead ?? { set: card.set, number: card.number });
+	const printedSetName = $derived(
+		printedIn.set === card.set
+			? (card.setName ?? card.set)
+			: (current?.lead.setName ?? printedIn.set)
+	);
 
 	const list = (values: string[]) => (values.length > 0 ? values.join(', ') : null);
 </script>
@@ -125,6 +206,52 @@
 		backLabel={m.card_page_back()}
 	/>
 
+	{#if versions.length > 1}
+		<!-- One button per version, as the catalog has one tile per version, with
+			 the same count the tile carries: every finish of the version together.
+			 The strip scrolls rather than wrapping, so a card with a prestige, a
+			 showcase and four prize tiers does not push a phone sideways. -->
+		<section class="flex flex-col gap-2">
+			<h2 class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+				{m.card_page_versions()}
+			</h2>
+			<div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+				{#each versions as entry (entry.family)}
+					{@const active = entry.family === current?.family}
+					<button
+						type="button"
+						aria-pressed={active}
+						class="flex w-24 shrink-0 flex-col items-center gap-1 rounded-md border p-1.5 text-center transition-colors {active
+							? 'border-primary bg-primary/10'
+							: 'border-border hover:bg-muted'}"
+						onclick={() => chooseVersion(entry.family)}
+					>
+						<img
+							src={entry.lead.frontArt}
+							alt=""
+							decoding="async"
+							class="h-16 w-full rounded object-contain"
+						/>
+						<span class="w-full truncate text-xs font-medium" title={entry.family}>
+							{versionLabel(entry.family)}
+						</span>
+						{#if authState.isAuthenticated && ownedState.ready}
+							{@const count = ownedState.ofFamily(card.id, entry.family)}
+							<span
+								class="rounded border px-1 text-[0.7rem] font-semibold tabular-nums {ownedClass(
+									count
+								)}"
+								title={m.catalog_owned_count({ count })}
+							>
+								{count}
+							</span>
+						{/if}
+					</button>
+				{/each}
+			</div>
+		</section>
+	{/if}
+
 	<Card>
 		<!-- The picture down one side, everything written about the card beside it:
 			 a portrait card is a fifth of a laptop's width and the rest of the row
@@ -156,10 +283,10 @@
 				{/if}
 
 				<dl class="text-sm">
-					{@render stat(m.catalog_set(), card.setName ?? card.set)}
-					{@render stat(m.catalog_number(), `${card.set} ${card.number}`)}
+					{@render stat(m.catalog_set(), printedSetName)}
+					{@render stat(m.catalog_number(), `${printedIn.set} ${printedIn.number}`)}
 					{@render stat(m.catalog_type(), card.type)}
-					{@render stat(m.catalog_rarity(), card.rarity)}
+					{@render stat(m.catalog_rarity(), current?.lead.rarity ?? card.rarity)}
 					{@render stat(m.catalog_cost(), card.cost)}
 					{@render stat(m.catalog_power(), card.power)}
 					{@render stat(m.catalog_hp(), card.hp)}
@@ -222,7 +349,7 @@
 				<h2 class="text-lg font-semibold">{m.card_page_prices()}</h2>
 			{/snippet}
 			<CardPrintings
-				card={{ id: card.id, variantType: card.variantType, printingUid: card.printingUid }}
+				card={{ id: card.id, version: current?.family ?? version }}
 				bind:art={printingArt}
 				bind:owned={holdingVersion}
 			/>

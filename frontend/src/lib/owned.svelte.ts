@@ -17,6 +17,7 @@ function createOwnedState() {
 	let byCard = $state<Record<number, number>>({});
 	let byVariant = $state<Record<number, number>>({});
 	let byFamily = $state<Record<string, number>>({});
+	let byPrinting = $state<Record<string, number>>({});
 	let loaded = $state(false);
 	let inFlight: Promise<void> | null = null;
 
@@ -31,6 +32,7 @@ function createOwnedState() {
 					byCard = result.data.byCard;
 					byVariant = result.data.byVariant;
 					byFamily = result.data.byFamily;
+					byPrinting = result.data.byPrinting;
 				}
 				loaded = true;
 				inFlight = null;
@@ -46,6 +48,8 @@ function createOwnedState() {
 		},
 		ofCard: (cardId: number) => byCard[cardId] ?? 0,
 		ofVariant: (variantId: number) => byVariant[variantId] ?? 0,
+		/** One printing in one language, which is the count a +1 moves. */
+		ofPrinting: (variantId: number, locale: string) => byPrinting[`${variantId}:${locale}`] ?? 0,
 		/**
 		 * What one catalog tile stands for: a version, not a row.
 		 *
@@ -55,13 +59,19 @@ function createOwnedState() {
 		 */
 		ofFamily: (cardId: number, variantType: string | null | undefined) =>
 			byFamily[`${cardId}:${printingFamily(variantType ?? 'Standard')}`] ?? 0,
-		/** After a change the API accepted, so the tiles do not wait for a reload. */
-		set(cardId: number, variantId: number, variantType: string, quantity: number) {
-			const previous = byVariant[variantId] ?? 0;
-			const delta = quantity - previous;
+		/**
+		 * After a change the API accepted, so the tiles do not wait for a reload.
+		 *
+		 * `quantity` is the new count in `locale` alone, which is what the API was
+		 * told; the totals move by the difference.
+		 */
+		set(cardId: number, variantId: number, variantType: string, locale: string, quantity: number) {
+			const printing = `${variantId}:${locale}`;
+			const delta = quantity - (byPrinting[printing] ?? 0);
 			const key = `${cardId}:${printingFamily(variantType)}`;
 
-			byVariant = { ...byVariant, [variantId]: quantity };
+			byPrinting = { ...byPrinting, [printing]: quantity };
+			byVariant = { ...byVariant, [variantId]: Math.max(0, (byVariant[variantId] ?? 0) + delta) };
 			byCard = { ...byCard, [cardId]: Math.max(0, (byCard[cardId] ?? 0) + delta) };
 			byFamily = { ...byFamily, [key]: Math.max(0, (byFamily[key] ?? 0) + delta) };
 		}

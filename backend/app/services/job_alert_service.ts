@@ -33,6 +33,11 @@ class JobAlertService {
 
   start() {
     if (this.#timer) return
+    // Said once, at boot: without it a missing channel and a quiet day look the
+    // same from the logs, which is how the first production test went unexplained.
+    if (!env.get('DISCORD_ADMIN_WEBHOOK_URL')) {
+      logger.warn('DISCORD_ADMIN_WEBHOOK_URL is not set: failed jobs will not be posted')
+    }
     void this.sweep()
     this.#timer = setInterval(() => void this.sweep(), SWEEP_MS)
     this.#timer.unref?.()

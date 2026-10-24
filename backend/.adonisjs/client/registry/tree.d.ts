@@ -176,6 +176,11 @@ export interface ApiDefinition {
       index: typeof routes['releases.releases.index']
     }
   }
+  status: {
+    status: {
+      show: typeof routes['status.status.show']
+    }
+  }
   collection: {
     collection: {
       index: typeof routes['collection.collection.index']

@@ -1,29 +1,31 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import Minus from '@lucide/svelte/icons/minus';
+	import Plus from '@lucide/svelte/icons/plus';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import { formatDate } from '$lib/utils';
 	import { PRICE_SOURCE_LABELS } from '$shared/prices';
 	import Button from '$lib/components/common/Button.svelte';
 	import TrendChart from '$lib/components/common/TrendChart.svelte';
 	import SignInPrompt from '$lib/components/auth/SignInPrompt.svelte';
 	import { authState } from '$lib/auth.svelte';
-	import { errorOf, printingsOf, type PrintingOption } from '$lib/collection.svelte';
+	import { CARD_LOCALES, errorOf, LOCALE_LABELS } from '$lib/collection.svelte';
+	import { collectionLocaleState } from '$lib/collection-locale.svelte';
 	import { ownedClass, ownedState } from '$lib/owned.svelte';
 	import { toastState } from '$lib/toast.svelte';
 	import type { Registry } from '$api-registry/schema';
 
 	type CardPrices = Registry['cards.cards.prices']['types']['response']['data'];
+	type Printing = CardPrices['variants'][number];
 
 	interface Props {
-		/** The version on show: a card id plus which of its printings was opened. */
-		card: { id: number; variantType: string | null; printingUid: string | null } | null;
+		/** The card, and which of its versions is on show; see PRINTING_FAMILIES. */
+		card: { id: number; version: string } | null;
 		/**
 		 * The art of the finish the reader picked, for whoever is drawing the
 		 * picture. Bound rather than rendered here because the picture belongs to
-		 * the layout around this block - a column on the card's page, the left half
-		 * of the catalog's overlay - while which art it shows belongs to the strip.
+		 * the layout around this block, while which art it shows belongs to the list.
 		 */
 		art?: { front: string | null; back: string | null };
 		/** Bumped after a count changes, for a holdings panel that has to reload. */
@@ -37,14 +39,14 @@
 	}: Props = $props();
 
 	/**
-	 * The open card's price and its history, fetched when it opens.
+	 * The open version's prices and their history, fetched when it opens.
 	 *
 	 * Not carried by the grid: the list already ships sixty cards a page and the
 	 * history is a row per day per card, which nobody reads until they open one.
 	 */
 	let prices = $state<CardPrices | null>(null);
-	// Keyed by the version rather than by the card: opening the prestige row of a
-	// card already on screen is a different request for the same id.
+	// Keyed by the version rather than by the card: switching from the plain
+	// version to the prestige is a different request for the same id.
 	let pricesFor = $state<string | null>(null);
 
 	/**
@@ -56,39 +58,38 @@
 	 * is quoted on its own line and the chart follows whichever is chosen, rather
 	 * than averaging them into a figure that describes no copy anyone can buy.
 	 */
-	let printing = $state<string | null>(null);
+	let selected = $state<number | null>(null);
 
 	$effect(() => {
 		const open = card;
 		if (!open) return;
 
 		untrack(async () => {
+			const key = `${open.id}|${open.version}`;
 			prices = null;
-			printing = null;
-			pricesFor = open.printingUid;
+			selected = null;
+			pricesFor = key;
 			const [result, error] = await api
 				.request('cards.cards.prices', {
 					params: { id: String(open.id) },
-					// The version that was opened, so what comes back is its finishes
-					// rather than every printing the card ever had.
-					query: { printing: open.variantType ?? undefined }
+					query: { printing: open.version }
 				})
 				.safe();
-			// Discarded if the reader has already moved to another card.
-			if (!error && pricesFor === open.printingUid) prices = result.data;
+			// Discarded if the reader has already moved to another version.
+			if (!error && pricesFor === key) prices = result.data;
 		});
 	});
 
 	const printings = $derived(prices?.variants ?? []);
 	const shown = $derived(
-		printings.find((entry) => entry.variant === printing) ?? printings[0] ?? null
+		printings.find((entry) => entry.printingId === selected) ?? printings[0] ?? null
 	);
 
 	$effect(() => {
 		const front = shown?.frontArt ?? null;
 		const back = shown?.backArt ?? null;
 		// Only when it actually moves: the reader's own choice of finish is the
-		// only thing that should redraw the picture beside this strip.
+		// only thing that should redraw the picture beside this list.
 		if (front !== art.front || back !== art.back) art = { front, back };
 	});
 
@@ -99,63 +100,45 @@
 		if (authState.isAuthenticated) ownedState.load();
 	});
 
-	/*
-	 * The same printings, by row id rather than by the shop's word for a finish.
-	 *
-	 * The strip above is priced, and prices are filed under the finish a shop
-	 * sells - which is not what a collection counts. Owning something means owning
-	 * one `card_variants` row, so the two lists are matched on the publisher's own
-	 * label to turn the one the reader clicked into an id.
+	/**
+	 * The language a tap counts in; see collectionLocaleState. Copies in another
+	 * language are their own rows, shown beside the count rather than folded into
+	 * it - a +1 that moved a number made of two languages would add to one and
+	 * appear to add to both.
 	 */
-	let ownable = $state<PrintingOption[]>([]);
-	let owning = $state(false);
+	const locale = $derived(collectionLocaleState.locale);
 
-	const ownablePrinting = $derived(
-		shown ? (ownable.find((row) => row.variantType === shown.variant) ?? null) : null
-	);
-
-	$effect(() => {
-		const open = card;
-		if (!open) {
-			ownable = [];
-			return;
-		}
-		printingsOf(open.id).then((rows) => (ownable = rows));
-	});
+	let owning = $state<number | null>(null);
 
 	/**
-	 * Sets how many of this printing you have, from the picture of it.
-	 *
-	 * Two buttons rather than a form: the question asked while looking at a card
-	 * is "have I got this, and how many", and the answer moves by one. The
-	 * language is the one the site is being read in, which is the language of the
-	 * copies somebody reading in Italian is most likely holding; a different
-	 * language is a row of its own and is set from the collection page.
+	 * Sets how many of one finish you have, from the list of them.
 	 *
 	 * The count is sent outright rather than as a difference: two taps racing each
 	 * other would otherwise both add one to the number each of them read. The
 	 * badge is updated from what was asked for rather than by re-reading it, so it
 	 * moves under the finger.
 	 */
-	async function setOwned(next: number) {
-		const target = ownablePrinting;
-		if (!target || !card || next < 0) return;
+	async function setOwned(entry: Printing, next: number) {
+		if (!card || next < 0) return;
 
-		owning = true;
+		// Read once: the language may be changed while the request is out, and the
+		// count belongs to the one it was sent in.
+		const language = locale;
+		owning = entry.printingId;
 		const [, error] = await api
 			.request('collection.collection.set_printing', {
-				params: { id: String(target.id) },
-				body: { locale: getLocale(), quantity: next }
+				params: { id: String(entry.printingId) },
+				body: { locale: language, quantity: next }
 			})
 			.safe();
-		owning = false;
+		owning = null;
 
 		if (error) {
 			toastState.error(errorOf(error) ?? m.common_error_generic());
 			return;
 		}
 
-		ownedState.set(card.id, target.id, target.variantType, next);
+		ownedState.set(card.id, entry.printingId, entry.variant, language, next);
 		owned += 1;
 	}
 
@@ -203,64 +186,112 @@
 
 {#if printings.length > 0}
 	<div class="flex flex-col gap-3">
-		<!-- One row per finish, each its own price: see `printing`. The strip
-			 scrolls rather than wrapping so a version with four of them does not push
-			 the page wider than a phone. Picking one redraws the picture rather than
-			 adding a second. -->
-		{#if printings.length > 1}
-			<div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-				{#each printings as entry (entry.variant)}
+		<!-- Drawn with the counts it governs, which only exist in the browser: the
+			 remembered language is not known to the server, and a picker rendered
+			 there would hydrate pointing at the wrong one. Wraps rather than
+			 scrolls - five short words, and a hidden language is one nobody picks. -->
+		{#if authState.isAuthenticated && ownedState.ready}
+			<div
+				class="flex flex-wrap items-center gap-1.5"
+				role="group"
+				aria-label={m.catalog_owned_locale()}
+			>
+				<span class="text-xs text-muted-foreground">{m.catalog_owned_locale()}</span>
+				{#each CARD_LOCALES as option (option)}
 					<button
 						type="button"
-						class="flex shrink-0 flex-col items-start gap-0.5 rounded-md border px-2.5 py-1.5 text-left transition-colors {entry.variant ===
-						shown?.variant
-							? 'border-primary bg-primary/10'
-							: 'border-border hover:bg-muted'}"
-						onclick={() => (printing = entry.variant)}
+						aria-pressed={option === locale}
+						class="rounded-md border px-2 py-0.5 text-xs transition-colors {option === locale
+							? 'border-primary bg-primary/10 font-medium'
+							: 'border-border text-muted-foreground hover:bg-muted'}"
+						onclick={() => collectionLocaleState.set(option)}
 					>
-						<span class="text-[0.7rem] text-muted-foreground">
-							{printingLabel(entry.variant)}
-						</span>
-						<span class="text-sm font-semibold tabular-nums">
-							{entry.amount === null
-								? m.catalog_printing_unpriced()
-								: money({ amount: entry.amount, currency: entry.currency })}
-						</span>
+						{LOCALE_LABELS[option] ?? option}
 					</button>
 				{/each}
 			</div>
 		{/if}
 
-		{#if ownablePrinting && !authState.isAuthenticated}
+		<!-- Every finish of the version, one line each: its own price, and for a
+			 reader with an account its own count. A list rather than the strip of
+			 chips it replaced, so each finish can be added without first being
+			 picked - the prestige foil is one tap, not two. Tapping the name
+			 still picks it, which redraws the picture and the chart. The price sits
+			 under the name rather than beside it so the name keeps its width on a
+			 phone, next to the count and its two buttons. -->
+		<ul class="flex flex-col divide-y divide-border rounded-md border border-border">
+			{#each printings as entry (entry.printingId)}
+				{@const here = ownedState.ofPrinting(entry.printingId, locale)}
+				{@const elsewhere = ownedState.ofVariant(entry.printingId) - here}
+				<li
+					class="flex items-center gap-2 px-2.5 py-1.5 {entry.printingId === shown?.printingId
+						? 'bg-primary/10'
+						: ''}"
+				>
+					<button
+						type="button"
+						class="flex min-w-0 flex-1 flex-col items-start text-left"
+						aria-pressed={entry.printingId === shown?.printingId}
+						onclick={() => (selected = entry.printingId)}
+					>
+						<span class="max-w-full truncate text-sm font-medium">
+							{printingLabel(entry.variant)}
+						</span>
+						<span class="max-w-full truncate text-[0.7rem] text-muted-foreground tabular-nums">
+							{entry.set}
+							{entry.number} ·
+							{entry.amount === null
+								? m.catalog_printing_unpriced()
+								: money({ amount: entry.amount, currency: entry.currency })}
+						</span>
+						<!-- A line of its own: after the set and the price it was the part a
+							 phone cut off, and it is the one that explains a zero. -->
+						{#if elsewhere > 0}
+							<span class="text-[0.7rem] text-muted-foreground">
+								{m.catalog_owned_elsewhere({ count: elsewhere })}
+							</span>
+						{/if}
+					</button>
+
+					{#if authState.isAuthenticated && ownedState.ready}
+						<span
+							class="min-w-6 shrink-0 rounded-full border px-1.5 text-center text-xs font-semibold tabular-nums {ownedClass(
+								here
+							)}"
+							title={m.catalog_owned_count({ count: here })}
+						>
+							{here}
+						</span>
+						<Button
+							variant="outline"
+							size="icon"
+							class="size-8"
+							aria-label={m.catalog_owned_remove({ printing: printingLabel(entry.variant) })}
+							disabled={owning !== null || here === 0}
+							onclick={() => setOwned(entry, here - 1)}
+						>
+							<Minus class="size-4" aria-hidden="true" />
+						</Button>
+						<Button
+							variant="outline"
+							size="icon"
+							class="size-8"
+							aria-label={m.catalog_owned_add({ printing: printingLabel(entry.variant) })}
+							disabled={owning !== null}
+							onclick={() => setOwned(entry, here + 1)}
+						>
+							<Plus class="size-4" aria-hidden="true" />
+						</Button>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+
+		{#if !authState.isAuthenticated}
 			<!-- The control that would have been here needs somebody to count for, so
 				 it is replaced by the ask rather than shown disabled: a reader can see
 				 what an account is for at the moment it starts to be worth one. -->
 			<SignInPrompt message={m.collection_needs_account()} />
-		{:else if ownablePrinting}
-			{@const held = ownedState.ofVariant(ownablePrinting.id)}
-			<div class="flex flex-wrap items-center gap-2">
-				<span class="text-xs text-muted-foreground">
-					{m.catalog_owned_of_printing({ printing: ownablePrinting.variantType })}
-				</span>
-				<span
-					class="min-w-6 rounded-full border px-2 text-center text-xs font-semibold tabular-nums {ownedClass(
-						held
-					)}"
-				>
-					{held}
-				</span>
-				<Button
-					variant="outline"
-					size="sm"
-					disabled={owning || held === 0}
-					onclick={() => setOwned(held - 1)}
-				>
-					-1
-				</Button>
-				<Button variant="outline" size="sm" disabled={owning} onclick={() => setOwned(held + 1)}>
-					+1
-				</Button>
-			</div>
 		{/if}
 
 		{#if headlinePrice}

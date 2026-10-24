@@ -330,6 +330,8 @@ export type SwuSetInfo = {
  * this cost", the other "which way is it going".
  */
 export type CardPriceSeries = {
+  /** The `card_variants` row, which is what a collection counts. */
+  printingId: number
   variant: string
   /** This printing's own art, so the reader sees what they are pricing. */
   frontArt: string | null
@@ -365,6 +367,7 @@ export type CardPrintingOption = {
   number: string
   rarity: string | null
   frontArt: string
+  backArt: string | null
 }
 
 /** One deck a name went unresolved in, as evidence rather than as a list. */
@@ -1013,7 +1016,7 @@ export default class CardManager extends ReadManager<typeof Card> {
      */
     const priceVariant = priceVariantSql('c', 'v')
     const printings = await trx.rawQuery(
-      `select v.variant_type as variant, ${priceVariant} as price_variant,
+      `select v.id, v.variant_type as variant, ${priceVariant} as price_variant,
               v.front_art, v.back_art, v.set, v.number,
               p.market, p.low, p.mid, p.currency, p.source,
               to_char(p.fetched_at, 'YYYY-MM-DD') as day
@@ -1021,7 +1024,10 @@ export default class CardManager extends ReadManager<typeof Card> {
        join cards c on c.id = v.card_id
        left join card_prices p on p.card_id = v.card_id and p.variant = ${priceVariant}
        where v.card_id = :id
-         and (:family = '' or ${printingFamilySql('v')} = :family)`,
+         and (:family = '' or ${printingFamilySql('v')} = :family)
+       -- Two printings of one rank, a promo reprinted in a later promo set, in
+       -- the order they came out rather than in whatever order they come back.
+       order by v.set_sort nulls last, lpad(v.number, 4, '0')`,
       // An empty version rather than a null one: a bound null would have to be
       // cast on both sides of the comparison to be read as text at all.
       { id, family: family ?? '' }
@@ -1066,6 +1072,7 @@ export default class CardManager extends ReadManager<typeof Card> {
           const series = points.get(String(row.price_variant)) ?? []
 
           return {
+            printingId: Number(row.id),
             variant,
             frontArt: row.front_art === null ? null : String(row.front_art),
             backArt: row.back_art === null ? null : String(row.back_art),
@@ -1796,6 +1803,7 @@ export default class CardManager extends ReadManager<typeof Card> {
       number: variant.number,
       rarity: variant.rarity,
       frontArt: variant.frontArt,
+      backArt: variant.backArt,
     }))
   }
 
