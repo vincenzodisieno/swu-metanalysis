@@ -86,6 +86,13 @@ export default await Env.create(new URL('../', import.meta.url), {
    * silence rather than in the wrong room.
    */
   DISCORD_WEEKLY_WEBHOOK_URL: Env.schema.string.optional({ format: 'url', tld: false }),
+  /*
+   * Where a failed job is reported, which is nobody's channel but the people
+   * who run the import: a scraper that stopped finding tournaments looks, from
+   * every public page, exactly like a quiet week. Unset, failures stay on the
+   * jobs page and nothing is posted.
+   */
+  DISCORD_ADMIN_WEBHOOK_URL: Env.schema.string.optional({ format: 'url', tld: false }),
 
   /*
   |----------------------------------------------------------

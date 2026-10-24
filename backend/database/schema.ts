@@ -382,8 +382,10 @@ export class FormatChangeSchema extends BaseModel {
 }
 
 export class JobRunSchema extends BaseModel {
-  static $columns = ['attempt', 'createdAt', 'dismissedAt', 'durationMs', 'error', 'finishedAt', 'id', 'jobId', 'jobName', 'payload', 'queue', 'result', 'startedAt', 'status', 'updatedAt', 'userId'] as const
+  static $columns = ['alertedAt', 'attempt', 'createdAt', 'dismissedAt', 'durationMs', 'error', 'finishedAt', 'id', 'jobId', 'jobName', 'payload', 'queue', 'result', 'startedAt', 'status', 'updatedAt', 'userId'] as const
   $columns = JobRunSchema.$columns
+  @column.dateTime()
+  declare alertedAt: DateTime | null
   @column()
   declare attempt: number
   @column.dateTime({ autoCreate: true })

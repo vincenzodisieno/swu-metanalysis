@@ -27,6 +27,9 @@ const PUBLIC_ROUTES = [
      and is asserted closed below. */
   '/api/v1/organizers',
   '/api/v1/tournaments/places',
+  /* About the app rather than the game, and open anyway: see StatusManager for
+     what it keeps to itself. */
+  '/api/v1/status',
 ]
 
 const CLOSED_ROUTES = [
