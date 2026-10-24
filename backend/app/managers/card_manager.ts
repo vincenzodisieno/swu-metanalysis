@@ -1163,6 +1163,18 @@ export default class CardManager extends ReadManager<typeof Card> {
     }))
   }
 
+  /** How long the list above is, counted the same way, without building it. */
+  async unresolvedCount(): Promise<number> {
+    const trx = transactionService.getTransaction()
+
+    const result = await trx.rawQuery(
+      `select count(*)::int as names
+       from (select distinct slot, name from (${UNRESOLVED_ROWS}) unresolved) names`
+    )
+
+    return Number((result.rows as Record<string, unknown>[])[0]?.names ?? 0)
+  }
+
   static get sets(): readonly string[] {
     return SET_IN_ORDER
   }

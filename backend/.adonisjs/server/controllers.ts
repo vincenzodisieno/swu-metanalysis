@@ -22,6 +22,7 @@ export const controllers = {
   Scope: () => import('#controllers/scope_controller'),
   SignIns: () => import('#controllers/sign_ins_controller'),
   Sitemap: () => import('#controllers/sitemap_controller'),
+  Status: () => import('#controllers/status_controller'),
   Tournaments: () => import('#controllers/tournaments_controller'),
   Upcoming: () => import('#controllers/upcoming_controller'),
   Users: () => import('#controllers/users_controller'),

@@ -13,6 +13,22 @@ const DESCRIPTION_LIMIT = 4096
 /** The teal the interface calls `--primary`, so the card matches the site. */
 const EMBED_COLOR = 0x14b8a6
 
+/** The red the interface calls `--destructive`: a failure reads as one here too. */
+const ALERT_COLOR = 0xe7000b
+
+/** Discord rejects a message carrying more embeds than this. */
+export const EMBEDS_PER_MESSAGE = 10
+
+/**
+ * One failure's share of a message.
+ *
+ * Discord caps the text of all the embeds in a message at 6000 characters
+ * together, not each, so a full message of ten has to fit in a tenth of that.
+ * The run page has the rest; the post only has to say which job and why.
+ */
+const ALERT_DESCRIPTION_LIMIT = 500
+const ALERT_ERROR_LIMIT = 300
+
 /**
  * How each language announces itself in the channel.
  *
@@ -50,6 +66,21 @@ export type WeeklyAnnouncement = {
 export type ReleaseAnnouncement = {
   version: string
   notes: ReleaseNotes
+}
+
+export type JobFailureAlert = {
+  id: number
+  jobName: string
+  queue: string
+  attempt: number
+  error: string | null
+  payload: Record<string, unknown> | null
+  startedAt: Date | null
+  finishedAt: Date | null
+}
+
+function clip(text: string, limit: number): string {
+  return text.length > limit ? `${text.slice(0, limit - 1)}…` : text
 }
 
 /**
@@ -202,5 +233,70 @@ export async function announceWeekly(report: WeeklyAnnouncement): Promise<boolea
   }
 
   logger.info({ week: report.week }, 'announced the week on Discord')
+  return true
+}
+
+/**
+ * A failed run as one embed of the admin post.
+ *
+ * Exported for its test, like the other two: the budget is the part that can be
+ * wrong, because a message Discord refuses for length is an alert nobody gets.
+ */
+export function jobFailureEmbed(run: JobFailureAlert, site?: string) {
+  // A fence inside the error would close the block early and spill the rest
+  // of the message into it.
+  const error = clip(
+    (run.error ?? 'No error was recorded.').replaceAll('```', "'''"),
+    ALERT_ERROR_LIMIT
+  )
+
+  // Discord renders `<t:…>` in the reader's own clock, which a server-side
+  // date string could only guess at.
+  const facts = [`tentativo ${run.attempt}`, `coda \`${run.queue}\``]
+  if (run.startedAt) facts.push(`avviato <t:${Math.floor(run.startedAt.getTime() / 1000)}:t>`)
+
+  let description = ['```', error, '```', facts.join(' · ')].join('\n')
+
+  // Whatever room is left, and clipped inside its own quotes: cutting the whole
+  // description instead would leave a backtick open.
+  const room = ALERT_DESCRIPTION_LIMIT - description.length - 3
+  if (run.payload && Object.keys(run.payload).length > 0 && room > 0) {
+    description += `\n\`${clip(JSON.stringify(run.payload).replaceAll('`', "'"), room)}\``
+  }
+
+  return {
+    title: `${run.jobName} non è riuscito`,
+    url: site ? `${site.replace(/\/$/, '')}/jobs/${run.id}` : undefined,
+    description,
+    color: ALERT_COLOR,
+    timestamp: run.finishedAt?.toISOString(),
+  }
+}
+
+/**
+ * Posts up to EMBEDS_PER_MESSAGE failed runs to the admin channel, or does
+ * nothing without a webhook - the same silence as the other two, for the same
+ * reasons.
+ */
+export async function announceJobFailures(runs: JobFailureAlert[]): Promise<boolean> {
+  const webhook = env.get('DISCORD_ADMIN_WEBHOOK_URL')
+  if (!webhook || runs.length === 0) return false
+
+  const site = env.get('FRONTEND_URL') ?? env.get('APP_URL')
+
+  const response = await fetch(webhook, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      embeds: runs.slice(0, EMBEDS_PER_MESSAGE).map((run) => jobFailureEmbed(run, site)),
+    }),
+    signal: AbortSignal.timeout(15_000),
+  })
+
+  if (!response.ok) {
+    throw new Error(`Discord refused the job failure alert: HTTP ${response.status}`)
+  }
+
+  logger.info({ runs: runs.map((run) => run.id) }, 'posted failed jobs to Discord')
   return true
 }

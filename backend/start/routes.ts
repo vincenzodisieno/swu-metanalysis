@@ -35,6 +35,9 @@ import { throttleAuth, throttleRecovery } from '#start/limiter'
  * private, but the group also carries contact addresses and the outbound
  * mailbox, so the whole prefix stays administrative until the public half is
  * split out.
+ *
+ * `status` is the exception the other way: it describes the app, and is public
+ * because whatever watches the app from outside has no session to bring.
  */
 
 router.get('/', () => {
@@ -365,6 +368,16 @@ router
       .prefix('releases')
       .as('releases')
       .use(middleware.publicCache())
+
+    // About the app, so administrative by the rule above, and public anyway:
+    // an uptime monitor has no account to sign in with. What it answers is
+    // limited to that - see StatusManager. Not cached, deliberately.
+    router
+      .group(() => {
+        router.get('/', [controllers.Status, 'show'])
+      })
+      .prefix('status')
+      .as('status')
 
     /*
      * A collection and its loans are one person's own data, so there is no
