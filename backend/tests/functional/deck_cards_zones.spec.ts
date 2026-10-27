@@ -60,6 +60,8 @@ async function seed() {
   await DeckCard.create({ entryId: mainOnly.id, name: CARD, quantity: 3, zone: 'main' })
   await DeckCard.create({ entryId: mainAndSide.id, name: CARD, quantity: 3, zone: 'main' })
   await DeckCard.create({ entryId: mainAndSide.id, name: CARD, quantity: 1, zone: 'side' })
+  // A list without the card still runs something; an empty one is not a list.
+  await DeckCard.create({ entryId: neither.id, name: 'Takedown', quantity: 3, zone: 'main' })
 
   const match = (entry: Entry, opponent: Entry, winner: 'player' | 'opponent') =>
     Match.create({

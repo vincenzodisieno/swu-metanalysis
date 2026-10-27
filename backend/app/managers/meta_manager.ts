@@ -821,9 +821,21 @@ const KNOWN = `not (${LEADER} = 'Unknown' and ${BASE} = 'Unknown')`
  * card": every card it is missing counts as a deliberate omission, and every
  * inclusion percentage of that archetype comes out lower than the truth.
  *
+ * A list melee marks Not Valid is the same case at its extreme: it keeps its
+ * archetype, and its cards are dropped on import, so counted here it was a
+ * list that ran nothing - every card of its archetype read as left out by one
+ * more deck. HMW opened with one list in eight in that state.
+ *
+ * So: a complete list, or an `absent` one that still holds cards - the archive
+ * has a few dozen, whole lists whose state says otherwise (see the empty-page
+ * note in reread_decklists). The lookup is spent on those alone: a complete
+ * list always has cards, since an empty page is never called complete, and
+ * asking all of them tripled the cost of every card query over the archive.
+ *
  * Applied where cards are counted, and nowhere else. See DECK_STATES.
  */
-const COUNTABLE_DECK = `e.deck_state <> 'partial'`
+const COUNTABLE_DECK = `(e.deck_state = 'complete' or (e.deck_state = 'absent'
+  and exists (select 1 from deck_cards counted where counted.entry_id = e.id)))`
 const OPP_KNOWN = `not (${OPP_LEADER} = 'Unknown' and ${OPP_BASE} = 'Unknown')`
 
 export default class MetaManager {
@@ -1547,9 +1559,11 @@ export default class MetaManager {
    * misleading on their own - a card that only one deck ran, in a tournament
    * that deck happened to win, reads as a 100% card.
    *
-   * Counted per entry, not per decklist: an entry has an archetype even when
-   * the player never published a list, and those entries still belong in the
-   * baseline the card splits are compared against.
+   * Counted over the lists whose cards were read, baseline included. An entry
+   * with no readable list still has an archetype and still counts in the meta
+   * share, but here it would join every card's "without" group and pull every
+   * inclusion down by one deck, for a list nobody saw. The page divides by the
+   * baseline's decks, so the two have to be the same population.
    */
   async getDeckCards(
     leader: string,
@@ -1600,7 +1614,8 @@ export default class MetaManager {
               coalesce(sum(m.wins) filter (where ${PLAYED}), 0)::int as wins,
               coalesce(sum(m.draws) filter (where ${PLAYED}), 0)::int as draws
        ${FROM}
-       where ${LEADER} = :leader and ${BASE} = :base${AGAINST}${scope.sql}`,
+       where ${LEADER} = :leader and ${BASE} = :base
+         and ${COUNTABLE_DECK}${AGAINST}${scope.sql}`,
       bindings
     )
 

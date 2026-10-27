@@ -256,12 +256,13 @@ numero solo e sono tre situazioni diverse, di tre persone diverse:
 | **rifiutate da melee** | la lista c'è, ma melee stesso la segna come non valida |
 | **lette parziali** | l'abbiamo letta e ne abbiamo meno carte di quante melee dichiara |
 
-Solo le ultime sono un problema nostro, e sono le uniche **escluse dalle
-percentuali delle carte**: una lista letta a metà fa sembrare che chi la giocava
-avesse lasciato fuori le carte che invece non siamo riusciti a leggere, e
-abbassa la percentuale di ogni carta di quell'archetipo. Il mazzo resta, con il
-suo archetipo e i suoi match: è solo il conteggio delle carte a non poterlo
-usare.
+Solo le ultime sono un problema nostro. Le lette parziali e le rifiutate sono
+**escluse dalle percentuali delle carte**: una lista letta a metà fa sembrare che
+chi la giocava avesse lasciato fuori le carte che invece non siamo riusciti a
+leggere, e una rifiutata, che di carte non ne ha, sembrerebbe un mazzo che non
+gioca niente. In tutti e due i casi la percentuale di ogni carta di
+quell'archetipo verrebbe più bassa del vero. Il mazzo resta, con il suo
+archetipo e i suoi match: è solo il conteggio delle carte a non poterlo usare.
 
 Una lista rifiutata da melee **tiene il suo archetipo** e perde le carte: quel
 marchio riguarda il regolamento del torneo, non il fatto che leader e base siano
@@ -475,6 +476,13 @@ invece di ripercorrere una per una le popolazioni che hai provato.
 per percentuale di vittoria con quelli su pochi match in coda e in grigio, e le
 **liste vere** di quell'archetipo. Anche questi scorrono dentro di sé: non c'è
 niente da aprire.
+
+Le liste vere possono essere **meno delle iscrizioni** che compaiono sotto la
+quota di meta, e quando succede il riquadro dice quante mancano. Sono giocatori
+che quel mazzo l'hanno portato ma di cui non c'è una lista da aprire: non l'hanno
+pubblicata, oppure melee l'ha segnata come non valida. Contano nella quota di
+meta, perché il mazzo al tavolo c'era, e restano fuori dalle tabelle delle
+carte, che si leggono sulle stesse liste elencate qui.
 
 Stessa cosa per i nomi propri: **il nome di un giocatore apre la sua scheda** e
 **il nome di un torneo apre l'evento**, in ogni elenco in cui compaiono.

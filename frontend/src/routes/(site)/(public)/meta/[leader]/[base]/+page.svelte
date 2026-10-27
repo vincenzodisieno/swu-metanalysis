@@ -124,8 +124,23 @@
 		cards: null,
 		matchups: null,
 		lists: null,
+		listsCapped: false,
 		movement: null
 	} as ArchetypeExtra);
+
+	/**
+	 * Entries of this archetype with no list to open: never published, or one
+	 * melee marks Not Valid, whose cards are dropped on import. They count in the
+	 * meta share - somebody did bring the deck - and nowhere a card is counted,
+	 * so the share says one number and this section another. Said here, where
+	 * the gap shows. Only when the sample is whole: a capped one is short by
+	 * design and says nothing about what is missing.
+	 */
+	const unreadable = $derived(
+		body.current.lists && !body.current.listsCapped
+			? Math.max(0, deck.entries - body.current.lists.length)
+			: 0
+	);
 
 	const report = $derived(body.current.cards);
 
@@ -903,6 +918,11 @@
 						</a>
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					</div>
+					{#if unreadable > 0}
+						<p class="text-xs text-muted-foreground">
+							{m.archetype_lists_unreadable({ count: unreadable })}
+						</p>
+					{/if}
 					<div class="scrollbar-visible max-h-96 overflow-auto rounded-lg border border-border">
 						<ul class="flex flex-col divide-y divide-border">
 							{#each body.current.lists as entry (entry.id)}

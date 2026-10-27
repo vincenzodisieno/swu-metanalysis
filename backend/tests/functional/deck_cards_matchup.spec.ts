@@ -20,6 +20,9 @@ const OTHER = { leader: 'Boba Fett', base: 'Data Vault' }
 
 const CARD = 'Vanquish'
 
+/** What the list that skips the card runs instead: a list without it is still a list. */
+const FILLER = 'Takedown'
+
 /**
  * Three entries of one archetype, built so that the card looks average over the
  * field and decisive in one matchup - which is the whole reason the filter
@@ -67,6 +70,7 @@ async function seed() {
   for (const entry of [withCardBeatsNemesis, withCardLosesElsewhere]) {
     await DeckCard.create({ entryId: entry.id, name: CARD, quantity: 3, zone: 'main' })
   }
+  await DeckCard.create({ entryId: withoutCard.id, name: FILLER, quantity: 3, zone: 'main' })
 
   const match = (
     entry: Entry,
@@ -90,7 +94,7 @@ async function seed() {
   await match(withCardLosesElsewhere, other, 'opponent', 0, 2)
   await match(withoutCard, nemesisB, 'opponent', 0, 2)
 
-  return tournament
+  return { tournament, round, withoutCard, other }
 }
 
 /**
@@ -200,5 +204,39 @@ test.group('Deck cards by matchup', () => {
       .loginAs(user)
 
     response.assertStatus(422)
+  })
+  test('a list melee rejected is not a list that skipped the card', async ({ client, assert }) => {
+    const { tournament, round, other } = await seed()
+    // The same archetype, named by a list melee marks Not Valid: the import keeps
+    // the names and drops the cards, so there is nothing here to count.
+    const player = await Player.create({ name: `Player ${tournament.id}-rejected` })
+    const rejected = await Entry.create({
+      tournamentId: tournament.id,
+      playerId: player.id,
+      leaderName: DECK.leader,
+      baseName: DECK.base,
+      deckState: 'invalid',
+    })
+    await Match.create({
+      roundId: round.id,
+      entryId: rejected.id,
+      opponentEntryId: other.id,
+      winner: 'opponent',
+      wins: 0,
+      losses: 2,
+      draws: 0,
+      original: true,
+    })
+    const user = await createUserWithPermission(PERMISSION_SLUGS.USERS_VIEW)
+
+    const response = await client.get('/api/v1/meta/deck-cards').qs(q()).loginAs(user)
+
+    const report = response.body().data
+    // Three lists were read; the fourth entry is a player, not a list.
+    assert.equal(report.baseline.decks, 3)
+    assert.equal(report.baseline.games, 6)
+    const card = cardNamed(report.cards, CARD)
+    assert.equal(card.decks, 2)
+    assert.equal(withoutOf(card).decks, 1)
   })
 })

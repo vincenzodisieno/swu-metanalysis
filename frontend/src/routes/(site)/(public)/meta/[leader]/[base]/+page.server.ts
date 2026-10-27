@@ -29,6 +29,8 @@ export type ArchetypeExtra = {
 	cards: DeckCards | null;
 	matchups: DeckMatchup[] | null;
 	lists: Entry[] | null;
+	/** The lists above stopped at SAMPLE_LISTS, so they are not every list there is. */
+	listsCapped: boolean;
 	movement: Movement | null;
 };
 
@@ -207,13 +209,25 @@ export const load: PageServerLoad = async (event) => {
 			listsPromise,
 			movementPromise
 		]);
-		return { cards: await cardsPromise, matchups, lists, movement };
+		return {
+			cards: await cardsPromise,
+			matchups,
+			lists,
+			listsCapped: (lists?.length ?? 0) >= Number(SAMPLE_LISTS),
+			movement
+		};
 	})();
 
 	return {
 		extra: buildsDocument(event)
 			? await extra
-			: deferred(extra, { cards: null, matchups: null, lists: null, movement: null }),
+			: deferred(extra, {
+					cards: null,
+					matchups: null,
+					lists: null,
+					listsCapped: false,
+					movement: null
+				}),
 		q,
 		/*
 		 * The scope exactly as the address carries it, cut included. The page
