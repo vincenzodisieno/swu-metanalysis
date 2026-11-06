@@ -1,4 +1,6 @@
 <script lang="ts">
+	import CsvButton from '$lib/components/common/CsvButton.svelte';
+	import type { CsvColumn } from '$lib/csv';
 	import Layers from '@lucide/svelte/icons/layers';
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 	import ChartBar from '@lucide/svelte/icons/chart-bar';
@@ -286,6 +288,28 @@
 			sortField: 'total'
 		}
 	]);
+
+	/**
+	 * The table as a file: every figure the columns can show, whichever are on,
+	 * in the order and scope on screen - the CSV is for whoever wants to work the
+	 * numbers further, and a column they hid is still one they may want.
+	 */
+	const CSV_COLUMNS: CsvColumn<DeckScore>[] = [
+		{ label: m.csv_leader(), value: (deck) => deck.leader },
+		{ label: m.csv_base(), value: (deck) => deck.base },
+		{ label: m.csv_aspect(), value: (deck) => deck.aspect },
+		{ label: m.csv_entries(), value: (deck) => deck.entries },
+		{ label: m.csv_matches(), value: (deck) => deck.totalMatches },
+		{ label: m.csv_wins(), value: (deck) => deck.matchWins },
+		{ label: m.csv_losses(), value: (deck) => deck.matchLosses },
+		{ label: m.csv_draws(), value: (deck) => deck.matchDraws },
+		{ label: m.csv_win(), value: (deck) => deck.winPercentage },
+		{ label: m.csv_win_raw(), value: (deck) => deck.rawWinPercentage },
+		{ label: m.csv_games_win(), value: (deck) => deck.gameWinPercentage },
+		{ label: m.csv_meta(), value: (deck) => deck.metaPercentage },
+		{ label: m.csv_conversion(), value: (deck) => deck.conversionPercentage },
+		{ label: m.csv_score(), value: (deck) => deck.totalScore }
+	];
 
 	/** The orders worth offering where there are no column headers to click. */
 	const SORTS = $derived([
@@ -639,6 +663,7 @@
 				{/snippet}
 				{m.nav_catalog()}
 			</Button>
+			<CsvButton filename="meta" columns={CSV_COLUMNS} {rows} />
 		{/snippet}
 	</PageTitle>
 

@@ -1,4 +1,5 @@
 import MetaManager from '#managers/meta_manager'
+import DeckSuggestionManager from '#managers/deck_suggestion_manager'
 import {
   cardHighlightsValidator,
   cardMetaValidator,
@@ -6,6 +7,7 @@ import {
   deckCardsValidator,
   deckMatchupsValidator,
   deckScoresValidator,
+  deckSuggestionValidator,
   deckTrendValidator,
   matchupsValidator,
   compareScopesValidator,
@@ -103,6 +105,13 @@ export default class MetaController {
     const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
 
     return { data: await manager.getDeckTrend(filters, params.bucket, params.limit ?? null) }
+  }
+
+  /** A fifty and a ten read off the archetype's own results; see suggestDeck. */
+  async deckSuggestion({ request }: HttpContext) {
+    const params = await request.validateUsing(deckSuggestionValidator)
+    const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
+    return { data: await new DeckSuggestionManager().suggest(params.leader, params.base, filters) }
   }
 
   async deckCards({ request }: HttpContext) {

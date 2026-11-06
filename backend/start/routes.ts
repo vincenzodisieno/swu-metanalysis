@@ -267,6 +267,7 @@ router
       .group(() => {
         router.get('deck-scores', [controllers.Meta, 'deckScores'])
         router.get('deck-cards', [controllers.Meta, 'deckCards'])
+        router.get('deck-suggestion', [controllers.Meta, 'deckSuggestion'])
         router.get('deck-trend', [controllers.Meta, 'deckTrend'])
         router.get('deck-matchups', [controllers.Meta, 'deckMatchups'])
         router.get('card-meta', [controllers.Meta, 'cardMeta'])
@@ -391,6 +392,7 @@ router
         router.get('/', [controllers.Collection, 'index'])
         router.get('owned', [controllers.Collection, 'owned'])
         router.get('summary', [controllers.Collection, 'summary'])
+        router.post('coverage', [controllers.Collection, 'coverage'])
         router.get('cards/:id', [controllers.Collection, 'forCard'])
         router.post('/', [controllers.Collection, 'store'])
         router.put('printings/:id', [controllers.Collection, 'setPrinting'])
@@ -400,6 +402,58 @@ router
       .prefix('collection')
       .as('collection')
       .use(middleware.auth())
+
+    /*
+     * Wishes are one person's own, like the collection they are held against.
+     */
+    router
+      .group(() => {
+        router.get('/', [controllers.Wishlist, 'index'])
+        router.get('cards/:id', [controllers.Wishlist, 'forCard'])
+        router.get('share', [controllers.Wishlist, 'shareState'])
+        router.post('share', [controllers.Wishlist, 'share'])
+        router.put('/', [controllers.Wishlist, 'set'])
+        router.post('many', [controllers.Wishlist, 'addMany'])
+        router.put(':id', [controllers.Wishlist, 'update'])
+        router.delete(':id', [controllers.Wishlist, 'destroy'])
+      })
+      .prefix('wishlist')
+      .as('wishlist')
+      .use(middleware.auth())
+
+    /*
+     * Saved lists are private; reading a pasted one and opening a shared link
+     * are not, and neither is cached - a withdrawn link has to stop working the
+     * moment it is withdrawn, and an analysis is a POST anyway.
+     */
+    router
+      .group(() => {
+        router.get('/', [controllers.Decks, 'index'])
+        router.get(':id', [controllers.Decks, 'show'])
+        router.post('/', [controllers.Decks, 'store'])
+        router.put(':id', [controllers.Decks, 'update'])
+        router.post(':id/share', [controllers.Decks, 'share'])
+        router.delete(':id', [controllers.Decks, 'destroy'])
+      })
+      .prefix('saved-decks')
+      .as('saved_decks')
+      .use(middleware.auth())
+
+    router
+      .group(() => {
+        router.post('analyze', [controllers.Decks, 'analyze'])
+        router.get('shared/:token', [controllers.Decks, 'shared'])
+      })
+      .prefix('decks')
+      .as('decks')
+
+    // Open to anybody holding the link, like a shared list, and never cached.
+    router
+      .group(() => {
+        router.get('shared/:token', [controllers.Wishlist, 'shared'])
+      })
+      .prefix('wishlists')
+      .as('wishlists')
 
     router
       .group(() => {

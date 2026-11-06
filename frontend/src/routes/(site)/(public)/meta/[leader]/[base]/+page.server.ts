@@ -11,6 +11,7 @@ import type { PageServerLoad } from './$types';
 
 type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][number];
 type DeckCards = Registry['meta.meta.deck_cards']['types']['response']['data'];
+type DeckSuggestion = Registry['meta.meta.deck_suggestion']['types']['response']['data'];
 type DeckMatchup = Registry['meta.meta.deck_matchups']['types']['response']['data'][number];
 type Entry = Registry['entries.entries.index']['types']['response']['data'][number];
 type Movement = Registry['weeks.weekly.archetype']['types']['response']['data'];
@@ -32,6 +33,8 @@ export type ArchetypeExtra = {
 	/** The lists above stopped at SAMPLE_LISTS, so they are not every list there is. */
 	listsCapped: boolean;
 	movement: Movement | null;
+	/** The fifty and ten the archetype's own results point at; see suggestDeck. */
+	suggestion: DeckSuggestion | null;
 };
 
 /**
@@ -187,6 +190,15 @@ export const load: PageServerLoad = async (event) => {
 	 * the reader chose, this one always means "since last weekend". Null where
 	 * the deck was not played then, which the page draws as nothing.
 	 */
+	// Over the same lists as the card tables, cut included, and never narrowed to
+	// one matchup: a deck is built for the field, not for one opponent.
+	const suggestionPromise = outOfScope
+		? Promise.resolve<DeckSuggestion | null>(null)
+		: apiGet<DeckSuggestion>('meta/deck-suggestion', {
+				...options,
+				query: { q: scoped, leader: deck.leader, base: deck.base }
+			});
+
 	const movementPromise = outOfScope
 		? Promise.resolve<Movement | null>(null)
 		: apiGet<Movement>('weeks/archetype', {
@@ -214,7 +226,8 @@ export const load: PageServerLoad = async (event) => {
 			matchups,
 			lists,
 			listsCapped: (lists?.length ?? 0) >= Number(SAMPLE_LISTS),
-			movement
+			movement,
+			suggestion: await suggestionPromise
 		};
 	})();
 
@@ -226,7 +239,8 @@ export const load: PageServerLoad = async (event) => {
 					matchups: null,
 					lists: null,
 					listsCapped: false,
-					movement: null
+					movement: null,
+					suggestion: null
 				}),
 		q,
 		/*

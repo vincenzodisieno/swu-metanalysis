@@ -1,0 +1,102 @@
+<script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { resolve } from '$lib/paths';
+	import type { CardType } from '$lib/cards.svelte';
+	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import Card from '$lib/components/common/Card.svelte';
+	import CardImage from '$lib/components/common/CardImage.svelte';
+	import CardName from '$lib/components/common/CardName.svelte';
+	import SignInPrompt from '$lib/components/auth/SignInPrompt.svelte';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	const shared = $derived(data.shared);
+
+	type Wish = (typeof data.shared.items)[number];
+	const label = (wish: Wish) =>
+		wish.card
+			? wish.card.subtitle
+				? `${wish.card.name} | ${wish.card.subtitle}`
+				: wish.card.name
+			: '';
+
+	const money = (price: { amount: number; currency: string }) =>
+		new Intl.NumberFormat(undefined, { style: 'currency', currency: price.currency }).format(
+			price.amount
+		);
+
+	// The ones the reader could hand over first: that is what they opened the link for.
+	const items = $derived(
+		[...shared.items].sort((a, b) => Number((b.yours ?? 0) > 0) - Number((a.yours ?? 0) > 0))
+	);
+	const canGive = $derived(shared.items.filter((wish) => (wish.yours ?? 0) > 0).length);
+</script>
+
+<!-- Meant for whoever the link was sent to, like a shared list. -->
+<svelte:head><meta name="robots" content="noindex" /></svelte:head>
+
+<div class="flex flex-col gap-5">
+	<PageTitle title={m.wishlist_shared_title()} subtitle={m.wishlist_shared_subtitle()} />
+
+	<Card>
+		<div class="flex flex-col gap-2">
+			<p class="text-sm">
+				{m.wishlist_shared_missing({ count: shared.missing })}
+				{#if shared.missingCost}
+					· {m.owned_list_cost({ amount: money(shared.missingCost) })}
+				{/if}
+			</p>
+			{#if shared.signedIn}
+				<p class="text-sm {canGive > 0 ? 'text-success' : 'text-muted-foreground'}">
+					{canGive > 0 ? m.wishlist_shared_can_give({ count: canGive }) : m.wishlist_shared_none()}
+				</p>
+			{:else}
+				<SignInPrompt message={m.wishlist_shared_sign_in()} />
+			{/if}
+		</div>
+	</Card>
+
+	{#if items.length === 0}
+		<Card><p class="text-sm text-muted-foreground">{m.wishlist_shared_empty()}</p></Card>
+	{:else}
+		<Card padding={false}>
+			<ul class="flex flex-col divide-y divide-border">
+				{#each items as wish, index (wish.card?.id ?? index)}
+					<li class="flex items-center gap-3 px-4 py-2.5">
+						<CardImage
+							name={label(wish)}
+							type={wish.card?.type as CardType | undefined}
+							art={wish.card ? { front: wish.card.frontArt, back: wish.card.backArt } : null}
+							class="h-14 w-10 shrink-0 bg-muted"
+						/>
+						<div class="flex min-w-0 flex-1 flex-col gap-0.5">
+							{#if wish.card}
+								<a
+									href={resolve('/(site)/(public)/cards/[id]', { id: String(wish.card.id) })}
+									class="min-w-0 truncate text-sm font-medium hover:underline"
+								>
+									<CardName name={label(wish)} />
+								</a>
+							{/if}
+							<span class="text-xs text-muted-foreground tabular-nums">
+								{m.wishlist_shared_row({ count: wish.missing })}
+								{#if wish.unitPrice}
+									· {money(wish.unitPrice)}
+								{/if}
+							</span>
+						</div>
+						{#if wish.yours !== null}
+							<span
+								class="shrink-0 rounded border px-1.5 py-0.5 text-xs tabular-nums {wish.yours > 0
+									? 'border-success/50 text-success'
+									: 'border-border text-muted-foreground'}"
+							>
+								{m.wishlist_shared_yours({ count: wish.yours })}
+							</span>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</Card>
+	{/if}
+</div>

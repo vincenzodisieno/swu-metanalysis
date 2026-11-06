@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import Minus from '@lucide/svelte/icons/minus';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { replaceState } from '$app/navigation';
@@ -16,7 +16,8 @@
 	import { authState } from '$lib/auth.svelte';
 	import { toastState } from '$lib/toast.svelte';
 	import { collectionLocaleState } from '$lib/collection-locale.svelte';
-	import { errorOf } from '$lib/collection.svelte';
+	import { COPY_LOCALES, copyLocaleLabel, errorOf } from '$lib/collection.svelte';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import {
 		catalogHref,
 		readCatalogUrl,
@@ -78,7 +79,6 @@
 	let loading = $state(false);
 	let loadError = $state(false);
 	let done = $state(untrack(() => (seed ? seed.data.length >= seed.total : false)));
-	let seeded = untrack(() => seed !== null);
 
 	/**
 	 * What the reader had scrolled to, kept in the history entry.
@@ -100,7 +100,8 @@
 			search,
 			view,
 			query,
-			collecting
+			collecting,
+			scrollY: window.scrollY
 		}),
 		restore: (value: {
 			cards: CatalogCard[];
@@ -112,6 +113,7 @@
 			view: CollectionView | '';
 			query: ListQuery;
 			collecting: boolean;
+			scrollY?: number;
 		}) => {
 			cards = value.cards;
 			pageNumber = value.page;
@@ -122,10 +124,23 @@
 			view = value.view;
 			query = value.query;
 			collecting = value.collecting;
-			// The filters are being restored, not changed: without this the effect
-			// below reads them as a new query and throws the rows away.
-			seeded = true;
+			answered = question;
+			/*
+			 * Whatever the page asked on the way in is moot now. It is dropped by
+			 * the attempt counter, and a dropped answer never clears `loading` -
+			 * left set, it stopped every later page from loading at the bottom.
+			 */
 			attempt += 1;
+			loading = false;
+			loadError = false;
+			/*
+			 * SvelteKit puts the scroll back before it restores a snapshot, into a
+			 * grid that was still empty and too short to reach it, so the reader
+			 * came back to the top of their binder. Put back again here, once the
+			 * rows are drawn.
+			 */
+			const y = value.scrollY ?? 0;
+			void tick().then(() => window.scrollTo(0, y));
 		}
 	};
 
@@ -177,15 +192,18 @@
 
 	// A filter change is a different list, not more of the same one, so the
 	// accumulated pages are dropped rather than appended to.
+	/**
+	 * The question the rows on screen answer. A change of filters is a new one
+	 * and empties the grid; the same one again - the server's seed, or a restore
+	 * coming back to it - is not, and leaves the rows where they are.
+	 */
+	const question = $derived(JSON.stringify([set, sent, search, view]));
+	let answered = untrack(() => (seed ? question : null));
+
 	$effect(() => {
-		void set;
-		void sent;
-		void search;
-		void view;
-		if (seeded) {
-			seeded = false;
-			return;
-		}
+		const current = question;
+		if (current === answered) return;
+		answered = current;
 		cards = [];
 		pageNumber = 1;
 		done = false;
@@ -225,12 +243,26 @@
 		total = result.metadata.total;
 		pageNumber = next;
 		done = cards.length >= result.metadata.total;
+		// The observer speaks only when the bottom comes into view, and a page
+		// that did not push it back out leaves it in view and silent.
+		if (bottomInView && !done) void load(pageNumber + 1);
 	}
 
+	let bottomInView = false;
+
+	/**
+	 * The next page, asked for a screen or so before the end rather than at it,
+	 * so somebody counting their way down a set does not wait at every sixtieth
+	 * card.
+	 */
 	function sentinel(node: HTMLElement) {
-		const observer = new IntersectionObserver((entries) => {
-			if (entries[0].isIntersecting && !loading && !done) void load(pageNumber + 1);
-		});
+		const observer = new IntersectionObserver(
+			(entries) => {
+				bottomInView = entries[0].isIntersecting;
+				if (bottomInView && !loading && !done) void load(pageNumber + 1);
+			},
+			{ rootMargin: '0px 0px 800px 0px' }
+		);
 		observer.observe(node);
 		return { destroy: () => observer.disconnect() };
 	}
@@ -279,6 +311,32 @@
 		refreshSoon();
 	}
 
+	/**
+	 * Straight to a collector number, for somebody counting a binder that is
+	 * sorted by it: the pages up to it are loaded first when they are not yet,
+	 * since the grid only holds what has been scrolled to.
+	 */
+	let jumpTo = $state('');
+	let jumping = $state(false);
+
+	async function jump() {
+		const wanted = jumpTo.trim().replace(/^0+/, '');
+		if (!wanted) return;
+		jumping = true;
+		const find = () => cards.find((card) => card.number.replace(/^0+/, '') === wanted);
+		// A cap, so a number the set does not have cannot load the whole catalog.
+		for (let step = 0; !find() && !done && step < 12; step++) await load(pageNumber + 1);
+		jumping = false;
+
+		const card = find();
+		const tile = card && document.getElementById(`tile-${card.printingUid}`);
+		if (!tile) {
+			toastState.error(m.catalog_jump_missing({ number: jumpTo.trim() }));
+			return;
+		}
+		tile.scrollIntoView({ block: 'center', behavior: 'smooth' });
+	}
+
 	/** The card's page, opened on the version this tile is. */
 	function cardHref(card: CatalogCard): string {
 		const href = resolve('/(site)/(public)/cards/[id]', { id: String(card.id) });
@@ -306,6 +364,69 @@
 	<CatalogFilters bind:query bind:search locked={lockedFields} />
 
 	<CollectionBar bind:view bind:collecting {set} {refresh} />
+
+	<!-- While counting, what the counting needs stays in reach: the language the
+		 copies go in, a jump to a collector number, and the way back up - so a
+		 binder is filled in without scrolling to the top for any of them. Sticky
+		 under the header, and a single short row so it costs the grid little. -->
+	{#if collecting}
+		<div
+			class="sticky z-20 -mx-4 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-4 py-2 backdrop-blur sm:mx-0 sm:rounded-md sm:border"
+			style="top: var(--app-top-inset, 0px)"
+		>
+			<div
+				class="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1"
+				role="group"
+				aria-label={m.catalog_collect_locale()}
+			>
+				{#each COPY_LOCALES as locale (locale ?? '')}
+					<button
+						type="button"
+						aria-pressed={collectionLocaleState.locale === locale}
+						class="shrink-0 rounded-md border px-2 py-1 text-xs whitespace-nowrap {collectionLocaleState.locale ===
+						locale
+							? 'border-primary bg-primary/10 text-primary'
+							: 'border-border text-muted-foreground'}"
+						onclick={() => collectionLocaleState.set(locale)}
+					>
+						{copyLocaleLabel(locale)}
+					</button>
+				{/each}
+			</div>
+			<form
+				class="ml-auto flex items-center gap-1"
+				onsubmit={(event) => {
+					event.preventDefault();
+					void jump();
+				}}
+			>
+				<input
+					type="text"
+					inputmode="numeric"
+					bind:value={jumpTo}
+					placeholder={m.catalog_jump_label()}
+					aria-label={m.catalog_jump_label()}
+					class="h-8 w-20 rounded-md border border-input bg-background px-2 text-sm"
+				/>
+				<button
+					type="submit"
+					class="h-8 rounded-md border border-border px-2 text-xs disabled:opacity-40"
+					disabled={jumping || !jumpTo.trim()}
+				>
+					{m.catalog_jump_go()}
+				</button>
+				<button
+					type="button"
+					class="flex size-8 items-center justify-center rounded-md border border-border text-muted-foreground hover:text-foreground"
+					aria-label={m.catalog_back_top()}
+					title={m.catalog_back_top()}
+					onclick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+				>
+					<ArrowUp class="size-4" aria-hidden="true" />
+				</button>
+			</form>
+		</div>
+	{/if}
 
 	{#if view === 'lent' || view === 'borrowed'}
 		<LoansPanel
@@ -348,7 +469,7 @@
 			{#if headed && card.tier && (card.tier !== cards[index - 1]?.tier || card.section !== cards[index - 1]?.section)}
 				<h3 class="col-span-full mt-1 text-[0.7rem] text-muted-foreground/80">{card.tier}</h3>
 			{/if}
-			<div class="flex flex-col gap-1">
+			<div id={`tile-${card.printingUid}`} class="flex scroll-mt-32 flex-col gap-1">
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- cardHref() resolves the route and appends the version as a query string; the rule cannot see through the call -->
 				<a
 					href={cardHref(card)}
@@ -384,14 +505,20 @@
 							<span class="tabular-nums">{money(card.price)}</span>
 						{/if}
 						{#if ownedState.ready}
-							{@const owned = ownedState.ofFamily(card.id, card.variantType)}
+							<!-- Under "for play" the count is the card's, every version
+								 together, out of what a deck can hold: 1/3 is the question
+								 that view asks. -->
+							{@const playset = view === 'playset'}
+							{@const owned = playset
+								? ownedState.ofCard(card.id)
+								: ownedState.ofFamily(card.id, card.variantType)}
 							<span
 								class="rounded border px-1 text-[0.7rem] font-semibold tabular-nums {ownedClass(
 									owned
 								)}"
 								title={m.catalog_owned_count({ count: owned })}
 							>
-								{owned}
+								{owned}{#if playset}/{landscape(card) ? 1 : 3}{/if}
 							</span>
 						{/if}
 					</span>

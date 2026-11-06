@@ -7,10 +7,11 @@ import transactionService from '#services/transaction_service'
 import { serializeCard, withTranslation, type EntryCardEntry } from '#managers/entry_manager'
 import {
   addCollectionItemValidator,
+  coverageValidator,
   setPrintingValidator,
   updateCollectionItemValidator,
 } from '#validators/collection'
-import type { CardLocale } from '#constants/cards'
+import { cardKey, type CardLocale } from '#constants/cards'
 import { isTokenSql, printingFamily, priceVariantSql } from '#constants/star_wars'
 import { DISPLAY_CURRENCY, RATE_BASE } from '#constants/prices'
 import { isOverdue } from '#constants/loans'
@@ -91,6 +92,54 @@ export type CardHolding = {
     locale: CardLocale | null
   })[]
 }
+
+type Money = { amount: number; currency: string }
+
+/** One card of a list held against the collection; see CollectionManager.coverage. */
+export type CoverageRow = {
+  name: string
+  needed: number
+  /** Every copy that is the reader's, whatever the printing or the language. */
+  owned: number
+  /** Of those, the ones somebody else is holding. */
+  lent: number
+  /** Somebody else's copies the reader is holding. */
+  borrowed: number
+  /** What could go in the deck box today. */
+  inHand: number
+  /** Copies to buy to own the list. */
+  missing: number
+  /** Copies short for tonight, counting loans both ways. */
+  missingNow: number
+  unitPrice: Money | null
+  missingCost: Money | null
+}
+
+export type CollectionCoverage = {
+  rows: CoverageRow[]
+  needed: number
+  owned: number
+  percent: number
+  missing: number
+  missingNow: number
+  /** Copies the reader owns but cannot use tonight, because they are lent out. */
+  lentAway: number
+  missingCost: Money | null
+  /** Missing cards with no price to add up, said rather than counted as free. */
+  unpricedMissing: number
+}
+
+const emptyCoverage = (): CollectionCoverage => ({
+  rows: [],
+  needed: 0,
+  owned: 0,
+  percent: 0,
+  missing: 0,
+  missingNow: 0,
+  lentAway: 0,
+  missingCost: null,
+  unpricedMissing: 0,
+})
 
 /** One person's collection in figures; see CollectionManager.summary. */
 export type CollectionSummary = {
@@ -233,6 +282,130 @@ export default class CollectionManager {
    * player asking "how much of Ashes do I have" is asking which cards they can
    * put in a deck, and a hyperspace copy is that card as much as the plain one.
    */
+  /**
+   * How much of one list this person could build, and what the rest costs.
+   *
+   * Counted by card rather than by printing: a deck does not care whether the
+   * three copies are the plain one, a foil and a hyperspace, and a reprint in a
+   * later set is the same card. Each name is matched through `cardKey`, the
+   * normalisation every list in the app is resolved with.
+   *
+   * Two shortfalls, because they are two questions. "Do I own enough" counts
+   * every copy that is mine, wherever it is; "can I sleeve it up tonight" takes
+   * away what is lent out and adds what somebody lent me. The second is why a
+   * collection with loans in it needs this at all.
+   *
+   * The price of a missing copy is the plain printing's, the cheapest way to
+   * own the card: nobody completes a deck by buying the hyperspace.
+   */
+  async coverage(user: User, payload: unknown): Promise<CollectionCoverage> {
+    const { cards } = await coverageValidator.validate(payload)
+    const trx = transactionService.getTransaction()
+
+    const needed = new Map<string, { name: string; quantity: number }>()
+    for (const card of cards) {
+      const key = cardKey(card.name)
+      if (!key) continue
+      const current = needed.get(key)
+      needed.set(key, {
+        name: current?.name ?? card.name,
+        quantity: (current?.quantity ?? 0) + card.quantity,
+      })
+    }
+    const keys = [...needed.keys()]
+    if (keys.length === 0) return emptyCoverage()
+
+    const byKey = async (sql: string, bindings: Record<string, unknown>) => {
+      const result = await trx.rawQuery(sql, { ...bindings, keys })
+      return new Map(
+        (result.rows as { key: string; value: string | number | null }[]).map((row) => [
+          row.key,
+          row.value === null ? null : Number(row.value),
+        ])
+      )
+    }
+
+    const owned = await byKey(
+      `select c.key, sum(ci.quantity) as value
+       from collection_items ci
+       join card_variants v on v.id = ci.card_variant_id
+       join cards c on c.id = v.card_id
+       where ci.user_id = :user and c.key = any(:keys)
+       group by c.key`,
+      { user: user.id }
+    )
+    const onLoan = (side: 'lender_id' | 'borrower_id') =>
+      byKey(
+        `select c.key, sum(l.quantity) as value
+         from loans l
+         join collection_items ci on ci.id = l.collection_item_id
+         join card_variants v on v.id = ci.card_variant_id
+         join cards c on c.id = v.card_id
+         where l.${side} = :user and l.returned_at is null and c.key = any(:keys)
+         group by c.key`,
+        { user: user.id }
+      )
+    const lent = await onLoan('lender_id')
+    const borrowed = await onLoan('borrower_id')
+    const prices = await byKey(
+      `select c.key, min(coalesce(p.market, p.low, p.mid)) as value
+       from cards c
+       join card_prices p on p.card_id = c.id and p.variant = 'Standard'
+       where c.key = any(:keys)
+       group by c.key`,
+      {}
+    )
+    const rate = prices.size > 0 ? await new CurrencyManager().rate() : null
+    const money = (amount: number) =>
+      rate === null
+        ? { amount: Number(amount.toFixed(2)), currency: RATE_BASE }
+        : { amount: Number((amount * rate).toFixed(2)), currency: DISPLAY_CURRENCY }
+
+    const rows: CoverageRow[] = keys.map((key) => {
+      const { name, quantity } = needed.get(key)!
+      const mine = owned.get(key) ?? 0
+      const out = lent.get(key) ?? 0
+      const held = borrowed.get(key) ?? 0
+      const inHand = Math.max(0, mine - out) + held
+      const price = prices.get(key) ?? null
+      const missing = Math.max(0, quantity - mine)
+      return {
+        name,
+        needed: quantity,
+        owned: mine,
+        lent: out,
+        borrowed: held,
+        inHand,
+        missing,
+        missingNow: Math.max(0, quantity - inHand),
+        unitPrice: price === null ? null : money(price),
+        missingCost: price === null || missing === 0 ? null : money(price * missing),
+      }
+    })
+
+    const total = rows.reduce((sum, row) => sum + row.needed, 0)
+    const have = rows.reduce((sum, row) => sum + Math.min(row.needed, row.owned), 0)
+    const cost = rows.reduce((sum, row) => sum + (row.missingCost ? row.missingCost.amount : 0), 0)
+
+    return {
+      rows,
+      needed: total,
+      owned: have,
+      percent: total === 0 ? 0 : Math.round((have / total) * 100),
+      missing: total - have,
+      missingNow: rows.reduce((sum, row) => sum + row.missingNow, 0),
+      lentAway: rows.reduce((sum, row) => sum + Math.max(0, row.missingNow - row.missing), 0),
+      missingCost:
+        cost > 0
+          ? {
+              amount: Number(cost.toFixed(2)),
+              currency: rate === null ? RATE_BASE : DISPLAY_CURRENCY,
+            }
+          : null,
+      unpricedMissing: rows.filter((row) => row.missing > 0 && row.unitPrice === null).length,
+    }
+  }
+
   async summary(user: User): Promise<CollectionSummary> {
     const trx = transactionService.getTransaction()
 

@@ -116,6 +116,12 @@ owner is set from the session with `CardManager.forOwner`, never read from the
 request. The shared vocabulary - aspects, collection views, facet routes - is
 `app/constants/catalog.ts`.
 
+**Validate a request body in the controller** with `request.validateUsing(...)`,
+even when the manager validates again: the Tuyau registry types the client's
+`body` from that call alone, so a controller that hands `request.body()` straight
+to its manager leaves the frontend with no body type and a type error at every
+call.
+
 **Field arrays are the single source of truth** for what a client may write vs.
 read. Each model file exports `<ENTITY>_CREATE_FIELDS` / `<ENTITY>_READ_FIELDS`;
 transformers `this.pick(resource, THOSE_FIELDS)`. Never repeat a key list inside
@@ -205,6 +211,18 @@ share capped at 15% (weight 40) plus a logistic win-rate edge over 50% (weight
 60). Win rate is Bayesian-smoothed toward 50% with a prior sized from the
 average game count of established decks, so a 3-game deck can't top the table —
 both `rawWinPercentage` and smoothed `winPercentage` are returned.
+
+### Deck tools
+
+The suggested list on an archetype page is `suggestDeck()` in
+`app/managers/deck_suggestion.ts`, a pure function over `getDeckCards`' report
+(pillars at 80% inclusion first, then the best shrunk edge over the lists
+without the card); `evaluateCards()` there is the per-card reading the import
+page reuses, so both pages agree. A pasted list is parsed by
+`app/constants/decklist.ts` (swudb JSON, sectioned text, bare lines) and read by
+`DeckImportManager`; `CollectionManager.coverage` holds any list against the
+reader's collection, loans included. swudb ids are `SET_NNN`, from the resolved
+card's own set and number.
 
 ## Frontend
 

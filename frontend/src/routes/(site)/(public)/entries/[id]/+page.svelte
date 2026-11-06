@@ -11,6 +11,7 @@
 	import AspectSpread from '$lib/components/meta/AspectSpread.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
+	import CardName from '$lib/components/common/CardName.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import { formatDate, deckLabel } from '$lib/utils';
@@ -315,7 +316,11 @@
 				class="min-w-0 flex-1 truncate text-sm hover:underline"
 				title={slot.name}
 			>
-				{cardLabel(slot)}
+				<CardName
+					name={cardLabel(slot)}
+					type={slot.card.type as CardType | undefined}
+					art={{ front: slot.card.frontArt, back: slot.card.backArt }}
+				/>
 			</a>
 		{:else}
 			<span class="min-w-0 flex-1 truncate text-sm" title={slot.name}>{cardLabel(slot)}</span>
@@ -623,7 +628,7 @@
 															art={row.art}
 															class="h-12 w-9 shrink-0 bg-muted"
 														/>
-														<span class="min-w-0 truncate" title={row.name}>{row.name}</span>
+														<CardName name={row.name} type={row.type} art={row.art} />
 													</span>
 													<span class="shrink-0 text-xs text-muted-foreground tabular-nums">
 														{#if row.mine !== null && row.theirs !== null}

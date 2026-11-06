@@ -1,4 +1,6 @@
 <script lang="ts">
+	import CsvButton from '$lib/components/common/CsvButton.svelte';
+	import type { CsvColumn } from '$lib/csv';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import { resolve } from '$lib/paths';
@@ -34,6 +36,15 @@
 	 * there, which is why there is no error state left here.
 	 */
 	const tournament = $derived(data.tournament);
+
+	/** The standings as a file, in the order they finished. */
+	const CSV_COLUMNS: CsvColumn<Entry>[] = [
+		{ label: m.csv_rank(), value: (entry) => entry.rank },
+		{ label: m.csv_player(), value: (entry) => entry.playerName },
+		{ label: m.csv_leader(), value: (entry) => entry.leader },
+		{ label: m.csv_base(), value: (entry) => entry.base },
+		{ label: m.csv_aspect(), value: (entry) => entry.aspect }
+	];
 	let active = $state('standings');
 
 	/**
@@ -326,6 +337,13 @@
 			<Card class="min-w-0">
 				{#if active === 'standings'}
 					{#if tournament.entries.length > 0}
+						<div class="mb-2 flex justify-end">
+							<CsvButton
+								filename={`tournament-${tournament.id}-standings`}
+								columns={CSV_COLUMNS}
+								rows={tournament.entries}
+							/>
+						</div>
 						<!-- Vertical rules as well as horizontal ones: a standings table is
 											 read across a row as often as down a column. -->
 						<div class="-mx-1 overflow-x-auto">

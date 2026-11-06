@@ -1,4 +1,6 @@
 <script lang="ts">
+	import CsvButton from '$lib/components/common/CsvButton.svelte';
+	import type { CsvColumn } from '$lib/csv';
 	import { resolve } from '$lib/paths';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -18,6 +20,7 @@
 	import Explain from '$lib/components/common/Explain.svelte';
 	import MethodLinks from '$lib/components/common/MethodLinks.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
+	import CardName from '$lib/components/common/CardName.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
@@ -26,6 +29,8 @@
 	import { decodeListQuery, encodeListQuery, LIST_QUERY_PARAM } from '$shared/list_query';
 	import { createSettled } from '$lib/deferred.svelte';
 	import type { ArchetypeExtra } from './+page.server';
+	import DeckSuggestion from '$lib/components/decks/DeckSuggestion.svelte';
+	import CollectionCoverage from '$lib/components/decks/CollectionCoverage.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -125,7 +130,8 @@
 		matchups: null,
 		lists: null,
 		listsCapped: false,
-		movement: null
+		movement: null,
+		suggestion: null
 	} as ArchetypeExtra);
 
 	/**
@@ -171,6 +177,34 @@
 	const lists = $derived(baseline?.decks ?? 0);
 
 	type Report = NonNullable<ArchetypeExtra['cards']>;
+
+	/**
+	 * The card tables as a file, one row per card and zone, with the group that
+	 * leaves it out beside it - the comparison every cell on the page is read
+	 * against.
+	 */
+	type CardCsvRow = { name: string; split: Report['cards'][number]['zones'][number] };
+	const cardCsvRows = $derived(
+		(body.current.cards?.cards ?? []).flatMap((card) =>
+			card.zones.map((split) => ({ name: card.name, split }))
+		)
+	);
+	const CARD_CSV: CsvColumn<CardCsvRow>[] = [
+		{ label: m.csv_card(), value: (row) => row.name },
+		{ label: m.csv_zone(), value: (row) => row.split.zone },
+		{
+			label: m.csv_inclusion(),
+			value: (row) =>
+				body.current.cards?.baseline.decks
+					? (row.split.decks / body.current.cards.baseline.decks) * 100
+					: null
+		},
+		{ label: m.csv_decks(), value: (row) => row.split.decks },
+		{ label: m.csv_matches(), value: (row) => row.split.matches },
+		{ label: m.csv_games(), value: (row) => row.split.games },
+		{ label: m.csv_win(), value: (row) => row.split.winPercentage },
+		{ label: m.csv_without_win(), value: (row) => row.split.without?.winPercentage ?? null }
+	];
 	type CardRow = Report['cards'][number];
 	type Matchup = NonNullable<ArchetypeExtra['matchups']>[number];
 
@@ -569,7 +603,7 @@
 						<td class="px-3 py-1.5">
 							<div class="flex items-center gap-2">
 								<CardImage name={card.name} class="h-12 w-9 shrink-0 rounded bg-muted" />
-								<span class="block max-w-32 truncate" title={card.name}>{card.name}</span>
+								<CardName name={card.name} class="block max-w-32" />
 							</div>
 						</td>
 						<td
@@ -808,6 +842,35 @@
 				</p>
 			{/if}
 
+			<!-- The tables below answer "what does each card do"; this puts the answer
+				 together as a list somebody can take to a tournament. Before them, since
+				 it is the conclusion and the tables are the working. -->
+			{#if body.current.suggestion && body.current.suggestion.mainCount > 0}
+				{@const suggestion = body.current.suggestion}
+				<DeckSuggestion {suggestion}>
+					{#snippet extra()}
+						<CollectionCoverage
+							cards={[
+								...(suggestion.leaderCard
+									? [
+											{
+												name: suggestion.leaderCard.subtitle
+													? `${suggestion.leaderCard.name} | ${suggestion.leaderCard.subtitle}`
+													: suggestion.leaderCard.name,
+												quantity: 1
+											}
+										]
+									: []),
+								...(suggestion.baseCard ? [{ name: suggestion.baseCard.name, quantity: 1 }] : []),
+								...suggestion.main.map((slot) => ({ name: slot.name, quantity: slot.quantity })),
+								...suggestion.side.map((slot) => ({ name: slot.name, quantity: slot.quantity }))
+							]}
+							source={deckLabel(deck.leader, deck.base)}
+						/>
+					{/snippet}
+				</DeckSuggestion>
+			{/if}
+
 			<!-- Which aspect to name when a card is taken from a deck of this archetype.
 				 The card tables answer what to play; this answers what to say, which is a
 				 question asked at the table. On its own row: it is one short list, and
@@ -825,6 +888,13 @@
 				{@render zonePanel('side', sideBands)}
 			</div>
 
+			<div>
+				<CsvButton
+					filename={`${deck.leader}-${deck.base}-cards`}
+					columns={CARD_CSV}
+					rows={cardCsvRows}
+				/>
+			</div>
 			<p class="text-xs text-muted-foreground">{m.archetype_reading_hint()}</p>
 			<p class="text-xs text-muted-foreground">{m.archetype_delta_hint()}</p>
 		{/if}

@@ -10,6 +10,7 @@
 	import { deckLabel, formatDate } from '$lib/utils';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
+	import CardName from '$lib/components/common/CardName.svelte';
 	import WeekFlow from '$lib/components/meta/WeekFlow.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import Explain from '$lib/components/common/Explain.svelte';
@@ -328,7 +329,7 @@
 						<li class="flex min-w-0 items-center gap-2 text-sm">
 							<CardImage name={card.name} class="h-20 w-15 shrink-0 rounded bg-muted" />
 							<span class="flex min-w-0 flex-col leading-tight">
-								<span class="truncate" title={card.name}>{card.name}</span>
+								<CardName name={card.name} />
 								<span class="text-xs text-muted-foreground tabular-nums">
 									{m.weekly_in_decks({ decks: card.decks })}
 								</span>

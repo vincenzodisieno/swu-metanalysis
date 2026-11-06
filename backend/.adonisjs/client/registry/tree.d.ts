@@ -117,6 +117,7 @@ export interface ApiDefinition {
     meta: {
       deckScores: typeof routes['meta.meta.deck_scores']
       deckCards: typeof routes['meta.meta.deck_cards']
+      deckSuggestion: typeof routes['meta.meta.deck_suggestion']
       deckTrend: typeof routes['meta.meta.deck_trend']
       deckMatchups: typeof routes['meta.meta.deck_matchups']
       cardMeta: typeof routes['meta.meta.card_meta']
@@ -188,11 +189,45 @@ export interface ApiDefinition {
       index: typeof routes['collection.collection.index']
       owned: typeof routes['collection.collection.owned']
       summary: typeof routes['collection.collection.summary']
+      coverage: typeof routes['collection.collection.coverage']
       forCard: typeof routes['collection.collection.for_card']
       store: typeof routes['collection.collection.store']
       setPrinting: typeof routes['collection.collection.set_printing']
       update: typeof routes['collection.collection.update']
       destroy: typeof routes['collection.collection.destroy']
+    }
+  }
+  wishlist: {
+    wishlist: {
+      index: typeof routes['wishlist.wishlist.index']
+      forCard: typeof routes['wishlist.wishlist.for_card']
+      shareState: typeof routes['wishlist.wishlist.share_state']
+      share: typeof routes['wishlist.wishlist.share']
+      set: typeof routes['wishlist.wishlist.set']
+      addMany: typeof routes['wishlist.wishlist.add_many']
+      update: typeof routes['wishlist.wishlist.update']
+      destroy: typeof routes['wishlist.wishlist.destroy']
+    }
+  }
+  savedDecks: {
+    decks: {
+      index: typeof routes['saved_decks.decks.index']
+      show: typeof routes['saved_decks.decks.show']
+      store: typeof routes['saved_decks.decks.store']
+      update: typeof routes['saved_decks.decks.update']
+      share: typeof routes['saved_decks.decks.share']
+      destroy: typeof routes['saved_decks.decks.destroy']
+    }
+  }
+  decks: {
+    decks: {
+      analyze: typeof routes['decks.decks.analyze']
+      shared: typeof routes['decks.decks.shared']
+    }
+  }
+  wishlists: {
+    wishlist: {
+      shared: typeof routes['wishlists.wishlist.shared']
     }
   }
   loans: {

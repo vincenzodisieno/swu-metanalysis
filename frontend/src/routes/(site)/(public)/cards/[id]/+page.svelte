@@ -20,6 +20,7 @@
 	import CardMeta from '$lib/components/cards/CardMeta.svelte';
 	import CardPrintings from '$lib/components/cards/CardPrintings.svelte';
 	import CardNeighbours from '$lib/components/cards/CardNeighbours.svelte';
+	import WishControl from '$lib/components/cards/WishControl.svelte';
 	import TrendChart from '$lib/components/common/TrendChart.svelte';
 	import { authState } from '$lib/auth.svelte';
 	import { printingsOf, type PrintingOption } from '$lib/collection.svelte';
@@ -410,6 +411,7 @@
 				<div class="border-t border-border pt-3">
 					<CardHolding cardId={card.id} refresh={holdingVersion} />
 				</div>
+				<WishControl cardId={card.id} />
 			{/if}
 		</Card>
 

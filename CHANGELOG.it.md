@@ -12,6 +12,47 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.18.0] - 2026-11-06
+
+### Aggiunto
+
+- **Una lista pronta per ogni archetipo.** Nella pagina di un archetipo c'è una
+  lista costruita dai suoi risultati: le carte che giocano quasi tutti, più quelle
+  con cui le liste hanno vinto di più rispetto a chi non le gioca, senza farsi
+  ingannare da un weekend fortunato. Si copia in un clic nel formato di swudb, o
+  come testo.
+- **Quanto di una lista hai già.** Sotto la lista automatica e sotto ogni lista
+  importata: la percentuale che possiedi, le carte che mancano, quanto costa
+  completarla e quali copie sono in prestito proprio quando ti servono.
+- **Importa una lista.** Incolla il JSON di swudb o un testo: il sito riconosce
+  l'archetipo, segna ogni carta come pilastro, comune, scelta rara o mai giocata,
+  dice cosa manca rispetto alle altre liste e mostra i matchup. Una lista di un
+  meta passato si confronta con l'ultima espansione in cui il suo archetipo è
+  stato giocato.
+- **Le mie liste.** Le liste importate si salvano, restano private e si
+  condividono con un link che si può ritirare in qualsiasi momento.
+- **Lista dei desideri.** Le carte che vuoi e quante copie in tutto: quelle che
+  segni in collezione si scalano da sole. Si riempie da una lista con un clic o
+  dalla scheda di una carta, e si condivide con un link: chi lo apre con un
+  account vede quali di quelle carte ha lui da darti.
+- **Mi mancano, per giocare.** Nel catalogo, oltre alle carte che non hai, quelle
+  di cui hai meno di tre copie (una per leader e basi), su tutte le stampe.
+- **Esportazione CSV** della classifica, degli scontri, delle carte di un
+  archetipo e della classifica di un torneo, con i filtri che hai attivi.
+- **Il nome di una carta mostra la carta**: col mouse sopra, ovunque compaia.
+- ***Segna copie* più comodo**: una barra fissa con la lingua, un campo per
+  andare a un numero di collezione e il ritorno in cima.
+
+### Corretto
+
+- **Le serialized gold e rose gold di Secrets of Power** stanno sotto la
+  Prestige della carta. Prima finivano fra le sue stampe normali, dove nessuno
+  cercava una prestige; le copie già segnate restano e passano sotto la Prestige.
+- **Il catalogo continua a caricare** le carte successive anche dopo essere
+  tornati da una carta: prima, in fondo all'elenco, si fermava.
+- **Tornando da una carta il catalogo riparte dal punto in cui eri**, non
+  dall'inizio dell'espansione.
+
 ## [1.17.0] - 2026-11-06
 
 ### Aggiunto

@@ -8,6 +8,7 @@ export const controllers = {
   Auth: () => import('#controllers/auth_controller'),
   Cards: () => import('#controllers/cards_controller'),
   Collection: () => import('#controllers/collection_controller'),
+  Decks: () => import('#controllers/decks_controller'),
   Entries: () => import('#controllers/entries_controller'),
   FormatChanges: () => import('#controllers/format_changes_controller'),
   JobRuns: () => import('#controllers/job_runs_controller'),
@@ -28,4 +29,5 @@ export const controllers = {
   Users: () => import('#controllers/users_controller'),
   Weekly: () => import('#controllers/weekly_controller'),
   Windows: () => import('#controllers/windows_controller'),
+  Wishlist: () => import('#controllers/wishlist_controller'),
 }

@@ -1,6 +1,7 @@
 import CollectionManager from '#managers/collection_manager'
 import {
   addCollectionItemValidator,
+  coverageValidator,
   setPrintingValidator,
   updateCollectionItemValidator,
 } from '#validators/collection'
@@ -19,6 +20,12 @@ export default class CollectionController {
   /** Everything about one card: printings held, and who is holding them. */
   async forCard({ auth, params }: HttpContext) {
     return { data: await new CollectionManager().forCard(auth.getUserOrFail(), params.id) }
+  }
+
+  /** A list held against the reader's collection; see CollectionManager.coverage. */
+  async coverage({ auth, request }: HttpContext) {
+    const payload = await request.validateUsing(coverageValidator)
+    return { data: await new CollectionManager().coverage(auth.getUserOrFail(), payload) }
   }
 
   /** Copies, worth and expansions; see CollectionManager.summary. */

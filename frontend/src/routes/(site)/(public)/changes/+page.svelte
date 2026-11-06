@@ -9,6 +9,7 @@
 	import { deckLabel, formatDate } from '$lib/utils';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
+	import CardName from '$lib/components/common/CardName.svelte';
 	import Explain from '$lib/components/common/Explain.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
@@ -150,7 +151,13 @@
 												class="{leader ? 'h-14 w-20' : 'h-16 w-12'} shrink-0 rounded bg-muted"
 											/>
 											<span class="flex min-w-0 flex-col leading-tight">
-												<span class="max-w-40 truncate" title={card.name}>{card.name}</span>
+												<CardName
+													name={card.card ? fullName(card.card) : card.name}
+													type={(card.card?.type ?? undefined) as CardType | undefined}
+													class="max-w-40"
+												>
+													{card.name}
+												</CardName>
 												{#if card.card?.subtitle}
 													<span class="max-w-40 truncate text-xs" title={card.card.subtitle}>
 														{card.card.subtitle}
