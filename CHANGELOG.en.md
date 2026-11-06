@@ -6,6 +6,19 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.16.3] - 2026-11-06
+
+### Fixed
+
+- **A tournament's winner is whoever won the final.** An event imported after
+  its final but before melee updated its standings gave first place to the top
+  seed, even when the other finalist had won: it happened to the Utrecht Regional
+  Championship. The top cut is now ordered by the bracket, so winners, placements
+  and top 8 counts are right, for events already in the archive too.
+- **Homeworlds prizes all sit under their event.** The new event pack cards of
+  the Homeworlds Regional and Sector Qualifiers were filed under a heading of
+  their own, with no expansion, as if they came from another event.
+
 ## [1.16.2] - 2026-10-12
 
 ### Fixed

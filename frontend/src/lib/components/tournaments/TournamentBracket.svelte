@@ -1,30 +1,38 @@
 <script module lang="ts">
-	type AnyRound = { matches: { original: boolean }[] };
+	import { bracketStart } from '$shared/bracket';
+
+	type AnyRound = {
+		matches: {
+			original: boolean;
+			entryId: number | null;
+			opponentEntryId: number | null;
+			winner: string;
+		}[];
+	};
 
 	/**
-	 * The rounds that are a bracket, read off their shape rather than their name.
-	 *
-	 * melee names the cut rounds nothing in particular - on most events they are
-	 * "Round 8", "Round 9", "Round 10", indistinguishable by name from the swiss
-	 * that preceded them - but a single-elimination bracket has a shape no swiss
-	 * round has: the last round is one match, the one before it two, then four,
-	 * each exactly half of the next. So the tail is walked backwards while that
-	 * halving holds, and whatever satisfies it is the cut.
-	 *
-	 * An event whose last round is not a single match has no bracket to draw: it
-	 * ended in swiss, or its top cut was never imported.
+	 * The rounds that are a bracket, by the same rule the import ranks the cut
+	 * with; see bracketStart. An event whose last round is not a single match has
+	 * no bracket to draw: it ended in swiss, or its top cut was never imported.
 	 */
 	export function bracketRounds<T extends AnyRound>(rounds: T[]): T[] {
-		const counts = rounds.map((round) => round.matches.filter((match) => match.original).length);
-		const last = counts.length - 1;
-		if (last < 0 || counts[last] !== 1) return [];
+		const start = bracketStart(
+			rounds.map((round) =>
+				round.matches
+					.filter((match) => match.original)
+					.map((match) => ({
+						players: [match.entryId, match.opponentEntryId] as [number | null, number | null],
+						winner:
+							match.winner === 'player'
+								? match.entryId
+								: match.winner === 'opponent'
+									? match.opponentEntryId
+									: null
+					}))
+			)
+		);
 
-		let first = last;
-		while (first > 0 && counts[first - 1] === counts[first] * 2) first -= 1;
-
-		// One match on its own is a final nobody had to play for: two rounds is the
-		// least that draws as a bracket.
-		return last - first < 1 ? [] : rounds.slice(first, last + 1);
+		return start === null ? [] : rounds.slice(start);
 	}
 </script>
 

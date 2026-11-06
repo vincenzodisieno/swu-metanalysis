@@ -1231,6 +1231,17 @@ e una scheda per ogni round con tutti gli accoppiamenti. Da lì si arriva alla
 lista di ogni giocatore, dove le carte sono raggruppate per tipo con la curva dei
 costi.
 
+La classifica è quella di melee, con un'eccezione: **chi ha fatto il taglio
+finale è ordinato da come l'ha lasciato il tabellone**. Chi vince la finale è
+primo, chi la perde secondo, poi chi è uscito in semifinale, poi ai quarti; fra
+due usciti allo stesso turno decide la classifica. Serve perché melee ricalcola la
+sua classifica solo quando l'organizzatore chiude l'evento, e fino ad allora
+quella che pubblica è ferma al turno prima: in testa c'è la prima testa di serie,
+anche se la finale l'ha vinta l'altro. I risultati delle partite invece ci sono
+già, e sono quelli a dire chi ha vinto. Da qui dipendono il vincitore mostrato
+nell'elenco, il piazzamento sulla scheda del giocatore e il filtro per
+piazzamento. Chi non ha fatto il taglio tiene la posizione che gli dà melee.
+
 Fra la classifica e i round ci sono tre schede che rispondono a quello che la
 classifica non dice.
 
