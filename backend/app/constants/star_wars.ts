@@ -435,8 +435,8 @@ export const PROMO_KITS: { set: string; programme: string; label: string; number
   { set: 'P26', programme: 'SQ', label: 'ASH', numbers: '50, 54, 56, 59-61, 204-239' },
   { set: 'P26', programme: 'SS', label: 'HMW', numbers: '26-31' },
   { set: 'P26', programme: 'PQ', label: 'HMW', numbers: '32-37' },
-  { set: 'P26', programme: 'SQ', label: 'HMW', numbers: '228-233' },
-  { set: 'P26', programme: 'RQ', label: 'HMW', numbers: '96-99, 101' },
+  { set: 'P26', programme: 'SQ', label: 'HMW', numbers: '228-233, 240-275' },
+  { set: 'P26', programme: 'RQ', label: 'HMW', numbers: '96-99, 101, 279-289' },
 ]
 
 /** `'70-79, 86'` is eleven collector numbers. */
