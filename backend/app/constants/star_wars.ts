@@ -233,7 +233,13 @@ export const CATALOG_TAB_ORDER = ['CONV', 'JUDGE', 'OTHER'] as const
  */
 export const PRINTING_FAMILIES: Record<string, readonly string[]> = {
   'Standard': ['Standard', 'Standard Foil', 'Hyperspace', 'Hyperspace Foil'],
-  'Prestige': ['Standard Prestige', 'Foil Prestige', 'Serialized Prestige'],
+  'Prestige': [
+    'Standard Prestige',
+    'Foil Prestige',
+    'Serialized Prestige',
+    'Serialized Prestige Rose Gold',
+    'Serialized Prestige Gold',
+  ],
   'Weekly Play': ['Weekly Play', 'Weekly Play Foil'],
 }
 

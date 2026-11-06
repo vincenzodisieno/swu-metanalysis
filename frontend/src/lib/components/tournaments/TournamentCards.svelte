@@ -4,6 +4,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { resolve } from '$lib/paths';
 	import CardImage from '$lib/components/common/CardImage.svelte';
+	import CardName from '$lib/components/common/CardName.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import type { Registry } from '$api-registry/schema';
 
@@ -43,14 +44,13 @@
 		<CardImage name={row.name} class="h-12 w-9 shrink-0 rounded bg-muted" />
 		<span class="flex min-w-0 flex-1 flex-col leading-tight">
 			{#if row.cardId === null}
-				<span class="min-w-0 truncate" title={row.name}>{row.name}</span>
+				<CardName name={row.name} />
 			{:else}
 				<a
 					href={resolve('/(site)/(public)/cards/[id]', { id: String(row.cardId) })}
 					class="min-w-0 truncate hover:underline"
-					title={row.name}
 				>
-					{row.name}
+					<CardName name={row.name} />
 				</a>
 			{/if}
 			<span class="truncate text-xs text-muted-foreground tabular-nums">{detail}</span>

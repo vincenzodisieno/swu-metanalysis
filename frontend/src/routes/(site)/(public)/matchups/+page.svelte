@@ -1,4 +1,6 @@
 <script lang="ts">
+	import CsvButton from '$lib/components/common/CsvButton.svelte';
+	import type { CsvColumn } from '$lib/csv';
 	import { deckLabel } from '$lib/utils';
 	import { get } from 'svelte/store';
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
@@ -172,6 +174,37 @@
 				report = result.data;
 			});
 	});
+
+	/**
+	 * The matrix as a file, one row per pair that met: a grid of percentages is
+	 * for reading, a long table is for a spreadsheet, and the count of matches
+	 * behind each rate travels with it.
+	 */
+	type CsvRow = {
+		player: Report['archetypes'][number];
+		opponent: Report['archetypes'][number];
+		cell: Report['cells'][number];
+	};
+	const csvRows = $derived(
+		(report?.cells ?? []).flatMap((cell): CsvRow[] => {
+			const player = report?.archetypes[cell.player];
+			const opponent = report?.archetypes[cell.opponent];
+			return player && opponent ? [{ player, opponent, cell }] : [];
+		})
+	);
+	const CSV_COLUMNS: CsvColumn<CsvRow>[] = [
+		{ label: m.csv_leader(), value: (row) => row.player.leader },
+		{ label: m.csv_base(), value: (row) => row.player.base },
+		{ label: m.csv_opponent_leader(), value: (row) => row.opponent.leader },
+		{ label: m.csv_opponent_base(), value: (row) => row.opponent.base },
+		{ label: m.csv_matches(), value: (row) => row.cell.matches },
+		{ label: m.csv_wins(), value: (row) => row.cell.wins },
+		{ label: m.csv_losses(), value: (row) => row.cell.losses },
+		{ label: m.csv_draws(), value: (row) => row.cell.draws },
+		{ label: m.csv_win(), value: (row) => row.cell.winPercentage },
+		{ label: m.csv_games(), value: (row) => row.cell.games },
+		{ label: m.csv_games_win(), value: (row) => row.cell.gameWinPercentage }
+	];
 
 	/** Cells arrive as a sparse list; the grid wants random access by index pair. */
 	const byPair = $derived.by(() => {
@@ -454,7 +487,11 @@
 	 inherited, it is the same height as the table on the standings page whatever
 	 sits above it. See fitViewport. -->
 <div class="flex flex-col gap-6">
-	<PageTitle title={m.matchups_title()} subtitle={m.matchups_subtitle()} />
+	<PageTitle title={m.matchups_title()} subtitle={m.matchups_subtitle()}>
+		{#snippet actions()}
+			<CsvButton filename="matchups" columns={CSV_COLUMNS} rows={csvRows} />
+		{/snippet}
+	</PageTitle>
 
 	<TimeWindows {query} />
 

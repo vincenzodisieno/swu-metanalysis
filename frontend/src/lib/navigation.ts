@@ -1,6 +1,9 @@
 import ChartColumn from '@lucide/svelte/icons/chart-column';
 import CreditCard from '@lucide/svelte/icons/credit-card';
 import Gavel from '@lucide/svelte/icons/gavel';
+import Heart from '@lucide/svelte/icons/heart';
+import ClipboardList from '@lucide/svelte/icons/clipboard-list';
+import FileInput from '@lucide/svelte/icons/file-input';
 import KeyRound from '@lucide/svelte/icons/key-round';
 import DoorOpen from '@lucide/svelte/icons/door-open';
 import Layers from '@lucide/svelte/icons/layers';
@@ -51,6 +54,9 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/organizers': Store,
 	'/where': MapPin,
 	'/cards': Layers,
+	'/lists': ClipboardList,
+	'/lists/import': FileInput,
+	'/wishlist': Heart,
 	'/sign-ins': DoorOpen,
 	'/entries': ScrollText,
 	'/users': Users,

@@ -117,7 +117,28 @@ export function navGroups(): NavGroup[] {
 			key: 'cards',
 			label: m.nav_catalog(),
 			icon: SECTION_ICONS['/cards'],
-			links: [{ href: resolve('/cards'), label: m.nav_catalog(), icon: SECTION_ICONS['/cards'] }]
+			links: [
+				{ href: resolve('/cards'), label: m.nav_catalog(), icon: SECTION_ICONS['/cards'] },
+				{
+					href: resolve('/lists/import'),
+					label: m.nav_import_list(),
+					icon: SECTION_ICONS['/lists/import']
+				},
+				// A reader's own lists and wishes: hidden rather than refused, for
+				// the reason given on the organizers entry.
+				{
+					href: resolve('/lists'),
+					label: m.nav_my_lists(),
+					icon: SECTION_ICONS['/lists'],
+					show: authState.isAuthenticated
+				},
+				{
+					href: resolve('/wishlist'),
+					label: m.nav_wishlist(),
+					icon: SECTION_ICONS['/wishlist'],
+					show: authState.isAuthenticated
+				}
+			].filter((link) => !('show' in link) || link.show)
 		},
 		{
 			key: 'news',

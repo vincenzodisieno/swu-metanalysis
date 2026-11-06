@@ -76,7 +76,7 @@ type OfficialExpansion = {
   sortValue?: number | null
 }
 
-type OfficialCard = {
+export type OfficialCard = {
   cardUid?: string | null
   title?: string | null
   subtitle?: string | null
@@ -135,21 +135,39 @@ const UNLISTED_VARIANTS: Record<string, string> = {
 }
 
 /**
+ * The same gap in an expansion, whose serial code leads with the set's own
+ * number instead of its code: `06361125` is set 06, kind 36. The Carbonite
+ * edition of Secrets of Power prints its serialized prestige again in rose gold
+ * (36) and gold (37), under the serialized one's own number, and both come back
+ * with no variant type - read as `Standard` they were filed among the card's
+ * plain printings, where nobody looking for a prestige would find them.
+ */
+const UNLISTED_EXPANSION_VARIANTS: Record<string, string> = {
+  '36': 'Serialized Prestige Rose Gold',
+  '37': 'Serialized Prestige Gold',
+}
+
+/**
  * What kind of printing this is, in the publisher's own words.
  *
  * A printing is occasionally two things at once - a foil weekly play - and
  * both names are kept, joined, rather than one being picked: the pair is what
  * distinguishes it from the plain weekly play beside it.
  *
- * The serial code is read only against the card's own set: the expansions
- * spell theirs another way - `0101029` - and have every kind named anyway.
+ * The serial code is read against the card's own set for the promo sets, and
+ * by its number for the expansions, which spell theirs another way -
+ * `06361125`.
  */
-const variantLabel = (card: OfficialCard, set: string): string => {
+export const variantLabel = (card: OfficialCard, set: string): string => {
   const listed = namedList(card.variantTypes).join(' ')
   if (listed) return listed
 
-  const code = card.serialCode?.toUpperCase().match(new RegExp(`^${set}(\\d{2})\\d{4}$`))?.[1]
-  return (code && UNLISTED_VARIANTS[code]) || 'Standard'
+  const serial = card.serialCode?.toUpperCase() ?? ''
+  const code = serial.match(new RegExp(`^${set}(\\d{2})\\d{4}$`))?.[1]
+  const kind = serial.match(/^\d{2}(\d{2})\d{3,4}$/)?.[1]
+  return (
+    (code && UNLISTED_VARIANTS[code]) || (kind && UNLISTED_EXPANSION_VARIANTS[kind]) || 'Standard'
+  )
 }
 
 /** Oldest expansion first; see resolveNamesWith for why a reprint must not answer. */

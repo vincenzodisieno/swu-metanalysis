@@ -64,12 +64,13 @@
 				 what a segmented control is, and at 390px it is a little wider than
 				 the screen. -->
 			<div class="-mx-1 flex overflow-x-auto px-1" role="group" aria-label={m.catalog_view_label()}>
-				{#each ['', ...COLLECTION_VIEWS] as const as option (option)}
+				{#each ['', ...COLLECTION_VIEWS.filter((entry) => entry !== 'playset')] as const as option (option)}
+					{@const on = view === option || (option === 'missing' && view === 'playset')}
 					<button
 						type="button"
-						class={tab(view === option)}
-						aria-pressed={view === option}
-						onclick={() => (view = option)}
+						class={tab(on)}
+						aria-pressed={on}
+						onclick={() => (view = option === 'missing' && view === 'playset' ? 'playset' : option)}
 					>
 						{viewLabels()[option]}
 						{#if option === 'lent' && summary && summary.lent > 0}
@@ -94,6 +95,30 @@
 				{m.catalog_collect_mode()}
 			</button>
 		</div>
+
+		<!-- Two answers to "what am I missing": a collector wants one of each, a
+			 player wants a playset. Asked here, under the choice it refines. -->
+		{#if view === 'missing' || view === 'playset'}
+			<div class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+				<span>{m.catalog_missing_for()}</span>
+				<button
+					type="button"
+					class={tab(view === 'missing')}
+					aria-pressed={view === 'missing'}
+					onclick={() => (view = 'missing')}
+				>
+					{m.catalog_missing_collection()}
+				</button>
+				<button
+					type="button"
+					class={tab(view === 'playset')}
+					aria-pressed={view === 'playset'}
+					onclick={() => (view = 'playset')}
+				>
+					{m.catalog_missing_playset()}
+				</button>
+			</div>
+		{/if}
 
 		{#if collecting}
 			<div class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">

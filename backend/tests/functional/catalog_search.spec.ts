@@ -241,6 +241,37 @@ test.group('Catalog by collection', () => {
     // Nobody signed in: there is no collection to narrow by, so nothing is narrowed.
     assert.lengthOf(await found(client, { collection: 'owned' }), 2)
   })
+
+  test('for play, a card short of three copies is still missing', async ({ client, assert }) => {
+    const reader = await User.create({
+      fullName: 'Playset Reader',
+      email: `playset-${Date.now()}-${seq++}@example.com`,
+      password: 'password123',
+      emailVerifiedAt: DateTime.now(),
+    })
+    const single = await printing()
+    const full = await printing()
+    const leader = await printing({ type: 'Leader' })
+    for (const [variant, quantity] of [
+      [single.variant, 1],
+      [full.variant, 3],
+      [leader.variant, 1],
+    ] as const) {
+      await CollectionItem.create({
+        userId: reader.id,
+        cardVariantId: variant.id,
+        locale: null,
+        quantity,
+        note: null,
+      })
+    }
+
+    // One copy is a collected card and an unfinished playset; a leader needs one.
+    assert.deepEqual(await found(client, { collection: 'missing' }, { user: reader }), [])
+    assert.deepEqual(await found(client, { collection: 'playset' }, { user: reader }), [
+      single.card.id,
+    ])
+  })
 })
 
 test.group('Catalog facets', () => {

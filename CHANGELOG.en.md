@@ -6,6 +6,47 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.18.0] - 2026-11-06
+
+### Added
+
+- **A ready list for every archetype.** An archetype's page has a list built
+  from its results: the cards nearly everyone plays, plus the ones whose lists
+  won the most against the lists without them, without being fooled by one lucky
+  weekend. One click copies it in swudb's format, or as text.
+- **How much of a list you already own.** Under the suggested list and under
+  every imported list: the share you own, the missing cards, what completing it
+  costs and which copies are lent out right when you need them.
+- **Import a list.** Paste swudb's JSON or a text list: the site recognises the
+  archetype, marks every card as pillar, common, rare pick or never played, says
+  what is missing compared with the other lists and shows the matchups. A list
+  from a past meta is compared with the last expansion its archetype was played
+  in.
+- **My lists.** Imported lists can be saved, stay private and can be shared with
+  a link you can withdraw at any time.
+- **Wishlist.** The cards you want and how many copies in all: the ones you
+  count in the collection are taken off by themselves. Filled from a list in one
+  click or from a card's page, and shared with a link: whoever opens it with an
+  account sees which of those cards they have to give you.
+- **Missing, for play.** In the catalog, besides the cards you lack, the ones you
+  hold fewer than three copies of (one for leaders and bases), across every
+  printing.
+- **CSV export** of the standings, the matchups, an archetype's cards and a
+  tournament's standings, with the filters you have on.
+- **A card's name shows the card**: hover it, wherever it appears.
+- **Easier *Count copies***: a sticky bar with the language, a field to jump to a
+  collector number and a way back to the top.
+
+### Fixed
+
+- **Secrets of Power's gold and rose gold serialized** sit under the card's
+  Prestige. They used to land among its plain printings, where nobody looked
+  for a prestige; copies already counted stay and move under the Prestige.
+- **The catalog keeps loading** the next cards after coming back from a card:
+  before, it stopped at the bottom of the list.
+- **Coming back from a card, the catalog is where you left it**, not at the
+  start of the expansion.
+
 ## [1.17.0] - 2026-11-06
 
 ### Added

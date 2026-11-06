@@ -29,6 +29,22 @@ export const setPrintingValidator = vine.create({
   quantity: vine.number().min(0).withoutDecimals().max(9999),
 })
 
+/**
+ * A list to hold the collection against: names as a decklist spells them, and
+ * how many of each it needs. Capped at a deck and a sideboard's worth with room
+ * to spare, since a list is the only thing anyone sends here.
+ */
+export const coverageValidator = vine.create({
+  cards: vine
+    .array(
+      vine.object({
+        name: vine.string().trim().minLength(1).maxLength(200),
+        quantity: vine.number().positive().withoutDecimals().max(99),
+      })
+    )
+    .maxLength(120),
+})
+
 /** The printing itself never moves: a copy that turned out to be the foil is a
  *  different object, so it is removed and the right one added. */
 export const updateCollectionItemValidator = vine.create({

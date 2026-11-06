@@ -714,6 +714,35 @@ export class RoundSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class SavedDeckSchema extends BaseModel {
+  static $columns = ['baseCardId', 'baseName', 'cards', 'createdAt', 'id', 'leaderCardId', 'leaderName', 'name', 'shareToken', 'source', 'updatedAt', 'userId'] as const
+  $columns = SavedDeckSchema.$columns
+  @column()
+  declare baseCardId: number | null
+  @column()
+  declare baseName: string | null
+  @column()
+  declare cards: any
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare leaderCardId: number | null
+  @column()
+  declare leaderName: string | null
+  @column()
+  declare name: string
+  @column()
+  declare shareToken: string | null
+  @column()
+  declare source: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number
+}
+
 export class SignInSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'kind', 'updatedAt', 'userId'] as const
   $columns = SignInSchema.$columns
@@ -812,4 +841,42 @@ export class UserSchema extends BaseModel {
   declare scopeFilters: any | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class WishlistItemSchema extends BaseModel {
+  static $columns = ['cardId', 'cardKey', 'createdAt', 'id', 'note', 'quantity', 'source', 'updatedAt', 'userId'] as const
+  $columns = WishlistItemSchema.$columns
+  @column()
+  declare cardId: number
+  @column()
+  declare cardKey: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare note: string | null
+  @column()
+  declare quantity: number
+  @column()
+  declare source: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number
+}
+
+export class WishlistShareSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'token', 'updatedAt', 'userId'] as const
+  $columns = WishlistShareSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare token: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number
 }

@@ -691,6 +691,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckCards']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'meta.meta.deck_suggestion': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/meta/deck-suggestion'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/meta').deckSuggestionValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckSuggestion']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckSuggestion']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'meta.meta.deck_trend': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/meta/deck-trend'
@@ -1135,6 +1147,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['summary']>>>
     }
   }
+  'collection.collection.coverage': {
+    methods: ["POST"]
+    pattern: '/api/v1/collection/coverage'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/collection').coverageValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/collection').coverageValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['coverage']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['coverage']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'collection.collection.for_card': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/collection/cards/:id'
@@ -1193,6 +1217,210 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['destroy']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['destroy']>>>
+    }
+  }
+  'wishlist.wishlist.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/wishlist'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['index']>>>
+    }
+  }
+  'wishlist.wishlist.for_card': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/wishlist/cards/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['forCard']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['forCard']>>>
+    }
+  }
+  'wishlist.wishlist.share_state': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/wishlist/share'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['shareState']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['shareState']>>>
+    }
+  }
+  'wishlist.wishlist.share': {
+    methods: ["POST"]
+    pattern: '/api/v1/wishlist/share'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/wishlist').shareWishlistValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/wishlist').shareWishlistValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['share']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['share']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'wishlist.wishlist.set': {
+    methods: ["PUT"]
+    pattern: '/api/v1/wishlist'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/wishlist').setWishValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/wishlist').setWishValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['set']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['set']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'wishlist.wishlist.add_many': {
+    methods: ["POST"]
+    pattern: '/api/v1/wishlist/many'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/wishlist').addWishesValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/wishlist').addWishesValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['addMany']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['addMany']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'wishlist.wishlist.update': {
+    methods: ["PUT"]
+    pattern: '/api/v1/wishlist/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/wishlist').updateWishValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/wishlist').updateWishValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'wishlist.wishlist.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/wishlist/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['destroy']>>>
+    }
+  }
+  'saved_decks.decks.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/saved-decks'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['index']>>>
+    }
+  }
+  'saved_decks.decks.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/saved-decks/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/deck').savedDeckScopeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['show']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'saved_decks.decks.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/saved-decks'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/deck').createSavedDeckValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/deck').createSavedDeckValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'saved_decks.decks.update': {
+    methods: ["PUT"]
+    pattern: '/api/v1/saved-decks/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/deck').updateSavedDeckValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/deck').updateSavedDeckValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'saved_decks.decks.share': {
+    methods: ["POST"]
+    pattern: '/api/v1/saved-decks/:id/share'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/deck').shareSavedDeckValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/deck').shareSavedDeckValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['share']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['share']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'saved_decks.decks.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/saved-decks/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['destroy']>>>
+    }
+  }
+  'decks.decks.analyze': {
+    methods: ["POST"]
+    pattern: '/api/v1/decks/analyze'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/deck').analyzeDeckValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/deck').analyzeDeckValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['analyze']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['analyze']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'decks.decks.shared': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/decks/shared/:token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { token: ParamValue }
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/deck').savedDeckScopeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['shared']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['shared']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'wishlists.wishlist.shared': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/wishlists/shared/:token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { token: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['shared']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['shared']>>>
     }
   }
   'loans.loans.index': {

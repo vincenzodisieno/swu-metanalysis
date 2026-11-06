@@ -99,7 +99,7 @@ export function tileFinishes(card: CatalogCard): (CatalogFinish & { label: strin
 			? m.catalog_printing_normal()
 			: variant === family
 				? variant
-				: variant.replace(family, '').trim() || variant;
+				: variant.replace(family, '').replace(/\s+/g, ' ').trim() || variant;
 
 	return finishes.map((finish) => {
 		const label = short(finish.variantType);
@@ -114,6 +114,7 @@ export const viewLabels = (): Record<CollectionView | '', string> => ({
 	'': m.catalog_view_all(),
 	owned: m.catalog_view_owned(),
 	missing: m.catalog_view_missing(),
+	playset: m.catalog_view_playset(),
 	lent: m.catalog_view_lent(),
 	borrowed: m.catalog_view_borrowed()
 });

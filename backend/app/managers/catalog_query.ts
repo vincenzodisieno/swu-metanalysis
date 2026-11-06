@@ -4,7 +4,8 @@ import type { Filter } from '#managers/filters'
 import type { ModifierMap } from '#managers/modifiers'
 import type { ListFilter } from '#constants/list_query'
 import { CARD_SEARCH_MAX, COLLECTION_VIEWS, type CollectionView } from '#constants/catalog'
-import { printingFamilySql } from '#constants/star_wars'
+import { isTokenSql, printingFamilySql } from '#constants/star_wars'
+import { PLAYSET_COPIES } from '#constants/catalog'
 import transactionService from '#services/transaction_service'
 
 type CardQuery = ModelQueryBuilderContract<typeof Card, Card>
@@ -219,6 +220,16 @@ export function collectionView(query: CardQuery, view: unknown, owner: number | 
       return query.whereRaw(`exists (${held})`, [owner])
     case 'missing':
       return query.whereRaw(`not exists (${held})`, [owner])
+    case 'playset':
+      return query.whereRaw(
+        `${printingFamilySql('cards')} = 'Standard' and not ${isTokenSql('cards')}
+         and (select coalesce(sum(ci.quantity), 0) from collection_items ci
+              join card_variants v on v.id = ci.card_variant_id
+              join cards c on c.id = v.card_id
+              where ci.user_id = ? and c.key = cards.key)
+           < (case when cards.type in ('Leader', 'Base') then 1 else ${PLAYSET_COPIES} end)`,
+        [owner]
+      )
     case 'lent':
       return query.whereRaw(`exists (${onLoan('lender_id')})`, [owner])
     case 'borrowed':

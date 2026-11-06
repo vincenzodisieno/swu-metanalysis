@@ -12,6 +12,7 @@
 	import { cardArtState } from '$lib/cards.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
+	import CardName from '$lib/components/common/CardName.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import WeekendLive from '$lib/components/meta/WeekendLive.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
@@ -342,7 +343,7 @@
 		<a href={cardHref(card)} class="flex min-w-0 items-center gap-2 hover:underline">
 			<CardImage name={card.name} class="h-12 w-9 shrink-0 bg-muted" />
 			<div class="flex min-w-0 flex-col leading-tight">
-				<span class="truncate text-sm">{card.name}</span>
+				<CardName name={card.name} class="text-sm" />
 				<span class="truncate text-xs text-muted-foreground tabular-nums">{detail}</span>
 			</div>
 		</a>

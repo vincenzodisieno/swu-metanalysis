@@ -1548,6 +1548,74 @@ export default class MetaManager {
   }
 
   /**
+   * The most recent expansion an archetype has readable lists in, under every
+   * other filter in force - the format, the country - but whatever the set.
+   *
+   * For a list pasted from an older meta: compared only with the latest
+   * expansion, a deck nobody plays any more has nothing to be held against,
+   * when the last expansion it was played in has hundreds of lists.
+   */
+  async getLatestSetFor(
+    leader: string,
+    base: string,
+    filters: ListFilter[] = []
+  ): Promise<string | null> {
+    const trx = transactionService.getTransaction()
+    const scope = mergeScopes(
+      tournamentScope(filters.filter((filter) => filter.field !== 'set')),
+      entryScope(filters)
+    )
+    const result = await trx.rawQuery(
+      `select t.set
+       from entries e
+       join tournaments t on t.id = e.tournament_id
+       left join cards lc on lc.id = e.leader_card_id
+       left join cards bc on bc.id = e.base_card_id
+       where ${LEADER} = :leader and ${BASE} = :base and t.set is not null
+         and ${COUNTABLE_DECK}${scope.sql}
+       group by t.set
+       order by max(t.date) desc
+       limit 1`,
+      { leader, base, ...scope.bindings }
+    )
+    const row = (result.rows as { set: string }[])[0]
+    return row?.set ?? null
+  }
+
+  /**
+   * The leader and base printings an archetype's lists actually register.
+   *
+   * An archetype names a base by its aspect - "Command Splash" is any common
+   * Command base of the splash sets - and a decklist has to name one card. The
+   * commonest wins, among the lists in scope; null where none of them resolved.
+   */
+  async getArchetypePrintings(
+    leader: string,
+    base: string,
+    filters: ListFilter[] = []
+  ): Promise<{ leaderCardId: number | null; baseCardId: number | null }> {
+    const trx = transactionService.getTransaction()
+    const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
+
+    const result = await trx.rawQuery(
+      `select mode() within group (order by e.leader_card_id)
+                filter (where e.leader_card_id is not null) as leader_card_id,
+              mode() within group (order by e.base_card_id)
+                filter (where e.base_card_id is not null) as base_card_id
+       from entries e
+       join tournaments t on t.id = e.tournament_id
+       left join cards lc on lc.id = e.leader_card_id
+       left join cards bc on bc.id = e.base_card_id
+       where ${LEADER} = :leader and ${BASE} = :base${scope.sql}`,
+      { leader, base, ...scope.bindings }
+    )
+
+    const row = (result.rows as Record<string, unknown>[])[0] ?? {}
+    const id = (value: unknown) => (value === null || value === undefined ? null : Number(value))
+    return { leaderCardId: id(row.leader_card_id), baseCardId: id(row.base_card_id) }
+  }
+
+  /**
    * Per-card win rate inside one archetype, split by how many copies a deck
    * ran in the main deck and in the sideboard.
    *

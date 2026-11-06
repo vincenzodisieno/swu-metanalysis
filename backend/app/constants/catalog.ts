@@ -30,8 +30,16 @@ export const CARD_RARITIES = ['Common', 'Uncommon', 'Rare', 'Special', 'Legendar
  * tile's badge shows, so the filter and the number under the picture can never
  * disagree. `lent` is copies of yours somebody else is holding, `borrowed` is
  * copies of somebody else's you are.
+ *
+ * `playset` is "missing" for somebody who plays: the cards held in fewer copies
+ * than a deck can run - three, or one for a leader or a base - counted across
+ * every printing, since a deck does not care which. One tile per card, the
+ * plain one, because the question is about the card and not about a version.
  */
-export const COLLECTION_VIEWS = ['owned', 'missing', 'lent', 'borrowed'] as const
+export const COLLECTION_VIEWS = ['owned', 'missing', 'playset', 'lent', 'borrowed'] as const
+
+/** How many copies of a card a deck can hold, by type. */
+export const PLAYSET_COPIES = 3
 
 export type CollectionView = (typeof COLLECTION_VIEWS)[number]
 

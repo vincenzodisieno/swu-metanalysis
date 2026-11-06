@@ -166,6 +166,17 @@ darebbe risposte diverse dalla scheda che apri cliccandoci sopra.
 qualcuno gli fa vedere esattamente la stessa vista, filtri compresi. Chi lo
 riceve non si vede sovrascritto il proprio ambito.
 
+## Esportare i dati
+
+La classifica del meta, la matrice degli scontri, le tabelle delle carte di un
+archetipo e la classifica di un torneo hanno un pulsante **CSV**. Scarica
+**esattamente la tabella che vedi**: con i filtri attivi, la stessa popolazione
+e lo stesso ordine, e con tutte le colonne, anche quelle che hai nascosto. I
+numeri sono scritti col punto, come li leggono tutti i fogli di calcolo, e le
+percentuali sono già in punti percentuali. Gli scontri escono come un elenco di
+coppie, una riga per archetipo e avversario, con i match su cui poggia ogni
+percentuale.
+
 ## Tornare indietro ti riporta dov'eri
 
 Aprire un dettaglio e tornare indietro col pulsante del browser rimette la
@@ -472,6 +483,57 @@ I tre pulsanti e la scelta dell'avversario **non riempiono la cronologia**: sono
 viste della stessa pagina, quindi «Torna alla classifica» torna alla classifica
 invece di ripercorrere una per una le popolazioni che hai provato.
 
+### La lista automatica
+
+Sopra le tabelle delle carte c'è **una lista costruita dai risultati
+dell'archetipo**, con lo stesso ambito e la stessa popolazione scelti per le
+tabelle: con *Top 8* attivo, è la lista delle top 8. Si costruisce in due passi.
+
+- **I pilastri**: le carte che almeno l'80% delle liste gioca nel main. Sono
+  l'archetipo, non una scelta, ed entrano per prime.
+- **Le scelte per il rendimento**: i posti che restano vanno alle carte con cui
+  le liste hanno vinto di più rispetto alle liste dello stesso archetipo che non
+  le giocano. I risultati di poche partite vengono riportati verso la media
+  dell'archetipo, tanto più quanto meno partite ci sono: una carta giocata da
+  due liste in un buon weekend non scavalca una carta che ha reso su centinaia
+  di game. Una carta giocata da una lista sola non entra.
+- Se i posti non bastano a riempirsi così, **per arrivare a 50** entrano le più
+  giocate fra quelle rimaste.
+
+Le copie di ogni carta sono il numero che ha reso di più, con la stessa
+correzione: quasi sempre è quello che gioca la maggior parte delle liste. Il
+**sideboard**, dieci carte, si riempie con quelle che più liste tengono nel side,
+perché il rendimento di una carta di side dipende dagli scontri in cui la si
+porta dentro e dice poco sulla carta. Leader e base sono le stampe che queste
+liste registrano più spesso.
+
+Ogni riga dice quante liste giocano la carta e quanti **punti di vittoria** porta
+rispetto a chi non la gioca. Va letto su quella base: *+3* vuol dire che le
+liste con quella carta hanno vinto tre punti più delle altre dello stesso
+archetipo, ed è tanto, perché il confronto è fra liste quasi uguali. Un trattino
+vuol dire che la giocano tutte: non c'è un gruppo senza con cui confrontarla.
+Con poche liste in ambito la lista lo dice da sé: va presa come uno spunto.
+
+**Copia JSON per swudb** mette negli appunti la lista nel formato che swudb
+importa. *Copia come testo* la dà divisa in Leader, Base, Deck e Sideboard, da
+incollare in una chat. *Scarica .json* la salva come file.
+
+### Quanto ne hai già
+
+Sotto la lista, con un account, c'è **quanto di quella lista hai già**, leader e
+base compresi: le copie che possiedi su quelle che servono, con una barra.
+Contano tutte le stampe e tutte le lingue di una carta, perché a un mazzo non
+importa se la terza copia è una hyperspace. Sotto ci sono le carte che mancano,
+con quante ne hai, e **quanto costa completarla** alla stampa normale, che è il
+modo più economico di avere la carta. Le carte senza prezzo sono dette a parte.
+
+Se alcune copie che possiedi sono **in prestito**, il riquadro lo dice: la lista
+la possiedi, ma per giocarla adesso ti mancano quelle che ha qualcun altro. Le
+copie che hai ricevuto in prestito contano invece come disponibili.
+
+*Aggiungi le mancanti ai desideri* mette le carte che mancano nella lista dei
+desideri, con il numero di copie che la lista richiede.
+
 **In fondo**, due riquadri affiancati: **tutti i matchup** del mazzo, ordinati
 per percentuale di vittoria con quelli su pochi match in coda e in grigio, e le
 **liste vere** di quell'archetipo. Anche questi scorrono dentro di sé: non c'è
@@ -486,6 +548,10 @@ carte, che si leggono sulle stesse liste elencate qui.
 
 Stessa cosa per i nomi propri: **il nome di un giocatore apre la sua scheda** e
 **il nome di un torneo apre l'evento**, in ogni elenco in cui compaiono.
+
+E **il nome di una carta mostra la carta**: col mouse sopra, ovunque compaia —
+una decklist, le tabelle di un archetipo, la dashboard — si apre l'immagine,
+come sulle miniature. Su telefono si tocca la miniatura accanto.
 
 ---
 
@@ -1144,6 +1210,54 @@ lista è stata registrata in un'altra: il testo originale di chi l'ha scritta
 resta leggibile passandoci sopra il mouse, perché è quello che spiega perché una
 riga eventualmente non si è risolta.
 
+## Importare una lista
+
+*Importa una lista*, nel menu delle carte, legge una lista incollata. Vanno bene
+il **JSON di swudb**, il **testo a sezioni** (Leader, Base, Deck o Main,
+Sideboard, con un numero e un nome per riga) e anche **righe senza sezioni**:
+in quel caso leader e base si riconoscono dal tipo della carta. Non serve un
+account.
+
+La lista viene **confrontata con le liste dello stesso archetipo**, nello stesso
+ambito con cui si apre la pagina del meta. In cima c'è l'archetipo riconosciuto,
+su quante liste si regge il confronto e quanto vince. Se nell'espansione scelta
+quell'archetipo **non ha liste** — una lista di un meta passato — il confronto
+passa da solo all'**ultima espansione in cui è stato giocato**, e la pagina dice
+quale. Poi ogni carta porta un
+segno di come sta nel suo archetipo:
+
+| Segno | Cosa vuol dire |
+| --- | --- |
+| **pilastro** | la gioca almeno l'80% delle liste |
+| **comune** | la gioca almeno un terzo delle liste |
+| **scelta rara** | la gioca qualcuno, meno di un terzo |
+| **mai giocata** | nessuna lista dell'archetipo, in ambito, l'ha nel main |
+
+Accanto ci sono la quota di liste, **di solito N** quando il numero di copie
+che ha reso di più è diverso dal tuo, e i punti di vittoria rispetto a chi non
+la gioca, letti come nella lista automatica. *Mai giocata* non è un giudizio: è
+una carta su cui il meta non ha ancora una risposta.
+
+Sotto ci sono **le carte che quasi tutte le liste giocano e questa no**, i
+**matchup dell'archetipo** (i migliori e i peggiori fra quelli con almeno cinque
+match), gli eventuali problemi della lista (manca il leader, il main ha meno di
+50 carte, una carta compare più di tre volte) e, con un account, **quanto ne hai
+già**, come sotto la lista automatica.
+
+### Le mie liste
+
+Con un account, una lista importata si **salva**: resta in *Le mie liste*, ed è
+**privata**. Ogni volta che la riapri il confronto è rifatto sul meta di quel
+giorno, non su quello del giorno in cui l'hai salvata. Una lista non si
+modifica carta per carta: si **sostituisce** incollando la versione nuova, che è
+come la consegnano tutti gli strumenti di deckbuilding.
+
+**Crea un link** la rende visibile a chi ha il link, senza account e senza il
+tuo nome: vede la lista e il suo confronto, e se ha un account anche quanto di
+quella lista possiede lui. **Ritira il link** lo disattiva subito; se lo crei di
+nuovo, il link è un altro, quindi quello vecchio non torna a funzionare. I link
+condivisi non finiscono nei motori di ricerca.
+
 ## Scontri
 
 La matrice completa: percentuale di match vinti dal mazzo in **riga** contro
@@ -1507,7 +1621,8 @@ Il numero è quello **di quella versione**, non della carta intera, e somma
 tutti i suoi gradi in tutte le lingue. La griglia mostra una piastrella per
 versione — Standard, Prestige, Weekly Play (il promo dei tornei) — e ognuna
 risponde per sé: la Standard conta normale, foil, hyperspace e hyperspace foil,
-la Prestige conta normale, foil e serialized.
+la Prestige conta normale, foil e serialized (in Secrets of Power anche le
+serialized gold e rose gold dell'edizione Carbonite).
 
 Toccando una piastrella la carta si apre **su quella versione**: dalla Prestige
 si arriva alla Prestige, con la sua figura, il suo numero di collezione e i suoi
@@ -1524,8 +1639,8 @@ c'è in cima a *Prezzo e stampe*, e da lì la carta nuova si apre già su quel
 riquadro: un raccoglitore si segna carta dopo carta, senza risalire ogni volta
 oltre l'immagine. Con una tastiera funzionano anche le frecce sinistra e destra.
 Passare da una carta all'altra non riempie la cronologia: *Torna al catalogo*, e
-il tasto indietro del browser, riportano al catalogo da cui eri partito, non alla
-carta di prima.
+il tasto indietro del browser, riportano al catalogo da cui eri partito, nel
+punto in cui eri, non alla carta di prima.
 
 Nel riquadro **Prezzo e stampe** c'è una riga per ogni grado della versione
 scelta, ciascuna con i suoi pulsanti `−` e `+`: per segnare una Prestige foil non
@@ -1563,12 +1678,19 @@ oltre a *Tutte*:
 | Scelta | Cosa mostra |
 | --- | --- |
 | **Le mie** | le versioni di cui hai almeno una copia |
-| **Mi mancano** | quelle di cui non ne hai nessuna |
+| **Mi mancano** | quelle di cui non ne hai nessuna, oppure, scegliendo *per giocare*, quelle di cui hai meno di 3 copie |
 | **Prestate** | quelle di cui qualcuno ha una tua copia in mano |
 | **Ricevute** | quelle di cui tu hai una copia di qualcun altro |
 
 Rispondono per versione, come il numero sotto ogni carta: con due Standard Foil
 la carta normale è fra *Le mie*, ma la sua Prestige può essere fra *Mi mancano*.
+
+*Mi mancano* ha due letture. **Per collezione** sono le versioni di cui non hai
+nessuna copia. **Per giocare** sono le carte di cui hai meno copie di quante ne
+regge un mazzo: tre, e una sola per leader e basi. Le copie si contano su tutte
+le stampe e tutte le versioni della carta, perché a un mazzo non importa quale
+sia, e ogni carta compare una volta sola, con sotto quante ne hai su quante
+servono (*1/3*).
 Si combinano con tutto il resto — set, ricerca, filtri — quindi «le carte di
 Ashes of the Empire che mi mancano, solo leader» è una scelta per cosa.
 
@@ -1595,10 +1717,18 @@ comuni che non gioca nessuno non servono.
 una: si sceglie il set, si cerca, si tocca `+`. Sotto ogni carta compare **una
 riga per ogni stampa di quella versione**, ciascuna col suo `−` e `+`: sotto la
 Standard la normale, la foil, la hyperspace e la hyperspace foil; sotto la
-Prestige la normale, la foil e la serialized. Così un raccoglitore si segna
-nell'ordine in cui è, carta per carta, comprese quelle lucide. Le copie contano
-nella lingua scelta accanto al pulsante, che di partenza è *Non indicata* come
-nella scheda della carta.
+Prestige la normale, la foil, la serialized e, dove esistono, le serialized gold
+e rose gold. Così un raccoglitore si segna nell'ordine in cui è, carta per carta,
+comprese quelle lucide. Le carte successive si caricano da sole man mano che
+scendi, e aprendo una carta per controllarla si torna al catalogo nel punto in
+cui eri. Le copie contano nella lingua scelta accanto al pulsante, che di
+partenza è *Non indicata* come nella scheda della carta.
+
+Mentre segni le copie, sotto l'intestazione resta **una barra fissa** con la
+lingua delle copie, un campo **N°** e un pulsante per tornare in cima. Scrivendo
+un numero di collezione la griglia porta a quella carta, caricando prima le
+pagine che non erano ancora arrivate: un raccoglitore ordinato per numero si
+riprende dal punto in cui eri senza scorrere.
 
 ## Prestiti
 
@@ -1646,6 +1776,28 @@ scriverci «1» cancellerebbe il fatto che ne erano uscite tre.
 **Solo chi ha prestato può segnare la restituzione**, perché il registro dice
 dove sono le sue carte e solo lui sa che sono tornate. Chi ha ricevuto vede le
 stesse righe senza pulsanti.
+
+## Lista dei desideri
+
+*Desiderati*, nel menu delle carte, sono le carte che vuoi, ciascuna con
+**quante copie vuoi avere in tutto**, non quante comprarne. Le copie che hai
+in collezione **si scalano da sole**: ogni riga dice quante ne vuoi, quante ne
+hai e quante mancano, e quando la collezione arriva al numero la riga si spegne
+senza che tu debba toccarla. In cima ci sono le copie mancanti in tutto e quanto
+costano alla stampa normale; *Copia come testo* dà l'elenco di quel che manca,
+da mandare a un negozio o da portare a uno scambio.
+
+**Crea un link** la fa vedere a chi lo riceve, senza il tuo nome: solo le carte
+che ti mancano ancora, con quante copie. Chi la apre con un account vede anche,
+accanto a ogni carta, **quante copie ne ha lui da darti** (le sue, meno quelle
+che ha prestato), e quelle che può darti salgono in cima. Come per le liste, il
+link si ritira, e ricreato è un altro.
+
+Ci si arriva in tre modi: dal pulsante *Aggiungi le mancanti ai desideri* sotto
+una lista automatica o una lista importata, che usa il numero di copie della
+lista e non abbassa mai un desiderio già più alto; dalla scheda di una carta,
+con il `−` e il `+` accanto a *Nei desideri*; e direttamente dalla lista, che si
+corregge con gli stessi pulsanti.
 
 ## Catalogo carte
 
@@ -1835,9 +1987,11 @@ davvero, quindi non tutte le carte hanno gli stessi gradi:
 - le **promo** hanno normale e foil, e nessuna hyperspace;
 - **leader e basi** spesso hanno solo la normale e la hyperspace.
 
-Le tirature dentro una tiratura non ci sono: la serialized *gold* e *rose gold*
-di Secrets of Power è una serie dentro la serie, e di quarantadue stampe solo
-sei hanno mai avuto una quotazione.
+Le **serialized gold e rose gold** di Secrets of Power, che escono solo nelle
+buste dell'edizione Carbonite, stanno anch'esse sotto *Prestige*, una riga
+ciascuna, con lo stesso numero di collezione della serialized. Si segnano nella
+collezione come le altre; il negozio di norma non le quota, quindi quasi sempre
+compaiono senza prezzo.
 
 Alcune versioni compaiono **senza prezzo**. Il prezzo si aggancia carta per
 carta, e per certe vesti il negozio non vende un prodotto separato: i premi

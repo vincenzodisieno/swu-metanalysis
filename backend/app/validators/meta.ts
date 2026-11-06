@@ -3,6 +3,12 @@ import { listQueryFields } from '#validators/common'
 import { META_CUTS, META_DIMENSIONS } from '#constants/meta'
 import { TREND_BUCKETS } from '#managers/meta_manager'
 
+export const deckSuggestionValidator = vine.create({
+  ...listQueryFields,
+  leader: vine.string().trim().minLength(1),
+  base: vine.string().trim().minLength(1),
+})
+
 export const deckCardsValidator = vine.create({
   ...listQueryFields,
   leader: vine.string().trim().minLength(1),
