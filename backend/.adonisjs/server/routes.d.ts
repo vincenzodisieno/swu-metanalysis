@@ -76,11 +76,13 @@ export type ScannedRoutes = {
     'weeks.weekly.archetype': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
+    'cards.cards.facets': { paramsTuple?: []; params?: {} }
     'cards.cards.search': { paramsTuple?: []; params?: {} }
     'cards.cards.unresolved': { paramsTuple?: []; params?: {} }
     'cards.cards.alias': { paramsTuple?: []; params?: {} }
     'cards.cards.prices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.printings': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'cards.cards.neighbours': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
     'sitemap.sitemap.index': { paramsTuple?: []; params?: {} }
@@ -95,6 +97,7 @@ export type ScannedRoutes = {
     'status.status.show': { paramsTuple?: []; params?: {} }
     'collection.collection.index': { paramsTuple?: []; params?: {} }
     'collection.collection.owned': { paramsTuple?: []; params?: {} }
+    'collection.collection.summary': { paramsTuple?: []; params?: {} }
     'collection.collection.for_card': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'collection.collection.store': { paramsTuple?: []; params?: {} }
     'collection.collection.set_printing': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -102,7 +105,9 @@ export type ScannedRoutes = {
     'collection.collection.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
     'loans.loans.people': { paramsTuple?: []; params?: {} }
+    'loans.loans.counterparts': { paramsTuple?: []; params?: {} }
     'loans.loans.store': { paramsTuple?: []; params?: {} }
+    'loans.loans.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'loans.loans.returned': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sign_ins.sign_ins.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
@@ -161,10 +166,12 @@ export type ScannedRoutes = {
     'weeks.weekly.archetype': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
+    'cards.cards.facets': { paramsTuple?: []; params?: {} }
     'cards.cards.search': { paramsTuple?: []; params?: {} }
     'cards.cards.unresolved': { paramsTuple?: []; params?: {} }
     'cards.cards.prices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.printings': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'cards.cards.neighbours': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
     'sitemap.sitemap.index': { paramsTuple?: []; params?: {} }
@@ -179,9 +186,11 @@ export type ScannedRoutes = {
     'status.status.show': { paramsTuple?: []; params?: {} }
     'collection.collection.index': { paramsTuple?: []; params?: {} }
     'collection.collection.owned': { paramsTuple?: []; params?: {} }
+    'collection.collection.summary': { paramsTuple?: []; params?: {} }
     'collection.collection.for_card': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
     'loans.loans.people': { paramsTuple?: []; params?: {} }
+    'loans.loans.counterparts': { paramsTuple?: []; params?: {} }
     'sign_ins.sign_ins.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
@@ -235,10 +244,12 @@ export type ScannedRoutes = {
     'weeks.weekly.archetype': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
+    'cards.cards.facets': { paramsTuple?: []; params?: {} }
     'cards.cards.search': { paramsTuple?: []; params?: {} }
     'cards.cards.unresolved': { paramsTuple?: []; params?: {} }
     'cards.cards.prices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.printings': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'cards.cards.neighbours': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cards.cards.index': { paramsTuple?: []; params?: {} }
     'sitemap.sitemap.index': { paramsTuple?: []; params?: {} }
@@ -253,9 +264,11 @@ export type ScannedRoutes = {
     'status.status.show': { paramsTuple?: []; params?: {} }
     'collection.collection.index': { paramsTuple?: []; params?: {} }
     'collection.collection.owned': { paramsTuple?: []; params?: {} }
+    'collection.collection.summary': { paramsTuple?: []; params?: {} }
     'collection.collection.for_card': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
     'loans.loans.people': { paramsTuple?: []; params?: {} }
+    'loans.loans.counterparts': { paramsTuple?: []; params?: {} }
     'sign_ins.sign_ins.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
@@ -302,6 +315,9 @@ export type ScannedRoutes = {
     'format_changes.format_changes.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'collection.collection.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.destroy_schedule': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+  }
+  PATCH: {
+    'loans.loans.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

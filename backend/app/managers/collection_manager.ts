@@ -11,13 +11,31 @@ import {
   updateCollectionItemValidator,
 } from '#validators/collection'
 import type { CardLocale } from '#constants/cards'
-import { printingFamily } from '#constants/star_wars'
+import { isTokenSql, printingFamily, priceVariantSql } from '#constants/star_wars'
+import { DISPLAY_CURRENCY, RATE_BASE } from '#constants/prices'
+import { isOverdue } from '#constants/loans'
+import CurrencyManager from '#managers/currency_manager'
+import { DateTime } from 'luxon'
+
+const nameOf = (user: User | null | undefined) => user?.fullName ?? user?.email?.split('@')[0] ?? ''
+
+function holdingLoan(loan: Loan) {
+  const dueOn = loan.dueOn?.toISODate() ?? null
+
+  return {
+    id: loan.id,
+    quantity: loan.quantity,
+    lentAt: loan.lentAt.toISO()!,
+    dueOn,
+    overdue: isOverdue(dueOn, loan.returnedAt !== null, DateTime.now().toISODate()!),
+  }
+}
 
 /** One printing somebody owns, with what is currently out of their hands. */
 export type CollectionEntry = {
   id: number
   cardVariantId: number
-  locale: CardLocale
+  locale: CardLocale | null
   /** `Standard`, `Hyperspace Foil`, `Weekly Play` - the publisher's own word. */
   variantType: string
   /** The set and number this printing carries, which a promo does not share with the card. */
@@ -33,6 +51,14 @@ export type CollectionEntry = {
   card: EntryCardEntry['card']
 }
 
+type HoldingLoan = {
+  id: number
+  quantity: number
+  lentAt: string
+  dueOn: string | null
+  overdue: boolean
+}
+
 /** What one person has of one card, printing by printing, with who holds what. */
 export type CardHolding = {
   total: number
@@ -44,12 +70,45 @@ export type CardHolding = {
     variantType: string
     set: string
     number: string
-    locale: CardLocale
+    locale: CardLocale | null
     quantity: number
     lent: number
     available: number
-    loans: { id: number; quantity: number; borrower: string; lentAt: string }[]
+    loans: (HoldingLoan & { borrower: string })[]
   }[]
+  /**
+   * Somebody else's copies of this card the reader is holding.
+   *
+   * On the card because that is where the borrower looks: "do I still have
+   * Marco's Vader" is asked with Vader open, and a list of what you owe that
+   * lives anywhere else is a list nobody opens.
+   */
+  borrowed: (HoldingLoan & {
+    lender: string
+    variantType: string
+    set: string
+    number: string
+    locale: CardLocale | null
+  })[]
+}
+
+/** One person's collection in figures; see CollectionManager.summary. */
+export type CollectionSummary = {
+  /** Distinct cards, whatever the version or language. */
+  cards: number
+  copies: number
+  /** Copies of the reader's that somebody else is holding. */
+  lent: number
+  /** Somebody else's copies the reader is holding. */
+  borrowed: number
+  /** The reader's loans past the day they were due back. */
+  overdue: number
+  /** What the copies are quoted at; null when none of them has a price. */
+  value: { amount: number; currency: string } | null
+  /** Copies with no quote, which the value leaves out. */
+  unpriced: number
+  /** How much of each expansion the reader has at least one copy of. */
+  sets: { set: string; name: string | null; owned: number; total: number }[]
 }
 
 export class NotYoursException extends Exception {
@@ -129,18 +188,110 @@ export default class CollectionManager {
         lent,
         available: item.quantity - lent,
         loans: open.map((loan) => ({
-          id: loan.id,
-          quantity: loan.quantity,
-          borrower: loan.borrowerName ?? loan.borrower?.fullName ?? loan.borrower?.email ?? '',
-          lentAt: loan.lentAt.toISO()!,
+          ...holdingLoan(loan),
+          borrower: loan.borrowerName ?? nameOf(loan.borrower),
         })),
       }
     })
 
+    const held = await Loan.query({ client: trx })
+      .where('borrowerId', user.id)
+      .whereNull('returnedAt')
+      .whereHas('collectionItem', (item) =>
+        item.whereHas('cardVariant', (variant) => variant.where('cardId', Number(cardId)))
+      )
+      .preload('lender')
+      .preload('collectionItem', (item) => item.preload('cardVariant'))
+      .orderBy('lentAt', 'asc')
+
+    const borrowed = held.map((loan) => ({
+      ...holdingLoan(loan),
+      lender: nameOf(loan.lender),
+      variantType: loan.collectionItem?.cardVariant?.variantType ?? 'Standard',
+      set: loan.collectionItem?.cardVariant?.set ?? '',
+      number: loan.collectionItem?.cardVariant?.number ?? '',
+      locale: loan.collectionItem?.locale,
+    }))
+
     const total = rows.reduce((sum, row) => sum + row.quantity, 0)
     const lent = rows.reduce((sum, row) => sum + row.lent, 0)
 
-    return { total, lent, available: total - lent, rows }
+    return { total, lent, available: total - lent, rows, borrowed }
+  }
+
+  /**
+   * The reader's collection in figures: what they have, what is out, what it
+   * is worth, and how far along each expansion is.
+   *
+   * The worth is the same quote the card page shows for each printing, times
+   * the copies - market where there were sales, the cheapest listing where
+   * not - converted at the day's rate. Copies with no quote are counted apart
+   * rather than as zero: a total that silently drops a third of a binder reads
+   * as an answer and is not one.
+   *
+   * An expansion is complete card by card, whatever the version or language: a
+   * player asking "how much of Ashes do I have" is asking which cards they can
+   * put in a deck, and a hyperspace copy is that card as much as the plain one.
+   */
+  async summary(user: User): Promise<CollectionSummary> {
+    const trx = transactionService.getTransaction()
+
+    const totals = await trx.rawQuery(
+      `select count(distinct v.card_id)::int as cards,
+              coalesce(sum(ci.quantity), 0)::int as copies,
+              coalesce(sum(ci.quantity * coalesce(p.market, p.low, p.mid)), 0)::float as value,
+              count(p.id) > 0 as priced,
+              coalesce(sum(ci.quantity) filter (
+                where coalesce(p.market, p.low, p.mid) is null
+              ), 0)::int as unpriced
+       from collection_items ci
+       join card_variants v on v.id = ci.card_variant_id
+       join cards c on c.id = v.card_id
+       left join card_prices p on p.card_id = v.card_id and p.variant = ${priceVariantSql('c', 'v')}
+       where ci.user_id = ?`,
+      [user.id]
+    )
+
+    const loans = await trx.rawQuery(
+      `select coalesce(sum(quantity) filter (where lender_id = :user), 0)::int as lent,
+              coalesce(sum(quantity) filter (where borrower_id = :user), 0)::int as borrowed,
+              count(*) filter (where lender_id = :user and due_on < current_date)::int as overdue
+       from loans where returned_at is null and (lender_id = :user or borrower_id = :user)`,
+      { user: user.id }
+    )
+
+    const sets = await trx.rawQuery(
+      `select c.set, max(c.set_name) as name, count(*)::int as total,
+              count(*) filter (where exists (
+                select 1 from collection_items ci
+                join card_variants v on v.id = ci.card_variant_id
+                where ci.user_id = ? and v.card_id = c.id
+              ))::int as owned
+       from cards c
+       where c.main_set and not ${isTokenSql('c')}
+       group by c.set
+       order by max(c.set_sort) desc nulls last, c.set`,
+      [user.id]
+    )
+
+    const row = totals.rows[0]
+    const rate = row.priced ? await new CurrencyManager().rate() : null
+    const amount = Number(row.value)
+
+    return {
+      cards: row.cards,
+      copies: row.copies,
+      lent: loans.rows[0].lent,
+      borrowed: loans.rows[0].borrowed,
+      overdue: loans.rows[0].overdue,
+      value: !row.priced
+        ? null
+        : rate === null
+          ? { amount: Number(amount.toFixed(2)), currency: RATE_BASE }
+          : { amount: Number((amount * rate).toFixed(2)), currency: DISPLAY_CURRENCY },
+      unpriced: row.unpriced,
+      sets: sets.rows,
+    }
   }
 
   /**
@@ -191,7 +342,7 @@ export default class CollectionManager {
        * made one tap on +1 over two English copies, read in Italian, write three
        * Italian ones.
        */
-      byPrinting[`${variantId}:${row.locale}`] = total
+      byPrinting[`${variantId}:${row.locale ?? ''}`] = total
 
       /*
        * By family as well, because a catalog tile is a family and not a row.
@@ -223,7 +374,11 @@ export default class CollectionManager {
     const existing = await CollectionItem.query({ client: trx })
       .where('userId', user.id)
       .where('cardVariantId', data.cardVariantId)
-      .where('locale', data.locale)
+      .if(
+        data.locale,
+        (query) => query.where('locale', data.locale!),
+        (query) => query.whereNull('locale')
+      )
       .first()
 
     const item = existing
@@ -238,7 +393,7 @@ export default class CollectionManager {
           {
             userId: user.id,
             cardVariantId: data.cardVariantId,
-            locale: data.locale,
+            locale: data.locale ?? null,
             quantity: data.quantity,
             note: data.note ?? null,
           },
@@ -263,7 +418,11 @@ export default class CollectionManager {
     const existing = await CollectionItem.query({ client: trx })
       .where('userId', user.id)
       .where('cardVariantId', Number(cardVariantId))
-      .where('locale', data.locale)
+      .if(
+        data.locale,
+        (query) => query.where('locale', data.locale!),
+        (query) => query.whereNull('locale')
+      )
       .first()
 
     if (data.quantity === 0) {
@@ -276,7 +435,7 @@ export default class CollectionManager {
         {
           userId: user.id,
           cardVariantId: Number(cardVariantId),
-          locale: data.locale,
+          locale: data.locale ?? null,
           quantity: data.quantity,
           note: null,
         },

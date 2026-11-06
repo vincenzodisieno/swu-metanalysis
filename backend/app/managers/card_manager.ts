@@ -8,6 +8,15 @@ import CardVariant from '#models/card_variant'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
 import type { ModifierMap } from '#managers/modifiers'
 import { equals, type Filter } from '#managers/filters'
+import {
+  CATALOG_MODIFIERS,
+  collectionView,
+  facetValues,
+  textSearch,
+  type FacetValue,
+} from '#managers/catalog_query'
+import type { CardFacet } from '#constants/catalog'
+import { CARD_FACETS } from '#constants/catalog'
 import db from '@adonisjs/lucid/services/db'
 import transactionService from '#services/transaction_service'
 import localeService from '#services/locale_service'
@@ -277,6 +286,8 @@ function catalogSource(): string {
       select c.id, c.set, c.name, c.subtitle, c.type, c.aspects, c.arenas, c.traits,
              c.cost, c.power, c.hp, c.main_set, c.set_name, c.parent_set, c.set_sort,
              c.key, c.name_key, c.card_uid,
+             -- What the filter panel narrows by; see CATALOG_MODIFIERS.
+             c.keywords, c.is_unique, c.upgrade_power, c.upgrade_hp, c.artist,
              v.card_uid as printing_uid,
              -- The row id of the printing, which is what a collection counts.
              v.id as printing_id,
@@ -285,12 +296,18 @@ function catalogSource(): string {
              -- Whether this is the version the card row itself is, which is
              -- what its prices are filed against; see familyPriceVariants.
              (v.variant_type = c.variant_type) as anchor,
-             row_number() over (
-               partition by v.card_id, ${printingFamilySql('v')}
-               order by ${printingRankSql('v')}, lpad(v.number, 4, '0')
-             ) as rn
+             row_number() over family as rn,
+             -- Every printing the tile stands for, so Count copies can move the
+             -- foil and the hyperspace from the grid instead of the card page.
+             json_agg(json_build_object(
+               'id', v.id, 'variantType', v.variant_type, 'set', v.set, 'number', v.number
+             )) over (family rows between unbounded preceding and unbounded following) as finishes
       from cards c
       join card_variants v on v.card_id = c.id
+      window family as (
+        partition by v.card_id, ${printingFamilySql('v')}
+        order by ${printingRankSql('v')}, lpad(v.number, 4, '0')
+      )
     ) printings
     -- A prize two kits handed out is a row under each; see PROMO_KITS.
     left join ${promoKitsSql()} kit
@@ -359,6 +376,23 @@ export type CardPriceSeries = {
 export type CardPrices = { variants: CardPriceSeries[] }
 
 /** One printing, as something to be owned rather than priced; see printingsOf. */
+/** A card either side of another in its set; see CardManager.neighbours. */
+export type CardNeighbour = {
+  id: number
+  name: string
+  subtitle: string | null
+  set: string
+  number: string
+}
+
+export type CardNeighbours = {
+  previous: CardNeighbour | null
+  next: CardNeighbour | null
+  /** Where this card sits among those that have the version, counting from 1. */
+  position: number
+  total: number
+}
+
 export type CardPrintingOption = {
   id: number
   variantType: string
@@ -484,18 +518,32 @@ export type AliasVerdict = {
 
 export default class CardManager extends ReadManager<typeof Card> {
   protected model = Card
-  protected filters = [inSetFamily, equals<typeof Card>('type')]
+  protected filters: Filter<typeof Card>[] = [
+    inSetFamily,
+    equals<typeof Card>('type'),
+    textSearch,
+    (query, filters) => collectionView(query, filters.collection, this.owner),
+  ]
 
-  protected modifiers: ModifierMap = {
-    name: { column: 'name', operators: ['contains'], sortable: true },
-    set: { column: 'set', operators: ['eq', 'in'], sortable: true },
-    type: { column: 'type', operators: ['eq', 'in'], sortable: true },
-    rarity: { column: 'rarity', operators: ['eq', 'in'], sortable: true },
-    cost: { column: 'cost', operators: ['eq', 'gte', 'lte', 'between'], sortable: true },
-  }
+  protected modifiers: ModifierMap = CATALOG_MODIFIERS
 
   /** The tab being read, so preload can tell a set's own cards from borrowed ones. */
   private tab: string | null = null
+
+  /** Whose collection `collection` narrows by; null for a reader with no account. */
+  private owner: number | null = null
+
+  /**
+   * The signed-in reader, handed over by the controller from the session.
+   *
+   * A setter rather than a list parameter so no request field can ever reach
+   * it: a user id in the query string is a request to read somebody else's
+   * collection.
+   */
+  forOwner(userId: number | null | undefined): this {
+    this.owner = userId ?? null
+    return this
+  }
 
   async list(params: Parameters<ReadManager<typeof Card>['list']>[0] = {}) {
     this.tab = typeof params.set === 'string' && params.set !== '' ? params.set : null
@@ -663,6 +711,26 @@ export default class CardManager extends ReadManager<typeof Card> {
       query.orderBy('set', 'asc').orderByRaw("lpad(number, 4, '0') asc")
     }
     return query
+  }
+
+  /**
+   * Every trait, keyword and artist the catalog holds, with how many cards
+   * carry each: the filter panel's options and the facet pages' index.
+   */
+  async facets(): Promise<Record<CardFacet, FacetValue[]>> {
+    const locale = localeService.isBase() ? null : localeService.get()
+    const result = {} as Record<CardFacet, FacetValue[]>
+
+    // One after the other: they share the request's transaction, which is one
+    // connection, so firing them together would only queue them there.
+    for (const [facet, column] of Object.entries(CARD_FACETS) as [
+      CardFacet,
+      (typeof CARD_FACETS)[CardFacet],
+    ][]) {
+      result[facet] = await facetValues(column, locale)
+    }
+
+    return result
   }
 
   /**
@@ -1805,6 +1873,73 @@ export default class CardManager extends ReadManager<typeof Card> {
       frontArt: variant.frontArt,
       backArt: variant.backArt,
     }))
+  }
+
+  /**
+   * The cards before and after this one in its set, in collector order.
+   *
+   * What a reader filling a binder from the card page walks through, one card
+   * at a time. Only cards that have the version being looked at: walking the
+   * Prestige of a set skips the two hundred cards that have none, rather than
+   * landing on each of them. The set is the card's own - a weekly-play promo
+   * walks its expansion, which is where its card sits.
+   *
+   * Tokens go last rather than by number: they share numbers with the cards,
+   * and "TIE Fighter" between two leaders is a stop nobody wants.
+   */
+  async neighbours(cardId: number | string, version: string): Promise<CardNeighbours> {
+    const trx = transactionService.getTransaction()
+    const translated = !localeService.isBase()
+    const order = `(c.type ilike '%token%'), lpad(c.number, 5, '0'), c.id`
+
+    const rows = await trx.rawQuery<{
+      rows: {
+        id: number
+        name: string
+        subtitle: string | null
+        set: string
+        number: string
+        pos: string
+        total: string
+        here: boolean
+      }[]
+    }>(
+      `with me as (select id, set from cards where id = ?),
+       walk as (
+         select c.id, ${translated ? 'coalesce(t.name, c.name)' : 'c.name'} as name,
+                ${translated ? 'coalesce(t.subtitle, c.subtitle)' : 'c.subtitle'} as subtitle,
+                c.set, c.number,
+                row_number() over (order by ${order}) as pos,
+                count(*) over () as total
+         from cards c
+         join me on me.set = c.set
+         ${translated ? 'left join card_translations t on t.card_id = c.id and t.locale = ?' : ''}
+         where c.id = me.id or exists (
+           select 1 from card_variants v where v.card_id = c.id and ${printingFamilySql('v')} = ?
+         )
+       )
+       select walk.*, walk.id = me.id as here from walk, me
+       where walk.pos between
+         (select pos from walk, me where walk.id = me.id) - 1 and
+         (select pos from walk, me where walk.id = me.id) + 1
+       order by walk.pos`,
+      translated ? [Number(cardId), localeService.get(), version] : [Number(cardId), version]
+    )
+
+    const here = rows.rows.findIndex((row) => row.here)
+    if (here === -1) throw new Exception('Card not found', { status: 404 })
+
+    const neighbour = (row: (typeof rows.rows)[number] | undefined): CardNeighbour | null =>
+      row
+        ? { id: row.id, name: row.name, subtitle: row.subtitle, set: row.set, number: row.number }
+        : null
+
+    return {
+      previous: neighbour(rows.rows[here - 1]),
+      next: neighbour(rows.rows[here + 1]),
+      position: Number(rows.rows[here].pos),
+      total: Number(rows.rows[here].total),
+    }
   }
 
   async artIndex(): Promise<CardArtEntry[]> {

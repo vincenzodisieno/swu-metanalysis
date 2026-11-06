@@ -5,8 +5,14 @@ import User from '#models/user'
 import transactionService from '#services/transaction_service'
 import CollectionManager, { NotYoursException } from '#managers/collection_manager'
 import { serializeCard, withTranslation, type EntryCardEntry } from '#managers/entry_manager'
-import { createLoanValidator } from '#validators/loan'
+import {
+  createLoanValidator,
+  listLoansValidator,
+  returnLoanValidator,
+  updateLoanValidator,
+} from '#validators/loan'
 import type { CardLocale } from '#constants/cards'
+import { isOverdue, type LoanDirection } from '#constants/loans'
 
 export type LoanEntry = {
   id: number
@@ -14,31 +20,63 @@ export type LoanEntry = {
   note: string | null
   lentAt: string
   returnedAt: string | null
+  /** The day the copies are expected back, `YYYY-MM-DD`; null for no date. */
+  dueOn: string | null
   open: boolean
+  /** Still out, and past the day it was due. */
+  overdue: boolean
   /** Which way this loan runs for the person reading it. */
-  direction: 'out' | 'in'
+  direction: LoanDirection
   lender: { id: number; name: string }
   /** `id` is null for a borrower who has no account here; the name still stands. */
   borrower: { id: number | null; name: string }
-  locale: CardLocale
+  locale: CardLocale | null
   variantType: string
   set: string
   number: string
   card: EntryCardEntry['card']
 }
 
+/**
+ * Somebody on the other end of the reader's loans, with what is between them.
+ *
+ * `id` is null for a borrower with no account: they are told apart by the name
+ * the lender wrote, which is the only thing there is to tell them apart by.
+ */
+export type LoanCounterpart = {
+  direction: LoanDirection
+  id: number | null
+  name: string
+  /** Copies out right now. */
+  open: number
+  /** Loans ever, the returned ones included. */
+  loans: number
+  overdue: number
+  lastLentAt: string
+}
+
+const displayName = (user: User | null | undefined) =>
+  user?.fullName ?? user?.email?.split('@')[0] ?? ''
+
+const today = () => DateTime.now().toISODate()!
+
 export default class LoanManager {
   /**
-   * Both directions in one list, marked.
+   * Both directions in one list, marked, narrowed as asked.
    *
    * "What did I lend" and "what am I holding" are the same question asked from
    * two sides, and a person who has to look in two places to find out whether
    * they still owe somebody a card will not look at all.
    */
-  async list(user: User): Promise<LoanEntry[]> {
+  async list(user: User, filters: unknown = {}): Promise<LoanEntry[]> {
+    const { direction, status, personId, personName } = await listLoansValidator.validate(filters)
     const trx = transactionService.getTransaction()
-    const loans = await Loan.query({ client: trx })
-      .where((query) => query.where('lenderId', user.id).orWhere('borrowerId', user.id))
+
+    const query = Loan.query({ client: trx })
+      .where((scope) => {
+        if (direction !== 'in') scope.orWhere('lenderId', user.id)
+        if (direction !== 'out') scope.orWhere('borrowerId', user.id)
+      })
       .preload('lender')
       // Left off for an outsider, who has no row to preload.
       .preload('borrower')
@@ -50,7 +88,84 @@ export default class LoanManager {
       .orderByRaw('returned_at is not null')
       .orderBy('lentAt', 'desc')
 
+    // History by default, as the list always answered: `open` is the narrowing.
+    if (status === 'open') query.whereNull('returnedAt')
+
+    /*
+     * One person, from either side: as a borrower of the reader's cards, or as
+     * the lender of the ones the reader holds. Never somebody else's loans to a
+     * third party - the scope above has already kept the reader on one end.
+     */
+    if (personId !== undefined) {
+      query.where((person) =>
+        person
+          .where((out) => out.where('lenderId', user.id).where('borrowerId', personId))
+          .orWhere((into) => into.where('borrowerId', user.id).where('lenderId', personId))
+      )
+    } else if (personName) {
+      query
+        .where('lenderId', user.id)
+        .whereNull('borrowerId')
+        .whereRaw('lower(borrower_name) = lower(?)', [personName])
+    }
+
+    const loans = await query
     return loans.map((loan) => this.serialize(loan, user))
+  }
+
+  /**
+   * Everyone the reader has lent to or borrowed from, with the running totals.
+   *
+   * The history with one person is what a lender wants in front of them before
+   * handing over another card - who still has three of mine, who is a month
+   * late - and it is a grouping of the list rather than a table of its own, so
+   * nothing has to be kept in step with it.
+   */
+  async counterparts(user: User): Promise<LoanCounterpart[]> {
+    const trx = transactionService.getTransaction()
+    const loans = await Loan.query({ client: trx })
+      .where((scope) => scope.where('lenderId', user.id).orWhere('borrowerId', user.id))
+      .preload('lender')
+      .preload('borrower')
+
+    const now = today()
+    const byKey = new Map<string, LoanCounterpart>()
+
+    for (const loan of loans) {
+      const direction: LoanDirection = loan.lenderId === user.id ? 'out' : 'in'
+      const id = direction === 'out' ? loan.borrowerId : loan.lenderId
+      const name =
+        direction === 'out'
+          ? (loan.borrowerName ?? displayName(loan.borrower))
+          : displayName(loan.lender)
+      const key = `${direction}:${id ?? `name:${name.toLowerCase()}`}`
+      const open = loan.returnedAt === null
+      const lentAt = loan.lentAt.toISO()!
+
+      const entry = byKey.get(key) ?? {
+        direction,
+        id,
+        name,
+        open: 0,
+        loans: 0,
+        overdue: 0,
+        lastLentAt: lentAt,
+      }
+      entry.loans += 1
+      if (open) entry.open += loan.quantity
+      if (isOverdue(loan.dueOn?.toISODate() ?? null, !open, now)) entry.overdue += 1
+      if (lentAt > entry.lastLentAt) entry.lastLentAt = lentAt
+      byKey.set(key, entry)
+    }
+
+    // Who still has something first, then the most recent: a settled account
+    // is history, and a lender opening this is looking for what is outstanding.
+    return [...byKey.values()].sort(
+      (a, b) =>
+        Number(b.open > 0) - Number(a.open > 0) ||
+        b.overdue - a.overdue ||
+        b.lastLentAt.localeCompare(a.lastLentAt)
+    )
   }
 
   /** Everyone but the reader, by name, for the borrower picker. */
@@ -114,6 +229,7 @@ export default class LoanManager {
         note: data.note ?? null,
         lentAt: DateTime.now(),
         returnedAt: null,
+        dueOn: data.dueOn ? DateTime.fromISO(data.dueOn) : null,
       },
       { client: trx }
     )
@@ -121,27 +237,81 @@ export default class LoanManager {
     return this.detail(user, loan.id)
   }
 
+  /** The date it is due back, moved or taken away; the lender's to change. */
+  async update(user: User, id: number | string, payload: unknown): Promise<LoanEntry> {
+    const { dueOn } = await updateLoanValidator.validate(payload)
+    const loan = await this.lent(user, id)
+
+    await loan
+      .merge({ dueOn: dueOn ? DateTime.fromISO(dueOn) : null })
+      .useTransaction(transactionService.getTransaction())
+      .save()
+
+    return this.detail(user, loan.id)
+  }
+
   /**
-   * Marks the copies back in the owner's hands.
+   * Marks copies back in the owner's hands, all of them or some.
+   *
+   * Some is a split, not a smaller number: the returned copies become a loan of
+   * their own, closed today, and the rest stay open under the original row. The
+   * alternative - lowering the quantity - would erase that two of the three
+   * ever left, which is the history the per-person view reads.
    *
    * The lender's to record, not the borrower's, for the reason create() is:
    * the record describes where the owner's cards are, and only they know that
    * the cards are actually back.
    */
-  async markReturned(user: User, id: number | string): Promise<LoanEntry> {
+  async markReturned(user: User, id: number | string, payload: unknown = {}): Promise<LoanEntry> {
+    const { quantity } = await returnLoanValidator.validate(payload)
     const trx = transactionService.getTransaction()
-    const loan = await Loan.query({ client: trx })
+    const loan = await this.lent(user, id)
+
+    if (loan.returnedAt !== null) return this.detail(user, loan.id)
+
+    if (quantity !== undefined && quantity > loan.quantity) {
+      throw new Exception(`Only ${loan.quantity} of these are out`, {
+        status: 422,
+        code: 'E_RETURN_TOO_MANY',
+      })
+    }
+
+    if (quantity === undefined || quantity === loan.quantity) {
+      await loan.merge({ returnedAt: DateTime.now() }).useTransaction(trx).save()
+      return this.detail(user, loan.id)
+    }
+
+    await loan
+      .merge({ quantity: loan.quantity - quantity })
+      .useTransaction(trx)
+      .save()
+    const back = await Loan.create(
+      {
+        collectionItemId: loan.collectionItemId,
+        lenderId: loan.lenderId,
+        borrowerId: loan.borrowerId,
+        borrowerName: loan.borrowerName,
+        quantity,
+        note: loan.note,
+        lentAt: loan.lentAt,
+        dueOn: loan.dueOn,
+        returnedAt: DateTime.now(),
+      },
+      { client: trx }
+    )
+
+    return this.detail(user, back.id)
+  }
+
+  /** The loan, only if the reader is the one who lent it; see NotYoursException. */
+  private async lent(user: User, id: number | string): Promise<Loan> {
+    const loan = await Loan.query({ client: transactionService.getTransaction() })
       .where('id', Number(id))
       .where('lenderId', user.id)
       .first()
 
     if (!loan) throw new NotYoursException()
-
-    if (loan.returnedAt === null) {
-      await loan.merge({ returnedAt: DateTime.now() }).useTransaction(trx).save()
-    }
-
-    return this.detail(user, loan.id)
+    return loan
   }
 
   private async detail(user: User, id: number): Promise<LoanEntry> {
@@ -158,8 +328,9 @@ export default class LoanManager {
     return this.serialize(loan, user)
   }
 
-  private serialize(loan: Loan, reader: User): LoanEntry {
+  serialize(loan: Loan, reader: User): LoanEntry {
     const item = loan.collectionItem
+    const dueOn = loan.dueOn?.toISODate() ?? null
 
     return {
       id: loan.id,
@@ -167,14 +338,16 @@ export default class LoanManager {
       note: loan.note,
       lentAt: loan.lentAt.toISO()!,
       returnedAt: loan.returnedAt?.toISO() ?? null,
+      dueOn,
       open: loan.returnedAt === null,
+      overdue: isOverdue(dueOn, loan.returnedAt !== null, today()),
       direction: loan.lenderId === reader.id ? 'out' : 'in',
-      lender: { id: loan.lenderId, name: loan.lender?.fullName ?? loan.lender?.email ?? '' },
+      lender: { id: loan.lenderId, name: displayName(loan.lender) },
       borrower: {
         id: loan.borrowerId,
-        name: loan.borrowerName ?? loan.borrower?.fullName ?? loan.borrower?.email ?? '',
+        name: loan.borrowerName ?? displayName(loan.borrower),
       },
-      locale: item?.locale,
+      locale: item?.locale ?? null,
       /* The publisher's own word for the printing: `Weekly Play`, `Hyperspace
          Foil`. It is what tells a promo from an expansion copy, which is the
          thing a borrower needs to hand back. */

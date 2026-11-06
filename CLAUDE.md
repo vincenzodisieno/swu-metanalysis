@@ -102,10 +102,19 @@ computed columns, branching on the `'list' | 'get' | 'update'` context — see
 `TournamentManager.preload`, which adds a `missingDecks` raw subquery on every
 context and preloads entries and rounds only on `get`.
 
-`search([...columns])` also exists but is **not** a list filter: no list page
-has a search box. It backs the type-to-search `Autocomplete` pickers only, so
-it is declared on `RoleManager`, `UserManager` and `PermissionManager` and
-nowhere else. Do not add it to a new resource to give its table a search field.
+`search([...columns])` also exists but is **not** a list filter: it backs the
+type-to-search `Autocomplete` pickers only, so it is declared on `RoleManager`,
+`UserManager` and `PermissionManager` and nowhere else. Do not add it to a new
+resource to give its table a search field.
+
+The card catalog is the one list with a search box, and it does not use
+`search()`: `textSearch` in `app/managers/catalog_query.ts` matches every word
+against a card's whole text in every language, and `CATALOG_MODIFIERS` there
+carries the filter panel (JSON-array fields go through a modifier's `where`).
+`collection` narrows the catalog to the signed-in reader's copies or loans; the
+owner is set from the session with `CardManager.forOwner`, never read from the
+request. The shared vocabulary - aspects, collection views, facet routes - is
+`app/constants/catalog.ts`.
 
 **Field arrays are the single source of truth** for what a client may write vs.
 read. Each model file exports `<ENTITY>_CREATE_FIELDS` / `<ENTITY>_READ_FIELDS`;

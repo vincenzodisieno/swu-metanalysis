@@ -120,6 +120,36 @@ export async function apiGet<T>(path: string, options: ApiOptions): Promise<T | 
 	}
 }
 
+/**
+ * A paginated list's first page and its total, for a page that shows the count.
+ *
+ * Apart from apiGet because the total lives in `metadata`, beside `data`: a
+ * page seeded with sixty rows and no total said "0 cards" until the reader
+ * scrolled far enough to fetch a second page.
+ */
+export async function apiPage<T>(
+	path: string,
+	options: ApiOptions
+): Promise<{ data: T[]; total: number } | null> {
+	const url = new URL(`${base()}/api/v1/${path}`);
+	for (const [key, value] of Object.entries(options.query ?? {})) {
+		if (value !== undefined) url.searchParams.set(key, value);
+	}
+
+	const headers: Record<string, string> = {};
+	if (options.cookie) headers.cookie = options.cookie;
+	if (options.locale) headers['x-locale'] = options.locale;
+
+	try {
+		const response = await options.fetch(url.toString(), { headers });
+		if (!response.ok) return null;
+		const body = (await response.json()) as { data: T[]; metadata?: { total?: number } };
+		return { data: body.data, total: body.metadata?.total ?? body.data.length };
+	} catch {
+		return null;
+	}
+}
+
 type Facets = { latestSet: string | null };
 
 /**

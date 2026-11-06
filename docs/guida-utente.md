@@ -1515,35 +1515,99 @@ prezzi, non alla stampa normale. In cima alla pagina, sotto il nome, la striscia
 **Versioni** ha un riquadro per ogni versione della carta, con lo stesso numero
 della piastrella, e si passa dall'una all'altra senza tornare al catalogo.
 
+Sotto il nome ci sono anche **la carta precedente e quella successiva del set**,
+in ordine di numero di collezione, con il punto in cui sei («12 di 252»). Si
+resta sulla versione che stai guardando: dalla Prestige si passa alla Prestige
+successiva, saltando le carte che non ne hanno una. I gettoni vengono dopo
+l'ultima carta, perché condividono i numeri con le carte vere. La stessa barra
+c'è in cima a *Prezzo e stampe*, e da lì la carta nuova si apre già su quel
+riquadro: un raccoglitore si segna carta dopo carta, senza risalire ogni volta
+oltre l'immagine. Con una tastiera funzionano anche le frecce sinistra e destra.
+Passare da una carta all'altra non riempie la cronologia: *Torna al catalogo*, e
+il tasto indietro del browser, riportano al catalogo da cui eri partito, non alla
+carta di prima.
+
 Nel riquadro **Prezzo e stampe** c'è una riga per ogni grado della versione
 scelta, ciascuna con i suoi pulsanti `−` e `+`: per segnare una Prestige foil non
 serve selezionarla prima. Il numero accanto a ogni riga sono le copie **nella
-lingua scelta sopra la lista**, in *Copie in*: English, Italiano, Français,
-Deutsch o Español. È quella in cui `−` e `+` contano, e non dipende dalla lingua
-in cui leggi il sito: si può usare il sito in italiano e segnare un raccoglitore
-di carte inglesi. Finché non ne scegli una vale quella del sito; scelta una
-volta, il browser la ricorda da una carta all'altra.
+lingua scelta sopra la lista**, in *Lingua delle copie*: **Non indicata**,
+English, Italiano, Français, Deutsch o Español. È quella in cui `−` e `+`
+contano.
 
-Se di quella stampa ne hai anche in altre lingue, la riga lo dice a parte («+2
-in altre lingue»): sono righe diverse della collezione, e passando a quella
-lingua compaiono col loro numero.
+Di partenza è *Non indicata*: la lingua di una copia la dici tu, il sito non la
+indovina. Non dipende nemmeno dalla lingua in cui leggi il sito, perché chi usa
+il sito in italiano può benissimo segnare un raccoglitore di carte inglesi. Se
+la lingua delle tue copie ti interessa, sceglila una volta: il browser la
+ricorda da una carta all'altra, finché non torni a *Non indicata*.
+
+Se di quella stampa ne hai anche in un'altra lingua, o senza lingua, la riga lo
+dice a parte («+2 in altre lingue»): sono righe diverse della collezione, e
+passando a quella scelta compaiono col loro numero.
 
 Sotto c'è **Le tue copie**:
 
-- ogni versione che possiedi, con set, numero e lingua
+- ogni versione che possiedi, con set, numero e, se l'hai indicata, la lingua
 - la riga di riepilogo: quante in tutto, quante in prestito, quante disponibili
-- chi ha le tue copie, e il pulsante per segnarle tornate
+- chi ha le tue copie, da quando e fino a quando, e il pulsante per segnarle
+  tornate
+- **Ti hanno prestato**: le copie di qualcun altro che hai tu, con il nome di chi
+  te le ha date
 
 Si aggiunge guardando l'immagine, che è il momento in cui uno sa se ce l'ha.
 
+### La collezione nel catalogo
+
+Con un account, sopra le carte del catalogo c'è una barra con quattro scelte
+oltre a *Tutte*:
+
+| Scelta | Cosa mostra |
+| --- | --- |
+| **Le mie** | le versioni di cui hai almeno una copia |
+| **Mi mancano** | quelle di cui non ne hai nessuna |
+| **Prestate** | quelle di cui qualcuno ha una tua copia in mano |
+| **Ricevute** | quelle di cui tu hai una copia di qualcun altro |
+
+Rispondono per versione, come il numero sotto ogni carta: con due Standard Foil
+la carta normale è fra *Le mie*, ma la sua Prestige può essere fra *Mi mancano*.
+Si combinano con tutto il resto — set, ricerca, filtri — quindi «le carte di
+Ashes of the Empire che mi mancano, solo leader» è una scelta per cosa.
+
+Sotto le scelte c'è il riepilogo: **quante copie** hai, **quante carte
+diverse** (una carta in tre versioni e due lingue conta una volta), **quanto
+valgono**, quante sono in prestito, quante ne hai ricevute e quanti prestiti
+sono **in ritardo**.
+
+Il valore è la somma dei prezzi che vedi sulle carte, versione per versione,
+moltiplicati per le copie: lo stesso prezzo della scheda della carta, quindi con
+le stesse avvertenze sul mercato. Le copie che non hanno un prezzo **non
+contano zero**: sono dette a parte, «senza prezzo», perché un totale che lascia
+fuori un terzo del raccoglitore senza dirlo sembra una risposta e non lo è.
+
+Scegliendo un'espansione dalle schede compare anche **quanta ne hai**: le carte
+di quel set di cui hai almeno una copia, in qualsiasi versione e lingua, sul
+totale delle carte del set, gettoni esclusi. Conta la carta e non la stampa
+perché la domanda è «cosa posso mettere in un mazzo»: una hyperspace è quella
+carta quanto la normale. Va letta contro l'obiettivo che hai: per un giocatore
+il set è a posto molto prima del cento per cento, perché le comuni e le non
+comuni che non gioca nessuno non servono.
+
+**Segna copie** serve per riempire la collezione senza aprire le carte una per
+una: si sceglie il set, si cerca, si tocca `+`. Sotto ogni carta compare **una
+riga per ogni stampa di quella versione**, ciascuna col suo `−` e `+`: sotto la
+Standard la normale, la foil, la hyperspace e la hyperspace foil; sotto la
+Prestige la normale, la foil e la serialized. Così un raccoglitore si segna
+nell'ordine in cui è, carta per carta, comprese quelle lucide. Le copie contano
+nella lingua scelta accanto al pulsante, che di partenza è *Non indicata* come
+nella scheda della carta.
+
 ## Prestiti
 
-Dalla carta, accanto alla versione che vuoi prestare: *Presta*. Quante copie e a
-chi, in due modi.
+Dalla carta, accanto alla versione che vuoi prestare: *Presta*. Quante copie, a
+chi e, se vuoi, **entro quando** devono tornare. A chi, in due modi.
 
 **A un iscritto**, scelto per nome da un elenco: è l'unico modo perché la carta
-compaia anche a lui, aprendo quella stessa carta. Chi presta e chi riceve vedono
-la stessa riga.
+compaia anche a lui. La vede aprendo quella stessa carta, sotto *Ti hanno
+prestato*, e nel catalogo fra le *Ricevute*.
 
 **A qualcun altro**, scrivendo un nome: non tutti vogliono un account, e
 rifiutare di registrare un prestito perché la persona non si iscrive rende
@@ -1555,12 +1619,38 @@ prestato: finché le carte sono in mano a qualcun altro esistono, e un registro
 che dice due mentre tre sono nel raccoglitore di un altro ha smesso di essere un
 registro.
 
+**La data è facoltativa.** Un prestito senza data non è mai in ritardo; uno con
+la data lo diventa **il giorno dopo**: dovuto per venerdì, è in ritardo sabato.
+Il ritardo si vede in giallo sulla carta, nel pannello dei prestiti e nel
+riepilogo della collezione. La data si può spostare o togliere quando vuoi.
+
+### Il pannello dei prestiti
+
+Scegliendo *Prestate* o *Ricevute* nel catalogo, sopra le carte compare l'elenco
+dei prestiti di quel verso, quelli ancora aperti per primi. Ogni riga mostra
+**l'immagine della stampa prestata** — la hyperspace se è uscita la hyperspace,
+così si riconosce la copia da restituire — e dice la versione, a chi o da chi,
+**da quanti giorni** e, se c'è, la data.
+
+In cima ci sono **le persone**, ciascuna con quante copie ha ancora fuori e un
+segno se ha qualcosa in ritardo. Toccandone una restano solo i prestiti con lei:
+è lo storico con quella persona, quello che si vuole avere davanti prima di
+darle un'altra carta. Con *Anche quelli chiusi* compaiono anche i prestiti già
+tornati, con la data del rientro.
+
+**Si può segnare tornata una parte.** Se di tre copie ne sono tornate due, *Ne
+sono tornate…* chiede quante: quelle due diventano un prestito chiuso oggi, e
+la terza resta fuori. Il prestito non viene corretto al ribasso, perché
+scriverci «1» cancellerebbe il fatto che ne erano uscite tre.
+
 **Solo chi ha prestato può segnare la restituzione**, perché il registro dice
-dove sono le sue carte e solo lui sa che sono tornate.
+dove sono le sue carte e solo lui sa che sono tornate. Chi ha ricevuto vede le
+stesse righe senza pulsanti.
 
 ## Catalogo carte
 
-Tutte le stampe, set per set, con ricerca per nome e filtro per tipo. La striscia
+Tutte le stampe, set per set, con una casella di ricerca e un pannello di
+filtri. La striscia
 scorre in orizzontale con le frecce e ha **una scheda per espansione**, più
 poche schede per tutto il resto: le sigle sono corte per stare nella riga,
 passandoci sopra compare il nome completo.
@@ -1642,6 +1732,57 @@ Sotto ogni carta, oltre a set e numero, compare **il prezzo** quando è stato
 importato e **la versione**, quando non è la normale (*Showcase*, *Judge
 Program*, *GC Prize Wall*). È il modo per vedere quanto vale una promo di un
 torneo senza uscire dal sito.
+
+### Cercare e filtrare
+
+**La ricerca legge tutta la carta**: nome, sottotitolo, testo, testo del leader
+schierato, azione epica, tratti e keyword. In inglese e in tutte le lingue in
+cui la carta è tradotta, qualunque sia la lingua in cui usi il sito: «Annientamento»
+trova Vanquish anche leggendo il sito in inglese, e si possono mescolare le due
+lingue. Gli accenti non servono — «unita» trova «unità» — e gli apostrofi
+storti dell'editore non fanno differenza.
+
+Le parole devono esserci **tutte**, non una qualsiasi: «sentinella schermata»
+sono le carte che hanno l'una e l'altra. Scrivere di più restringe, sempre.
+
+Scrivendo **il set e il numero** stampati nell'angolo — «SOR 10», «sor010»,
+«P25 12» — si arriva dritti a quella stampa. Un codice con dei numeri dentro,
+come P25, vuole lo spazio o il trattino prima del numero.
+
+Il pannello **Filtri** restringe per:
+
+- **tipo**, **arena**, **rarità** e **versione** (normale, Showcase, Prestige,
+  Weekly Play), scegliendone anche più d'uno: due arene vogliono dire l'una o
+  l'altra;
+- **aspetti**: le carte che li hanno tutti; con *Esattamente questi*, quelle che
+  hanno quelli e nessun altro — Vigilanza esattamente esclude le Vigilanza
+  Eroismo — e *Senza aspetto* per le carte neutre;
+- **tratti** e **keyword**, scritti nella tua lingua: con più di uno, le carte
+  che li hanno tutti;
+- **artista**;
+- **solo uniche**;
+- **intervalli** di costo, potenza, PF e dei valori da upgrade: un estremo solo
+  vale come «almeno» o «al massimo».
+
+Si combinano fra loro e con la ricerca, con la scheda del set e con le scelte
+della collezione. Il pulsante dice quanti filtri sono attivi, e *Togli tutti i
+filtri* li toglie in un colpo. **Ordine** mette le carte per nome, costo,
+potenza o PF invece che nell'ordine del set; in quel caso le intestazioni
+spariscono, perché non c'è più un tratto di catalogo da intestare.
+
+**L'indirizzo è la vista.** Ricerca, filtri, scheda e scelta della collezione
+finiscono nell'URL: «le Mandaloriane da 3 o meno» è un link che si può mandare
+e che si apre già filtrato. *Le mie* e le altre scelte della collezione mostrano
+però la collezione di chi apre il link, non quella di chi l'ha mandato.
+
+### Una pagina per ogni tratto, keyword e artista
+
+Ogni tratto, ogni keyword e ogni artista ha **una pagina sua**:
+*/cards/traits/Mandalorian*, */cards/keywords/Sentinel*, */cards/artists/…*.
+È il catalogo con quel filtro già messo e un titolo che lo dice, e si cerca e si
+filtra come il resto. Ci si arriva dalla scheda di una carta: **tratti, keyword
+e artista sono link**. L'indirizzo porta il nome inglese anche leggendo il sito
+in italiano, mentre il titolo è nella tua lingua.
 
 ### Da dove vengono le carte
 

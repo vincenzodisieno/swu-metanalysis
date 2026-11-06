@@ -716,3 +716,42 @@ test.group('A card page, one version at a time', () => {
     assert.equal(rows.find((row) => row.id === plain.id)?.backArt, 'https://example.org/back.png')
   })
 })
+
+test.group('A copy with no language', () => {
+  test('saying nothing records no language, not the site one', async ({ client, assert }) => {
+    const owner = await person('unsaid')
+    const plain = await printing('Unsaid Unit')
+
+    const added = await client
+      .post('/api/v1/collection')
+      .json({ cardVariantId: plain.id, quantity: 2 })
+      .header('x-locale', 'it')
+      .loginAs(owner)
+    added.assertStatus(200)
+    assert.isNull(dataOf<{ locale: string | null }>(added.body()).locale)
+
+    // Adding again without a language raises the same row rather than writing a second one.
+    await client
+      .put(`/api/v1/collection/printings/${plain.id}`)
+      .json({ locale: null, quantity: 3 })
+      .loginAs(owner)
+    await client
+      .put(`/api/v1/collection/printings/${plain.id}`)
+      .json({ quantity: 4 })
+      .loginAs(owner)
+    await client
+      .put(`/api/v1/collection/printings/${plain.id}`)
+      .json({ locale: 'en', quantity: 1 })
+      .loginAs(owner)
+
+    const response = await client.get('/api/v1/collection/owned').loginAs(owner)
+    const counts = dataOf<{
+      byVariant: Record<string, number>
+      byPrinting: Record<string, number>
+    }>(response.body())
+
+    assert.equal(counts.byPrinting[`${plain.id}:`], 4)
+    assert.equal(counts.byPrinting[`${plain.id}:en`], 1)
+    assert.equal(counts.byVariant[plain.id], 5)
+  })
+})

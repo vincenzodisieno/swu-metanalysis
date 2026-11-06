@@ -76,7 +76,7 @@ export function createSetPasswordForm(token: string) {
 
 		// The reset already issued a session cookie, so there is nothing left to
 		// prove at a login form.
-		authState.setSession({ ...result.data.user, permissions: result.data.permissions });
+		await authState.setSession({ ...result.data.user, permissions: result.data.permissions });
 		await goto(resolve('/meta'));
 	}
 

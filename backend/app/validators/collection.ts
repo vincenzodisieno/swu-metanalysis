@@ -12,7 +12,7 @@ const quantity = () => vine.number().positive().withoutDecimals().max(9999)
 /** The printing, not the card: a promo and an expansion copy are not the same thing to own. */
 export const addCollectionItemValidator = vine.create({
   cardVariantId: vine.number().exists({ table: 'card_variants', column: 'id' }),
-  locale: vine.enum(CARD_LOCALES),
+  locale: vine.enum(CARD_LOCALES).nullable().optional(),
   quantity: quantity(),
   note: vine.string().trim().maxLength(500).nullable().optional(),
 })
@@ -25,7 +25,7 @@ export const addCollectionItemValidator = vine.create({
  * row goes away.
  */
 export const setPrintingValidator = vine.create({
-  locale: vine.enum(CARD_LOCALES),
+  locale: vine.enum(CARD_LOCALES).nullable().optional(),
   quantity: vine.number().min(0).withoutDecimals().max(9999),
 })
 

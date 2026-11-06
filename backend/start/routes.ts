@@ -296,6 +296,7 @@ router
       .group(() => {
         router.get('art', [controllers.Cards, 'art'])
         router.get('sets', [controllers.Cards, 'sets'])
+        router.get('facets', [controllers.Cards, 'facets'])
         router.get('search', [controllers.Cards, 'search'])
         // Gated on its own: the catalog is for everyone, what failed to import
         // is for whoever can do something about it. Both carry `auth()` here
@@ -315,6 +316,7 @@ router
           ])
         router.get(':id/prices', [controllers.Cards, 'prices'])
         router.get(':id/printings', [controllers.Cards, 'printings'])
+        router.get(':id/neighbours', [controllers.Cards, 'neighbours'])
         // After its own sub-paths, so `prices` is never read as an id.
         router.get(':id', [controllers.Cards, 'show'])
         router.get('/', [controllers.Cards, 'index'])
@@ -388,6 +390,7 @@ router
       .group(() => {
         router.get('/', [controllers.Collection, 'index'])
         router.get('owned', [controllers.Collection, 'owned'])
+        router.get('summary', [controllers.Collection, 'summary'])
         router.get('cards/:id', [controllers.Collection, 'forCard'])
         router.post('/', [controllers.Collection, 'store'])
         router.put('printings/:id', [controllers.Collection, 'setPrinting'])
@@ -402,7 +405,9 @@ router
       .group(() => {
         router.get('/', [controllers.Loans, 'index'])
         router.get('people', [controllers.Loans, 'people'])
+        router.get('counterparts', [controllers.Loans, 'counterparts'])
         router.post('/', [controllers.Loans, 'store'])
+        router.patch(':id', [controllers.Loans, 'update'])
         router.post(':id/returned', [controllers.Loans, 'returned'])
       })
       .prefix('loans')

@@ -19,11 +19,14 @@
 	import CardHolding from '$lib/components/cards/CardHolding.svelte';
 	import CardMeta from '$lib/components/cards/CardMeta.svelte';
 	import CardPrintings from '$lib/components/cards/CardPrintings.svelte';
+	import CardNeighbours from '$lib/components/cards/CardNeighbours.svelte';
 	import TrendChart from '$lib/components/common/TrendChart.svelte';
 	import { authState } from '$lib/auth.svelte';
 	import { printingsOf, type PrintingOption } from '$lib/collection.svelte';
 	import { ownedClass, ownedState } from '$lib/owned.svelte';
 	import { printingFamily, printingRank } from '$shared/star_wars';
+	import type { CardFacet } from '$shared/catalog';
+	import { facetsState } from '$lib/catalog.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import type { PageProps } from './$types';
 
@@ -155,6 +158,13 @@
 	});
 	let holdingVersion = $state(0);
 
+	// Another card from the bar, not the same one again: a back face turned on
+	// the last card is not the side anybody asked to see on this one.
+	$effect.pre(() => {
+		void card.id;
+		untrack(() => (showBack = false));
+	});
+
 	const front = $derived(printingArt.front ?? current?.lead.frontArt ?? card.frontArt);
 	const back = $derived(printingArt.back ?? current?.lead.backArt ?? card.backArt);
 
@@ -171,6 +181,19 @@
 	);
 
 	const list = (values: string[]) => (values.length > 0 ? values.join(', ') : null);
+
+	$effect(() => {
+		void facetsState.load();
+	});
+
+	/** The catalog's own value for one the card shows in the reader's language. */
+	function facetValueOf(facet: CardFacet, shown: string): string | null {
+		const rows = facetsState.current?.[facet] ?? [];
+		return (
+			(rows.find((row) => row.label === shown) ?? rows.find((row) => row.value === shown))?.value ??
+			null
+		);
+	}
 </script>
 
 {#snippet stat(label: string, value: string | number | null)}
@@ -178,6 +201,29 @@
 		<div class="flex justify-between gap-4 border-b border-border py-1.5 last:border-0">
 			<dt class="text-muted-foreground">{label}</dt>
 			<dd class="text-right font-medium">{value}</dd>
+		</div>
+	{/if}
+{/snippet}
+
+<!-- Each value opens every other card that shares it. The card speaks the
+	 reader's language and the address the catalog's, so the link goes back
+	 through the facet labels; a value with no page is left as plain text. -->
+{#snippet facetLinks(label: string, values: string[], facet: CardFacet)}
+	{#if values.length > 0}
+		<div class="flex justify-between gap-4 border-b border-border py-1.5 last:border-0">
+			<dt class="text-muted-foreground">{label}</dt>
+			<dd class="flex flex-wrap justify-end gap-x-2 text-right font-medium">
+				{#each values as shown, index (shown)}
+					{@const value = facetValueOf(facet, shown)}
+					<span>
+						{#if value}
+							<a
+								href={resolve('/(site)/(public)/cards/[facet=facet]/[value]', { facet, value })}
+								class="hover:text-primary hover:underline">{shown}</a
+							>{:else}{shown}{/if}{index < values.length - 1 ? ',' : ''}
+					</span>
+				{/each}
+			</dd>
 		</div>
 	{/if}
 {/snippet}
@@ -205,6 +251,8 @@
 		back={resolve('/(site)/(public)/cards')}
 		backLabel={m.card_page_back()}
 	/>
+
+	<CardNeighbours cardId={card.id} family={current?.family ?? version} keys />
 
 	{#if versions.length > 1}
 		<!-- One button per version, as the catalog has one tile per version, with
@@ -314,10 +362,10 @@
 						</div>
 					{/if}
 					{@render stat(m.catalog_arenas(), list(card.arenas))}
-					{@render stat(m.catalog_traits(), list(card.traits))}
-					{@render stat(m.card_page_keywords(), list(card.keywords))}
+					{@render facetLinks(m.catalog_traits(), card.traits, 'traits')}
+					{@render facetLinks(m.card_page_keywords(), card.keywords, 'keywords')}
 					{@render stat(m.card_page_unique(), card.isUnique ? m.card_page_yes() : null)}
-					{@render stat(m.card_page_artist(), card.artist)}
+					{@render facetLinks(m.card_page_artist(), card.artist ? [card.artist] : [], 'artists')}
 				</dl>
 			</div>
 		</div>
@@ -344,10 +392,15 @@
 		 white - which is a lot of white for two plots that are read together:
 		 what a copy costs, and how much of the field is running it. -->
 	<div class="grid items-start gap-4 lg:grid-cols-2">
-		<Card class="min-w-0">
+		<!-- The id is where the bar inside lands, so a binder is filled from here
+			 card after card without scrolling back down past the picture. -->
+		<Card class="min-w-0 scroll-mt-20" id="card-copies">
 			{#snippet header()}
 				<h2 class="text-lg font-semibold">{m.card_page_prices()}</h2>
 			{/snippet}
+			<div class="mb-3">
+				<CardNeighbours cardId={card.id} family={current?.family ?? version} anchor="card-copies" />
+			</div>
 			<CardPrintings
 				card={{ id: card.id, version: current?.family ?? version }}
 				bind:art={printingArt}

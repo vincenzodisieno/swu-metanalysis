@@ -1,11 +1,16 @@
 import vine from '@vinejs/vine'
 import { listQueryFields, paginationFields } from '#validators/common'
+import { CARD_SEARCH_MAX, COLLECTION_VIEWS } from '#constants/catalog'
 
 export const listCardsValidator = vine.create({
   ...paginationFields,
   ...listQueryFields,
   set: vine.string().trim().optional(),
   type: vine.string().trim().optional(),
+  /** Words to find on the card, in any language; see textSearch. */
+  search: vine.string().trim().maxLength(CARD_SEARCH_MAX).optional(),
+  /** Only honoured for a signed-in reader; see CardManager.forOwner. */
+  collection: vine.enum(COLLECTION_VIEWS).optional(),
 })
 
 /**
@@ -16,6 +21,11 @@ export const listCardsValidator = vine.create({
  */
 export const cardPricesValidator = vine.create({
   printing: vine.string().trim().optional(),
+})
+
+/** The version being walked through; the plain one when none is given. */
+export const cardNeighboursValidator = vine.create({
+  version: vine.string().trim().maxLength(40).optional(),
 })
 
 /** The scraped name exactly as the unresolved page shows it, and its answer. */

@@ -6,6 +6,51 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.17.0] - 2026-11-06
+
+### Added
+
+- **The catalog can be searched.** One box reads every card's name, text, traits
+  and keywords, in English and in every translation: "Annientamento" finds
+  Vanquish, accents are not needed, and "SOR 10" goes straight to that printing.
+- **Real filters.** Aspects (including "exactly these" and "no aspect"), type,
+  arena, rarity, version, traits, keywords, artist, unique cards and ranges of
+  cost, power and HP. They combine, and all of it goes into the address: a
+  filtered search is a link to send.
+- **A page for every trait, keyword and artist**, reached from the card's page:
+  every Mandalorian, every card with Sentinel, every card by one illustrator.
+- **Your collection in the catalog.** With an account you can show only the cards
+  you have, the ones you are missing, the ones lent out or borrowed; a summary
+  says how many copies you have, what they are worth and how much of an
+  expansion you already own. *Count copies* puts a − and a + under every
+  printing of every card (plain, foil, hyperspace, hyperspace foil), to fill in
+  the collection while browsing.
+- **From one card to the next in the set.** The card's page links to the
+  previous and the next card, on the same version and with the arrow keys too:
+  a binder can be filled in without going back to the catalog each time.
+- **Loans with a date.** You can say when a card is due back, and lateness shows.
+  You can mark only some of the copies returned, and there is a history with
+  each person. In the catalog, under *Lent out* and *Borrowed*, every loan shows
+  the picture of the copy that went out.
+
+### Changed
+
+- **A copy's language is yours to state.** Until now, if you did not pick one,
+  every copy was recorded in the language you were reading the site in, so a
+  binder of English cards came out Italian. It now starts as *Not stated*, and
+  the languages recorded so far have been cleared, because they were almost
+  always the site's and not the card's. If you had the same printing in two
+  languages it is now one row holding every copy, and loans stay where they
+  were.
+
+### Fixed
+
+- **A borrower can see the loan.** The card shows the copies somebody lent you,
+  and the catalog lists them under *Borrowed*: before, they showed up nowhere.
+- **The catalog's card count** no longer says "0 cards" when the page opens.
+- **No reload needed after signing in.** After you signed in, the site kept
+  showing you signed out until you reloaded the page.
+
 ## [1.16.3] - 2026-11-06
 
 ### Fixed

@@ -48,8 +48,9 @@ function createOwnedState() {
 		},
 		ofCard: (cardId: number) => byCard[cardId] ?? 0,
 		ofVariant: (variantId: number) => byVariant[variantId] ?? 0,
-		/** One printing in one language, which is the count a +1 moves. */
-		ofPrinting: (variantId: number, locale: string) => byPrinting[`${variantId}:${locale}`] ?? 0,
+		/** One printing in one language, or in none, which is the count a +1 moves. */
+		ofPrinting: (variantId: number, locale: string | null) =>
+			byPrinting[`${variantId}:${locale ?? ''}`] ?? 0,
 		/**
 		 * What one catalog tile stands for: a version, not a row.
 		 *
@@ -65,8 +66,14 @@ function createOwnedState() {
 		 * `quantity` is the new count in `locale` alone, which is what the API was
 		 * told; the totals move by the difference.
 		 */
-		set(cardId: number, variantId: number, variantType: string, locale: string, quantity: number) {
-			const printing = `${variantId}:${locale}`;
+		set(
+			cardId: number,
+			variantId: number,
+			variantType: string,
+			locale: string | null,
+			quantity: number
+		) {
+			const printing = `${variantId}:${locale ?? ''}`;
 			const delta = quantity - (byPrinting[printing] ?? 0);
 			const key = `${cardId}:${printingFamily(variantType)}`;
 

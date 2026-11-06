@@ -21,6 +21,11 @@ export default class CollectionController {
     return { data: await new CollectionManager().forCard(auth.getUserOrFail(), params.id) }
   }
 
+  /** Copies, worth and expansions; see CollectionManager.summary. */
+  async summary({ auth }: HttpContext) {
+    return { data: await new CollectionManager().summary(auth.getUserOrFail()) }
+  }
+
   /** Counts only, for the catalog to draw on every tile; see CollectionManager.owned. */
   async owned({ auth }: HttpContext) {
     return { data: await new CollectionManager().owned(auth.getUserOrFail()) }
