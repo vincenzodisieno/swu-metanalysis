@@ -49,7 +49,7 @@ function createGuestState() {
 				return;
 			}
 
-			authState.setSession({ ...result.data.user, permissions: result.data.permissions });
+			await authState.setSession({ ...result.data.user, permissions: result.data.permissions });
 		}
 	};
 }

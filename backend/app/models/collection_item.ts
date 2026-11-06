@@ -7,8 +7,9 @@ import Loan from '#models/loan'
 import type { CardLocale } from '#constants/cards'
 
 export default class CollectionItem extends CollectionItemSchema {
+  /** Null when the owner did not say: the app does not guess a copy's language. */
   @column()
-  declare locale: CardLocale
+  declare locale: CardLocale | null
 
   /** The printing, which is what is owned; see the migration that introduced it. */
   @belongsTo(() => CardVariant)

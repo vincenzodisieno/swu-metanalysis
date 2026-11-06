@@ -12,6 +12,52 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.17.0] - 2026-11-06
+
+### Aggiunto
+
+- **Il catalogo si cerca.** Una casella sola legge nome, testo, tratti e keyword
+  di ogni carta, in inglese e in tutte le traduzioni: «Annientamento» trova
+  Vanquish, gli accenti non servono, e «SOR 10» porta dritti a quella stampa.
+- **Filtri veri.** Aspetti (anche «esattamente questi» e «senza aspetto»),
+  tipo, arena, rarità, versione, tratti, keyword, artista, carte uniche e
+  intervalli di costo, potenza e PF. Si combinano, e tutto finisce
+  nell'indirizzo: una ricerca filtrata è un link da mandare.
+- **Una pagina per ogni tratto, keyword e artista**, raggiungibile dalla scheda
+  della carta: tutte le Mandaloriane, tutte le carte con Sentinella, tutte
+  quelle di un illustratore.
+- **La collezione nel catalogo.** Con un account si vedono solo le carte che hai,
+  quelle che ti mancano, quelle prestate o ricevute; un riepilogo dice quante
+  copie hai, quanto valgono e quanto di un'espansione hai già. *Segna copie* mette
+  un − e un + sotto ogni stampa di ogni carta (normale, foil, hyperspace,
+  hyperspace foil), per riempire la collezione sfogliando.
+- **Da una carta alla successiva del set.** La scheda della carta porta alla
+  precedente e alla successiva, sulla stessa versione e anche con le frecce della
+  tastiera: un raccoglitore si segna senza tornare ogni volta al catalogo.
+- **Prestiti con la data.** Si può dire entro quando una carta deve tornare, e il
+  ritardo si vede. Si può segnare tornata solo una parte delle copie, e c'è lo
+  storico con ogni persona. Nel catalogo, sotto *Prestate* e *Ricevute*, ogni
+  prestito ha l'immagine della copia che è uscita.
+
+### Cambiato
+
+- **La lingua di una copia la dici tu.** Finora, se non la sceglievi, ogni copia
+  veniva segnata nella lingua in cui leggevi il sito, così un raccoglitore di
+  carte inglesi risultava italiano. Ora di partenza è *Non indicata*, e le lingue
+  segnate finora sono state tolte, perché erano quasi sempre quella del sito e
+  non quella della carta. Se avevi la stessa stampa in due lingue, adesso è una
+  riga sola con tutte le copie, e i prestiti restano dov'erano.
+
+### Corretto
+
+- **Chi riceve un prestito lo vede.** La carta mostra le copie che qualcuno ti ha
+  prestato, e nel catalogo sono fra le *Ricevute*: prima non comparivano da
+  nessuna parte.
+- **Il conteggio delle carte del catalogo** non diceva più «0 carte» all'apertura
+  della pagina.
+- **Dopo l'accesso non serve ricaricare la pagina.** Entrando, il sito continuava
+  a mostrarti fuori dall'account finché non ricaricavi.
+
 ## [1.16.3] - 2026-11-06
 
 ### Corretto

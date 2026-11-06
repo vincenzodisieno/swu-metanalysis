@@ -5,6 +5,7 @@ import userService from '#services/user_service'
 import {
   aliasCardValidator,
   assignSlotValidator,
+  cardNeighboursValidator,
   cardPricesValidator,
   listCardsValidator,
   searchCardsValidator,
@@ -31,9 +32,10 @@ export default class CardsController {
     return serialize(CardTransformer.transform(card))
   }
 
-  async index({ request, serialize }: HttpContext) {
+  async index({ auth, request, serialize }: HttpContext) {
     const params = await request.validateUsing(listCardsValidator)
-    const manager = new CardManager()
+    // The session's reader, never a field of the request; see forOwner.
+    const manager = new CardManager().forOwner(auth.user?.id)
     const cards = await manager.list(params)
 
     // One rate for the whole page; see Card.displayRate.
@@ -41,6 +43,11 @@ export default class CardsController {
     for (const card of cards.all()) card.displayRate = rate
 
     return serialize(CardTransformer.paginate(cards.all(), cards.getMeta()))
+  }
+
+  /** The filter panel's traits, keywords and artists; see CardManager.facets. */
+  async facets() {
+    return { data: await new CardManager().facets() }
   }
 
   /** Backs every card picker; see CardManager.searchCatalog. */
@@ -71,6 +78,12 @@ export default class CardsController {
   }
 
   /** Current price and history for one card; drives the catalog's detail view. */
+  /** The cards either side of this one in its set; see CardManager.neighbours. */
+  async neighbours({ params, request }: HttpContext) {
+    const { version } = await request.validateUsing(cardNeighboursValidator)
+    return { data: await new CardManager().neighbours(params.id, version ?? 'Standard') }
+  }
+
   async prices({ params, request }: HttpContext) {
     const { printing } = await request.validateUsing(cardPricesValidator)
     return { data: await new CardManager().pricesFor(params.id, printing) }

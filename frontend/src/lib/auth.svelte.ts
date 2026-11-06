@@ -1,4 +1,4 @@
-import { goto } from '$app/navigation';
+import { goto, invalidateAll } from '$app/navigation';
 import { resolve } from '$lib/paths';
 import { api } from '$lib/services/client';
 import type { Registry } from '$api-registry/schema';
@@ -14,7 +14,7 @@ export type AuthUser = ProfileData['user'] & { permissions: ProfileData['permiss
  * browser meant a second round trip that answered 401 in front of every public
  * page. `hydrate` is therefore the only way in for the initial state, and
  * `setSession` the only way in for a session that begins mid-visit - signing in
- * or coming in as a guest, where there is no navigation to re-run the load.
+ * or coming in as a guest.
  *
  * `initializing` stays true until one of the two has been called, and it is what
  * keeps a caller from mistaking "not asked yet" for "nobody is signed in" -
@@ -43,9 +43,17 @@ function createAuthState() {
 			user = profile ? { ...profile, permissions } : null;
 			initializing = false;
 		},
-		setSession(authUser: AuthUser) {
+		/**
+		 * Re-runs the loads as well as setting the user. The root layout's load
+		 * reads only `url.origin`, which SvelteKit does not track, so nothing
+		 * re-asks it after a sign-in on its own; the (site) layout then hydrated
+		 * its stale `user: null` over this session, and the reader looked signed
+		 * out until they reloaded.
+		 */
+		async setSession(authUser: AuthUser) {
 			user = authUser;
 			initializing = false;
+			await invalidateAll();
 		},
 		async logout() {
 			await api.request('profile.auth.logout', {}).safe();
@@ -53,7 +61,8 @@ function createAuthState() {
 			// Home, not the login form: everything the reader was looking at is
 			// still readable without an account, so throwing them at a password
 			// field would be inventing a wall where there is none.
-			await goto(resolve('/'));
+			// Every load again, for the reason given on setSession.
+			await goto(resolve('/'), { invalidateAll: true });
 		}
 	};
 }

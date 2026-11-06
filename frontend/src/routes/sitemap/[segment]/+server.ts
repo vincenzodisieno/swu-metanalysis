@@ -10,6 +10,7 @@ import {
 	xml
 } from '$lib/server/sitemap';
 import { slug } from '$lib/archetype';
+import { CARD_FACETS, type CardFacet } from '$shared/catalog';
 import type { SitemapResource } from '$lib/server/sitemap';
 import type { RequestHandler } from './$types';
 
@@ -72,6 +73,27 @@ export const GET: RequestHandler = async (event) => {
 					changefreq: 'yearly',
 					priority: '0.8'
 				})),
+				event.url.origin
+			)
+		);
+	}
+
+	if (name === 'card-facets') {
+		const facets = await apiGet<Record<CardFacet, { value: string }[]>>(
+			'cards/facets',
+			optionsFrom(event)
+		);
+		if (!facets) error(404, 'Not found');
+
+		return xml(
+			urlset(
+				(Object.keys(CARD_FACETS) as CardFacet[]).flatMap((facet) =>
+					facets[facet].map((row) => ({
+						path: `/cards/${facet}/${encodeURIComponent(row.value)}`,
+						changefreq: 'weekly',
+						priority: '0.5'
+					}))
+				),
 				event.url.origin
 			)
 		);

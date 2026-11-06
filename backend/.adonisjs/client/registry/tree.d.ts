@@ -142,11 +142,13 @@ export interface ApiDefinition {
     cards: {
       art: typeof routes['cards.cards.art']
       sets: typeof routes['cards.cards.sets']
+      facets: typeof routes['cards.cards.facets']
       search: typeof routes['cards.cards.search']
       unresolved: typeof routes['cards.cards.unresolved']
       alias: typeof routes['cards.cards.alias']
       prices: typeof routes['cards.cards.prices']
       printings: typeof routes['cards.cards.printings']
+      neighbours: typeof routes['cards.cards.neighbours']
       show: typeof routes['cards.cards.show']
       index: typeof routes['cards.cards.index']
     }
@@ -185,6 +187,7 @@ export interface ApiDefinition {
     collection: {
       index: typeof routes['collection.collection.index']
       owned: typeof routes['collection.collection.owned']
+      summary: typeof routes['collection.collection.summary']
       forCard: typeof routes['collection.collection.for_card']
       store: typeof routes['collection.collection.store']
       setPrinting: typeof routes['collection.collection.set_printing']
@@ -196,7 +199,9 @@ export interface ApiDefinition {
     loans: {
       index: typeof routes['loans.loans.index']
       people: typeof routes['loans.loans.people']
+      counterparts: typeof routes['loans.loans.counterparts']
       store: typeof routes['loans.loans.store']
+      update: typeof routes['loans.loans.update']
       returned: typeof routes['loans.loans.returned']
     }
   }

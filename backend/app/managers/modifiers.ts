@@ -31,6 +31,15 @@ export type Modifier = {
    * whitelist.
    */
   expression?: string
+  /**
+   * The whole condition, for a field no column comparison can express.
+   *
+   * A card's traits are a JSON array, and "has Mandalorian and Rebel" is
+   * containment, not equality or a list of alternatives. Like `expression`, it
+   * is the manager's SQL and never the request's: it receives a filter whose
+   * field and operator the whitelist has already checked, and binds the value.
+   */
+  where?: (query: ModelQueryBuilderContract<LucidModel, any>, filter: ListFilter) => void
   /** Operators this field accepts; anything else is dropped. Default: all. */
   operators?: FilterOperator[]
   sortable?: boolean
@@ -150,6 +159,7 @@ function applyFilter<Model extends LucidModel>(
   const { column, expression } = modifier
   const { value } = filter
 
+  if (modifier.where) return modifier.where(query as never, filter)
   if (expression) return applyToExpression(query, expression, filter)
 
   switch (filter.operator) {

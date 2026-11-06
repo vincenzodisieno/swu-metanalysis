@@ -120,7 +120,19 @@ export default class Card extends CardSchema {
     const value = this.$extras.printing_id
     return value === null || value === undefined ? null : Number(value)
   }
+
+  /**
+   * Every printing of the tile's version, the plain one first: Standard, its
+   * foil, hyperspace and hyperspace foil under one Standard tile. Null outside
+   * the catalog list, which is the only query that computes it.
+   */
+  get finishes(): CardFinish[] | null {
+    return (this.$extras.finishes as CardFinish[] | undefined) ?? null
+  }
 }
+
+/** One printing inside a catalog tile's version; see Card.finishes. */
+export type CardFinish = { id: number; variantType: string; set: string; number: string }
 
 const extra = (value: unknown) => (value === null || value === undefined ? null : String(value))
 
@@ -157,4 +169,5 @@ export const CARD_READ_FIELDS = [
   'tier',
   'printingUid',
   'printingId',
+  'finishes',
 ] as const

@@ -871,6 +871,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['sets']>>>
     }
   }
+  'cards.cards.facets': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/cards/facets'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['facets']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['facets']>>>
+    }
+  }
   'cards.cards.search': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/cards/search'
@@ -929,6 +941,18 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['printings']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['printings']>>>
+    }
+  }
+  'cards.cards.neighbours': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/cards/:id/neighbours'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/card').cardNeighboursValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['neighbours']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['neighbours']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'cards.cards.show': {
@@ -1099,6 +1123,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['owned']>>>
     }
   }
+  'collection.collection.summary': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/collection/summary'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['summary']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/collection_controller').default['summary']>>>
+    }
+  }
   'collection.collection.for_card': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/collection/cards/:id'
@@ -1166,9 +1202,9 @@ export interface Registry {
       body: {}
       paramsTuple: []
       params: {}
-      query: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/loan').listLoansValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'loans.loans.people': {
@@ -1183,6 +1219,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['people']>>>
     }
   }
+  'loans.loans.counterparts': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/loans/counterparts'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['counterparts']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['counterparts']>>>
+    }
+  }
   'loans.loans.store': {
     methods: ["POST"]
     pattern: '/api/v1/loans'
@@ -1195,16 +1243,28 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'loans.loans.update': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/loans/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/loan').updateLoanValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/loan').updateLoanValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'loans.loans.returned': {
     methods: ["POST"]
     pattern: '/api/v1/loans/:id/returned'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/loan').returnLoanValidator)>>
       paramsTuple: [ParamValue]
       params: { id: ParamValue }
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/loan').returnLoanValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['returned']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['returned']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['returned']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'sign_ins.sign_ins.index': {

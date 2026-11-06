@@ -291,7 +291,7 @@ export class CollectionItemSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
   @column()
-  declare locale: string
+  declare locale: string | null
   @column()
   declare note: string | null
   @column()
@@ -421,7 +421,7 @@ export class JobRunSchema extends BaseModel {
 }
 
 export class LoanSchema extends BaseModel {
-  static $columns = ['borrowerId', 'borrowerName', 'collectionItemId', 'createdAt', 'id', 'lenderId', 'lentAt', 'note', 'quantity', 'returnedAt', 'updatedAt'] as const
+  static $columns = ['borrowerId', 'borrowerName', 'collectionItemId', 'createdAt', 'dueOn', 'id', 'lenderId', 'lentAt', 'note', 'quantity', 'returnedAt', 'updatedAt'] as const
   $columns = LoanSchema.$columns
   @column()
   declare borrowerId: number | null
@@ -431,6 +431,8 @@ export class LoanSchema extends BaseModel {
   declare collectionItemId: number
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
+  @column.date()
+  declare dueOn: DateTime | null
   @column({ isPrimary: true })
   declare id: number
   @column()

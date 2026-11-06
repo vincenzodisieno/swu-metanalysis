@@ -1,4 +1,5 @@
 import { api } from '$lib/services/client';
+import { m } from '$lib/paraglide/messages';
 import { CARD_LOCALES, type CardLocale } from '$shared/cards';
 import type { Registry } from '$api-registry/schema';
 
@@ -27,6 +28,13 @@ export const LOCALE_LABELS: Record<string, string> = {
 	de: 'Deutsch',
 	es: 'Español'
 };
+
+/** What a copy can be recorded in: no language first, because that is the default. */
+export const COPY_LOCALES: readonly (CardLocale | null)[] = [null, ...CARD_LOCALES];
+
+/** The language of a copy as a label, or what to call a copy recorded in none. */
+export const copyLocaleLabel = (locale: string | null): string =>
+	locale ? (LOCALE_LABELS[locale] ?? locale) : m.collection_locale_none();
 
 export async function searchCards(search: string): Promise<CardOption[]> {
 	const [result, error] = await api

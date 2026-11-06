@@ -10,7 +10,7 @@
 	import TrendChart from '$lib/components/common/TrendChart.svelte';
 	import SignInPrompt from '$lib/components/auth/SignInPrompt.svelte';
 	import { authState } from '$lib/auth.svelte';
-	import { CARD_LOCALES, errorOf, LOCALE_LABELS } from '$lib/collection.svelte';
+	import { COPY_LOCALES, copyLocaleLabel, errorOf } from '$lib/collection.svelte';
 	import { collectionLocaleState } from '$lib/collection-locale.svelte';
 	import { ownedClass, ownedState } from '$lib/owned.svelte';
 	import { toastState } from '$lib/toast.svelte';
@@ -197,7 +197,7 @@
 				aria-label={m.catalog_owned_locale()}
 			>
 				<span class="text-xs text-muted-foreground">{m.catalog_owned_locale()}</span>
-				{#each CARD_LOCALES as option (option)}
+				{#each COPY_LOCALES as option (option ?? '')}
 					<button
 						type="button"
 						aria-pressed={option === locale}
@@ -206,7 +206,7 @@
 							: 'border-border text-muted-foreground hover:bg-muted'}"
 						onclick={() => collectionLocaleState.set(option)}
 					>
-						{LOCALE_LABELS[option] ?? option}
+						{copyLocaleLabel(option)}
 					</button>
 				{/each}
 			</div>

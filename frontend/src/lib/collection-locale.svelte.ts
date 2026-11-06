@@ -1,21 +1,20 @@
 import { browser } from '$app/environment';
-import { getLocale } from '$lib/paraglide/runtime';
 import { isCardLocale, type CardLocale } from '$shared/cards';
 
 /**
- * Which language the copies being counted are in.
+ * Which language the copies being counted are in, or null for "not said".
  *
- * Apart from the language the site is read in, because the two are not the same
- * question: somebody reading in Italian may hold a binder of English cards, and
- * tying the count to the interface made them switch the whole site to English to
- * record one copy. Until a language is chosen it follows the site's, which is
- * still the likeliest answer.
+ * Null until the reader picks one, rather than the language the site is read
+ * in: an Italian reader counting an English binder recorded a binder of Italian
+ * cards, and a wrong language is worse than none - it reads as a fact.
  *
  * Remembered in the browser, like the sidebar: it is a fact about somebody's
  * cards that holds from one card page to the next, and asking again on every
- * card would be the page arguing with them.
+ * card would be the page arguing with them. The key is new because the old one
+ * holds choices made when the site's language was picked for the reader, which
+ * the migration that cleared every copy's language threw away as well.
  */
-const KEY = 'collection:locale';
+const KEY = 'collection:locale:v2';
 
 function stored(): CardLocale | null {
 	if (!browser) return null;
@@ -23,7 +22,7 @@ function stored(): CardLocale | null {
 		const value = localStorage.getItem(KEY);
 		return isCardLocale(value) ? value : null;
 	} catch {
-		// A browser that refuses storage still counts, in the site's language.
+		// A browser that refuses storage still counts, in no language.
 		return null;
 	}
 }
@@ -32,16 +31,15 @@ function createCollectionLocaleState() {
 	let chosen = $state<CardLocale | null>(stored());
 
 	return {
-		get locale(): CardLocale {
-			if (chosen) return chosen;
-			const site = getLocale();
-			return isCardLocale(site) ? site : 'en';
+		get locale(): CardLocale | null {
+			return chosen;
 		},
-		set(locale: CardLocale) {
+		set(locale: CardLocale | null) {
 			chosen = locale;
 			if (!browser) return;
 			try {
-				localStorage.setItem(KEY, locale);
+				if (locale) localStorage.setItem(KEY, locale);
+				else localStorage.removeItem(KEY);
 			} catch {
 				/* see stored() */
 			}

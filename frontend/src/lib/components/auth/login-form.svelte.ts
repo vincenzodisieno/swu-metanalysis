@@ -76,7 +76,7 @@ export function createLoginForm(next: string | null = null) {
 			return;
 		}
 
-		authState.setSession({
+		await authState.setSession({
 			...result.data.user,
 			permissions: result.data.permissions
 		});

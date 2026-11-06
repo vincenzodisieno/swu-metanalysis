@@ -1,5 +1,7 @@
 <script lang="ts">
 	import HandCoins from '@lucide/svelte/icons/hand-coins';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Button from '$lib/components/common/Button.svelte';
@@ -28,7 +30,13 @@
 	let member = $state<PersonOption[]>([]);
 	let outsider = $state('');
 	let howMany = $state(1);
+	let dueOn = $state('');
 	let lendError = $state<string | null>(null);
+
+	const day = (iso: string) =>
+		new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'short' }).format(
+			new Date(`${iso}T12:00:00`)
+		);
 
 	async function load() {
 		const [result, error] = await api
@@ -71,7 +79,8 @@
 				body: {
 					collectionItemId: lending.itemId,
 					...(toMember ? { borrowerId: member[0]?.id } : { borrowerName: outsider.trim() }),
-					quantity: howMany
+					quantity: howMany,
+					dueOn: dueOn || null
 				}
 			})
 			.safe();
@@ -86,6 +95,7 @@
 		member = [];
 		outsider = '';
 		howMany = 1;
+		dueOn = '';
 		await load();
 	}
 </script>
@@ -123,7 +133,8 @@
 						<span class="text-sm font-medium">{row.variantType}</span>
 						<span class="text-xs text-muted-foreground">
 							{row.set}
-							{row.number} · {LOCALE_LABELS[row.locale] ?? row.locale}
+							{row.number}{#if row.locale}
+								· {LOCALE_LABELS[row.locale] ?? row.locale}{/if}
 						</span>
 
 						{#if row.available > 0}
@@ -149,7 +160,17 @@
 							<ul class="w-full pl-8 text-xs text-muted-foreground">
 								{#each row.loans as loan (loan.id)}
 									<li class="flex items-center justify-between gap-2 py-0.5">
-										<span>{m.holding_lent_to({ count: loan.quantity, name: loan.borrower })}</span>
+										<span class="inline-flex flex-wrap items-center gap-x-2">
+											{m.holding_lent_to({ count: loan.quantity, name: loan.borrower })}
+											{#if loan.overdue}
+												<span class="inline-flex items-center gap-1 font-medium text-warning">
+													<TriangleAlert class="size-3.5" aria-hidden="true" />
+													{m.loans_overdue()}
+												</span>
+											{:else if loan.dueOn}
+												<span>{m.loans_due_on({ date: day(loan.dueOn) })}</span>
+											{/if}
+										</span>
 										<button
 											type="button"
 											class="text-primary hover:underline disabled:opacity-50"
@@ -165,6 +186,32 @@
 					</li>
 				{/each}
 			</ul>
+		{/if}
+
+		{#if holding.borrowed.length > 0}
+			<!-- Somebody else's copies, on the card where the borrower looks for
+				 them; no buttons, because only the lender records a return. -->
+			<div class="flex flex-col gap-1 border-t border-border pt-2">
+				<h4 class="text-xs font-semibold">{m.holding_borrowed_title()}</h4>
+				<ul class="flex flex-col gap-0.5 text-xs text-muted-foreground">
+					{#each holding.borrowed as loan (loan.id)}
+						<li class="flex flex-wrap items-center gap-x-2">
+							<span class="text-foreground">
+								{m.holding_borrowed_from({ count: loan.quantity, name: loan.lender })}
+							</span>
+							<span>{loan.variantType} · {loan.set} {loan.number}</span>
+							{#if loan.overdue}
+								<span class="inline-flex items-center gap-1 font-medium text-warning">
+									<TriangleAlert class="size-3.5" aria-hidden="true" />
+									{m.loans_overdue()}
+								</span>
+							{:else if loan.dueOn}
+								<span>{m.loans_due_on({ date: day(loan.dueOn) })}</span>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</div>
 		{/if}
 	</div>
 {/if}
@@ -228,6 +275,8 @@
 				max={String(lending.available)}
 				bind:value={howMany}
 			/>
+
+			<Input label={m.loans_due_label()} hint={m.loans_due_hint()} type="date" bind:value={dueOn} />
 
 			{#if lendError}
 				<p class="text-sm text-destructive">{lendError}</p>
