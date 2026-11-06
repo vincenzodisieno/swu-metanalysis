@@ -8,6 +8,7 @@ import { equals } from '#managers/filters'
 import type { ModifierMap } from '#managers/modifiers'
 import type { ListSort } from '#constants/list_query'
 import { FORMATS } from '#constants/tournaments'
+import { bracketRanks } from '#constants/bracket'
 import {
   SET_IN_ORDER,
   aspectSql,
@@ -446,6 +447,23 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
         upsert(match.player2.name, match.player2, null)
       }
     }
+
+    const seat = (name: string) => (name && name !== 'BYE' ? name : null)
+    const finished = bracketRanks(
+      data.rounds.map((round) =>
+        round.matches.map((match) => ({
+          players: [seat(match.player1.name), seat(match.player2.name)] as [
+            string | null,
+            string | null,
+          ],
+          winner: [match.player1.name, match.player2.name].includes(match.winner)
+            ? match.winner
+            : null,
+        }))
+      ),
+      (name) => drafts.get(name)?.rank ?? null
+    )
+    for (const [name, rank] of finished ?? []) drafts.get(name)!.rank = rank
 
     return drafts
   }

@@ -12,6 +12,20 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.16.3] - 2026-11-06
+
+### Corretto
+
+- **Il vincitore di un torneo è chi ha vinto la finale.** Se un evento veniva
+  importato a finale giocata ma prima che melee aggiornasse la classifica, il
+  primo posto andava alla prima testa di serie, anche quando la finale l'aveva
+  vinta l'altro: è successo al Regional Championship di Utrecht. Ora chi ha fatto
+  il taglio finale è ordinato dal tabellone, quindi vincitore, piazzamenti e
+  conteggi dei top 8 sono giusti anche per gli eventi già in archivio.
+- **I premi di Homeworlds sono tutti sotto il loro evento.** Le carte nuove
+  dell'event pack dei Regional e dei Sector Qualifier di Homeworlds stavano sotto
+  un'intestazione a parte, senza espansione, come se fossero un altro evento.
+
 ## [1.16.2] - 2026-10-12
 
 ### Corretto
