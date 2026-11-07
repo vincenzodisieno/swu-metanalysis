@@ -14,6 +14,7 @@
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import CardName from '$lib/components/common/CardName.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
+	import InProgress from '$lib/components/tournaments/InProgress.svelte';
 	import FormatBadge from '$lib/components/common/FormatBadge.svelte';
 	import { formatDate, deckLabel } from '$lib/utils';
 	import { PRICE_SOURCE_LABELS } from '$shared/prices';
@@ -425,9 +426,13 @@
 				>
 					{entry.playerName}
 				</a>
-				<span class="text-muted-foreground tabular-nums">
-					{entry.rank ?? '—'}/{entry.tournament.players}
-				</span>
+				{#if entry.tournament.finished}
+					<span class="text-muted-foreground tabular-nums">
+						{entry.rank ?? '—'}/{entry.tournament.players}
+					</span>
+				{:else}
+					<InProgress />
+				{/if}
 				<a
 					href={resolve('/(site)/(public)/tournaments/[id]', { id: String(entry.tournament.id) })}
 					class="flex min-w-0 items-center gap-1.5 text-muted-foreground hover:underline"

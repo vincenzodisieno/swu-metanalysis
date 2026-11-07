@@ -20,6 +20,7 @@
 	} from '$lib/components/tournaments/TournamentBracket.svelte';
 	import TournamentCards from '$lib/components/tournaments/TournamentCards.svelte';
 	import TournamentMeta from '$lib/components/tournaments/TournamentMeta.svelte';
+	import InProgress from '$lib/components/tournaments/InProgress.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import type { PageProps } from './$types';
@@ -337,6 +338,14 @@
 			<Card class="min-w-0">
 				{#if active === 'standings'}
 					{#if tournament.entries.length > 0}
+						{#if !tournament.finished}
+							<div class="mb-3 flex flex-col gap-1">
+								<InProgress class="text-sm font-medium" />
+								<p class="text-xs text-muted-foreground">
+									{m.tournaments_leaderboard_provisional()}
+								</p>
+							</div>
+						{/if}
 						<div class="mb-2 flex justify-end">
 							<CsvButton
 								filename={`tournament-${tournament.id}-standings`}

@@ -206,7 +206,11 @@ export interface ApiDefinition {
       share: typeof routes['wishlist.wishlist.share']
       set: typeof routes['wishlist.wishlist.set']
       addMany: typeof routes['wishlist.wishlist.add_many']
-      addCatalog: typeof routes['wishlist.wishlist.add_catalog']
+      clearComplete: typeof routes['wishlist.wishlist.clear_complete']
+      goals: typeof routes['wishlist.wishlist.goals']
+      storeGoal: typeof routes['wishlist.wishlist.store_goal']
+      goalMissing: typeof routes['wishlist.wishlist.goal_missing']
+      destroyGoal: typeof routes['wishlist.wishlist.destroy_goal']
       update: typeof routes['wishlist.wishlist.update']
       destroy: typeof routes['wishlist.wishlist.destroy']
     }
@@ -236,6 +240,7 @@ export interface ApiDefinition {
   wishlists: {
     wishlist: {
       shared: typeof routes['wishlists.wishlist.shared']
+      sharedGoalMissing: typeof routes['wishlists.wishlist.shared_goal_missing']
     }
   }
   loans: {

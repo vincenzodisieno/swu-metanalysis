@@ -18,7 +18,6 @@
 	import { collectionLocaleState } from '$lib/collection-locale.svelte';
 	import { COPY_LOCALES, copyLocaleLabel, errorOf } from '$lib/collection.svelte';
 	import Heart from '@lucide/svelte/icons/heart';
-	import Button from '$lib/components/common/Button.svelte';
 	import { aspectDot } from '$lib/aspects';
 	import type { Registry } from '$api-registry/schema';
 	import {
@@ -371,45 +370,9 @@
 			?.scrollIntoView({ block: 'start', behavior: 'smooth' });
 	}
 
-	let wishing = $state(false);
-	let wishBusy = $state(false);
-
-	type WishMode = 'playset' | 'one' | 'version' | 'printing';
-	const WISH_MODES: { mode: WishMode; title: () => string; hint: () => string }[] = [
-		{ mode: 'playset', title: m.catalog_wish_playset, hint: m.catalog_wish_playset_hint },
-		{ mode: 'one', title: m.catalog_wish_one, hint: m.catalog_wish_one_hint },
-		{ mode: 'version', title: m.catalog_wish_version, hint: m.catalog_wish_version_hint },
-		{ mode: 'printing', title: m.catalog_wish_printing, hint: m.catalog_wish_printing_hint }
-	];
-
-	async function wishView(mode: WishMode) {
-		wishBusy = true;
-		const [result, error] = await api
-			.request('wishlist.wishlist.add_catalog', {
-				body: {
-					set: set || undefined,
-					search: search || undefined,
-					collection: view || undefined,
-					q: sent,
-					mode,
-					source: set ? (catalogSets.find((entry) => entry.code === set)?.name ?? set) : null
-				}
-			})
-			.safe();
-		wishBusy = false;
-		if (error) {
-			toastState.error(errorOf(error) ?? m.common_error_generic());
-			return;
-		}
-		wishing = false;
-		toastState.success(
-			m.catalog_wish_done({
-				added: result.data.added,
-				raised: result.data.raised,
-				missing: result.data.missing
-			})
-		);
-	}
+	const goalHref = $derived(
+		set ? `${resolve('/wishlist')}?set=${encodeURIComponent(set)}` : resolve('/wishlist')
+	);
 
 	/** The card's page, opened on the version this tile is. */
 	function cardHref(card: CatalogCard): string {
@@ -509,47 +472,20 @@
 
 	<div class="flex flex-wrap items-baseline justify-between gap-2">
 		<span class="text-sm text-muted-foreground">{m.catalog_count({ count: total })}</span>
-		{#if authState.isAuthenticated && total > 0 && !wishing}
-			<button
-				type="button"
+		<!-- A goal rather than a wish per card: "three of everything in this set"
+			 stays that sentence, so a card already owned never lands on the list. -->
+		{#if authState.isAuthenticated && total > 0}
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- goalHref resolves the route and appends the set -->
+			<a
+				href={goalHref}
 				class="inline-flex items-center gap-1.5 text-xs text-primary hover:underline"
-				onclick={() => (wishing = true)}
 			>
 				<Heart class="size-3.5" aria-hidden="true" />
-				{m.catalog_wish_open()}
-			</button>
+				{set ? m.catalog_goal_link() : m.catalog_goal_link_all()}
+			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		{/if}
 	</div>
-
-	<!-- Every card in the view at once - "a playset of the whole base set" -
-		 rather than card by card from each card's page. Asked first, because it
-		 is a few hundred wishes in one tap. -->
-	{#if wishing}
-		<div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-3">
-			<div class="flex flex-col gap-0.5">
-				<span class="text-sm font-medium">{m.catalog_wish_title({ count: total })}</span>
-				<span class="text-xs text-muted-foreground">{m.catalog_wish_hint()}</span>
-			</div>
-			<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-				{#each WISH_MODES as option (option.mode)}
-					<button
-						type="button"
-						class="flex flex-col items-start gap-0.5 rounded-md border border-border p-2.5 text-left hover:border-primary/60 hover:bg-primary/5 disabled:opacity-50"
-						disabled={wishBusy}
-						onclick={() => wishView(option.mode)}
-					>
-						<span class="text-sm font-medium">{option.title()}</span>
-						<span class="text-xs text-muted-foreground">{option.hint()}</span>
-					</button>
-				{/each}
-			</div>
-			<div>
-				<Button size="sm" variant="ghost" onclick={() => (wishing = false)}>
-					{m.catalog_wish_cancel()}
-				</Button>
-			</div>
-		</div>
-	{/if}
 
 	{#if loadError}
 		<p class="text-sm text-destructive">{m.common_error_loading()}</p>

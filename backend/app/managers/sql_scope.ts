@@ -125,7 +125,12 @@ export function entryScope(filters: ListFilter[], alias = 'e'): SqlScope {
   const cut = Number(filter.value)
   if (!Number.isInteger(cut) || cut < 1) return EMPTY_SCOPE
 
-  return { sql: ` and ${alias}."rank" <= :es_${alias}`, bindings: { [`es_${alias}`]: cut } }
+  // Only at an event that is over: until then the rank is the round in progress.
+  return {
+    sql: ` and ${alias}."rank" <= :es_${alias}
+      and exists (select 1 from tournaments ft where ft.id = ${alias}.tournament_id and ft.finished)`,
+    bindings: { [`es_${alias}`]: cut },
+  }
 }
 
 /** Safe because each builder names its binds under its own prefix. */

@@ -80,6 +80,8 @@ export type EntrySummary = {
     set: string
     country: string
     players: number
+    /** Until it is, the entry's rank is its place after the last closed round. */
+    finished: boolean
   }
 }
 
@@ -184,8 +186,17 @@ export default class EntryManager extends ReadManager<typeof Entry> {
       },
     },
     date: { column: 'tournaments.date', operators: ['gte', 'lte', 'between'], sortable: true },
-    // The cut is cumulative - 16 contains 8 - so it is only ever a ceiling.
-    [PLACEMENT_FIELD]: { column: 'entries.rank', operators: ['lte'] },
+    // The cut is cumulative - 16 contains 8 - so it is only ever a ceiling. Made
+    // at an event that is over: the table of one still running is a round.
+    [PLACEMENT_FIELD]: {
+      column: 'entries.rank',
+      operators: ['lte'],
+      where: (query, filter) => {
+        const cut = Number(filter.value)
+        if (!Number.isInteger(cut) || cut < 1) return
+        query.where('entries.rank', '<=', cut).where('tournaments.finished', true)
+      },
+    },
     rank: { column: 'entries.rank', operators: ['eq', 'lte'], sortable: true },
     leaderCardId: { column: 'entries.leader_card_id', operators: ['eq', 'in'] },
     baseCardId: { column: 'entries.base_card_id', operators: ['eq', 'in'] },
@@ -420,6 +431,7 @@ function eventOf(entry: Entry): EntrySummary['tournament'] {
     set: entry.tournament?.set ?? '',
     country: entry.tournament?.country ?? '',
     players: entry.tournament?.players ?? 0,
+    finished: entry.tournament?.finished ?? true,
   }
 }
 

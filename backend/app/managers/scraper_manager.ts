@@ -23,6 +23,8 @@ export type TournamentData = {
   structure?: string
   meleeLink?: string
   format: Format
+  /** Every round closed on melee; until then the standings are a round in progress. */
+  finished?: boolean
 }
 
 export type PlayerData = {
@@ -229,6 +231,30 @@ export type MeleeOrganizer = {
   email?: string
   /** Their socials block, as published. Named nothing; see the migration. */
   links: string[]
+}
+
+export type MeleeRound = { id: string; name: string; completed: boolean | null }
+
+/**
+ * The rounds a tournament page lists, in order, and whether each is over.
+ *
+ * Only the standings selector says whether a round is over; the pairings one
+ * lists the same rounds with `data-is-started` instead. `completed` is null
+ * where no selector carries the flag at all.
+ */
+export function parseMeleeRounds(html: string): MeleeRound[] {
+  const rounds: MeleeRound[] = []
+  for (const tag of html.match(/<[^>]*\bround-selector\b[^>]*>/g) ?? []) {
+    const id = tag.match(/data-id="([^"]+)"/)?.[1]
+    const name = tag.match(/data-name="([^"]+)"/)?.[1]
+    if (!id || !name) continue
+    const flag = tag.match(/data-is-completed="([^"]+)"/)?.[1]
+    const completed = flag === undefined ? null : flag.toLowerCase() === 'true'
+    const known = rounds.find((round) => round.id === id)
+    if (!known) rounds.push({ id, name, completed })
+    else if (known.completed === null) known.completed = completed
+  }
+  return rounds
 }
 
 /**
@@ -729,6 +755,11 @@ export default class ScraperManager {
         } = await this.fetchTournamentPage(tournament.meleeLink)
         if (rounds.length === 0) throw new Error('no rounds found on the tournament page')
 
+        // A page that states nothing either way counts as over, as every event
+        // did before melee's flag was read: a markup change should not take the
+        // winner off the whole archive.
+        tournament.finished = rounds.every((round) => round.completed !== false)
+
         // One request per organization per run, and none at all for one already
         // seen: a day of events is often several flights of the same shop.
         if (organizerId) tournament.organizer = await this.fetchOrganizer(organizerId)
@@ -916,7 +947,7 @@ export default class ScraperManager {
    */
   private async fetchTournamentPage(
     tournamentUrl: string
-  ): Promise<{ rounds: { id: string; name: string }[]; format?: Format; organizerId?: number }> {
+  ): Promise<{ rounds: MeleeRound[]; format?: Format; organizerId?: number }> {
     const response = await fetch(tournamentUrl, {
       headers: { 'user-agent': MELEE_USER_AGENT, 'accept-language': 'en-US' },
       signal: AbortSignal.timeout(MELEE_TIMEOUT_MS),
@@ -925,14 +956,8 @@ export default class ScraperManager {
       throw await released(response, `tournament page returned HTTP ${response.status}`)
 
     const html = await response.text()
-    const rounds: { id: string; name: string }[] = []
-    for (const tag of html.match(/<[^>]*\bround-selector\b[^>]*>/g) ?? []) {
-      const id = tag.match(/data-id="([^"]+)"/)?.[1]
-      const name = tag.match(/data-name="([^"]+)"/)?.[1]
-      if (id && name && !rounds.some((r) => r.id === id)) rounds.push({ id, name })
-    }
     return {
-      rounds,
+      rounds: parseMeleeRounds(html),
       format: parseMeleeFormat(html),
       organizerId: parseMeleeOrganizerId(html),
     }

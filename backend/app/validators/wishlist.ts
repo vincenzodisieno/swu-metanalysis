@@ -1,6 +1,9 @@
 import vine from '@vinejs/vine'
-import { listQueryFields } from '#validators/common'
-import { CARD_SEARCH_MAX, COLLECTION_VIEWS } from '#constants/catalog'
+import { CARD_SEARCH_MAX } from '#constants/catalog'
+import { WISH_COUNTINGS, WISH_GOAL_MAX_COPIES } from '#constants/wishlist'
+
+/** Enough for every card of every expansion in one export. */
+const GOAL_PAGE_MAX = 5000
 
 const quantity = () => vine.number().min(0).withoutDecimals().max(99)
 const note = () => vine.string().trim().maxLength(500).nullable().optional()
@@ -37,23 +40,18 @@ export const addWishesValidator = vine.create({
   source: source(),
 })
 
-/**
- * Every card a catalog view shows, by the same parameters the catalog sends:
- * "a playset of every card in the base set" is a set and a mode.
- */
-export const addCatalogWishesValidator = vine.create({
-  ...listQueryFields,
-  set: vine.string().trim().optional(),
+/** A goal: a set (none is every expansion), how many copies, and what counts. */
+export const wishGoalValidator = vine.create({
+  set: vine.string().trim().minLength(1).maxLength(16).nullable().optional(),
+  copies: vine.number().withoutDecimals().min(1).max(WISH_GOAL_MAX_COPIES),
+  counting: vine.enum(WISH_COUNTINGS),
+})
+
+/** A page of what a goal is missing; the export asks for all of it at once. */
+export const goalMissingValidator = vine.create({
+  page: vine.number().withoutDecimals().min(1).optional(),
+  perPage: vine.number().withoutDecimals().min(1).max(GOAL_PAGE_MAX).optional(),
   search: vine.string().trim().maxLength(CARD_SEARCH_MAX).optional(),
-  collection: vine.enum(COLLECTION_VIEWS).optional(),
-  /**
-   * `playset`: three of each card in any version, one for a leader or a base.
-   * `one`: one of each card in any version. `version`: one of each version the
-   * view shows, as that printing - a prestige tile is a wish for the prestige.
-   * `printing`: one of every finish of every tile, foils and hyperspace too.
-   */
-  mode: vine.enum(['playset', 'one', 'version', 'printing'] as const),
-  source: source(),
 })
 
 /** Turns the wishlist's link on or off. */

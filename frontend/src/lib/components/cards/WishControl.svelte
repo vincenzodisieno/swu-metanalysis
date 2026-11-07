@@ -59,12 +59,12 @@
 		await load();
 	}
 
-	/**
-	 * One more than the reader has, from an empty wish: with two copies in the
-	 * binder, the first + means "I want a third", not "I want one" - which the
-	 * two already meet, and the list called done before it had begun.
+	/*
+	 * The stepper counts the copies still to look for, which is what the reader
+	 * thinks in - with two in the binder, the first + is "I want a third". The
+	 * wish stores the total, so a copy that arrives answers it on its own.
 	 */
-	const raise = (wanted: number, owned: number) => (wanted === 0 ? owned + 1 : wanted + 1);
+	const missingOf = (wanted: number, owned: number) => Math.max(0, wanted - owned);
 
 	const printingWishes = $derived(
 		(wishes?.printings ?? []).map((wish) => ({
@@ -80,23 +80,24 @@
 </script>
 
 {#snippet stepper(wanted: number, owned: number, variant: number | null, label: string)}
+	{@const missing = missingOf(wanted, owned)}
 	<div class="flex items-center gap-1">
 		<button
 			type="button"
 			class="flex size-8 items-center justify-center rounded-md border border-border text-muted-foreground hover:text-foreground disabled:opacity-40"
 			aria-label={m.wish_card_less_for({ printing: label })}
 			disabled={busy || wanted === 0}
-			onclick={() => set(wanted - 1, variant)}
+			onclick={() => set(missing <= 1 ? 0 : owned + missing - 1, variant)}
 		>
 			<Minus class="size-4" aria-hidden="true" />
 		</button>
-		<span class="min-w-5 text-center text-sm font-semibold tabular-nums">{wanted}</span>
+		<span class="min-w-5 text-center text-sm font-semibold tabular-nums">{missing}</span>
 		<button
 			type="button"
 			class="flex size-8 items-center justify-center rounded-md border border-primary/50 text-primary hover:bg-primary/10 disabled:opacity-40"
 			aria-label={m.wish_card_more_for({ printing: label })}
-			disabled={busy || wanted >= 99}
-			onclick={() => set(raise(wanted, owned), variant)}
+			disabled={busy || owned + missing >= 99}
+			onclick={() => set(owned + missing + 1, variant)}
 		>
 			<Plus class="size-4" aria-hidden="true" />
 		</button>
@@ -173,7 +174,7 @@
 					onchange={(selected: PrintingOption[]) => {
 						const entry = selected[0];
 						if (!entry || printingWishes.some((wish) => wish.cardVariantId === entry.id)) return;
-						// One more than is owned of that printing, for the reason raise() gives.
+						// One more than is owned of that printing, for the reason missingOf() gives.
 						void set(ownedState.ofVariant(entry.id) + 1, entry.id).then(() => (picked = []));
 					}}
 				/>

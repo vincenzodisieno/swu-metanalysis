@@ -1,7 +1,9 @@
 import WishlistManager from '#managers/wishlist_manager'
+import WishlistGoalManager from '#managers/wishlist_goal_manager'
 import {
-  addCatalogWishesValidator,
   addWishesValidator,
+  goalMissingValidator,
+  wishGoalValidator,
   setWishValidator,
   shareWishlistValidator,
   updateWishValidator,
@@ -42,10 +44,38 @@ export default class WishlistController {
     return { data: await new WishlistManager().addMany(auth.getUserOrFail(), payload) }
   }
 
-  /** Every card a catalog view shows; see WishlistManager.addCatalog. */
-  async addCatalog({ auth, request }: HttpContext) {
-    const payload = await request.validateUsing(addCatalogWishesValidator)
-    return { data: await new WishlistManager().addCatalog(auth.getUserOrFail(), payload) }
+  async clearComplete({ auth }: HttpContext) {
+    return { data: await new WishlistManager().clearComplete(auth.getUserOrFail()) }
+  }
+
+  async goals({ auth }: HttpContext) {
+    return { data: await new WishlistGoalManager().goals(auth.getUserOrFail()) }
+  }
+
+  async storeGoal({ auth, request }: HttpContext) {
+    const payload = await request.validateUsing(wishGoalValidator)
+    return { data: await new WishlistGoalManager().create(auth.getUserOrFail(), payload) }
+  }
+
+  async destroyGoal({ auth, params }: HttpContext) {
+    await new WishlistGoalManager().remove(auth.getUserOrFail(), params.id)
+    return { data: { deleted: true } }
+  }
+
+  async goalMissing({ auth, params, request }: HttpContext) {
+    const payload = await request.validateUsing(goalMissingValidator)
+    return new WishlistGoalManager().missing(auth.getUserOrFail(), params.id, payload)
+  }
+
+  /** What one goal of a shared wishlist is missing, with what the reader could give. */
+  async sharedGoalMissing({ auth, params, request }: HttpContext) {
+    const payload = await request.validateUsing(goalMissingValidator)
+    return new WishlistManager().sharedGoal(
+      String(params.token),
+      params.id,
+      auth.user ?? null,
+      payload
+    )
   }
 
   async update({ auth, params, request }: HttpContext) {

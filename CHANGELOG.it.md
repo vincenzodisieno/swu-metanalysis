@@ -12,6 +12,38 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.20.0] - 2026-11-07
+
+### Aggiunto
+
+- **Obiettivi nella lista dei desideri.** Un obiettivo è una regola, come «3
+  copie di ogni carta di Legends of the Force»: si sceglie il set (o tutte le
+  espansioni), quante copie e cosa conta come copia. Può contare qualsiasi
+  stampa, anche promo e ristampe, oppure solo le stampe del set, oppure ogni
+  versione o stampa a sé. Mostra solo le carte che ti mancano e si aggiorna da
+  solo quando le aggiungi alla collezione. Dal catalogo, *Crea un obiettivo per
+  questo set* lo apre già impostato.
+
+### Cambiato
+
+- **La lista dei desideri mostra solo quello che manca.** Le carte singole
+  complete spariscono, e il numero accanto a ogni carta è quante copie cerchi
+  ancora, non quante ne vuoi in tutto.
+- **Le liste dei desideri ripartono da zero.** Quelle salvate finora e i loro
+  link condivisi sono stati cancellati: erano piene di carte che si avevano già.
+
+### Rimosso
+
+- **Aggiungi ai desideri dal catalogo**, sostituito dagli obiettivi.
+
+### Corretto
+
+- **Tornei in corso.** Un evento importato mentre si gioca mostrava come
+  vincitore chi era primo dopo l'ultimo round chiuso. Ora finché su melee resta
+  un round aperto il torneo è *In corso*: niente vincitore, classifica marcata
+  come provvisoria, e i suoi piazzamenti restano fuori da conversioni, Top 8,
+  vittorie di torneo e filtro per piazzamento finché non finisce.
+
 ## [1.19.0] - 2026-11-07
 
 ### Aggiunto

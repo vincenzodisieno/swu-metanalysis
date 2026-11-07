@@ -1303,16 +1303,64 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['addMany']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
-  'wishlist.wishlist.add_catalog': {
-    methods: ["POST"]
-    pattern: '/api/v1/wishlist/catalog'
+  'wishlist.wishlist.clear_complete': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/wishlist/complete'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/wishlist').addCatalogWishesValidator)>>
+      body: {}
       paramsTuple: []
       params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/wishlist').addCatalogWishesValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['addCatalog']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['addCatalog']>>> | { status: 422; response: { errors: SimpleError[] } }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['clearComplete']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['clearComplete']>>>
+    }
+  }
+  'wishlist.wishlist.goals': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/wishlist/goals'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['goals']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['goals']>>>
+    }
+  }
+  'wishlist.wishlist.store_goal': {
+    methods: ["POST"]
+    pattern: '/api/v1/wishlist/goals'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/wishlist').wishGoalValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/wishlist').wishGoalValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['storeGoal']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['storeGoal']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'wishlist.wishlist.goal_missing': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/wishlist/goals/:id/missing'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/wishlist').goalMissingValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['goalMissing']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['goalMissing']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'wishlist.wishlist.destroy_goal': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/wishlist/goals/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['destroyGoal']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['destroyGoal']>>>
     }
   }
   'wishlist.wishlist.update': {
@@ -1469,6 +1517,18 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['shared']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['shared']>>>
+    }
+  }
+  'wishlists.wishlist.shared_goal_missing': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/wishlists/shared/:token/goals/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { token: ParamValue; id: ParamValue }
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/wishlist').goalMissingValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['sharedGoalMissing']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['sharedGoalMissing']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'loans.loans.index': {
