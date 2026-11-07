@@ -46,8 +46,13 @@ export const addCatalogWishesValidator = vine.create({
   set: vine.string().trim().optional(),
   search: vine.string().trim().maxLength(CARD_SEARCH_MAX).optional(),
   collection: vine.enum(COLLECTION_VIEWS).optional(),
-  /** `playset` is three copies, one for a leader or a base; `one` is a single copy. */
-  mode: vine.enum(['playset', 'one'] as const),
+  /**
+   * `playset`: three of each card in any version, one for a leader or a base.
+   * `one`: one of each card in any version. `version`: one of each version the
+   * view shows, as that printing - a prestige tile is a wish for the prestige.
+   * `printing`: one of every finish of every tile, foils and hyperspace too.
+   */
+  mode: vine.enum(['playset', 'one', 'version', 'printing'] as const),
   source: source(),
 })
 

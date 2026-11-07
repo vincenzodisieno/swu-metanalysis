@@ -122,6 +122,10 @@ export default class MetaController {
     const opponent =
       params.oppLeader && params.oppBase ? { leader: params.oppLeader, base: params.oppBase } : null
 
-    return { data: await manager.getDeckCards(params.leader, params.base, filters, opponent) }
+    return {
+      data: await manager.getDeckCards(params.leader, params.base, filters, opponent, {
+        excludeEntry: params.excludeEntry ?? null,
+      }),
+    }
   }
 }

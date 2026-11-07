@@ -412,7 +412,8 @@ export default class WishlistManager {
       wanted.set(card.key, { card, quantity: Math.max(current?.quantity ?? 0, entry.quantity) })
     }
 
-    return { ...(await this.raise(user, wanted, data.source ?? null)), unresolved }
+    const { added, raised } = await this.raise(user, wanted, data.source ?? null)
+    return { added, raised, unresolved }
   }
 
   /**
@@ -428,14 +429,16 @@ export default class WishlistManager {
   async addCatalog(
     user: User,
     payload: unknown
-  ): Promise<{ added: number; raised: number; cards: number }> {
+  ): Promise<{ added: number; raised: number; cards: number; missing: number }> {
     const data = await addCatalogWishesValidator.validate(payload)
     const manager = new CardManager().forOwner(user.id)
     const PAGE = 100
     // A ceiling, so a view of the whole catalog is refused rather than queued.
     const MAX_PAGES = 30
+    const byPrinting = data.mode === 'version' || data.mode === 'printing'
 
-    const wanted = new Map<string, { card: Card; quantity: number }>()
+    const cards = new Map<string, { card: Card; quantity: number }>()
+    const printings = new Map<number, { card: Card; quantity: number }>()
     for (let page = 1; page <= MAX_PAGES; page++) {
       const rows = await manager.list({
         page,
@@ -447,15 +450,38 @@ export default class WishlistManager {
       })
       for (const card of rows.all()) {
         if (!card.key || isToken(card.type)) continue
-        const quantity = data.mode === 'playset' ? playsetOf(card.type) : 1
-        const current = wanted.get(card.key)
-        wanted.set(card.key, { card, quantity: Math.max(current?.quantity ?? 0, quantity) })
+        if (!byPrinting) {
+          const quantity = data.mode === 'playset' ? playsetOf(card.type) : 1
+          const current = cards.get(card.key)
+          cards.set(card.key, { card, quantity: Math.max(current?.quantity ?? 0, quantity) })
+          continue
+        }
+        const ids =
+          data.mode === 'printing'
+            ? (card.finishes ?? []).map((finish) => finish.id)
+            : card.printingId === null
+              ? []
+              : [card.printingId]
+        for (const id of ids) printings.set(id, { card, quantity: 1 })
       }
       if (page >= rows.getMeta().lastPage) break
     }
 
-    const result = await this.raise(user, wanted, data.source ?? null)
-    return { ...result, cards: wanted.size }
+    const result = byPrinting
+      ? await this.raisePrintings(user, printings, data.source ?? null)
+      : await this.raise(user, cards, data.source ?? null)
+    const list = await this.list(user)
+    const touched = new Set(result.ids)
+    return {
+      added: result.added,
+      raised: result.raised,
+      cards: byPrinting ? printings.size : cards.size,
+      // What the wishes just set still need, against the collection: the copies
+      // to get, which is what the reader asked for, not the copies wanted.
+      missing: list.items
+        .filter((item) => touched.has(item.id))
+        .reduce((sum, item) => sum + item.missing, 0),
+    }
   }
 
   async update(user: User, id: number | string, payload: unknown): Promise<{ quantity: number }> {
@@ -484,39 +510,91 @@ export default class WishlistManager {
     user: User,
     wanted: Map<string, { card: Card; quantity: number }>,
     source: string | null
-  ): Promise<{ added: number; raised: number }> {
-    if (wanted.size === 0) return { added: 0, raised: 0 }
-    const trx = transactionService.getTransaction()
-    const existing = await WishlistItem.query({ client: trx })
+  ): Promise<{ added: number; raised: number; ids: number[] }> {
+    if (wanted.size === 0) return { added: 0, raised: 0, ids: [] }
+    const existing = await WishlistItem.query({ client: transactionService.getTransaction() })
       .where('userId', user.id)
       .whereNull('cardVariantId')
       .whereIn('cardKey', [...wanted.keys()])
-    const byKey = new Map(existing.map((item) => [item.cardKey, item]))
+    const current = new Map(existing.map((item) => [item.cardKey, item]))
+    return this.upsert(
+      user,
+      [...wanted].map(([key, { card, quantity }]) => ({
+        item: current.get(key),
+        card,
+        key,
+        variant: null,
+        quantity,
+      })),
+      source
+    )
+  }
 
+  /** The same for wishes that name a printing, by its row id. */
+  private async raisePrintings(
+    user: User,
+    wanted: Map<number, { card: Card; quantity: number }>,
+    source: string | null
+  ): Promise<{ added: number; raised: number; ids: number[] }> {
+    if (wanted.size === 0) return { added: 0, raised: 0, ids: [] }
+    const existing = await WishlistItem.query({ client: transactionService.getTransaction() })
+      .where('userId', user.id)
+      .whereIn('cardVariantId', [...wanted.keys()])
+    const current = new Map(existing.map((item) => [item.cardVariantId!, item]))
+    return this.upsert(
+      user,
+      [...wanted].map(([variant, { card, quantity }]) => ({
+        item: current.get(variant),
+        card,
+        key: card.key,
+        variant,
+        quantity,
+      })),
+      source
+    )
+  }
+
+  /** Creates what is new and raises what is lower; a higher wish is left alone. */
+  private async upsert(
+    user: User,
+    rows: {
+      item: WishlistItem | undefined
+      card: Card
+      key: string
+      variant: number | null
+      quantity: number
+    }[],
+    source: string | null
+  ): Promise<{ added: number; raised: number; ids: number[] }> {
+    const trx = transactionService.getTransaction()
     let added = 0
     let raised = 0
-    for (const [key, { card, quantity }] of wanted) {
-      const item = byKey.get(key)
-      if (!item) {
-        await WishlistItem.create(
+    const ids: number[] = []
+    for (const row of rows) {
+      if (!row.item) {
+        const created = await WishlistItem.create(
           {
             userId: user.id,
-            cardId: card.id,
-            cardKey: key,
-            cardVariantId: null,
-            quantity,
+            cardId: row.card.id,
+            cardKey: row.key,
+            cardVariantId: row.variant,
+            quantity: row.quantity,
             note: null,
             source,
           },
           { client: trx }
         )
+        ids.push(created.id)
         added += 1
-      } else if (item.quantity < quantity) {
-        await item.merge({ quantity }).useTransaction(trx).save()
+        continue
+      }
+      ids.push(row.item.id)
+      if (row.item.quantity < row.quantity) {
+        await row.item.merge({ quantity: row.quantity }).useTransaction(trx).save()
         raised += 1
       }
     }
-    return { added, raised }
+    return { added, raised, ids }
   }
 
   private find(user: User, key: string, variantId: number | null) {

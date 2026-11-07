@@ -23,8 +23,14 @@ Aggiunto, Cambiato, Corretto, Rimosso.
 - **Desideri per versione.** Un desiderio può essere la carta in qualsiasi
   versione o una stampa precisa, come la Hyperspace Foil: le copie normali non
   la completano.
-- **Desideri dal catalogo.** Un clic aggiunge tutte le carte della vista: per
-  esempio 3 copie di ogni carta del set base che non hai ancora in playset.
+- **Desideri dal catalogo.** Un clic aggiunge tutte le carte della vista, in
+  quattro modi: fino a 3 copie per giocare, una per carta, una per ogni versione
+  (Prestige e Showcase comprese) o una per ogni stampa, foil e hyperspace
+  comprese. Conta quello che hai già e ti dice quante copie mancano.
+- **Vai a una parte del set.** Di fianco alla griglia del catalogo, o in alto da
+  telefono: leader, basi, ogni aspetto, Showcase, Prestige e premi, a un tocco.
+- **Cerca un mazzo nella classifica.** Scrivendo un leader o una base restano
+  solo i mazzi che corrispondono, ciascuno con la sua posizione.
 
 ### Cambiato
 
@@ -37,6 +43,13 @@ Aggiunto, Cambiato, Corretto, Rimosso.
 - **La lista automatica parte chiusa.** Nella pagina di un archetipo le tabelle
   delle carte tornano in cima; la lista si apre toccando il titolo, e se la lasci
   aperta resta aperta anche sugli altri archetipi.
+
+### Corretto
+
+- **Il confronto di una lista con il suo archetipo** usa le altre liste dello
+  stesso set e formato, senza la lista stessa. Prima prendeva tutte le liste di
+  sempre e contava anche lei, così una carta giocata solo da quella lista
+  risultava «nel 3% delle liste».
 
 ## [1.18.0] - 2026-11-06
 

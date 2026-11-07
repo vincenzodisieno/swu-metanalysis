@@ -1637,7 +1637,8 @@ export default class MetaManager {
     leader: string,
     base: string,
     filters: ListFilter[] = [],
-    opponent: { leader: string; base: string } | null = null
+    opponent: { leader: string; base: string } | null = null,
+    { excludeEntry = null }: { excludeEntry?: number | null } = {}
   ): Promise<DeckCardsReport> {
     const trx = transactionService.getTransaction()
 
@@ -1659,14 +1660,16 @@ export default class MetaManager {
       : mergeScopes(tournamentScope(filters), entryScope(filters))
 
     const FROM = opponent ? FROM_BOTH : FROM_PLAYER
-    const AGAINST = opponent
-      ? ` and ${OPP_KNOWN} and ${OPP_LEADER} = :oppLeader and ${OPP_BASE} = :oppBase`
-      : ''
+    const AGAINST =
+      (opponent
+        ? ` and ${OPP_KNOWN} and ${OPP_LEADER} = :oppLeader and ${OPP_BASE} = :oppBase`
+        : '') + (excludeEntry === null ? '' : ` and e.id <> :excludeEntry`)
 
     const bindings = {
       leader,
       base,
       ...(opponent ? { oppLeader: opponent.leader, oppBase: opponent.base } : {}),
+      ...(excludeEntry === null ? {} : { excludeEntry }),
       ...scope.bindings,
     }
 

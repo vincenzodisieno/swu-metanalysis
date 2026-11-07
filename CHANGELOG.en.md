@@ -16,8 +16,15 @@ in one file and missing from the other is published with the text it has.
   *System*.
 - **Wishes by version.** A wish can be the card in any version or one printing,
   such as the Hyperspace Foil: plain copies do not complete it.
-- **Wishes from the catalog.** One click adds every card in the view: for example
-  3 copies of every base-set card you do not have a playset of yet.
+- **Wishes from the catalog.** One click adds every card in the view, four ways:
+  up to 3 copies for play, one per card, one per version (Prestige and Showcase
+  included) or one per printing, foil and hyperspace included. It counts what
+  you already have and tells you how many copies are missing.
+- **Jump to a part of the set.** Beside the catalog grid, or at the top on a
+  phone: leaders, bases, each aspect, Showcase, Prestige and prizes, one tap
+  away.
+- **Find a deck in the standings.** Typing a leader or a base leaves only the
+  matching decks, each with its place.
 
 ### Changed
 
@@ -30,6 +37,12 @@ in one file and missing from the other is published with the text it has.
 - **The suggested list starts closed.** On an archetype's page the card tables
   are back at the top; the list opens by tapping its title, and if you leave it
   open it stays open on the other archetypes too.
+
+### Fixed
+
+- **A list's comparison with its archetype** uses the other lists of the same set
+  and format, without the list itself. It used to take every list ever and count
+  this one too, so a card only that list played showed up as "3% of lists".
 
 ## [1.18.0] - 2026-11-06
 

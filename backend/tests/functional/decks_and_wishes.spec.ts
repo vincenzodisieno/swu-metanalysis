@@ -365,3 +365,46 @@ test.group('Wishes by printing and by catalog view', () => {
     assert.equal(byCard.get(unit.id), 4)
   })
 })
+
+test.group('Catalog wishes by version and by printing', () => {
+  test('each version is its printing, each printing every finish', async ({ client, assert }) => {
+    const reader = await person('finish-wisher')
+    const { card: unit, variant: plain } = await card(`Finish Unit ${Date.now()}`)
+    const foil = await CardVariant.create({
+      cardId: unit.id,
+      cardUid: `${unit.cardUid}-sf`,
+      set: SET,
+      setName: 'Decks Set',
+      number: String(Number(unit.number) + 700),
+      variantType: 'Standard Foil',
+      frontArt: 'https://example.org/sf.png',
+      backArt: null,
+      rarity: 'Common',
+    })
+    const scope = encodeListQuery({
+      filters: [
+        { field: 'set', operator: 'eq', value: SET },
+        { field: 'name', operator: 'contains', value: 'Finish Unit' },
+      ],
+      sort: [],
+    })
+    const printings = async () => {
+      const list = await client.get('/api/v1/wishlist').loginAs(reader)
+      return dataOf<{ items: { printing: { id: number } | null }[] }>(list.body())
+        .items.map((item) => item.printing?.id ?? null)
+        .sort()
+    }
+
+    await client
+      .post('/api/v1/wishlist/catalog')
+      .json({ mode: 'version', q: scope })
+      .loginAs(reader)
+    assert.deepEqual(await printings(), [plain.id])
+
+    await client
+      .post('/api/v1/wishlist/catalog')
+      .json({ mode: 'printing', q: scope })
+      .loginAs(reader)
+    assert.deepEqual(await printings(), [plain.id, foil.id].sort())
+  })
+})

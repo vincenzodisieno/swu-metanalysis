@@ -450,6 +450,12 @@ const routes = {
     tokens: [{"old":"/api/v1/cards/facets","type":0,"val":"api","end":""},{"old":"/api/v1/cards/facets","type":0,"val":"v1","end":""},{"old":"/api/v1/cards/facets","type":0,"val":"cards","end":""},{"old":"/api/v1/cards/facets","type":0,"val":"facets","end":""}],
     types: placeholder as Registry['cards.cards.facets']['types'],
   },
+  'cards.cards.catalog_index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/cards/catalog-index',
+    tokens: [{"old":"/api/v1/cards/catalog-index","type":0,"val":"api","end":""},{"old":"/api/v1/cards/catalog-index","type":0,"val":"v1","end":""},{"old":"/api/v1/cards/catalog-index","type":0,"val":"cards","end":""},{"old":"/api/v1/cards/catalog-index","type":0,"val":"catalog-index","end":""}],
+    types: placeholder as Registry['cards.cards.catalog_index']['types'],
+  },
   'cards.cards.search': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/cards/search',

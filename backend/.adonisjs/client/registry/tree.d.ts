@@ -144,6 +144,7 @@ export interface ApiDefinition {
       art: typeof routes['cards.cards.art']
       sets: typeof routes['cards.cards.sets']
       facets: typeof routes['cards.cards.facets']
+      catalogIndex: typeof routes['cards.cards.catalog_index']
       search: typeof routes['cards.cards.search']
       unresolved: typeof routes['cards.cards.unresolved']
       alias: typeof routes['cards.cards.alias']

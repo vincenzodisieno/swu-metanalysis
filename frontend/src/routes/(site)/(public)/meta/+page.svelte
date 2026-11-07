@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Input from '$lib/components/common/Input.svelte';
 	import CsvButton from '$lib/components/common/CsvButton.svelte';
 	import type { CsvColumn } from '$lib/csv';
 	import Layers from '@lucide/svelte/icons/layers';
@@ -182,9 +183,30 @@
 	 * and left it scrolling badly afterwards. The table above is untouched: on a
 	 * screen with room it is rows, not cards, and it scrolls inside its own box.
 	 */
+	/**
+	 * A deck looked for by name, to find where it stands without scrolling a
+	 * ranking of several hundred. Narrows what is drawn and nothing else: each
+	 * row keeps the rank it has in the whole table, which is the answer.
+	 */
+	let deckSearch = $state('');
+	const fold = (value: string) =>
+		value
+			.toLowerCase()
+			.normalize('NFD')
+			.replace(/\p{Diacritic}/gu, '');
+	const shown = $derived.by(() => {
+		const words = fold(deckSearch).split(/\s+/).filter(Boolean);
+		if (words.length === 0) return rows;
+		return rows.filter((deck) => {
+			const text = fold(`${deck.leader} ${deck.base}`);
+			return words.every((word) => text.includes(word));
+		});
+	});
+	const rankOf = (deck: DeckScore) => rows.indexOf(deck) + 1;
+
 	const CARD_PAGE_SIZE = 20;
 	const reveal = createReveal(CARD_PAGE_SIZE);
-	const cards = $derived(rows.slice(0, reveal.count));
+	const cards = $derived(shown.slice(0, reveal.count));
 
 	/** MetaManager caps meta share at 15% when scoring; the bar shows that
 	 *  ceiling rather than hiding it. */
@@ -445,7 +467,7 @@
 {#snippet rankCell(deck: DeckScore)}
 	<!-- Numbered off the order on screen: reading 1, 2, 3 down a column the
 		 reader has just sorted by win rate is the only thing the number can mean. -->
-	{@const rank = rows.indexOf(deck) + 1}
+	{@const rank = rankOf(deck)}
 	<span
 		class={rank === 1
 			? 'font-semibold text-primary'
@@ -796,6 +818,28 @@
 		</div>
 	</div>
 
+	<!-- Find a deck's place without scrolling the whole ranking: the rows narrow
+		 as one types, and the number beside each is still its rank in the table. -->
+	{#if view !== 'chart' && rows.length > 0}
+		<div class="flex flex-col gap-1">
+			<div class="w-full max-w-sm">
+				<Input
+					type="search"
+					bind:value={deckSearch}
+					placeholder={m.meta_find_placeholder()}
+					aria-label={m.meta_find_label()}
+				/>
+			</div>
+			{#if deckSearch.trim()}
+				<span class="text-xs text-muted-foreground">
+					{shown.length === 0
+						? m.meta_find_none({ search: deckSearch.trim() })
+						: m.meta_find_count({ count: shown.length })}
+				</span>
+			{/if}
+		</div>
+	{/if}
+
 	{#if view === 'chart'}
 		<!-- One drawing for both screens: bars are the view that already works at
 			 390px, so there is no second markup for the phone here. -->
@@ -837,14 +881,14 @@
 					{/if}
 				</div>
 			{:else}
-				{#each cards as deck, index (deck.label)}
-					{@render deckCard(deck, index + 1)}
+				{#each cards as deck (deck.label)}
+					{@render deckCard(deck, rankOf(deck))}
 				{/each}
 				<p class="pt-1 text-center text-xs text-muted-foreground tabular-nums">
-					{m.common_showing({ shown: cards.length, total: rows.length })}
+					{m.common_showing({ shown: cards.length, total: shown.length })}
 				</p>
-				{#if cards.length < rows.length}
-					<div use:reveal.sentinel={() => rows.length} class="h-10"></div>
+				{#if cards.length < shown.length}
+					<div use:reveal.sentinel={() => shown.length} class="h-10"></div>
 				{/if}
 			{/if}
 		</div>
@@ -856,7 +900,7 @@
 					{ key: 'deck', header: m.meta_deck(), cell: deckCell, sortField: 'deck' },
 					...ALL_COLUMNS.filter((column) => columns.includes(column.key as ColumnKey))
 				]}
-				{rows}
+				rows={shown}
 				rowKey={(deck) => deck.label}
 				{loading}
 				error={loadError}
