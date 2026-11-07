@@ -336,6 +336,30 @@ function catalogSource(): string {
   ) as cards`
 }
 
+/** One part of a catalog view and where it starts; see CardManager.catalogIndex. */
+export type CatalogPart = {
+  kind: 'leader' | 'base' | 'aspect' | 'neutral' | 'version' | 'section' | 'token'
+  /** The aspect, the version or the section's own heading, where the kind has one. */
+  value: string | null
+  offset: number
+}
+
+/**
+ * Which part of the binder a tile sits in, the way a set is printed: leaders,
+ * bases, then the cards by their first aspect, then the special versions.
+ * A promo set's own headings win, since they are what its tiles are grouped by.
+ */
+function catalogPartOf(card: Card): Omit<CatalogPart, 'offset'> {
+  const family = printingFamily(card.variantType ?? 'Standard')
+  if (card.section) return { kind: 'section', value: card.section }
+  if (family !== 'Standard') return { kind: 'version', value: family }
+  if (/token/i.test(card.type)) return { kind: 'token', value: null }
+  if (card.type === 'Leader') return { kind: 'leader', value: null }
+  if (card.type === 'Base') return { kind: 'base', value: null }
+  const aspect = (card.aspects ?? [])[0]
+  return aspect ? { kind: 'aspect', value: aspect } : { kind: 'neutral', value: null }
+}
+
 /** Money, to the cent. */
 const round2 = (value: number) => Number(value.toFixed(2))
 
@@ -551,6 +575,9 @@ export default class CardManager extends ReadManager<typeof Card> {
   /** Whose collection `collection` narrows by; null for a reader with no account. */
   private owner: number | null = null
 
+  /** Rows for their order and kind only, without prices or translations; see catalogIndex. */
+  private lean = false
+
   /**
    * The signed-in reader, handed over by the controller from the session.
    *
@@ -561,6 +588,42 @@ export default class CardManager extends ReadManager<typeof Card> {
   forOwner(userId: number | null | undefined): this {
     this.owner = userId ?? null
     return this
+  }
+
+  /**
+   * Where each part of a catalog view starts: the leaders, the bases, each
+   * aspect's cards, the showcases, the prestiges - as offsets into the view,
+   * in the view's own order and under its own filters.
+   *
+   * What the side rail jumps by. The grid loads sixty cards at a time, so the
+   * page cannot know where the prestiges begin until it has scrolled to them;
+   * this answers before, and the page loads up to the offset and lands there.
+   * Read lean, a page of five hundred at a time, and capped: a view of the
+   * whole catalog has no parts worth a rail.
+   */
+  async catalogIndex(
+    params: Parameters<ReadManager<typeof Card>['list']>[0] = {}
+  ): Promise<CatalogPart[]> {
+    this.lean = true
+    const PAGE = 500
+    const MAX = 3000
+    const parts: CatalogPart[] = []
+    let offset = 0
+
+    for (let page = 1; offset < MAX; page++) {
+      const rows = await this.list({ ...params, page, perPage: PAGE })
+      for (const card of rows.all()) {
+        const part = catalogPartOf(card)
+        const key = `${part.kind}:${part.value ?? ''}`
+        if (!parts.some((entry) => `${entry.kind}:${entry.value ?? ''}` === key)) {
+          parts.push({ ...part, offset })
+        }
+        offset += 1
+      }
+      if (page >= rows.getMeta().lastPage) break
+    }
+    this.lean = false
+    return parts.length > 1 ? parts : []
   }
 
   async list(params: Parameters<ReadManager<typeof Card>['list']>[0] = {}) {
@@ -639,7 +702,7 @@ export default class CardManager extends ReadManager<typeof Card> {
     // localise(). Preloaded rather than joined because the list already reads
     // from a subquery of its own, and a second join into it would have to be
     // written inside that raw SQL.
-    if (!localeService.isBase()) {
+    if (!localeService.isBase() && !this.lean) {
       query.preload('translations', (translations) =>
         translations.where('locale', localeService.get())
       )
@@ -656,7 +719,7 @@ export default class CardManager extends ReadManager<typeof Card> {
         .select(db.raw(`${cardTierSql('cards')} as tier`))
         // Every printing, not just the plain one: the detail quotes all four
         // and the grid takes the plain one off the top. See Card.price.
-        .preload('prices')
+        .if(!this.lean, (lean) => lean.preload('prices'))
         /*
          * An expansion first, then its promos a heading at a time, each in
          * collector order. Ordering by the heading rather than by the set is

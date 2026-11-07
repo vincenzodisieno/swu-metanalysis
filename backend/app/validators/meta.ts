@@ -20,6 +20,12 @@ export const deckCardsValidator = vine.create({
    */
   oppLeader: vine.string().trim().minLength(1).optional().requiredIfExists('oppBase'),
   oppBase: vine.string().trim().minLength(1).optional().requiredIfExists('oppLeader'),
+  /**
+   * One list left out of every number, for the page that holds that list
+   * against its archetype: counted in, it is part of what it is compared with,
+   * and a card only it plays reads as "played by a few lists".
+   */
+  excludeEntry: vine.number().withoutDecimals().positive().optional(),
 })
 
 export const deckScoresValidator = vine.create({

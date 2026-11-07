@@ -722,6 +722,11 @@ stampa sbagliata. Cliccando una carta si apre la sua pagina.
 
 La classifica. Una riga per archetipo, ordinata per punteggio.
 
+Sopra la classifica c'è **Cerca un mazzo**: scrivendo il nome di un leader o di
+una base la tabella mostra solo i mazzi che corrispondono, e **ognuno resta con
+la sua posizione in classifica**. Serve a trovare a che posto è un mazzo senza
+scorrere centinaia di righe.
+
 ### Tre modi di guardarla
 
 Sopra la tabella ci sono tre scelte che non sono filtri: non cambiano *di cosa*
@@ -1166,6 +1171,13 @@ le altre.
 Le due soglie sono le stesse che la pagina dell'archetipo usa per dividere le
 carte in *fondamentali*, *comuni* e *flessibili*: se due pagine dicessero
 "solito" intendendo cose diverse, sarebbe peggio che non dirlo.
+
+Il confronto è con **le altre liste dello stesso archetipo, nello stesso set e
+formato** del torneo di questa lista, e **mai con la lista stessa**: contata
+dentro, una carta che gioca solo lei sembrerebbe giocata da qualche lista. Una
+carta che nessun'altra lista gioca porta scritto *solo questa lista*; se la
+lista è l'unica del suo archetipo in quel set, il riquadro lo dice invece di
+confrontarla con niente.
 
 Accanto al titolo c'è su quante liste il confronto è fatto. Se sono poche, il
 confronto vale poco, ed è per questo che il numero è scritto invece che
@@ -1738,10 +1750,14 @@ cui eri. Le copie contano nella lingua scelta accanto al pulsante, che di
 partenza è *Non indicata* come nella scheda della carta.
 
 Mentre segni le copie, sotto l'intestazione resta **una barra fissa** con la
-lingua delle copie, un campo **N°** e un pulsante per tornare in cima. Scrivendo
-un numero di collezione la griglia porta a quella carta, caricando prima le
-pagine che non erano ancora arrivate: un raccoglitore ordinato per numero si
-riprende dal punto in cui eri senza scorrere.
+lingua delle copie.
+
+**Vai a** porta direttamente a una parte della vista: i leader, le basi, le carte
+di ogni aspetto (con il colore accanto), le neutre, i token, le Showcase, le
+Prestige e ogni gruppo di premi. Su uno schermo largo è una colonna di fianco
+alla griglia, che resta in vista mentre scorri; da telefono è una striscia sotto
+l'intestazione. Le carte si caricano a pagine, quindi per arrivare alle Prestige
+il catalogo carica prima quelle che mancano e poi si ferma sulla prima Prestige.
 
 ## Prestiti
 
@@ -1814,12 +1830,22 @@ si sceglie una stampa precisa, e anche lì il primo `+` parte dalle copie di
 quella stampa.
 
 **Dal catalogo**, sopra le carte, *Aggiungi ai desideri* mette nella lista **tutte
-le carte della vista** in un colpo solo: con *3 copie di ognuna* (una per leader e
-basi) o *1 copia di ognuna*. Vale per quello che il catalogo sta mostrando, filtri
-e vista compresi: scegliendo un set e *Mi mancano per giocare*, si aggiungono solo
-le carte di cui non hai ancora un playset. Una voce per carta, in qualsiasi
-versione; un desiderio già più alto non viene abbassato, e i gettoni restano
-fuori.
+le carte della vista** in un colpo solo, in uno di quattro modi:
+
+| Scelta | Cosa aggiunge |
+| --- | --- |
+| **Per giocare: fino a 3 copie** | ogni carta fino a tre copie, una per leader e basi, in qualsiasi versione |
+| **1 copia di ogni carta** | una copia di ogni carta, in qualsiasi versione |
+| **1 copia di ogni versione** | ogni piastrella come stampa precisa: la Standard, la Prestige, la Showcase, i premi |
+| **1 copia di ogni stampa** | ogni finitura di ogni versione, anche foil, hyperspace e serialized |
+
+Vale per quello che il catalogo sta mostrando, filtri e vista compresi: un set e
+*Mi mancano per giocare* aggiungono solo le carte di cui non hai ancora tre
+copie; un set con il filtro *Prestige* e *1 copia di ogni stampa* aggiunge ogni
+Prestige in normale, foil e serialized. Un desiderio già più alto non viene
+abbassato, e i gettoni restano fuori. Il messaggio di conferma dice **quante copie
+ti mancano**: con una copia e tre volute, la carta entra nella lista con due
+copie mancanti, non tre.
 
 Ci si arriva anche dal pulsante *Aggiungi le mancanti ai desideri* sotto una lista
 automatica o una lista importata, che usa il numero di copie della lista.
@@ -2117,13 +2143,15 @@ provarci. Il paese è l'unica chiave su cui i due sono d'accordo.
 Visibile solo a chi ha i permessi.
 
 **Livelli degli eventi.** L'ordine dei tipi di evento che usa il filtro *Livello
-minimo*. Ogni tipo ha un numero: più alto è, più l'evento conta; due tipi con lo
-stesso numero sono lo stesso livello, come Sector Qualifier e Regional Qualifier.
-Un tipo **senza livello** conta solo quando il filtro è spento. I tipi nuovi che
-arrivano dagli import compaiono qui senza livello, con quanti tornei hanno: è il
-segnale che serve dar loro un posto. Melee scrive il tipo a parole, e niente in
-«Sector Qualifier» dice che sta sopra «Planetary Qualifier»: per questo l'ordine
-è scritto qui e non dedotto.
+minimo*. Ogni riga è un livello, il più importante in alto, e i tipi nella stessa
+riga valgono uguale, come Sector Qualifier e Regional Qualifier. **Si trascinano**:
+un tipo lasciato su una riga prende quel livello, lasciato fra due righe ne crea
+uno nuovo; da telefono si usano le frecce su ogni tipo. Accanto a ogni tipo c'è
+quanti tornei ha. In fondo ci sono i tipi **senza livello**, che contano solo
+quando il filtro è spento: i tipi nuovi che arrivano dagli import compaiono lì, ed
+è il segnale che serve dar loro un posto. Melee scrive il tipo a parole, e niente
+in «Sector Qualifier» dice che sta sopra «Planetary Qualifier»: per questo
+l'ordine è scritto qui e non dedotto.
 
 **Job.** Le esecuzioni delle importazioni, con stato, tentativo, durata ed
 errore. Da qui si lancia a mano o si pianifica:

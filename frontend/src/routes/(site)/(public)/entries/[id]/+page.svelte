@@ -4,6 +4,7 @@
 	import { resolve } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { archetypePath, INCLUSION_BANDS } from '$lib/archetype';
+	import { encodeListQuery } from '$shared/list_query';
 	import { api } from '$lib/services/client';
 	import { aspectDot, aspectSurface } from '$lib/aspects';
 	import { cardArtState, type CardType } from '$lib/cards.svelte';
@@ -118,6 +119,10 @@
 	 * Fetched from the browser rather than in the load: it is the second question
 	 * somebody asks of a list, never the first, and waiting for it would hold up
 	 * the cards themselves. A failure costs the comparison and nothing else.
+	 *
+	 * Against the other lists of the same set and format, and never this one: asked
+	 * with no scope, the archetype was every list it ever had, and with the list
+	 * itself counted in, a card only it plays read as "3% of lists".
 	 */
 	let archetype = $state<ArchetypeCards | null>(null);
 
@@ -126,7 +131,24 @@
 
 		let current = true;
 		void api
-			.request('meta.meta.deck_cards', { query: { leader: entry.leader, base: entry.base } })
+			.request('meta.meta.deck_cards', {
+				query: {
+					leader: entry.leader,
+					base: entry.base,
+					excludeEntry: entry.id,
+					q: encodeListQuery({
+						filters: [
+							...(entry.tournament?.set
+								? [{ field: 'set', operator: 'eq' as const, value: entry.tournament.set }]
+								: []),
+							...(entry.tournament?.format
+								? [{ field: 'format', operator: 'eq' as const, value: entry.tournament.format }]
+								: [])
+						],
+						sort: []
+					})
+				}
+			})
 			.safe()
 			.then(([result, error]) => {
 				if (current && !error) archetype = result.data as ArchetypeCards;
@@ -596,13 +618,30 @@
 			<Card><AspectSpread items={spread} /></Card>
 		{/if}
 
-		{#if comparison}
+		{#if archetype && archetype.baseline.decks === 0 && entry.mainDeck.length > 0}
+			<!-- The only list of its archetype in this set: there is nothing to hold it
+				 against, and saying so beats a comparison with itself. -->
+			<Card>
+				<div class="flex flex-col gap-1">
+					<h2 class="text-sm font-medium">{m.deck_vs_title()}</h2>
+					<p class="text-sm text-muted-foreground">
+						{m.deck_vs_alone({ set: entry.tournament?.set ?? '' })}
+					</p>
+				</div>
+			</Card>
+		{:else if comparison}
 			<Card>
 				<div class="flex flex-col gap-3">
 					<div class="flex flex-wrap items-baseline justify-between gap-2">
 						<h2 class="text-sm font-medium">{m.deck_vs_title()}</h2>
 						<span class="text-xs text-muted-foreground">
-							{m.deck_vs_scope({ decks: comparison.decks })}
+							{entry.tournament?.set
+								? m.deck_vs_scope_set({
+										decks: comparison.decks,
+										set: entry.tournament.set,
+										format: entry.tournament.format ?? ''
+									})
+								: m.deck_vs_scope({ decks: comparison.decks })}
 						</span>
 					</div>
 
@@ -634,7 +673,9 @@
 														{#if row.mine !== null && row.theirs !== null}
 															{m.deck_vs_copies_value({ mine: row.mine, theirs: row.theirs })}
 														{:else}
-															{m.deck_vs_inclusion({ percent: Math.round(row.share) })}
+															{row.share === 0
+																? m.deck_vs_only_this()
+																: m.deck_vs_inclusion({ percent: Math.round(row.share) })}
 														{/if}
 													</span>
 												</li>

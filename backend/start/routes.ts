@@ -298,6 +298,7 @@ router
         router.get('art', [controllers.Cards, 'art'])
         router.get('sets', [controllers.Cards, 'sets'])
         router.get('facets', [controllers.Cards, 'facets'])
+        router.get('catalog-index', [controllers.Cards, 'catalogIndex'])
         router.get('search', [controllers.Cards, 'search'])
         // Gated on its own: the catalog is for everyone, what failed to import
         // is for whoever can do something about it. Both carry `auth()` here

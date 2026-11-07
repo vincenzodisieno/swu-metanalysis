@@ -895,6 +895,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['facets']>>>
     }
   }
+  'cards.cards.catalog_index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/cards/catalog-index'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/card').listCardsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['catalogIndex']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['catalogIndex']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'cards.cards.search': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/cards/search'

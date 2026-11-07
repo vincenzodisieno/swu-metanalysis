@@ -17,10 +17,12 @@
 	import { toastState } from '$lib/toast.svelte';
 	import { collectionLocaleState } from '$lib/collection-locale.svelte';
 	import { COPY_LOCALES, copyLocaleLabel, errorOf } from '$lib/collection.svelte';
-	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import Heart from '@lucide/svelte/icons/heart';
 	import Button from '$lib/components/common/Button.svelte';
+	import { aspectDot } from '$lib/aspects';
+	import type { Registry } from '$api-registry/schema';
 	import {
+		aspectLabels,
 		catalogHref,
 		readCatalogUrl,
 		tileFinishes,
@@ -314,35 +316,73 @@
 	}
 
 	/**
-	 * Straight to a collector number, for somebody counting a binder that is
-	 * sorted by it: the pages up to it are loaded first when they are not yet,
-	 * since the grid only holds what has been scrolled to.
+	 * Where each part of the view starts - leaders, bases, each aspect, the
+	 * showcases, the prestiges, each prize kit - asked of the server, since the
+	 * grid only holds what has been scrolled to. A part far down is reached by
+	 * loading the pages up to it and landing on its first card.
 	 */
-	let jumpTo = $state('');
-	let jumping = $state(false);
+	type Part = Registry['cards.cards.catalog_index']['types']['response']['data'][number];
+	let parts = $state<Part[]>([]);
+	let jumping = $state<number | null>(null);
 
-	async function jump() {
-		const wanted = jumpTo.trim().replace(/^0+/, '');
-		if (!wanted) return;
-		jumping = true;
-		const find = () => cards.find((card) => card.number.replace(/^0+/, '') === wanted);
-		// A cap, so a number the set does not have cannot load the whole catalog.
-		for (let step = 0; !find() && !done && step < 12; step++) await load(pageNumber + 1);
-		jumping = false;
+	$effect(() => {
+		const asked = question;
+		untrack(async () => {
+			const [result, error] = await api
+				.request('cards.cards.catalog_index', {
+					query: {
+						set: set || undefined,
+						search: search || undefined,
+						collection: view || undefined,
+						q: sent
+					}
+				})
+				.safe();
+			if (asked === question) parts = error ? [] : result.data;
+		});
+	});
 
-		const card = find();
-		const tile = card && document.getElementById(`tile-${card.printingUid}`);
-		if (!tile) {
-			toastState.error(m.catalog_jump_missing({ number: jumpTo.trim() }));
-			return;
+	const ASPECT_LABEL = aspectLabels();
+	const partLabel = (part: Part) =>
+		part.kind === 'leader'
+			? m.catalog_part_leaders()
+			: part.kind === 'base'
+				? m.catalog_part_bases()
+				: part.kind === 'aspect'
+					? (ASPECT_LABEL[part.value as keyof typeof ASPECT_LABEL] ?? part.value ?? '')
+					: part.kind === 'neutral'
+						? m.catalog_part_neutral()
+						: part.kind === 'token'
+							? m.catalog_part_tokens()
+							: (part.value ?? '');
+
+	async function goTo(part: Part) {
+		jumping = part.offset;
+		// A ceiling, for a view whose index and rows disagree mid-way.
+		for (let step = 0; cards.length <= part.offset && !done && step < 40; step++) {
+			if (loading) await new Promise((wake) => setTimeout(wake, 120));
+			else await load(pageNumber + 1);
 		}
-		tile.scrollIntoView({ block: 'center', behavior: 'smooth' });
+		jumping = null;
+		await tick();
+		const card = cards[part.offset];
+		document
+			.getElementById(card ? `tile-${card.printingUid}` : '')
+			?.scrollIntoView({ block: 'start', behavior: 'smooth' });
 	}
 
 	let wishing = $state(false);
 	let wishBusy = $state(false);
 
-	async function wishView(mode: 'playset' | 'one') {
+	type WishMode = 'playset' | 'one' | 'version' | 'printing';
+	const WISH_MODES: { mode: WishMode; title: () => string; hint: () => string }[] = [
+		{ mode: 'playset', title: m.catalog_wish_playset, hint: m.catalog_wish_playset_hint },
+		{ mode: 'one', title: m.catalog_wish_one, hint: m.catalog_wish_one_hint },
+		{ mode: 'version', title: m.catalog_wish_version, hint: m.catalog_wish_version_hint },
+		{ mode: 'printing', title: m.catalog_wish_printing, hint: m.catalog_wish_printing_hint }
+	];
+
+	async function wishView(mode: WishMode) {
 		wishBusy = true;
 		const [result, error] = await api
 			.request('wishlist.wishlist.add_catalog', {
@@ -363,7 +403,11 @@
 		}
 		wishing = false;
 		toastState.success(
-			m.catalog_wish_done({ added: result.data.added, raised: result.data.raised })
+			m.catalog_wish_done({
+				added: result.data.added,
+				raised: result.data.raised,
+				missing: result.data.missing
+			})
 		);
 	}
 
@@ -395,66 +439,58 @@
 
 	<CollectionBar bind:view bind:collecting {set} {refresh} />
 
-	<!-- While counting, what the counting needs stays in reach: the language the
-		 copies go in, a jump to a collector number, and the way back up - so a
-		 binder is filled in without scrolling to the top for any of them. Sticky
-		 under the header, and a single short row so it costs the grid little. -->
-	{#if collecting}
+	<!-- What stays in reach while scrolling a long set: the language the copies
+		 go in, while counting, and on a phone the parts of the view to jump to.
+		 Sticky under the header; on a wide screen the parts sit beside the grid
+		 instead. -->
+	{#if collecting || parts.length > 0}
 		<div
-			class="sticky z-20 -mx-4 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-4 py-2 backdrop-blur sm:mx-0 sm:rounded-md sm:border"
+			class="sticky z-20 -mx-4 flex flex-col gap-2 border-b border-border bg-background/95 px-4 py-2 backdrop-blur sm:mx-0 sm:rounded-md sm:border {collecting
+				? ''
+				: 'lg:hidden'}"
 			style="top: var(--app-top-inset, 0px)"
 		>
-			<div
-				class="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1"
-				role="group"
-				aria-label={m.catalog_collect_locale()}
-			>
-				{#each COPY_LOCALES as locale (locale ?? '')}
-					<button
-						type="button"
-						aria-pressed={collectionLocaleState.locale === locale}
-						class="shrink-0 rounded-md border px-2 py-1 text-xs whitespace-nowrap {collectionLocaleState.locale ===
-						locale
-							? 'border-primary bg-primary/10 text-primary'
-							: 'border-border text-muted-foreground'}"
-						onclick={() => collectionLocaleState.set(locale)}
-					>
-						{copyLocaleLabel(locale)}
-					</button>
-				{/each}
-			</div>
-			<form
-				class="ml-auto flex items-center gap-1"
-				onsubmit={(event) => {
-					event.preventDefault();
-					void jump();
-				}}
-			>
-				<input
-					type="text"
-					inputmode="numeric"
-					bind:value={jumpTo}
-					placeholder={m.catalog_jump_label()}
-					aria-label={m.catalog_jump_label()}
-					class="h-8 w-20 rounded-md border border-input bg-background px-2 text-sm"
-				/>
-				<button
-					type="submit"
-					class="h-8 rounded-md border border-border px-2 text-xs disabled:opacity-40"
-					disabled={jumping || !jumpTo.trim()}
+			{#if collecting}
+				<div
+					class="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1"
+					role="group"
+					aria-label={m.catalog_collect_locale()}
 				>
-					{m.catalog_jump_go()}
-				</button>
-				<button
-					type="button"
-					class="flex size-8 items-center justify-center rounded-md border border-border text-muted-foreground hover:text-foreground"
-					aria-label={m.catalog_back_top()}
-					title={m.catalog_back_top()}
-					onclick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+					{#each COPY_LOCALES as locale (locale ?? '')}
+						<button
+							type="button"
+							aria-pressed={collectionLocaleState.locale === locale}
+							class="shrink-0 rounded-md border px-2 py-1 text-xs whitespace-nowrap {collectionLocaleState.locale ===
+							locale
+								? 'border-primary bg-primary/10 text-primary'
+								: 'border-border text-muted-foreground'}"
+							onclick={() => collectionLocaleState.set(locale)}
+						>
+							{copyLocaleLabel(locale)}
+						</button>
+					{/each}
+				</div>
+			{/if}
+			{#if parts.length > 0}
+				<nav
+					class="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1 lg:hidden"
+					aria-label={m.catalog_parts()}
 				>
-					<ArrowUp class="size-4" aria-hidden="true" />
-				</button>
-			</form>
+					{#each parts as part (part.offset)}
+						<button
+							type="button"
+							class="inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2 py-1 text-xs whitespace-nowrap text-muted-foreground disabled:opacity-50"
+							disabled={jumping !== null}
+							onclick={() => goTo(part)}
+						>
+							{#if part.kind === 'aspect' && part.value}
+								<span class="size-2 rounded-full {aspectDot(part.value)}"></span>
+							{/if}
+							{partLabel(part)}
+						</button>
+					{/each}
+				</nav>
+			{/if}
 		</div>
 	{/if}
 
@@ -489,16 +525,25 @@
 		 rather than card by card from each card's page. Asked first, because it
 		 is a few hundred wishes in one tap. -->
 	{#if wishing}
-		<div class="flex flex-col gap-2 rounded-lg border border-border bg-card p-3">
-			<span class="text-sm font-medium">{m.catalog_wish_title()}</span>
-			<span class="text-xs text-muted-foreground">{m.catalog_wish_hint()}</span>
-			<div class="flex flex-wrap gap-2">
-				<Button size="sm" disabled={wishBusy} onclick={() => wishView('playset')}>
-					{m.catalog_wish_playset()}
-				</Button>
-				<Button size="sm" variant="outline" disabled={wishBusy} onclick={() => wishView('one')}>
-					{m.catalog_wish_one()}
-				</Button>
+		<div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-3">
+			<div class="flex flex-col gap-0.5">
+				<span class="text-sm font-medium">{m.catalog_wish_title({ count: total })}</span>
+				<span class="text-xs text-muted-foreground">{m.catalog_wish_hint()}</span>
+			</div>
+			<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+				{#each WISH_MODES as option (option.mode)}
+					<button
+						type="button"
+						class="flex flex-col items-start gap-0.5 rounded-md border border-border p-2.5 text-left hover:border-primary/60 hover:bg-primary/5 disabled:opacity-50"
+						disabled={wishBusy}
+						onclick={() => wishView(option.mode)}
+					>
+						<span class="text-sm font-medium">{option.title()}</span>
+						<span class="text-xs text-muted-foreground">{option.hint()}</span>
+					</button>
+				{/each}
+			</div>
+			<div>
 				<Button size="sm" variant="ghost" onclick={() => (wishing = false)}>
 					{m.catalog_wish_cancel()}
 				</Button>
@@ -515,122 +560,152 @@
 	<!-- items-start, and no aspect ratio on the art: leaders and bases are printed
 		 landscape while units and events are portrait, so a fixed box would
 		 letterbox half the catalog. -->
-	<div class="grid grid-cols-2 items-start gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-		<!-- Keyed with the heading too: a prize two event kits handed out is listed
+	<div class="lg:grid lg:grid-cols-[minmax(0,1fr)_10rem] lg:items-start lg:gap-4">
+		<div
+			class="grid grid-cols-2 items-start gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+		>
+			<!-- Keyed with the heading too: a prize two event kits handed out is listed
 			 under each of them. -->
-		{#each cards as card, index (`${card.printingUid}|${card.section}`)}
-			{#if headed && card.section && card.section !== cards[index - 1]?.section}
-				<h2
-					class="col-span-full mt-4 flex items-center gap-3 text-xs font-semibold tracking-wide text-muted-foreground first:mt-0"
-				>
-					<span class="shrink-0">{card.section}</span>
-					<span class="h-px flex-1 bg-border"></span>
-				</h2>
-			{/if}
-			{#if headed && card.tier && (card.tier !== cards[index - 1]?.tier || card.section !== cards[index - 1]?.section)}
-				<h3 class="col-span-full mt-1 text-[0.7rem] text-muted-foreground/80">{card.tier}</h3>
-			{/if}
-			<div id={`tile-${card.printingUid}`} class="flex scroll-mt-32 flex-col gap-1">
-				<!-- eslint-disable svelte/no-navigation-without-resolve -- cardHref() resolves the route and appends the version as a query string; the rule cannot see through the call -->
-				<a
-					href={cardHref(card)}
-					class="group flex flex-col gap-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-					onclick={() => cardPreviewState.hide()}
-				>
-					<!-- eslint-enable svelte/no-navigation-without-resolve -->
-					<!-- The shape is declared rather than discovered, so a grid of lazy
+			{#each cards as card, index (`${card.printingUid}|${card.section}`)}
+				{#if headed && card.section && card.section !== cards[index - 1]?.section}
+					<h2
+						class="col-span-full mt-4 flex items-center gap-3 text-xs font-semibold tracking-wide text-muted-foreground first:mt-0"
+					>
+						<span class="shrink-0">{card.section}</span>
+						<span class="h-px flex-1 bg-border"></span>
+					</h2>
+				{/if}
+				{#if headed && card.tier && (card.tier !== cards[index - 1]?.tier || card.section !== cards[index - 1]?.section)}
+					<h3 class="col-span-full mt-1 text-[0.7rem] text-muted-foreground/80">{card.tier}</h3>
+				{/if}
+				<div id={`tile-${card.printingUid}`} class="flex scroll-mt-32 flex-col gap-1">
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- cardHref() resolves the route and appends the version as a query string; the rule cannot see through the call -->
+					<a
+						href={cardHref(card)}
+						class="group flex flex-col gap-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+						onclick={() => cardPreviewState.hide()}
+					>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						<!-- The shape is declared rather than discovered, so a grid of lazy
 						 images does not grow as it loads and push the rows around. -->
-					<img
-						src={card.frontArt}
-						alt={fullName(card)}
-						loading="lazy"
-						decoding="async"
-						class="w-full cursor-zoom-in rounded object-contain transition-transform group-hover:scale-105 {landscape(
-							card
-						)
-							? 'aspect-7/5'
-							: 'aspect-5/7'}"
-						onmouseenter={(event) => preview(card, event)}
-						onmousemove={(event) =>
-							!pointerState.coarse && cardPreviewState.move(event.clientX, event.clientY)}
-						onmouseleave={() => !pointerState.coarse && cardPreviewState.hide()}
-					/>
-					<span class="truncate text-xs font-medium" title={fullName(card)}>{card.name}</span>
-				</a>
-				<!-- The count sits in the text row, not over the art, and counts this
+						<img
+							src={card.frontArt}
+							alt={fullName(card)}
+							loading="lazy"
+							decoding="async"
+							class="w-full cursor-zoom-in rounded object-contain transition-transform group-hover:scale-105 {landscape(
+								card
+							)
+								? 'aspect-7/5'
+								: 'aspect-5/7'}"
+							onmouseenter={(event) => preview(card, event)}
+							onmousemove={(event) =>
+								!pointerState.coarse && cardPreviewState.move(event.clientX, event.clientY)}
+							onmouseleave={() => !pointerState.coarse && cardPreviewState.hide()}
+						/>
+						<span class="truncate text-xs font-medium" title={fullName(card)}>{card.name}</span>
+					</a>
+					<!-- The count sits in the text row, not over the art, and counts this
 					 version: a Weekly Play tile answers for the promo, not the card. -->
-				<span class="flex items-baseline justify-between gap-1.5 text-xs text-muted-foreground">
-					<span class="truncate" title={card.setName ?? card.set}>{card.set} {card.number}</span>
-					<span class="flex shrink-0 items-baseline gap-1.5">
-						{#if card.price}
-							<span class="tabular-nums">{money(card.price)}</span>
-						{/if}
-						{#if ownedState.ready}
-							<!-- Under "for play" the count is the card's, every version
+					<span class="flex items-baseline justify-between gap-1.5 text-xs text-muted-foreground">
+						<span class="truncate" title={card.setName ?? card.set}>{card.set} {card.number}</span>
+						<span class="flex shrink-0 items-baseline gap-1.5">
+							{#if card.price}
+								<span class="tabular-nums">{money(card.price)}</span>
+							{/if}
+							{#if ownedState.ready}
+								<!-- Under "for play" the count is the card's, every version
 								 together, out of what a deck can hold: 1/3 is the question
 								 that view asks. -->
-							{@const playset = view === 'playset'}
-							{@const owned = playset
-								? ownedState.ofCard(card.id)
-								: ownedState.ofFamily(card.id, card.variantType)}
-							<span
-								class="rounded border px-1 text-[0.7rem] font-semibold tabular-nums {ownedClass(
-									owned
-								)}"
-								title={m.catalog_owned_count({ count: owned })}
-							>
-								{owned}{#if playset}/{landscape(card) ? 1 : 3}{/if}
-							</span>
-						{/if}
-					</span>
-				</span>
-				{#if card.variantType && card.variantType !== 'Standard'}
-					<span class="truncate text-[0.7rem] text-muted-foreground" title={card.variantType}>
-						{card.variantType}
-					</span>
-				{/if}
-				{#if collecting && ownedState.ready}
-					<!-- Outside the link, so a tap on + counts a copy instead of opening
-						 the card; and big enough to hit with a thumb at a table. -->
-					<ul class="flex flex-col gap-1">
-						{#each tileFinishes(card) as finish (finish.id)}
-							{@const here = ownedState.ofPrinting(finish.id, collectionLocaleState.locale)}
-							{@const printing = `${fullName(card)} — ${finish.variantType}`}
-							<li class="flex items-center gap-1">
+								{@const playset = view === 'playset'}
+								{@const owned = playset
+									? ownedState.ofCard(card.id)
+									: ownedState.ofFamily(card.id, card.variantType)}
 								<span
-									class="min-w-0 flex-1 truncate text-[0.7rem] text-muted-foreground"
-									title="{finish.variantType} · {finish.set} {finish.number}"
+									class="rounded border px-1 text-[0.7rem] font-semibold tabular-nums {ownedClass(
+										owned
+									)}"
+									title={m.catalog_owned_count({ count: owned })}
 								>
-									{finish.label}
+									{owned}{#if playset}/{landscape(card) ? 1 : 3}{/if}
 								</span>
-								<button
-									type="button"
-									class="flex size-8 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:text-foreground disabled:opacity-40"
-									aria-label={m.catalog_owned_remove({ printing })}
-									disabled={here === 0 || counting === finish.id}
-									onclick={() => adjust(card, finish, -1)}
-								>
-									<Minus class="size-4" aria-hidden="true" />
-								</button>
-								<span
-									class="min-w-5 text-center text-sm font-semibold tabular-nums"
-									aria-live="polite">{here}</span
-								>
-								<button
-									type="button"
-									class="flex size-8 shrink-0 items-center justify-center rounded-md border border-primary/50 text-primary hover:bg-primary/10 disabled:opacity-40"
-									aria-label={m.catalog_owned_add({ printing })}
-									disabled={counting === finish.id}
-									onclick={() => adjust(card, finish, 1)}
-								>
-									<Plus class="size-4" aria-hidden="true" />
-								</button>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-			</div>
-		{/each}
+							{/if}
+						</span>
+					</span>
+					{#if card.variantType && card.variantType !== 'Standard'}
+						<span class="truncate text-[0.7rem] text-muted-foreground" title={card.variantType}>
+							{card.variantType}
+						</span>
+					{/if}
+					{#if collecting && ownedState.ready}
+						<!-- Outside the link, so a tap on + counts a copy instead of opening
+						 the card; and big enough to hit with a thumb at a table. -->
+						<ul class="flex flex-col gap-1">
+							{#each tileFinishes(card) as finish (finish.id)}
+								{@const here = ownedState.ofPrinting(finish.id, collectionLocaleState.locale)}
+								{@const printing = `${fullName(card)} — ${finish.variantType}`}
+								<li class="flex items-center gap-1">
+									<span
+										class="min-w-0 flex-1 truncate text-[0.7rem] text-muted-foreground"
+										title="{finish.variantType} · {finish.set} {finish.number}"
+									>
+										{finish.label}
+									</span>
+									<button
+										type="button"
+										class="flex size-8 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:text-foreground disabled:opacity-40"
+										aria-label={m.catalog_owned_remove({ printing })}
+										disabled={here === 0 || counting === finish.id}
+										onclick={() => adjust(card, finish, -1)}
+									>
+										<Minus class="size-4" aria-hidden="true" />
+									</button>
+									<span
+										class="min-w-5 text-center text-sm font-semibold tabular-nums"
+										aria-live="polite">{here}</span
+									>
+									<button
+										type="button"
+										class="flex size-8 shrink-0 items-center justify-center rounded-md border border-primary/50 text-primary hover:bg-primary/10 disabled:opacity-40"
+										aria-label={m.catalog_owned_add({ printing })}
+										disabled={counting === finish.id}
+										onclick={() => adjust(card, finish, 1)}
+									>
+										<Plus class="size-4" aria-hidden="true" />
+									</button>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</div>
+			{/each}
+		</div>
+
+		{#if parts.length > 0}
+			<!-- Beside the grid on a wide screen, in reach wherever the grid has been
+			 scrolled to: a set is a few hundred cards, and its parts are where a
+			 reader is going. -->
+			<nav
+				class="sticky hidden max-h-[calc(100vh-2rem)] flex-col gap-0.5 overflow-y-auto lg:flex"
+				style="top: calc(var(--app-top-inset, 0px) + 1rem)"
+				aria-label={m.catalog_parts()}
+			>
+				<span class="px-2 pb-1 text-xs font-medium text-muted-foreground">{m.catalog_parts()}</span>
+				{#each parts as part (part.offset)}
+					<button
+						type="button"
+						class="flex items-center gap-1.5 rounded px-2 py-1 text-left text-xs text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+						disabled={jumping !== null}
+						onclick={() => goTo(part)}
+					>
+						{#if part.kind === 'aspect' && part.value}
+							<span class="size-2 shrink-0 rounded-full {aspectDot(part.value)}"></span>
+						{/if}
+						<span class="truncate">{partLabel(part)}</span>
+					</button>
+				{/each}
+			</nav>
+		{/if}
 	</div>
 
 	{#if !done}

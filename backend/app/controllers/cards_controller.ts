@@ -45,6 +45,13 @@ export default class CardsController {
     return serialize(CardTransformer.paginate(cards.all(), cards.getMeta()))
   }
 
+  /** Where each part of a catalog view starts; see CardManager.catalogIndex. */
+  async catalogIndex({ auth, request }: HttpContext) {
+    const params = await request.validateUsing(listCardsValidator)
+    const parts = await new CardManager().forOwner(auth.user?.id).catalogIndex(params)
+    return { data: parts }
+  }
+
   /** The filter panel's traits, keywords and artists; see CardManager.facets. */
   async facets() {
     return { data: await new CardManager().facets() }
