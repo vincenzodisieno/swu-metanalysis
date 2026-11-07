@@ -2,6 +2,7 @@ import ChartColumn from '@lucide/svelte/icons/chart-column';
 import CreditCard from '@lucide/svelte/icons/credit-card';
 import Gavel from '@lucide/svelte/icons/gavel';
 import Heart from '@lucide/svelte/icons/heart';
+import ListOrdered from '@lucide/svelte/icons/list-ordered';
 import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 import FileInput from '@lucide/svelte/icons/file-input';
 import KeyRound from '@lucide/svelte/icons/key-round';
@@ -66,6 +67,7 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/unresolved-cards': SearchX,
 	'/card-aliases': Tags,
 	'/format-changes': Gavel,
+	'/event-levels': ListOrdered,
 	'/plans': CreditCard,
 	'/login': LogIn
 };

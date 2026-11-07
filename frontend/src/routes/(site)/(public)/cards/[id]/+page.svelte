@@ -411,7 +411,7 @@
 				<div class="border-t border-border pt-3">
 					<CardHolding cardId={card.id} refresh={holdingVersion} />
 				</div>
-				<WishControl cardId={card.id} />
+				<WishControl cardId={card.id} cardType={card.type} {printings} />
 			{/if}
 		</Card>
 

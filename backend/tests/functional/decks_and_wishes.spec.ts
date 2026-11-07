@@ -6,6 +6,7 @@ import Card from '#models/card'
 import CardVariant from '#models/card_variant'
 import CollectionItem from '#models/collection_item'
 import { cardKey } from '#constants/cards'
+import { encodeListQuery } from '#constants/list_query'
 
 /** A set code no real expansion uses, so the lookups read only these cards. */
 const SET = 'QQW'
@@ -289,5 +290,78 @@ test.group('A shared wishlist', () => {
     await client.post('/api/v1/wishlist/share').json({ shared: false }).loginAs(owner)
     const gone = await client.get(`/api/v1/wishlists/shared/${token}`)
     gone.assertStatus(404)
+  })
+})
+
+test.group('Wishes by printing and by catalog view', () => {
+  test('a wish for one printing is met only by that printing', async ({ client, assert }) => {
+    const reader = await person('printing-wisher')
+    const { card: wanted, variant: plain } = await card(`Printing Wish ${Date.now()}`)
+    const foil = await CardVariant.create({
+      cardId: wanted.id,
+      cardUid: `${wanted.cardUid}-foil`,
+      set: SET,
+      setName: 'Decks Set',
+      number: String(Number(wanted.number) + 500),
+      variantType: 'Hyperspace Foil',
+      frontArt: 'https://example.org/foil.png',
+      backArt: null,
+      rarity: 'Common',
+    })
+
+    await client
+      .put('/api/v1/wishlist')
+      .json({ cardId: wanted.id, cardVariantId: foil.id, quantity: 1 })
+      .loginAs(reader)
+    await client.put('/api/v1/wishlist').json({ cardId: wanted.id, quantity: 3 }).loginAs(reader)
+    await CollectionItem.create({
+      userId: reader.id,
+      cardVariantId: plain.id,
+      locale: null,
+      quantity: 3,
+      note: null,
+    })
+
+    const list = await client.get('/api/v1/wishlist').loginAs(reader)
+    const items = dataOf<{ items: { printing: { id: number } | null; missing: number }[] }>(
+      list.body()
+    ).items
+    // Three plain copies meet "three in any version" and do nothing for the foil.
+    assert.deepEqual(
+      items.map((item) => [item.printing?.id ?? null, item.missing]).sort(),
+      [
+        [foil.id, 1],
+        [null, 0],
+      ].sort()
+    )
+  })
+
+  test('a catalog view goes in whole, a playset each, raised and never lowered', async ({
+    client,
+    assert,
+  }) => {
+    const reader = await person('catalog-wisher')
+    const { card: unit } = await card(`Catalog Unit ${Date.now()}`)
+    const { card: leader } = await card(`Catalog Leader ${Date.now()}`, 'Leader', 'Of Wishes')
+    await client.put('/api/v1/wishlist').json({ cardId: unit.id, quantity: 4 }).loginAs(reader)
+
+    const added = await client
+      .post('/api/v1/wishlist/catalog')
+      .json({
+        mode: 'playset',
+        q: encodeListQuery({ filters: [{ field: 'set', operator: 'eq', value: SET }], sort: [] }),
+      })
+      .loginAs(reader)
+    added.assertStatus(200)
+
+    const list = await client.get('/api/v1/wishlist').loginAs(reader)
+    const byCard = new Map(
+      dataOf<{ items: { card: { id: number }; quantity: number }[] }>(list.body()).items.map(
+        (item) => [item.card.id, item.quantity]
+      )
+    )
+    assert.equal(byCard.get(leader.id), 1)
+    // Already wanted four: a playset of three does not lower it.
+    assert.equal(byCard.get(unit.id), 4)
   })
 })

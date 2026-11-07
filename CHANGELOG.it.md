@@ -12,6 +12,32 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.19.0] - 2026-11-07
+
+### Aggiunto
+
+- **Filtro per livello minimo.** «Planetary Qualifier e superiori» tiene i PQ, i
+  Sector Qualifier, i Regional e i Galactic e toglie gli eventi più piccoli. Vale
+  per meta, scontri, tornei e giocatori; l'ordine dei livelli si cambia in
+  *Sistema*.
+- **Desideri per versione.** Un desiderio può essere la carta in qualsiasi
+  versione o una stampa precisa, come la Hyperspace Foil: le copie normali non
+  la completano.
+- **Desideri dal catalogo.** Un clic aggiunge tutte le carte della vista: per
+  esempio 3 copie di ogni carta del set base che non hai ancora in playset.
+
+### Cambiato
+
+- **Il + dei desideri parte da quante copie hai.** Con due copie, il primo +
+  chiede la terza invece di dire che il desiderio è già completo; c'è anche
+  *Completa a 3*.
+- **Il sideboard della lista automatica guarda i risultati.** Dopo le carte che
+  tiene quasi ogni lista, i posti vanno a quelle con cui le liste vincono di più,
+  non a quelle tenute solo per abitudine.
+- **La lista automatica parte chiusa.** Nella pagina di un archetipo le tabelle
+  delle carte tornano in cima; la lista si apre toccando il titolo, e se la lasci
+  aperta resta aperta anche sugli altri archetipi.
+
 ## [1.18.0] - 2026-11-06
 
 ### Aggiunto

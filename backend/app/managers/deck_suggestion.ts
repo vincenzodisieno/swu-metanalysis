@@ -88,10 +88,13 @@ const spread = (rate: number, games: number) => Math.sqrt((rate * (1 - rate)) / 
  * its sample is accounted for, which in practice is the count most lists run
  * unless another one is clearly better.
  *
- * The sideboard is filled by how widely each card is kept there, because a
- * sideboard card's results are its matchups' results - it is brought in where
- * it is needed, and its rate says more about who it was brought in against than
- * about the card.
+ * The sideboard is read the same way. It used to be filled by how widely each
+ * card is kept there alone, on the idea that a side card's rate is its
+ * matchups' rate - but the rate here is the whole list's record, the lists that
+ * keep the card against the lists that do not, exactly as for the main deck. A
+ * card forty per cent of the lists keep, whose lists win no more than the rest,
+ * is a habit and not an answer: the cards nearly every list keeps still go in
+ * first, and the rest of the ten goes to what the results back.
  */
 /**
  * Every card of the archetype read the way the suggestion reads it: its share
@@ -210,19 +213,27 @@ export function suggestDeck(report: DeckCardsReport): SuggestedDeck {
   const inMain = new Map(main.map((card) => [card.name, card.quantity]))
   const side: SuggestedCard[] = []
   let sideCount = 0
-  const sideCandidates = [...evaluated.side].sort(
-    (a, b) => b.inclusion - a.inclusion || (b.edge ?? 0) - (a.edge ?? 0)
-  )
+  const sidePillars = evaluated.side
+    .filter((card) => card.inclusion >= PILLAR_INCLUSION)
+    .sort((a, b) => b.inclusion - a.inclusion || (b.assured ?? 0) - (a.assured ?? 0))
+  const sideChoices = evaluated.side
+    .filter((card) => card.inclusion < PILLAR_INCLUSION && card.decks >= floor)
+    .sort((a, b) => (b.assured ?? 0) - (a.assured ?? 0) || b.inclusion - a.inclusion)
 
-  for (const card of sideCandidates) {
-    const room = Math.min(SIDE_SIZE - sideCount, MAX_COPIES - (inMain.get(card.name) ?? 0))
+  for (const card of [...sidePillars, ...sideChoices]) {
     if (SIDE_SIZE - sideCount <= 0) break
+    const room = Math.min(SIDE_SIZE - sideCount, MAX_COPIES - (inMain.get(card.name) ?? 0))
     if (room <= 0) continue
     const quantity = Math.min(card.quantity, room)
     side.push({
       ...card,
       quantity,
-      reason: card.inclusion >= PILLAR_INCLUSION ? 'pillar' : 'filler',
+      reason:
+        card.inclusion >= PILLAR_INCLUSION
+          ? 'pillar'
+          : (card.edge ?? 0) > 0
+            ? 'performer'
+            : 'filler',
     })
     sideCount += quantity
   }

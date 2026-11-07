@@ -648,6 +648,12 @@ const routes = {
     tokens: [{"old":"/api/v1/wishlist/many","type":0,"val":"api","end":""},{"old":"/api/v1/wishlist/many","type":0,"val":"v1","end":""},{"old":"/api/v1/wishlist/many","type":0,"val":"wishlist","end":""},{"old":"/api/v1/wishlist/many","type":0,"val":"many","end":""}],
     types: placeholder as Registry['wishlist.wishlist.add_many']['types'],
   },
+  'wishlist.wishlist.add_catalog': {
+    methods: ["POST"],
+    pattern: '/api/v1/wishlist/catalog',
+    tokens: [{"old":"/api/v1/wishlist/catalog","type":0,"val":"api","end":""},{"old":"/api/v1/wishlist/catalog","type":0,"val":"v1","end":""},{"old":"/api/v1/wishlist/catalog","type":0,"val":"wishlist","end":""},{"old":"/api/v1/wishlist/catalog","type":0,"val":"catalog","end":""}],
+    types: placeholder as Registry['wishlist.wishlist.add_catalog']['types'],
+  },
   'wishlist.wishlist.update': {
     methods: ["PUT"],
     pattern: '/api/v1/wishlist/:id',
@@ -707,6 +713,18 @@ const routes = {
     pattern: '/api/v1/decks/shared/:token',
     tokens: [{"old":"/api/v1/decks/shared/:token","type":0,"val":"api","end":""},{"old":"/api/v1/decks/shared/:token","type":0,"val":"v1","end":""},{"old":"/api/v1/decks/shared/:token","type":0,"val":"decks","end":""},{"old":"/api/v1/decks/shared/:token","type":0,"val":"shared","end":""},{"old":"/api/v1/decks/shared/:token","type":1,"val":"token","end":""}],
     types: placeholder as Registry['decks.decks.shared']['types'],
+  },
+  'event_levels.event_levels.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/event-levels',
+    tokens: [{"old":"/api/v1/event-levels","type":0,"val":"api","end":""},{"old":"/api/v1/event-levels","type":0,"val":"v1","end":""},{"old":"/api/v1/event-levels","type":0,"val":"event-levels","end":""}],
+    types: placeholder as Registry['event_levels.event_levels.index']['types'],
+  },
+  'event_levels.event_levels.update': {
+    methods: ["PUT"],
+    pattern: '/api/v1/event-levels',
+    tokens: [{"old":"/api/v1/event-levels","type":0,"val":"api","end":""},{"old":"/api/v1/event-levels","type":0,"val":"v1","end":""},{"old":"/api/v1/event-levels","type":0,"val":"event-levels","end":""}],
+    types: placeholder as Registry['event_levels.event_levels.update']['types'],
   },
   'wishlists.wishlist.shared': {
     methods: ["GET","HEAD"],

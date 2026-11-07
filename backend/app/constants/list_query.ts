@@ -111,6 +111,12 @@ export const TOURNAMENT_SCOPE_FIELDS = [
   'country',
   'set',
   'type',
+  /*
+   * "This tier and above", named by the lowest tier wanted. Sticky like the
+   * type it ranks: a reader who only reads qualifiers reads only qualifiers on
+   * every page. See DEFAULT_EVENT_LEVELS.
+   */
+  'level',
   'date',
   /*
    * One event, by id, which is how a tournament's own page asks the meta

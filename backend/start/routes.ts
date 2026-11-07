@@ -414,6 +414,7 @@ router
         router.post('share', [controllers.Wishlist, 'share'])
         router.put('/', [controllers.Wishlist, 'set'])
         router.post('many', [controllers.Wishlist, 'addMany'])
+        router.post('catalog', [controllers.Wishlist, 'addCatalog'])
         router.put(':id', [controllers.Wishlist, 'update'])
         router.delete(':id', [controllers.Wishlist, 'destroy'])
       })
@@ -446,6 +447,19 @@ router
       })
       .prefix('decks')
       .as('decks')
+
+    // The ladder the "and above" filter reads, kept by whoever may order it.
+    router
+      .group(() => {
+        router.get('/', [controllers.EventLevels, 'index'])
+        router.put('/', [controllers.EventLevels, 'update'])
+      })
+      .prefix('event-levels')
+      .as('event_levels')
+      .use([
+        middleware.auth(),
+        middleware.permission({ permissions: [PERMISSION_SLUGS.EVENT_LEVELS_MANAGE] }),
+      ])
 
     // Open to anybody holding the link, like a shared list, and never cached.
     router

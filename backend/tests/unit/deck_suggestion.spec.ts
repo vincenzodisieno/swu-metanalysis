@@ -173,6 +173,27 @@ test.group('A list from the archetype', () => {
     )
   })
 
+  test('a side card kept out of habit loses its slot to one that does something', ({ assert }) => {
+    const deck = suggestDeck(
+      report([
+        ...STAPLES,
+        { name: 'Flex', main: { 3: [30, 750, 55] } },
+        // Nine of the ten taken by what nearly every list keeps.
+        { name: 'Side Staple A', side: { 3: [36, 900, 55] } },
+        { name: 'Side Staple B', side: { 3: [36, 900, 55] } },
+        { name: 'Side Staple C', side: { 3: [36, 900, 55] } },
+        // Kept by more lists, and they win exactly as often as the rest.
+        { name: 'Habit', side: { 1: [16, 400, 55] } },
+        // Kept by fewer, and those lists clearly win more.
+        { name: 'Answer', side: { 1: [12, 300, 63] } },
+      ])
+    )
+
+    const names = deck.side.map((card) => card.name)
+    assert.include(names, 'Answer')
+    assert.notInclude(names, 'Habit')
+  })
+
   test('an archetype with no readable lists suggests nothing', ({ assert }) => {
     const empty = report([])
     empty.baseline.decks = 0
