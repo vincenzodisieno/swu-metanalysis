@@ -1203,12 +1203,12 @@
 	"deck_export_copied": "Copied to the clipboard",
 	"deck_export_copy_failed": "The browser did not allow copying: use Download .json",
 	"suggestion_title": "Suggested list",
-	"suggestion_intro": "Built from this archetype's {decks} lists in the chosen scope. The pillars are the cards nearly every list plays; the other slots go to the cards whose lists won the most against the lists without them.",
+	"suggestion_intro": "Built from this archetype's {decks} lists in the chosen scope. The pillars are the cards nearly every list plays; the other slots go to the cards whose lists won the most against the lists without them, and a card that did well over many games counts for more than one that did well once.",
 	"suggestion_thin": "Only {decks} lists: a starting point, not an answer.",
 	"suggestion_group_pillar": "Pillars",
 	"suggestion_group_pillar_hint": "At least 80% of the lists play them: they are the archetype, not a choice.",
 	"suggestion_group_performer": "Picked for results",
-	"suggestion_group_performer_hint": "The lists that play them won more than the lists that do not, within the same archetype.",
+	"suggestion_group_performer_hint": "The lists that play them won more than the lists that do not, within the same archetype, over enough games to trust it.",
 	"suggestion_group_filler": "To reach 50",
 	"suggestion_group_filler_hint": "The most played of what is left, even without a measurable edge.",
 	"suggestion_main": "Main · {count} cards",
@@ -1352,5 +1352,7 @@
 	"wishlist_shared_sign_in": "Sign in to see which of these cards you have, and how many copies you could give.",
 	"wishlist_shared_empty": "Nothing is missing: the list is complete.",
 	"wishlist_shared_row": "looking for {count}",
-	"wishlist_shared_yours": "you have {count}"
+	"wishlist_shared_yours": "you have {count}",
+	"suggestion_show": "Show",
+	"suggestion_hide": "Hide"
 }

@@ -1203,12 +1203,12 @@
 	"deck_export_copied": "Copiato negli appunti",
 	"deck_export_copy_failed": "Il browser non ha permesso di copiare: usa Scarica .json",
 	"suggestion_title": "Lista automatica",
-	"suggestion_intro": "Costruita dalle {decks} liste di questo archetipo nell'ambito scelto. I pilastri sono le carte che gioca quasi ogni lista; gli altri posti vanno alle carte con cui le liste hanno vinto di più rispetto a quelle che non le giocano.",
+	"suggestion_intro": "Costruita dalle {decks} liste di questo archetipo nell'ambito scelto. I pilastri sono le carte che gioca quasi ogni lista; gli altri posti vanno alle carte con cui le liste hanno vinto di più rispetto a quelle che non le giocano, e pesa di più una carta che ha reso su tante partite di una che ha fatto bene una volta sola.",
 	"suggestion_thin": "Solo {decks} liste: è uno spunto da cui partire, non una risposta.",
 	"suggestion_group_pillar": "Pilastri",
 	"suggestion_group_pillar_hint": "Le gioca almeno l'80% delle liste: sono l'archetipo, non una scelta.",
 	"suggestion_group_performer": "Scelte per il rendimento",
-	"suggestion_group_performer_hint": "Le liste che le giocano hanno vinto più di quelle che non le giocano, a parità di archetipo.",
+	"suggestion_group_performer_hint": "Le liste che le giocano hanno vinto più di quelle che non le giocano, a parità di archetipo, e su abbastanza partite da fidarsi.",
 	"suggestion_group_filler": "Per arrivare a 50",
 	"suggestion_group_filler_hint": "Le più giocate fra quelle rimaste, anche senza un vantaggio misurabile.",
 	"suggestion_main": "Main · {count} carte",
@@ -1352,5 +1352,7 @@
 	"wishlist_shared_sign_in": "Accedi per vedere quali di queste carte hai, e quante copie puoi dare.",
 	"wishlist_shared_empty": "Non manca niente: la lista è completa.",
 	"wishlist_shared_row": "ne cerca {count}",
-	"wishlist_shared_yours": "ne hai {count}"
+	"wishlist_shared_yours": "ne hai {count}",
+	"suggestion_show": "Mostra",
+	"suggestion_hide": "Nascondi"
 }
