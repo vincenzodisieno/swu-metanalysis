@@ -281,7 +281,9 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
      *
      * `rank = 1` and nothing else, so an event whose standings were never
      * imported answers null instead of guessing from the round table - which is
-     * the difference between "nobody has won yet" and "we do not know".
+     * the difference between "nobody has won yet" and "we do not know". And only
+     * once melee has closed every round: before that, first is whoever leads
+     * the round being played.
      *
      * The labels come from the same helpers every other page formats an
      * archetype with, so the winner here reads exactly as it does on the meta
@@ -300,7 +302,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
          join players p on p.id = e.player_id
          left join cards lc on lc.id = e.leader_card_id
          left join cards bc on bc.id = e.base_card_id
-         where e.tournament_id = tournaments.id and e."rank" = 1
+         where e.tournament_id = tournaments.id and e."rank" = 1 and tournaments.finished
          limit 1) as "winner"`
       )
     )
@@ -364,6 +366,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
         structure: data.tournament.structure ?? '',
         meleeLink: data.tournament.meleeLink,
         format: data.tournament.format,
+        finished: data.tournament.finished ?? true,
         date: DateTime.fromFormat(data.tournament.date, 'yyyy-MM-dd'),
         ...(organizer ? { organizerId: organizer.id } : {}),
       },

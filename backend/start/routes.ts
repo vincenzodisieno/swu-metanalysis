@@ -415,7 +415,11 @@ router
         router.post('share', [controllers.Wishlist, 'share'])
         router.put('/', [controllers.Wishlist, 'set'])
         router.post('many', [controllers.Wishlist, 'addMany'])
-        router.post('catalog', [controllers.Wishlist, 'addCatalog'])
+        router.delete('complete', [controllers.Wishlist, 'clearComplete'])
+        router.get('goals', [controllers.Wishlist, 'goals'])
+        router.post('goals', [controllers.Wishlist, 'storeGoal'])
+        router.get('goals/:id/missing', [controllers.Wishlist, 'goalMissing'])
+        router.delete('goals/:id', [controllers.Wishlist, 'destroyGoal'])
         router.put(':id', [controllers.Wishlist, 'update'])
         router.delete(':id', [controllers.Wishlist, 'destroy'])
       })
@@ -466,6 +470,7 @@ router
     router
       .group(() => {
         router.get('shared/:token', [controllers.Wishlist, 'shared'])
+        router.get('shared/:token/goals/:id', [controllers.Wishlist, 'sharedGoalMissing'])
       })
       .prefix('wishlists')
       .as('wishlists')

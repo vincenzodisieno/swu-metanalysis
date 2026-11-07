@@ -774,7 +774,7 @@ export class SignInSchema extends BaseModel {
 }
 
 export class TournamentSchema extends BaseModel {
-  static $columns = ['country', 'createdAt', 'date', 'format', 'id', 'location', 'meleeLink', 'organizerId', 'players', 'set', 'structure', 'type', 'updatedAt'] as const
+  static $columns = ['country', 'createdAt', 'date', 'finished', 'format', 'id', 'location', 'meleeLink', 'organizerId', 'players', 'set', 'structure', 'type', 'updatedAt'] as const
   $columns = TournamentSchema.$columns
   @column()
   declare country: string
@@ -782,6 +782,8 @@ export class TournamentSchema extends BaseModel {
   declare createdAt: DateTime
   @column.date()
   declare date: DateTime
+  @column()
+  declare finished: boolean
   @column()
   declare format: string
   @column({ isPrimary: true })
@@ -856,6 +858,25 @@ export class UserSchema extends BaseModel {
   declare scopeFilters: any | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class WishlistGoalSchema extends BaseModel {
+  static $columns = ['copies', 'counting', 'createdAt', 'id', 'set', 'updatedAt', 'userId'] as const
+  $columns = WishlistGoalSchema.$columns
+  @column()
+  declare copies: number
+  @column()
+  declare counting: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare set: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number
 }
 
 export class WishlistItemSchema extends BaseModel {

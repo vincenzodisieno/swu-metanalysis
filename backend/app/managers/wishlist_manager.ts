@@ -11,11 +11,10 @@ import { serializeCard, type EntryCardEntry } from '#managers/entry_manager'
 import localeService from '#services/locale_service'
 import transactionService from '#services/transaction_service'
 import { cardKey } from '#constants/cards'
-import { PLAYSET_COPIES } from '#constants/catalog'
 import { DISPLAY_CURRENCY, RATE_BASE } from '#constants/prices'
 import { priceVariantSql } from '#constants/star_wars'
+import WishlistGoalManager, { type GoalSummary } from '#managers/wishlist_goal_manager'
 import {
-  addCatalogWishesValidator,
   addWishesValidator,
   setWishValidator,
   shareWishlistValidator,
@@ -67,6 +66,8 @@ export type SharedWish = {
 
 export type SharedWishlist = {
   items: SharedWish[]
+  goals: GoalSummary[]
+  /** Copies still to get, the single cards and the goals together. */
   missing: number
   missingCost: Money | null
   /** Whether the reader is signed in, so the page knows what `yours` means. */
@@ -74,7 +75,10 @@ export type SharedWishlist = {
 }
 
 export type Wishlist = {
+  /** Only the wishes still short: one the collection has met is nothing to get. */
   items: WishEntry[]
+  /** Wishes already met, which the list leaves out. */
+  complete: number
   /** Copies still to get, across the list. */
   missing: number
   missingCost: Money | null
@@ -102,9 +106,6 @@ const printingOf = (variant: CardVariant | null): WishPrinting | null =>
       }
     : null
 
-/** A deck runs three of a card, and one leader and one base. */
-const playsetOf = (type: string) => (type === 'Leader' || type === 'Base' ? 1 : PLAYSET_COPIES)
-
 /**
  * The cards a reader wants, held against what they already own.
  *
@@ -129,7 +130,9 @@ export default class WishlistManager {
       .preload('cardVariant')
       .orderBy('createdAt', 'desc')
 
-    if (items.length === 0) return { items: [], missing: 0, missingCost: null, unpriced: 0 }
+    if (items.length === 0) {
+      return { items: [], complete: 0, missing: 0, missingCost: null, unpriced: 0 }
+    }
     const keys = items.map((item) => item.cardKey)
     const variants = items.flatMap((item) => (item.cardVariantId ? [item.cardVariantId] : []))
 
@@ -206,9 +209,10 @@ export default class WishlistManager {
       0
     )
 
+    const short = entries.filter((entry) => entry.missing > 0)
     return {
-      // Still to get first: a wish already met is history, kept so it can be raised.
-      items: entries.sort((a, b) => Number(b.missing > 0) - Number(a.missing > 0)),
+      items: short,
+      complete: entries.length - short.length,
       missing: entries.reduce((sum, entry) => sum + entry.missing, 0),
       missingCost:
         cost > 0
@@ -260,6 +264,7 @@ export default class WishlistManager {
 
     const owner = await User.findOrFail(share.userId, { client: trx })
     const list = await this.list(owner)
+    const goals = await new WishlistGoalManager().goals(owner)
     const wanted = list.items.filter((item) => item.missing > 0)
     const giving = reader !== null && reader.id !== owner.id
 
@@ -298,10 +303,20 @@ export default class WishlistManager {
         unitPrice: item.unitPrice,
         yours: giving ? (spare.get(item.id) ?? 0) : null,
       })),
-      missing: list.missing,
-      missingCost: list.missingCost,
+      goals,
+      missing: list.missing + goals.reduce((sum, goal) => sum + goal.missing, 0),
+      missingCost: sumMoney([list.missingCost, ...goals.map((goal) => goal.missingCost)]),
       signedIn: reader !== null,
     }
+  }
+
+  /** One goal of a shared wishlist, a page at a time; see WishlistGoalManager.sharedMissing. */
+  async sharedGoal(token: string, goalId: number | string, reader: User | null, payload: unknown) {
+    const trx = transactionService.getTransaction()
+    const share = await WishlistShare.query({ client: trx }).where('token', token).first()
+    if (!share) throw new Exception('No such wishlist', { status: 404 })
+    const owner = await User.findOrFail(share.userId, { client: trx })
+    return new WishlistGoalManager().sharedMissing(owner, goalId, reader, payload)
   }
 
   /** Every wish for one card, for the card's own page. */
@@ -416,72 +431,15 @@ export default class WishlistManager {
     return { added, raised, unresolved }
   }
 
-  /**
-   * Every card a catalog view shows, added in one go: "a playset of every card
-   * in the base set" is the set's tab, a mode and one tap.
-   *
-   * Read through the catalog's own query, filters and collection view
-   * included, so what is added is exactly what was on screen - "missing for
-   * play" adds only the cards short of a playset. One wish per card, any
-   * version, whatever versions the view listed it under. Tokens are left out:
-   * nobody collects a playset of experience tokens.
-   */
-  async addCatalog(
-    user: User,
-    payload: unknown
-  ): Promise<{ added: number; raised: number; cards: number; missing: number }> {
-    const data = await addCatalogWishesValidator.validate(payload)
-    const manager = new CardManager().forOwner(user.id)
-    const PAGE = 100
-    // A ceiling, so a view of the whole catalog is refused rather than queued.
-    const MAX_PAGES = 30
-    const byPrinting = data.mode === 'version' || data.mode === 'printing'
-
-    const cards = new Map<string, { card: Card; quantity: number }>()
-    const printings = new Map<number, { card: Card; quantity: number }>()
-    for (let page = 1; page <= MAX_PAGES; page++) {
-      const rows = await manager.list({
-        page,
-        perPage: PAGE,
-        set: data.set,
-        search: data.search,
-        collection: data.collection,
-        q: data.q,
-      })
-      for (const card of rows.all()) {
-        if (!card.key || isToken(card.type)) continue
-        if (!byPrinting) {
-          const quantity = data.mode === 'playset' ? playsetOf(card.type) : 1
-          const current = cards.get(card.key)
-          cards.set(card.key, { card, quantity: Math.max(current?.quantity ?? 0, quantity) })
-          continue
-        }
-        const ids =
-          data.mode === 'printing'
-            ? (card.finishes ?? []).map((finish) => finish.id)
-            : card.printingId === null
-              ? []
-              : [card.printingId]
-        for (const id of ids) printings.set(id, { card, quantity: 1 })
-      }
-      if (page >= rows.getMeta().lastPage) break
-    }
-
-    const result = byPrinting
-      ? await this.raisePrintings(user, printings, data.source ?? null)
-      : await this.raise(user, cards, data.source ?? null)
+  /** Takes off every wish the collection has met, which the list no longer shows. */
+  async clearComplete(user: User): Promise<{ removed: number }> {
     const list = await this.list(user)
-    const touched = new Set(result.ids)
-    return {
-      added: result.added,
-      raised: result.raised,
-      cards: byPrinting ? printings.size : cards.size,
-      // What the wishes just set still need, against the collection: the copies
-      // to get, which is what the reader asked for, not the copies wanted.
-      missing: list.items
-        .filter((item) => touched.has(item.id))
-        .reduce((sum, item) => sum + item.missing, 0),
-    }
+    const short = new Set(list.items.map((item) => item.id))
+    const met = await WishlistItem.query({ client: transactionService.getTransaction() })
+      .where('userId', user.id)
+      .if(short.size > 0, (query) => query.whereNotIn('id', [...short]))
+      .delete()
+    return { removed: Number(Array.isArray(met) ? met[0] : met) }
   }
 
   async update(user: User, id: number | string, payload: unknown): Promise<{ quantity: number }> {
@@ -524,30 +482,6 @@ export default class WishlistManager {
         card,
         key,
         variant: null,
-        quantity,
-      })),
-      source
-    )
-  }
-
-  /** The same for wishes that name a printing, by its row id. */
-  private async raisePrintings(
-    user: User,
-    wanted: Map<number, { card: Card; quantity: number }>,
-    source: string | null
-  ): Promise<{ added: number; raised: number; ids: number[] }> {
-    if (wanted.size === 0) return { added: 0, raised: 0, ids: [] }
-    const existing = await WishlistItem.query({ client: transactionService.getTransaction() })
-      .where('userId', user.id)
-      .whereIn('cardVariantId', [...wanted.keys()])
-    const current = new Map(existing.map((item) => [item.cardVariantId!, item]))
-    return this.upsert(
-      user,
-      [...wanted].map(([variant, { card, quantity }]) => ({
-        item: current.get(variant),
-        card,
-        key: card.key,
-        variant,
         quantity,
       })),
       source
@@ -619,4 +553,12 @@ export default class WishlistManager {
   }
 }
 
-const isToken = (type: string) => /token/i.test(type)
+/** Prices in one currency added up; null when none of them is a price. */
+function sumMoney(prices: (Money | null)[]): Money | null {
+  const known = prices.filter((price): price is Money => price !== null)
+  if (known.length === 0) return null
+  return {
+    amount: Number(known.reduce((sum, price) => sum + price.amount, 0).toFixed(2)),
+    currency: known[0].currency,
+  }
+}

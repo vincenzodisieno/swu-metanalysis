@@ -23,7 +23,9 @@ export type PlayerTournament = {
   set: string
   country: string
   players: number
+  /** Null while the event is still being played, as well as where it published no standings. */
   placement: number | null
+  finished: boolean
   wins: number
   losses: number
   draws: number
@@ -115,9 +117,10 @@ export default class PlayerManager extends ReadManager<typeof Player> {
        select player_id,
               sum(matches)::int as matches,
               sum(match_wins)::float8 + sum(match_draws)::float8 / 2 as wins,
-              count(*) filter (where players >= ${CONVERSION_MIN_PLAYERS})::int as cut,
+              count(*) filter (where players >= ${CONVERSION_MIN_PLAYERS} and finished)::int as cut,
               count(*) filter (
-                where players >= ${CONVERSION_MIN_PLAYERS} and rank is not null and rank <= 8
+                where players >= ${CONVERSION_MIN_PLAYERS} and finished
+                  and rank is not null and rank <= 8
               )::int as top8,
               count(*) filter (where matches > 0)::int as played,
               count(*) filter (where matches > 0 and match_wins > match_losses)::int as won
@@ -147,7 +150,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
    */
   private entryStatsSql(scope: string): string {
     return `per_entry as (
-         select e.id, e.player_id, e.rank, t.players, t.date,
+         select e.id, e.player_id, e.rank, t.players, t.date, t.finished,
                 count(m.id) as matches,
                 count(*) filter (where m.winner = 'player') as match_wins,
                 count(*) filter (where m.winner = 'draw') as match_draws,
@@ -159,7 +162,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
          left join matches m
            on m.entry_id = e.id and m.opponent_entry_id is not null
          where true${scope}
-         group by e.id, e.player_id, e.rank, t.players, t.date
+         group by e.id, e.player_id, e.rank, t.players, t.date, t.finished
        )`
   }
 
@@ -208,11 +211,14 @@ export default class PlayerManager extends ReadManager<typeof Player> {
                   sum(games) as "gamePlayed",
                   sum(match_wins) as "matchWins",
                   sum(match_draws) as "matchDraws",
-                  /* Only the events with a cut to convert into; see
+                  /* Only the events with a cut to convert into, and over; see
                      CONVERSION_MIN_PLAYERS. */
-                  count(*) filter (where players >= ${CONVERSION_MIN_PLAYERS}) as "cutEntries",
                   count(*) filter (
-                    where players >= ${CONVERSION_MIN_PLAYERS} and rank is not null and rank <= 8
+                    where players >= ${CONVERSION_MIN_PLAYERS} and finished
+                  ) as "cutEntries",
+                  count(*) filter (
+                    where players >= ${CONVERSION_MIN_PLAYERS} and finished
+                      and rank is not null and rank <= 8
                   ) as "top8",
                   count(*) filter (where matches > 0) as "playedEvents",
                   count(*) filter (where matches > 0 and match_wins > match_losses)
@@ -356,7 +362,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
               count(distinct e.id)::int as entries,
               count(*) filter (where ${PLAYED})::int as matches,
               count(*) filter (where ${MATCH_WON})::int as "matchWins",
-              min(e.rank) as best
+              min(e.rank) filter (where t.finished) as best
        from entries e
        join tournaments t on t.id = e.tournament_id
        ${ARCHETYPE_JOIN}
@@ -472,7 +478,8 @@ export default class PlayerManager extends ReadManager<typeof Player> {
               t.country as country,
               t.players as players,
               e.id as "entryId",
-              e.rank as placement,
+              case when t.finished then e.rank end as placement,
+              t.finished as finished,
               ${LEADER} as leader,
               ${BASE} as base,
               ${ASPECT} as aspect,
@@ -484,7 +491,8 @@ export default class PlayerManager extends ReadManager<typeof Player> {
        ${ARCHETYPE_JOIN}
        left join matches m on m.entry_id = e.id
        where e.player_id = :playerId${scope}
-       group by t.id, t.type, t.date, t.format, t.set, t.country, t.players, e.id, e.rank,
+       group by t.id, t.type, t.date, t.format, t.set, t.country, t.players, t.finished, e.id,
+                e.rank,
                 lc.id, lc.name, lc.subtitle, bc.id, bc.name, bc.rarity, bc.set, bc.aspects,
                 e.leader_name, e.base_name
        order by t.date desc`,
@@ -501,6 +509,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
         country: String(row.country),
         players: Number(row.players),
         placement: row.placement === null ? null : Number(row.placement),
+        finished: Boolean(row.finished),
         wins: Number(row.wins ?? 0),
         losses: Number(row.losses ?? 0),
         draws: Number(row.draws ?? 0),

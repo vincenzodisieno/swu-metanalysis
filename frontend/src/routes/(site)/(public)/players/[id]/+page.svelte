@@ -22,6 +22,7 @@
 	import type { PageProps } from './$types';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import MethodLinks from '$lib/components/common/MethodLinks.svelte';
+	import InProgress from '$lib/components/tournaments/InProgress.svelte';
 
 	type Player = Registry['players.players.show']['types']['response']['data'];
 	type Insights = Registry['players.players.insights']['types']['response']['data'];
@@ -623,11 +624,15 @@
 										 on its own cannot say which. -->
 									<td class="py-2 pr-2 align-middle sm:pr-4">
 										<div class="flex flex-col gap-1 leading-tight">
-											<span class="whitespace-nowrap tabular-nums">
-												{t.placement ?? '—'}<span class="text-xs text-muted-foreground"
-													>/{t.players}</span
-												>
-											</span>
+											{#if t.finished}
+												<span class="whitespace-nowrap tabular-nums">
+													{t.placement ?? '—'}<span class="text-xs text-muted-foreground"
+														>/{t.players}</span
+													>
+												</span>
+											{:else}
+												<InProgress class="text-xs whitespace-nowrap" />
+											{/if}
 											<span class="text-xs sm:hidden">{@render record()}</span>
 										</div>
 									</td>

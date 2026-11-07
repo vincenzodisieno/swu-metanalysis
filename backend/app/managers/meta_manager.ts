@@ -575,6 +575,13 @@ const WIN_WEIGHT = 60
 const CONVERSION_CUT = 8
 export const CONVERSION_MIN_PLAYERS = 16
 
+/**
+ * The events a conversion is measured on, as a condition over `t`. An event
+ * still being played is left out of the count altogether: its table is the
+ * round in progress, and a deck in eighth after round three has made no cut.
+ */
+const CUT_FIELD = `t.players >= ${CONVERSION_MIN_PLAYERS} and t.finished`
+
 const META_SHARE_CAP = 15
 const WIN_BASELINE = 50
 const WIN_SOFTNESS = 10
@@ -886,12 +893,9 @@ export default class MetaManager {
                 as "gameLosses",
               coalesce(sum(m.draws) filter (where m.opponent_entry_id is not null), 0)::int
                 as "gameDraws",
+              count(distinct e.id) filter (where ${CUT_FIELD})::int as "conversionEntries",
               count(distinct e.id) filter (
-                where t.players >= ${CONVERSION_MIN_PLAYERS}
-              )::int as "conversionEntries",
-              count(distinct e.id) filter (
-                where t.players >= ${CONVERSION_MIN_PLAYERS}
-                  and e.rank is not null and e.rank <= ${CONVERSION_CUT}
+                where ${CUT_FIELD} and e.rank is not null and e.rank <= ${CONVERSION_CUT}
               )::int as "conversionMade"
        ${FROM_PLAYER}
        where ${KNOWN}${scope.sql}
@@ -1099,6 +1103,7 @@ export default class MetaManager {
                 ${GROUP_SQL[cut]} as grp,
                 max(e."rank") as rank,
                 max(t.players) as players,
+                bool_and(t.finished) as finished,
                 count(*) filter (where m.opponent_entry_id is not null)::int as matches,
                 count(*) filter (
                   where m.opponent_entry_id is not null and m.winner = 'player'
@@ -1112,12 +1117,14 @@ export default class MetaManager {
        )
        select grp,
               count(*)::int as entries,
-              count(*) filter (where players >= ${CONVERSION_MIN_PLAYERS})::int as "cutEntries",
               count(*) filter (
-                where players >= ${CONVERSION_MIN_PLAYERS}
+                where players >= ${CONVERSION_MIN_PLAYERS} and finished
+              )::int as "cutEntries",
+              count(*) filter (
+                where players >= ${CONVERSION_MIN_PLAYERS} and finished
                   and rank is not null and rank <= ${CONVERSION_CUT}
               )::int as "cutMade",
-              count(*) filter (where rank = 1)::int as winners,
+              count(*) filter (where rank = 1 and finished)::int as winners,
               coalesce(sum(matches), 0)::int as matches,
               coalesce(sum(wins), 0)::int as wins,
               coalesce(sum(draws), 0)::int as draws
@@ -1222,12 +1229,9 @@ export default class MetaManager {
               count(*) filter (
                 where m.opponent_entry_id is not null and m.winner = 'draw'
               )::int as draws,
+              count(distinct e.id) filter (where ${CUT_FIELD})::int as "cutEntries",
               count(distinct e.id) filter (
-                where t.players >= ${CONVERSION_MIN_PLAYERS}
-              )::int as "cutEntries",
-              count(distinct e.id) filter (
-                where t.players >= ${CONVERSION_MIN_PLAYERS}
-                  and e.rank is not null and e.rank <= ${CONVERSION_CUT}
+                where ${CUT_FIELD} and e.rank is not null and e.rank <= ${CONVERSION_CUT}
               )::int as "cutMade"
        ${FROM_PLAYER}
        where ${KNOWN} and t."date" is not null
@@ -1955,6 +1959,7 @@ export default class MetaManager {
                 ${ASPECT} as aspect,
                 max(e.rank) as rank,
                 max(t.players) as players,
+                bool_and(t.finished) as finished,
                 count(*) filter (where m.opponent_entry_id is not null)::int as matches,
                 coalesce(sum(m.wins), 0)::int as wins,
                 coalesce(sum(m.wins + m.losses + m.draws), 0)::int as games
@@ -1981,18 +1986,19 @@ export default class MetaManager {
               coalesce(sum(s.games) filter (where r.entry_id is null), 0)::int as "gamesWithout",
               coalesce(sum(s.wins) filter (where r.entry_id is null), 0)::int as "winsWithout",
               count(*) filter (
-                where s.players >= ${CONVERSION_MIN_PLAYERS}
+                where s.players >= ${CONVERSION_MIN_PLAYERS} and s.finished
               )::int as "cutEntries",
               count(*) filter (
-                where s.players >= ${CONVERSION_MIN_PLAYERS}
+                where s.players >= ${CONVERSION_MIN_PLAYERS} and s.finished
                   and s.rank is not null and s.rank <= ${CONVERSION_CUT}
               )::int as "cutMade",
               count(*) filter (
                 where r.entry_id is not null and s.players >= ${CONVERSION_MIN_PLAYERS}
+                  and s.finished
               )::int as "cutEntriesWith",
               count(*) filter (
                 where r.entry_id is not null and s.players >= ${CONVERSION_MIN_PLAYERS}
-                  and s.rank is not null and s.rank <= ${CONVERSION_CUT}
+                  and s.finished and s.rank is not null and s.rank <= ${CONVERSION_CUT}
               )::int as "cutMadeWith"
        from entry_stats s
        left join running r on r.entry_id = s.entry_id

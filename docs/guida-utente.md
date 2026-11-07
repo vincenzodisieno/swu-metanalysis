@@ -1381,6 +1381,19 @@ già, e sono quelli a dire chi ha vinto. Da qui dipendono il vincitore mostrato
 nell'elenco, il piazzamento sulla scheda del giocatore e il filtro per
 piazzamento. Chi non ha fatto il taglio tiene la posizione che gli dà melee.
 
+**Un torneo ancora in corso non ha un vincitore.** Gli eventi si importano
+anche mentre si giocano, e la classifica che melee pubblica a metà giornata è
+quella dell'ultimo round chiuso: chi è primo dopo il terzo turno di sei non ha
+vinto niente. Finché su melee resta aperto anche un solo round, nell'elenco al
+posto del vincitore c'è **In corso**. Nella pagina del torneo la classifica resta
+visibile, ma con la scritta *Classifica provvisoria*, e sulla scheda del
+giocatore e sulla pagina della lista al posto del piazzamento c'è di nuovo *In
+corso*. Le partite già giocate contano subito nelle percentuali di vittoria,
+perché sono risultati veri. I piazzamenti invece no: un evento in corso resta
+fuori da conversioni, Top 8, vittorie di torneo, vincitori della settimana e
+filtro per piazzamento. Quando melee chiude l'ultimo round, il primo import
+successivo lo rilegge e il torneo entra in tutti questi conteggi.
+
 Fra la classifica e i round ci sono tre schede che rispondono a quello che la
 classifica non dice.
 
@@ -1808,54 +1821,72 @@ stesse righe senza pulsanti.
 
 ## Lista dei desideri
 
-*Desiderati*, nel menu delle carte, sono le carte che vuoi, ciascuna con
-**quante copie vuoi avere in tutto**, non quante comprarne. Le copie che hai
-in collezione **si scalano da sole**: ogni riga dice quante ne vuoi, quante ne
-hai e quante mancano, e quando la collezione arriva al numero la riga si spegne
-senza che tu debba toccarla. In cima ci sono le copie mancanti in tutto e quanto
-costano; *Copia come testo* dà l'elenco di quel che manca, da mandare a un
-negozio o da portare a uno scambio.
+*Desiderati*, nel menu delle carte, raccoglie in un posto solo **quello che ti
+manca, e nient'altro**. Le carte che hai già non compaiono: tutto viene
+confrontato con la collezione ogni volta che apri la pagina, e una carta sparisce
+dalla lista quando la aggiungi alla collezione, senza toccare niente. In cima c'è
+quante copie ti mancano in tutto; sotto ci sono due parti, gli obiettivi e le
+carte singole.
 
-Un desiderio è per la carta **in qualsiasi versione** oppure per **una stampa
-precisa**. *Tre copie in qualsiasi versione* si completa con qualunque stampa e
-lingua della carta; *la Hyperspace Foil* si completa solo con quella, e le copie
-normali non contano. Si possono avere entrambi per la stessa carta, e la lista
-scrive sotto ogni nome quale dei due è.
+### Obiettivi
 
-**Dalla scheda di una carta**, sotto *Le tue copie*, c'è il riquadro dei
-desideri. Il `+` **parte da quante ne hai**: con due copie, il primo `+` vuol dire
-«ne voglio una terza», non «ne voglio una», che le due già soddisfano. *Completa
-a 3* (a 1 per leader e basi) porta il desiderio al numero che regge un mazzo. Sotto
-si sceglie una stampa precisa, e anche lì il primo `+` parte dalle copie di
-quella stampa.
+Un obiettivo è **una regola**, non un elenco di carte: «3 copie di ogni carta di
+Legends of the Force». Si sceglie in tre passi.
 
-**Dal catalogo**, sopra le carte, *Aggiungi ai desideri* mette nella lista **tutte
-le carte della vista** in un colpo solo, in uno di quattro modi:
+1. **Il set**, oppure nessuno per **tutte le espansioni**. Un'espansione vuol dire
+   le sue carte; le promo che ristampano una sua carta non sono carte in più. Si
+   può scegliere anche una scheda di promo del catalogo, per collezionare quelle.
+2. **Quante copie di ognuna**, da 1 a 3. Di leader e basi ne basta sempre una,
+   anche in un obiettivo da tre: è quello che regge un mazzo.
+3. **Cosa conta come copia**, che è dove giocatore e collezionista si dividono:
 
-| Scelta | Cosa aggiunge |
+| Scelta | Cosa conta |
 | --- | --- |
-| **Per giocare: fino a 3 copie** | ogni carta fino a tre copie, una per leader e basi, in qualsiasi versione |
-| **1 copia di ogni carta** | una copia di ogni carta, in qualsiasi versione |
-| **1 copia di ogni versione** | ogni piastrella come stampa precisa: la Standard, la Prestige, la Showcase, i premi |
-| **1 copia di ogni stampa** | ogni finitura di ogni versione, anche foil, hyperspace e serialized |
+| **La carta, in qualsiasi stampa** | qualunque copia della carta: anche le promo, Store Showdown, Weekly Play e le ristampe in altri set. È quello che serve per giocare |
+| **Solo le stampe del set** | solo le stampe dell'espansione: la normale, la hyperspace, le foil, la Showcase e le Prestige. Una promo della stessa carta non conta |
+| **Ogni versione a sé** | la normale, la Showcase e la Prestige si contano separatamente; foil e hyperspace valgono per la normale |
+| **Ogni stampa a sé** | ogni stampa conta da sola, anche foil, hyperspace e serialized: il set completo del collezionista |
 
-Vale per quello che il catalogo sta mostrando, filtri e vista compresi: un set e
-*Mi mancano per giocare* aggiungono solo le carte di cui non hai ancora tre
-copie; un set con il filtro *Prestige* e *1 copia di ogni stampa* aggiunge ogni
-Prestige in normale, foil e serialized. Un desiderio già più alto non viene
-abbassato, e i gettoni restano fuori. Il messaggio di conferma dice **quante copie
-ti mancano**: con una copia e tre volute, la carta entra nella lista con due
-copie mancanti, non tre.
+I tre obiettivi più comuni sono già pronti in cima al modulo: **Una copia di ogni
+carta**, **3 copie per giocare** (tre in qualsiasi stampa) e **3 copie dal set**
+(tre fra le stampe dell'espansione). Sotto il pulsante il modulo rilegge
+l'obiettivo come verrà salvato. Lo stesso set con lo stesso modo di contare è lo
+stesso obiettivo: richiederlo cambia solo il numero di copie.
 
-Ci si arriva anche dal pulsante *Aggiungi le mancanti ai desideri* sotto una lista
-automatica o una lista importata, che usa il numero di copie della lista.
+Ogni obiettivo mostra quante copie ti mancano e quanto costano, e la barra dice
+**quante carte della regola hai già completato** sul totale. Per esempio «3 copie
+per giocare» e «3 copie dal set» sullo stesso set possono dare numeri diversi:
+una carta di cui hai due copie del set e una promo è completa per giocare, ma non
+per il set. *Mostra cosa manca* apre l'elenco delle sole carte mancanti, in ordine
+di numero, con quante ne hai, quante ne mancano e il prezzo di una copia; c'è una
+ricerca per nome e il *CSV* esporta l'obiettivo intero, non solo la pagina.
 
-**Crea un link** la fa vedere a chi lo riceve, senza il tuo nome: solo le carte
-che ti mancano ancora, con quante copie e quale versione. Chi la apre con un
-account vede anche, accanto a ogni carta, **quante copie ne ha lui da darti** (le
-sue che soddisfano il desiderio, meno quelle che ha prestato), e quelle che può
-darti salgono in cima. Come per le liste, il link si ritira, e ricreato è un
-altro.
+Dal **catalogo**, sopra le carte, *Crea un obiettivo per questo set* apre la
+lista dei desideri con il set della scheda già scelto.
+
+### Carte singole
+
+Sono le carte chieste una per una: dalla **scheda di una carta**, sotto *Le tue
+copie*, o con *Aggiungi le mancanti ai desideri* sotto una lista automatica o
+importata. Una carta singola è **in qualsiasi versione** oppure **una stampa
+precisa**: *la Hyperspace Foil* si completa solo con quella, e le copie normali
+non contano.
+
+Il numero accanto alla carta è **quante copie cerchi ancora**, non quante ne vuoi
+in tutto. Con due copie in collezione, il primo `+` vuol dire «ne cerco una
+terza». *Completa a 3* (a 1 per leader e basi) chiede quelle che mancano per un
+mazzo. Quando una carta singola è completa sparisce dalla lista; in fondo c'è
+quante lo sono, e *Toglile dalla lista* le cancella. *Copia come testo* dà
+l'elenco delle carte singole che mancano, da mandare a un negozio o da portare a
+uno scambio.
+
+### Condividere la lista
+
+**Crea un link** la fa vedere a chi lo riceve, senza il tuo nome: gli obiettivi
+e le carte singole, solo quello che ti manca. Chi la apre con un account vede
+anche, accanto a ogni carta, **quante copie ne ha lui da darti**, contate come le
+conta l'obiettivo e meno quelle che ha prestato. Come per le liste, il link si
+ritira, e ricreato è un altro.
 
 ## Catalogo carte
 

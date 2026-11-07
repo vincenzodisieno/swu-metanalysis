@@ -11,6 +11,7 @@
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
 	import CoverageNote from '$lib/components/common/CoverageNote.svelte';
+	import InProgress from '$lib/components/tournaments/InProgress.svelte';
 	import UpcomingCalendar from '$lib/components/meta/UpcomingCalendar.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import { tournamentFilters, createScopedListQuery } from '$lib/facets.svelte';
@@ -127,12 +128,15 @@
 	 heading is not a line anyone reads standing up between rounds. -->
 <!-- Empty where the standings were never imported, rather than a dash that reads
 	 as "nobody won": the two are different states and only one of them is about
-	 the tournament. -->
+	 the tournament. An event still being played says so instead: whoever leads
+	 the round in progress has won nothing. -->
 <!-- Two destinations in one cell, because it names two things: the player who
 	 won and the deck they won with. Reading a result is usually the start of
 	 looking one of them up. -->
 {#snippet winnerCell(t: Tournament)}
-	{#if t.winner}
+	{#if !t.finished}
+		<InProgress class="text-sm" />
+	{:else if t.winner}
 		{@const winner = t.winner}
 		<div class="flex min-w-0 items-center gap-2">
 			<CardImage name={winner.leader} type="Leader" class="h-8 w-12 shrink-0 bg-muted" />
@@ -175,7 +179,9 @@
 			</div>
 			<FormatBadge format={t.format} />
 		</div>
-		{#if t.winner}
+		{#if !t.finished}
+			<InProgress class="text-sm" />
+		{:else if t.winner}
 			<div class="flex min-w-0 items-center gap-2">
 				<CardImage name={t.winner.leader} type="Leader" class="h-9 w-13 shrink-0 bg-muted" />
 				<div class="flex min-w-0 flex-col leading-tight">

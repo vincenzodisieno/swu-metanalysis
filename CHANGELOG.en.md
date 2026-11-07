@@ -6,6 +6,38 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.20.0] - 2026-11-07
+
+### Added
+
+- **Goals on the wishlist.** A goal is a rule, such as «3 copies of every card
+  in Legends of the Force»: you pick the set (or every expansion), how many
+  copies and what counts as a copy. That can be any printing, promos and
+  reprints included, only the set's own printings, or each version or printing
+  on its own. It shows only the cards you are missing and keeps itself up to
+  date as you add them to the collection. From the catalog, *Make a goal for
+  this set* opens it already set up.
+
+### Changed
+
+- **The wishlist shows only what is missing.** Complete single cards leave it,
+  and the number beside each card is how many copies you are still looking for,
+  not how many you want in all.
+- **Wishlists start over.** The ones saved so far and their shared links have
+  been deleted: they were full of cards people already had.
+
+### Removed
+
+- **Add to wishlist from the catalog**, replaced by goals.
+
+### Fixed
+
+- **Events in progress.** An event imported while it was being played showed
+  whoever led after the last closed round as its winner. Now, while melee still
+  has a round open, the event is *In progress*: no winner, standings marked as
+  provisional, and its placings stay out of conversions, Top 8, event wins and
+  the placement filter until it ends.
+
 ## [1.19.0] - 2026-11-07
 
 ### Added

@@ -224,6 +224,14 @@ page reuses, so both pages agree. A pasted list is parsed by
 reader's collection, loans included. swudb ids are `SET_NNN`, from the resolved
 card's own set and number.
 
+The wishlist is two things. **Goals** (`wishlist_goals`, `WishlistGoalManager`)
+are rules - set or every expansion, copies, and what counts (`WISH_COUNTINGS` in
+`app/constants/wishlist.ts`) - answered against the collection on every read,
+never copied into rows: do not add a bulk "add these cards" path back, it is
+what filled lists with cards people already had. **Single wishes**
+(`wishlist_items`) store the total wanted and the list returns only the ones
+still short.
+
 ## Frontend
 
 SvelteKit / Svelte 5 runes (`compilerOptions.runes: true` for all non-vendor

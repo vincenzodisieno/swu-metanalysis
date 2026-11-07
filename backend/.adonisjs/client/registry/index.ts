@@ -654,11 +654,35 @@ const routes = {
     tokens: [{"old":"/api/v1/wishlist/many","type":0,"val":"api","end":""},{"old":"/api/v1/wishlist/many","type":0,"val":"v1","end":""},{"old":"/api/v1/wishlist/many","type":0,"val":"wishlist","end":""},{"old":"/api/v1/wishlist/many","type":0,"val":"many","end":""}],
     types: placeholder as Registry['wishlist.wishlist.add_many']['types'],
   },
-  'wishlist.wishlist.add_catalog': {
+  'wishlist.wishlist.clear_complete': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/wishlist/complete',
+    tokens: [{"old":"/api/v1/wishlist/complete","type":0,"val":"api","end":""},{"old":"/api/v1/wishlist/complete","type":0,"val":"v1","end":""},{"old":"/api/v1/wishlist/complete","type":0,"val":"wishlist","end":""},{"old":"/api/v1/wishlist/complete","type":0,"val":"complete","end":""}],
+    types: placeholder as Registry['wishlist.wishlist.clear_complete']['types'],
+  },
+  'wishlist.wishlist.goals': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/wishlist/goals',
+    tokens: [{"old":"/api/v1/wishlist/goals","type":0,"val":"api","end":""},{"old":"/api/v1/wishlist/goals","type":0,"val":"v1","end":""},{"old":"/api/v1/wishlist/goals","type":0,"val":"wishlist","end":""},{"old":"/api/v1/wishlist/goals","type":0,"val":"goals","end":""}],
+    types: placeholder as Registry['wishlist.wishlist.goals']['types'],
+  },
+  'wishlist.wishlist.store_goal': {
     methods: ["POST"],
-    pattern: '/api/v1/wishlist/catalog',
-    tokens: [{"old":"/api/v1/wishlist/catalog","type":0,"val":"api","end":""},{"old":"/api/v1/wishlist/catalog","type":0,"val":"v1","end":""},{"old":"/api/v1/wishlist/catalog","type":0,"val":"wishlist","end":""},{"old":"/api/v1/wishlist/catalog","type":0,"val":"catalog","end":""}],
-    types: placeholder as Registry['wishlist.wishlist.add_catalog']['types'],
+    pattern: '/api/v1/wishlist/goals',
+    tokens: [{"old":"/api/v1/wishlist/goals","type":0,"val":"api","end":""},{"old":"/api/v1/wishlist/goals","type":0,"val":"v1","end":""},{"old":"/api/v1/wishlist/goals","type":0,"val":"wishlist","end":""},{"old":"/api/v1/wishlist/goals","type":0,"val":"goals","end":""}],
+    types: placeholder as Registry['wishlist.wishlist.store_goal']['types'],
+  },
+  'wishlist.wishlist.goal_missing': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/wishlist/goals/:id/missing',
+    tokens: [{"old":"/api/v1/wishlist/goals/:id/missing","type":0,"val":"api","end":""},{"old":"/api/v1/wishlist/goals/:id/missing","type":0,"val":"v1","end":""},{"old":"/api/v1/wishlist/goals/:id/missing","type":0,"val":"wishlist","end":""},{"old":"/api/v1/wishlist/goals/:id/missing","type":0,"val":"goals","end":""},{"old":"/api/v1/wishlist/goals/:id/missing","type":1,"val":"id","end":""},{"old":"/api/v1/wishlist/goals/:id/missing","type":0,"val":"missing","end":""}],
+    types: placeholder as Registry['wishlist.wishlist.goal_missing']['types'],
+  },
+  'wishlist.wishlist.destroy_goal': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/wishlist/goals/:id',
+    tokens: [{"old":"/api/v1/wishlist/goals/:id","type":0,"val":"api","end":""},{"old":"/api/v1/wishlist/goals/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/wishlist/goals/:id","type":0,"val":"wishlist","end":""},{"old":"/api/v1/wishlist/goals/:id","type":0,"val":"goals","end":""},{"old":"/api/v1/wishlist/goals/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['wishlist.wishlist.destroy_goal']['types'],
   },
   'wishlist.wishlist.update': {
     methods: ["PUT"],
@@ -737,6 +761,12 @@ const routes = {
     pattern: '/api/v1/wishlists/shared/:token',
     tokens: [{"old":"/api/v1/wishlists/shared/:token","type":0,"val":"api","end":""},{"old":"/api/v1/wishlists/shared/:token","type":0,"val":"v1","end":""},{"old":"/api/v1/wishlists/shared/:token","type":0,"val":"wishlists","end":""},{"old":"/api/v1/wishlists/shared/:token","type":0,"val":"shared","end":""},{"old":"/api/v1/wishlists/shared/:token","type":1,"val":"token","end":""}],
     types: placeholder as Registry['wishlists.wishlist.shared']['types'],
+  },
+  'wishlists.wishlist.shared_goal_missing': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/wishlists/shared/:token/goals/:id',
+    tokens: [{"old":"/api/v1/wishlists/shared/:token/goals/:id","type":0,"val":"api","end":""},{"old":"/api/v1/wishlists/shared/:token/goals/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/wishlists/shared/:token/goals/:id","type":0,"val":"wishlists","end":""},{"old":"/api/v1/wishlists/shared/:token/goals/:id","type":0,"val":"shared","end":""},{"old":"/api/v1/wishlists/shared/:token/goals/:id","type":1,"val":"token","end":""},{"old":"/api/v1/wishlists/shared/:token/goals/:id","type":0,"val":"goals","end":""},{"old":"/api/v1/wishlists/shared/:token/goals/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['wishlists.wishlist.shared_goal_missing']['types'],
   },
   'loans.loans.index': {
     methods: ["GET","HEAD"],

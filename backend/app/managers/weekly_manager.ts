@@ -484,7 +484,7 @@ export default class WeeklyManager {
        join players p on p.id = e.player_id
        left join cards lc on lc.id = e.leader_card_id
        left join cards bc on bc.id = e.base_card_id
-       where e.rank = 1${scope.sql}
+       where e.rank = 1 and t.finished${scope.sql}
        order by t.players desc, t.date asc
        limit ${WINNER_LIMIT}`,
       scope.bindings

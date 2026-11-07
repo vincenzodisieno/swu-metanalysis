@@ -31,6 +31,7 @@ export const TOURNAMENT_READ_FIELDS = [
   'meleeLink',
   'country',
   'format',
+  'finished',
   'createdAt',
   'updatedAt',
 ] as const

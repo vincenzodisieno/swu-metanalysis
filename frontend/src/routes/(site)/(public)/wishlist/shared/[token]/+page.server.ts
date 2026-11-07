@@ -16,5 +16,5 @@ export const load: PageServerLoad = async (event) => {
 		optionsFrom(event)
 	);
 	if (!shared) error(404, 'Not found');
-	return { shared, meta: { title: m.wishlist_shared_title() } };
+	return { shared, token: event.params.token, meta: { title: m.wishlist_shared_title() } };
 };
