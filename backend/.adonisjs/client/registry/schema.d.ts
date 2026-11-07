@@ -1291,6 +1291,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['addMany']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'wishlist.wishlist.add_catalog': {
+    methods: ["POST"]
+    pattern: '/api/v1/wishlist/catalog'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/wishlist').addCatalogWishesValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/wishlist').addCatalogWishesValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['addCatalog']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['addCatalog']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'wishlist.wishlist.update': {
     methods: ["PUT"]
     pattern: '/api/v1/wishlist/:id'
@@ -1409,6 +1421,30 @@ export interface Registry {
       query: ExtractQueryForGet<InferInput<(typeof import('#validators/deck').savedDeckScopeValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['shared']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/decks_controller').default['shared']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'event_levels.event_levels.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/event-levels'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/event_levels_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/event_levels_controller').default['index']>>>
+    }
+  }
+  'event_levels.event_levels.update': {
+    methods: ["PUT"]
+    pattern: '/api/v1/event-levels'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/event_level').updateEventLevelsValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/event_level').updateEventLevelsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/event_levels_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/event_levels_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'wishlists.wishlist.shared': {

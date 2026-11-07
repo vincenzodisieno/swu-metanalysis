@@ -10,6 +10,7 @@ export const controllers = {
   Collection: () => import('#controllers/collection_controller'),
   Decks: () => import('#controllers/decks_controller'),
   Entries: () => import('#controllers/entries_controller'),
+  EventLevels: () => import('#controllers/event_levels_controller'),
   FormatChanges: () => import('#controllers/format_changes_controller'),
   JobRuns: () => import('#controllers/job_runs_controller'),
   Jobs: () => import('#controllers/jobs_controller'),

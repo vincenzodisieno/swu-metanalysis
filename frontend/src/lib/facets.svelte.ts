@@ -48,6 +48,8 @@ type Facets = {
 	sets: string[];
 	countries: string[];
 	types: string[];
+	/** The ranked event tiers, lowest first; see DEFAULT_EVENT_LEVELS. */
+	levels: { type: string; rank: number }[];
 	latestSet: string | null;
 	periods: Period[];
 };
@@ -57,6 +59,7 @@ const EMPTY: Facets = {
 	sets: [],
 	countries: [],
 	types: [],
+	levels: [],
 	latestSet: null,
 	periods: []
 };
@@ -65,7 +68,9 @@ function createFacetsState() {
 	let facets = $state<Facets | null>(null);
 	let inFlight: Promise<void> | null = null;
 
-	function load(): Promise<void> {
+	/** `fresh` asks again even when an answer is held, after the ladder was edited. */
+	function load(fresh = false): Promise<void> {
+		if (fresh) inFlight = null;
 		if (inFlight) return inFlight;
 		inFlight = api
 			.request('tournaments.tournaments.facets', {})
@@ -101,6 +106,13 @@ function createFacetsState() {
 		},
 		get types() {
 			return options(facets?.types ?? []);
+		},
+		/** Lowest first, each labelled as the floor it sets: "PQ and above". */
+		get levels(): FilterOption[] {
+			return (facets?.levels ?? []).map((level) => ({
+				value: level.type,
+				label: m.filter_level_option({ type: level.type })
+			}));
 		},
 		/**
 		 * The sets played in one format, in release order.
@@ -247,6 +259,9 @@ export function tournamentFilters(query?: ListQueryState): FilterDescriptor[] {
 			options: facetsState.countries
 		},
 		{ field: 'type', label: m.filter_type(), type: 'autocomplete', options: facetsState.types },
+		// "This tier and above": one value, the floor, rather than a list of
+		// types to tick - which is the question a reader actually asks.
+		{ field: 'level', label: m.filter_level(), type: 'autocomplete', options: facetsState.levels },
 		{ field: 'date', label: m.filter_date(), type: 'dateRange' }
 	];
 }

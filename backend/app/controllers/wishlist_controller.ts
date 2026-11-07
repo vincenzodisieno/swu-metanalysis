@@ -1,5 +1,6 @@
 import WishlistManager from '#managers/wishlist_manager'
 import {
+  addCatalogWishesValidator,
   addWishesValidator,
   setWishValidator,
   shareWishlistValidator,
@@ -39,6 +40,12 @@ export default class WishlistController {
   async addMany({ auth, request }: HttpContext) {
     const payload = await request.validateUsing(addWishesValidator)
     return { data: await new WishlistManager().addMany(auth.getUserOrFail(), payload) }
+  }
+
+  /** Every card a catalog view shows; see WishlistManager.addCatalog. */
+  async addCatalog({ auth, request }: HttpContext) {
+    const payload = await request.validateUsing(addCatalogWishesValidator)
+    return { data: await new WishlistManager().addCatalog(auth.getUserOrFail(), payload) }
   }
 
   async update({ auth, params, request }: HttpContext) {

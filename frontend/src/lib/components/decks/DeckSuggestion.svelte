@@ -18,18 +18,19 @@
 	let { suggestion, extra }: { suggestion: Suggestion; extra?: Snippet } = $props();
 
 	/**
-	 * Folded away for somebody who only wants the tables, and kept that way from
-	 * one archetype to the next: a panel that reopens on every page is a panel
-	 * the reader has to close on every page. A per-browser preference, so a
-	 * refused storage only means it opens again.
+	 * Closed until the reader opens it: the page is about the archetype's
+	 * figures, and a fifty-card list above the tables pushed them a screen down
+	 * for everybody who came for the tables. Opened once, it stays open from one
+	 * archetype to the next - a per-browser preference, so a refused storage
+	 * only means it starts closed again.
 	 */
-	const KEY = 'suggestion:collapsed';
-	let collapsed = $state(false);
-	// After mounting, not while hydrating: the server drew it open, and the
+	const KEY = 'suggestion:open';
+	let collapsed = $state(true);
+	// After mounting, not while hydrating: the server drew it closed, and the
 	// stored choice is something only the browser knows.
 	$effect(() => {
 		try {
-			collapsed = localStorage.getItem(KEY) === '1';
+			collapsed = localStorage.getItem(KEY) !== '1';
 		} catch {
 			/* see above */
 		}
@@ -38,8 +39,8 @@
 	function toggle() {
 		collapsed = !collapsed;
 		try {
-			if (collapsed) localStorage.setItem(KEY, '1');
-			else localStorage.removeItem(KEY);
+			if (collapsed) localStorage.removeItem(KEY);
+			else localStorage.setItem(KEY, '1');
 		} catch {
 			/* see above */
 		}

@@ -1,4 +1,5 @@
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
+import { levelRankSql, thresholdSql } from '#constants/event_levels'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import Tournament from '#models/tournament'
@@ -91,6 +92,14 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     },
     set: { column: 'tournaments.set', operators: ['eq', 'in'], sortable: true },
     type: { column: 'tournaments.type', operators: ['eq', 'in', 'contains'], sortable: true },
+    level: {
+      column: 'tournaments.type',
+      operators: ['eq', 'gte'],
+      where: (query, filter) => {
+        if (typeof filter.value !== 'string' || filter.value === '') return
+        query.whereRaw(`${levelRankSql('tournaments')} >= ${thresholdSql('?')}`, [filter.value])
+      },
+    },
     date: {
       column: 'tournaments.date',
       operators: ['eq', 'gte', 'lte', 'between'],
@@ -220,6 +229,12 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
         .filter((row) => row.facet === facet)
         .map((row) => String(row.value))
 
+    // Ranked types only, lowest first: the "and above" filter offers a tier,
+    // and a type nobody has placed on the ladder is not one.
+    const levels = await trx.rawQuery<{ rows: { type: string; rank: number }[] }>(
+      `select type, rank from event_levels order by rank, type`
+    )
+
     const sets = of('set')
     const latestSet =
       [...SET_IN_ORDER].reverse().find((set) => sets.includes(set)) ?? sets.at(-1) ?? null
@@ -231,6 +246,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
       ),
       countries: of('country'),
       types: of('type'),
+      levels: levels.rows,
       latestSet,
       // Answered here rather than from a page of its own: the filter bar asks
       // for its values once per session, and a period is one of those values.

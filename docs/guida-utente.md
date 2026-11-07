@@ -150,6 +150,7 @@ campione. Sono la stessa cosa che si otterrebbe dai filtri, in un clic.
 | **Formato** | Premier, Limited o Eternal. Di default Premier |
 | **Paese** | Un solo paese |
 | **Tipo** | Il tipo di evento (Planetary Qualifier, Store Showdown…) |
+| **Livello minimo** | Gli eventi da un certo livello in su: *Planetary Qualifier e superiori* tiene i PQ, i Sector Qualifier, i Regional e i Galactic, e toglie Store Showdown e tornei minori. L'ordine dei livelli è in *Sistema* |
 | **Data** | Intervallo, estremi **inclusi**. Un clic sceglie l'inizio, il secondo la fine; cliccando due volte lo stesso giorno si ottiene quel giorno soltanto |
 | **Piazzamento** | Solo le iscrizioni che hanno fatto un certo taglio (Top 8, 16, 32, 64). Presente dove le righe sono mazzi, tranne sulla classifica: lì è una scelta a sé, *Su quali mazzi* |
 
@@ -507,9 +508,12 @@ tabelle: con *Top 8* attivo, è la lista delle top 8. Si costruisce in due passi
 Le copie di ogni carta sono il numero che ha reso di più, con la stessa
 correzione: quasi sempre è quello che gioca la maggior parte delle liste, a meno
 che un altro numero non renda chiaramente meglio. Il
-**sideboard**, dieci carte, si riempie con quelle che più liste tengono nel side,
-perché il rendimento di una carta di side dipende dagli scontri in cui la si
-porta dentro e dice poco sulla carta. Leader e base sono le stampe che queste
+**sideboard**, dieci carte, segue la stessa regola: prima le carte che tiene nel
+side almeno l'80% delle liste, poi quelle con cui le liste hanno vinto di più
+rispetto a chi non le tiene, con la stessa correzione per i campioni piccoli.
+Una carta che il 40% delle liste tiene nel side, ma con cui le liste vincono
+quanto senza, è un'abitudine e non una risposta: lascia il posto a una che i
+risultati sostengono. Leader e base sono le stampe che queste
 liste registrano più spesso.
 
 Ogni riga dice quante liste giocano la carta e quanti **punti di vittoria** porta
@@ -519,8 +523,9 @@ archetipo, ed è tanto, perché il confronto è fra liste quasi uguali. Un tratt
 vuol dire che la giocano tutte: non c'è un gruppo senza con cui confrontarla.
 Con poche liste in ambito la lista lo dice da sé: va presa come uno spunto.
 
-Il riquadro **si chiude** toccando il titolo, per chi vuole solo le tabelle, e
-il browser se lo ricorda da un archetipo all'altro.
+Il riquadro **parte chiuso**, per non spingere le tabelle una schermata più giù
+a chi è venuto per quelle: si apre toccando il titolo. Se lo lasci aperto, il
+browser se lo ricorda da un archetipo all'altro.
 
 **Copia JSON per swudb** mette negli appunti la lista nel formato che swudb
 importa. *Copia come testo* la dà divisa in Leader, Base, Deck e Sideboard, da
@@ -1792,20 +1797,39 @@ stesse righe senza pulsanti.
 in collezione **si scalano da sole**: ogni riga dice quante ne vuoi, quante ne
 hai e quante mancano, e quando la collezione arriva al numero la riga si spegne
 senza che tu debba toccarla. In cima ci sono le copie mancanti in tutto e quanto
-costano alla stampa normale; *Copia come testo* dà l'elenco di quel che manca,
-da mandare a un negozio o da portare a uno scambio.
+costano; *Copia come testo* dà l'elenco di quel che manca, da mandare a un
+negozio o da portare a uno scambio.
+
+Un desiderio è per la carta **in qualsiasi versione** oppure per **una stampa
+precisa**. *Tre copie in qualsiasi versione* si completa con qualunque stampa e
+lingua della carta; *la Hyperspace Foil* si completa solo con quella, e le copie
+normali non contano. Si possono avere entrambi per la stessa carta, e la lista
+scrive sotto ogni nome quale dei due è.
+
+**Dalla scheda di una carta**, sotto *Le tue copie*, c'è il riquadro dei
+desideri. Il `+` **parte da quante ne hai**: con due copie, il primo `+` vuol dire
+«ne voglio una terza», non «ne voglio una», che le due già soddisfano. *Completa
+a 3* (a 1 per leader e basi) porta il desiderio al numero che regge un mazzo. Sotto
+si sceglie una stampa precisa, e anche lì il primo `+` parte dalle copie di
+quella stampa.
+
+**Dal catalogo**, sopra le carte, *Aggiungi ai desideri* mette nella lista **tutte
+le carte della vista** in un colpo solo: con *3 copie di ognuna* (una per leader e
+basi) o *1 copia di ognuna*. Vale per quello che il catalogo sta mostrando, filtri
+e vista compresi: scegliendo un set e *Mi mancano per giocare*, si aggiungono solo
+le carte di cui non hai ancora un playset. Una voce per carta, in qualsiasi
+versione; un desiderio già più alto non viene abbassato, e i gettoni restano
+fuori.
+
+Ci si arriva anche dal pulsante *Aggiungi le mancanti ai desideri* sotto una lista
+automatica o una lista importata, che usa il numero di copie della lista.
 
 **Crea un link** la fa vedere a chi lo riceve, senza il tuo nome: solo le carte
-che ti mancano ancora, con quante copie. Chi la apre con un account vede anche,
-accanto a ogni carta, **quante copie ne ha lui da darti** (le sue, meno quelle
-che ha prestato), e quelle che può darti salgono in cima. Come per le liste, il
-link si ritira, e ricreato è un altro.
-
-Ci si arriva in tre modi: dal pulsante *Aggiungi le mancanti ai desideri* sotto
-una lista automatica o una lista importata, che usa il numero di copie della
-lista e non abbassa mai un desiderio già più alto; dalla scheda di una carta,
-con il `−` e il `+` accanto a *Nei desideri*; e direttamente dalla lista, che si
-corregge con gli stessi pulsanti.
+che ti mancano ancora, con quante copie e quale versione. Chi la apre con un
+account vede anche, accanto a ogni carta, **quante copie ne ha lui da darti** (le
+sue che soddisfano il desiderio, meno quelle che ha prestato), e quelle che può
+darti salgono in cima. Come per le liste, il link si ritira, e ricreato è un
+altro.
 
 ## Catalogo carte
 
@@ -2091,6 +2115,15 @@ provarci. Il paese è l'unica chiave su cui i due sono d'accordo.
 ## Sistema
 
 Visibile solo a chi ha i permessi.
+
+**Livelli degli eventi.** L'ordine dei tipi di evento che usa il filtro *Livello
+minimo*. Ogni tipo ha un numero: più alto è, più l'evento conta; due tipi con lo
+stesso numero sono lo stesso livello, come Sector Qualifier e Regional Qualifier.
+Un tipo **senza livello** conta solo quando il filtro è spento. I tipi nuovi che
+arrivano dagli import compaiono qui senza livello, con quanti tornei hanno: è il
+segnale che serve dar loro un posto. Melee scrive il tipo a parole, e niente in
+«Sector Qualifier» dice che sta sopra «Planetary Qualifier»: per questo l'ordine
+è scritto qui e non dedotto.
 
 **Job.** Le esecuzioni delle importazioni, con stato, tentativo, durata ed
 errore. Da qui si lancia a mano o si pianifica:

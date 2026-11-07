@@ -111,6 +111,7 @@ export type ScannedRoutes = {
     'wishlist.wishlist.share': { paramsTuple?: []; params?: {} }
     'wishlist.wishlist.set': { paramsTuple?: []; params?: {} }
     'wishlist.wishlist.add_many': { paramsTuple?: []; params?: {} }
+    'wishlist.wishlist.add_catalog': { paramsTuple?: []; params?: {} }
     'wishlist.wishlist.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'wishlist.wishlist.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'saved_decks.decks.index': { paramsTuple?: []; params?: {} }
@@ -121,6 +122,8 @@ export type ScannedRoutes = {
     'saved_decks.decks.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'decks.decks.analyze': { paramsTuple?: []; params?: {} }
     'decks.decks.shared': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'event_levels.event_levels.index': { paramsTuple?: []; params?: {} }
+    'event_levels.event_levels.update': { paramsTuple?: []; params?: {} }
     'wishlists.wishlist.shared': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
     'loans.loans.people': { paramsTuple?: []; params?: {} }
@@ -214,6 +217,7 @@ export type ScannedRoutes = {
     'saved_decks.decks.index': { paramsTuple?: []; params?: {} }
     'saved_decks.decks.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'decks.decks.shared': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'event_levels.event_levels.index': { paramsTuple?: []; params?: {} }
     'wishlists.wishlist.shared': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
     'loans.loans.people': { paramsTuple?: []; params?: {} }
@@ -300,6 +304,7 @@ export type ScannedRoutes = {
     'saved_decks.decks.index': { paramsTuple?: []; params?: {} }
     'saved_decks.decks.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'decks.decks.shared': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'event_levels.event_levels.index': { paramsTuple?: []; params?: {} }
     'wishlists.wishlist.shared': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
     'loans.loans.people': { paramsTuple?: []; params?: {} }
@@ -332,6 +337,7 @@ export type ScannedRoutes = {
     'collection.collection.store': { paramsTuple?: []; params?: {} }
     'wishlist.wishlist.share': { paramsTuple?: []; params?: {} }
     'wishlist.wishlist.add_many': { paramsTuple?: []; params?: {} }
+    'wishlist.wishlist.add_catalog': { paramsTuple?: []; params?: {} }
     'saved_decks.decks.store': { paramsTuple?: []; params?: {} }
     'saved_decks.decks.share': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'decks.decks.analyze': { paramsTuple?: []; params?: {} }
@@ -351,6 +357,7 @@ export type ScannedRoutes = {
     'wishlist.wishlist.set': { paramsTuple?: []; params?: {} }
     'wishlist.wishlist.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'saved_decks.decks.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'event_levels.event_levels.update': { paramsTuple?: []; params?: {} }
   }
   DELETE: {
     'roles.roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

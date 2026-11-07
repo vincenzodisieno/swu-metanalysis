@@ -207,6 +207,12 @@ export function navGroups(): NavGroup[] {
 					show: permissionsState.has(PERMISSION_SLUGS.FORMAT_CHANGES_MANAGE)
 				},
 				{
+					href: resolve('/event-levels'),
+					label: m.nav_event_levels(),
+					icon: SECTION_ICONS['/event-levels'],
+					show: permissionsState.has(PERMISSION_SLUGS.EVENT_LEVELS_MANAGE)
+				},
+				{
 					href: resolve('/plans'),
 					label: m.plans_title(),
 					icon: SECTION_ICONS['/plans'],

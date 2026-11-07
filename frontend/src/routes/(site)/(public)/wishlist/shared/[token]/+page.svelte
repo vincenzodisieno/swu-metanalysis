@@ -66,7 +66,11 @@
 						<CardImage
 							name={label(wish)}
 							type={wish.card?.type as CardType | undefined}
-							art={wish.card ? { front: wish.card.frontArt, back: wish.card.backArt } : null}
+							art={wish.printing
+								? { front: wish.printing.frontArt, back: wish.printing.backArt }
+								: wish.card
+									? { front: wish.card.frontArt, back: wish.card.backArt }
+									: null}
 							class="h-14 w-10 shrink-0 bg-muted"
 						/>
 						<div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -78,6 +82,11 @@
 									<CardName name={label(wish)} />
 								</a>
 							{/if}
+							<span class="truncate text-xs text-muted-foreground">
+								{wish.printing
+									? `${wish.printing.variantType} · ${wish.printing.set} ${wish.printing.number}`
+									: m.wishlist_any_version()}
+							</span>
 							<span class="text-xs text-muted-foreground tabular-nums">
 								{m.wishlist_shared_row({ count: wish.missing })}
 								{#if wish.unitPrice}

@@ -205,6 +205,7 @@ export interface ApiDefinition {
       share: typeof routes['wishlist.wishlist.share']
       set: typeof routes['wishlist.wishlist.set']
       addMany: typeof routes['wishlist.wishlist.add_many']
+      addCatalog: typeof routes['wishlist.wishlist.add_catalog']
       update: typeof routes['wishlist.wishlist.update']
       destroy: typeof routes['wishlist.wishlist.destroy']
     }
@@ -223,6 +224,12 @@ export interface ApiDefinition {
     decks: {
       analyze: typeof routes['decks.decks.analyze']
       shared: typeof routes['decks.decks.shared']
+    }
+  }
+  eventLevels: {
+    eventLevels: {
+      index: typeof routes['event_levels.event_levels.index']
+      update: typeof routes['event_levels.event_levels.update']
     }
   }
   wishlists: {

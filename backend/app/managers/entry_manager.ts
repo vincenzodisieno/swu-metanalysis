@@ -1,4 +1,5 @@
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
+import { levelRankSql, thresholdSql } from '#constants/event_levels'
 import Entry from '#models/entry'
 import Match from '#models/match'
 import type Card from '#models/card'
@@ -174,6 +175,14 @@ export default class EntryManager extends ReadManager<typeof Entry> {
     format: { column: 'tournaments.format', operators: ['eq', 'in'] },
     country: { column: 'tournaments.country', operators: ['eq', 'in'] },
     type: { column: 'tournaments.type', operators: ['eq', 'in'] },
+    level: {
+      column: 'tournaments.type',
+      operators: ['eq', 'gte'],
+      where: (query, filter) => {
+        if (typeof filter.value !== 'string' || filter.value === '') return
+        query.whereRaw(`${levelRankSql('tournaments')} >= ${thresholdSql('?')}`, [filter.value])
+      },
+    },
     date: { column: 'tournaments.date', operators: ['gte', 'lte', 'between'], sortable: true },
     // The cut is cumulative - 16 contains 8 - so it is only ever a ceiling.
     [PLACEMENT_FIELD]: { column: 'entries.rank', operators: ['lte'] },

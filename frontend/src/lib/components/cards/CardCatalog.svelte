@@ -18,6 +18,8 @@
 	import { collectionLocaleState } from '$lib/collection-locale.svelte';
 	import { COPY_LOCALES, copyLocaleLabel, errorOf } from '$lib/collection.svelte';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import Heart from '@lucide/svelte/icons/heart';
+	import Button from '$lib/components/common/Button.svelte';
 	import {
 		catalogHref,
 		readCatalogUrl,
@@ -337,6 +339,34 @@
 		tile.scrollIntoView({ block: 'center', behavior: 'smooth' });
 	}
 
+	let wishing = $state(false);
+	let wishBusy = $state(false);
+
+	async function wishView(mode: 'playset' | 'one') {
+		wishBusy = true;
+		const [result, error] = await api
+			.request('wishlist.wishlist.add_catalog', {
+				body: {
+					set: set || undefined,
+					search: search || undefined,
+					collection: view || undefined,
+					q: sent,
+					mode,
+					source: set ? (catalogSets.find((entry) => entry.code === set)?.name ?? set) : null
+				}
+			})
+			.safe();
+		wishBusy = false;
+		if (error) {
+			toastState.error(errorOf(error) ?? m.common_error_generic());
+			return;
+		}
+		wishing = false;
+		toastState.success(
+			m.catalog_wish_done({ added: result.data.added, raised: result.data.raised })
+		);
+	}
+
 	/** The card's page, opened on the version this tile is. */
 	function cardHref(card: CatalogCard): string {
 		const href = resolve('/(site)/(public)/cards/[id]', { id: String(card.id) });
@@ -441,9 +471,40 @@
 		/>
 	{/if}
 
-	<div class="flex items-baseline justify-between gap-2">
+	<div class="flex flex-wrap items-baseline justify-between gap-2">
 		<span class="text-sm text-muted-foreground">{m.catalog_count({ count: total })}</span>
+		{#if authState.isAuthenticated && total > 0 && !wishing}
+			<button
+				type="button"
+				class="inline-flex items-center gap-1.5 text-xs text-primary hover:underline"
+				onclick={() => (wishing = true)}
+			>
+				<Heart class="size-3.5" aria-hidden="true" />
+				{m.catalog_wish_open()}
+			</button>
+		{/if}
 	</div>
+
+	<!-- Every card in the view at once - "a playset of the whole base set" -
+		 rather than card by card from each card's page. Asked first, because it
+		 is a few hundred wishes in one tap. -->
+	{#if wishing}
+		<div class="flex flex-col gap-2 rounded-lg border border-border bg-card p-3">
+			<span class="text-sm font-medium">{m.catalog_wish_title()}</span>
+			<span class="text-xs text-muted-foreground">{m.catalog_wish_hint()}</span>
+			<div class="flex flex-wrap gap-2">
+				<Button size="sm" disabled={wishBusy} onclick={() => wishView('playset')}>
+					{m.catalog_wish_playset()}
+				</Button>
+				<Button size="sm" variant="outline" disabled={wishBusy} onclick={() => wishView('one')}>
+					{m.catalog_wish_one()}
+				</Button>
+				<Button size="sm" variant="ghost" onclick={() => (wishing = false)}>
+					{m.catalog_wish_cancel()}
+				</Button>
+			</div>
+		</div>
+	{/if}
 
 	{#if loadError}
 		<p class="text-sm text-destructive">{m.common_error_loading()}</p>

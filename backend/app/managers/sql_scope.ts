@@ -4,6 +4,7 @@ import {
   type ListFilter,
   type TournamentScopeField,
 } from '#constants/list_query'
+import { LEVEL_FIELD, levelRankSql, thresholdSql } from '#constants/event_levels'
 
 /**
  * The same tournament filters as the list pages, for the queries that are raw
@@ -22,6 +23,8 @@ const COLUMNS: Record<TournamentScopeField, string> = {
   country: 'country',
   set: 'set',
   type: 'type',
+  // Never read as a column: see the level branch below.
+  level: 'type',
   date: 'date',
   tournament: 'id',
 }
@@ -49,6 +52,13 @@ export function tournamentScope(filters: ListFilter[], alias = 't'): SqlScope {
       const name = `ts_${index++}`
       bindings[name] = bound
       return `:${name}`
+    }
+
+    // A tier and everything ranked at or above it, whatever operator was sent.
+    if (filter.field === LEVEL_FIELD) {
+      if (typeof value !== 'string' || value === '') continue
+      clauses.push(`${levelRankSql(alias)} >= ${thresholdSql(bind(value))}`)
+      continue
     }
 
     switch (filter.operator) {

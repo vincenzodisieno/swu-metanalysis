@@ -6,6 +6,31 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.19.0] - 2026-11-07
+
+### Added
+
+- **Minimum level filter.** "Planetary Qualifier and above" keeps PQs, Sector
+  Qualifiers, Regionals and Galactics and drops the smaller events. It works on
+  the meta, matchups, tournaments and players; the order of levels is set in
+  *System*.
+- **Wishes by version.** A wish can be the card in any version or one printing,
+  such as the Hyperspace Foil: plain copies do not complete it.
+- **Wishes from the catalog.** One click adds every card in the view: for example
+  3 copies of every base-set card you do not have a playset of yet.
+
+### Changed
+
+- **The wishlist + starts from the copies you own.** With two copies, the first +
+  asks for a third instead of calling the wish complete; there is also
+  *Complete to 3*.
+- **The suggested list's sideboard looks at results.** After the cards nearly
+  every list keeps, the slots go to the ones whose lists win more, not to the
+  ones kept out of habit.
+- **The suggested list starts closed.** On an archetype's page the card tables
+  are back at the top; the list opens by tapping its title, and if you leave it
+  open it stays open on the other archetypes too.
+
 ## [1.18.0] - 2026-11-06
 
 ### Added

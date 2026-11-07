@@ -356,6 +356,21 @@ export class EntrySchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class EventLevelSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'rank', 'type', 'updatedAt'] as const
+  $columns = EventLevelSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare rank: number
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class FormatChangeSchema extends BaseModel {
   static $columns = ['cardId', 'cardName', 'createdAt', 'effectiveOn', 'format', 'id', 'kind', 'note', 'sourceUrl', 'updatedAt'] as const
   $columns = FormatChangeSchema.$columns
@@ -844,12 +859,14 @@ export class UserSchema extends BaseModel {
 }
 
 export class WishlistItemSchema extends BaseModel {
-  static $columns = ['cardId', 'cardKey', 'createdAt', 'id', 'note', 'quantity', 'source', 'updatedAt', 'userId'] as const
+  static $columns = ['cardId', 'cardKey', 'cardVariantId', 'createdAt', 'id', 'note', 'quantity', 'source', 'updatedAt', 'userId'] as const
   $columns = WishlistItemSchema.$columns
   @column()
   declare cardId: number
   @column()
   declare cardKey: string
+  @column()
+  declare cardVariantId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column({ isPrimary: true })
