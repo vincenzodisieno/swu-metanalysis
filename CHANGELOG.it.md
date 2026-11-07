@@ -18,9 +18,10 @@ Aggiunto, Cambiato, Corretto, Rimosso.
 
 - **Una lista pronta per ogni archetipo.** Nella pagina di un archetipo c'è una
   lista costruita dai suoi risultati: le carte che giocano quasi tutti, più quelle
-  con cui le liste hanno vinto di più rispetto a chi non le gioca, senza farsi
-  ingannare da un weekend fortunato. Si copia in un clic nel formato di swudb, o
-  come testo.
+  con cui le liste hanno vinto di più rispetto a chi non le gioca. Conta di più
+  una carta che ha reso su tante partite di una che ha fatto bene una volta, così
+  la lista segue l'uso vero e non un weekend fortunato. Si copia in un clic nel
+  formato di swudb, o come testo, e il riquadro si chiude per chi non lo vuole.
 - **Quanto di una lista hai già.** Sotto la lista automatica e sotto ogni lista
   importata: la percentuale che possiedi, le carte che mancano, quanto costa
   completarla e quali copie sono in prestito proprio quando ti servono.

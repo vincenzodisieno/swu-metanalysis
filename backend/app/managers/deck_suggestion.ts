@@ -14,9 +14,21 @@ export const PILLAR_INCLUSION = 80
 
 /**
  * A card one list ran is that player's idea, not something the field tried;
- * however well the list did, there is nothing to compare it against.
+ * however well the list did, there is nothing to compare it against. On a big
+ * archetype two lists are still a handful of people, so the floor grows with
+ * it: a choice has to be made by at least this share of the lists.
  */
 export const MIN_DECKS = 2
+export const MIN_SHARE = 2
+
+/**
+ * How many standard errors a figure is discounted by before it is ranked.
+ *
+ * One: enough that a card played over a hundred games at 55% ranks above one
+ * played over two at 60% - the second figure could be anything - while a card
+ * that really does better, over enough games to show it, still comes first.
+ */
+export const CONFIDENCE = 1
 
 export type SuggestionReason = 'pillar' | 'performer' | 'filler'
 
@@ -37,6 +49,11 @@ export type SuggestedCard = {
    * beat, and zero would claim the card makes no difference.
    */
   edge: number | null
+  /**
+   * The edge less what its sample leaves uncertain, which is what the free
+   * slots are ranked by. Null where `edge` is.
+   */
+  assured: number | null
 }
 
 export type SuggestedDeck = {
@@ -50,6 +67,9 @@ type Split = { games: number; winPercentage: number }
 
 const successes = (split: Split) => (split.games * split.winPercentage) / 100
 
+/** One standard error of a rate read over this many games. */
+const spread = (rate: number, games: number) => Math.sqrt((rate * (1 - rate)) / Math.max(games, 1))
+
 /**
  * The fifty and the ten an archetype's own results point at.
  *
@@ -57,15 +77,16 @@ const successes = (split: Split) => (split.games * split.winPercentage) / 100
  * cards nearly every list runs - is not up for a vote: those go in first, at
  * whatever count played best. What is left over is the choice the field is
  * still making, and those slots go to the cards whose lists beat the lists
- * without them, by the most, once each figure has been drawn toward the
- * archetype's average by as many games as the spread between cards says it
- * should be. That draw is what keeps a card from a single lucky weekend out of
- * the list: two lists and twenty games are pulled almost all the way back to
- * the average, three hundred games barely move.
+ * without them by the most that can be relied on: each figure drawn toward the
+ * archetype's average, then discounted by what its sample leaves uncertain.
+ * Drawing alone was not enough - on a big archetype every edge shrinks to a
+ * fraction of a point, and among fractions a card three lists tried still
+ * outranked one a hundred lists play. The discount is what makes use count: a
+ * card over a hundred games at 55% is a surer edge than one over two at 60%.
  *
- * The copies follow the same rule inside one card: whichever count did best,
- * drawn toward the card's own rate, which in practice is the count most lists
- * run unless another one clearly did better.
+ * The copies follow the same rule inside one card: the count that did best once
+ * its sample is accounted for, which in practice is the count most lists run
+ * unless another one is clearly better.
  *
  * The sideboard is filled by how widely each card is kept there, because a
  * sideboard card's results are its matchups' results - it is brought in where
@@ -106,11 +127,19 @@ export function evaluateCards(report: DeckCardsReport): {
     const without = split.without
       ? draw(successes(split.without), split.without.games, archetypeRate)
       : null
+    const edge = without === null ? null : rate - without
+    const assured =
+      edge === null
+        ? null
+        : edge - CONFIDENCE * (spread(rate, split.games) + spread(without!, split.without!.games))
 
+    // The count that did best once its own sample is accounted for: in practice
+    // the count most lists run, unless another one is clearly better.
     const counts = card.copies.filter((copy) => copy.zone === zone)
     const best = counts.reduce<{ quantity: number; score: number; decks: number } | null>(
       (top, copy) => {
-        const score = draw(successes(copy), copy.games, rate)
+        const drawn = draw(successes(copy), copy.games, rate)
+        const score = drawn - CONFIDENCE * spread(drawn, copy.games)
         if (!top || score > top.score || (score === top.score && copy.decks > top.decks)) {
           return { quantity: copy.quantity, score, decks: copy.decks }
         }
@@ -128,7 +157,8 @@ export function evaluateCards(report: DeckCardsReport): {
       decks: split.decks,
       games: split.games,
       winPercentage: rate * 100,
-      edge: without === null ? null : (rate - without) * 100,
+      edge: edge === null ? null : edge * 100,
+      assured: assured === null ? null : assured * 100,
     }
   }
 
@@ -149,9 +179,10 @@ export function suggestDeck(report: DeckCardsReport): SuggestedDeck {
   const pillars = candidates
     .filter((card) => card.inclusion >= PILLAR_INCLUSION)
     .sort((a, b) => b.inclusion - a.inclusion || (b.edge ?? 0) - (a.edge ?? 0))
+  const floor = Math.max(MIN_DECKS, Math.ceil((report.baseline.decks * MIN_SHARE) / 100))
   const choices = candidates
-    .filter((card) => card.inclusion < PILLAR_INCLUSION && card.decks >= MIN_DECKS)
-    .sort((a, b) => (b.edge ?? 0) - (a.edge ?? 0) || b.inclusion - a.inclusion)
+    .filter((card) => card.inclusion < PILLAR_INCLUSION && card.decks >= floor)
+    .sort((a, b) => (b.assured ?? 0) - (a.assured ?? 0) || b.inclusion - a.inclusion)
 
   const main: SuggestedCard[] = []
   let mainCount = 0
@@ -168,7 +199,7 @@ export function suggestDeck(report: DeckCardsReport): SuggestedDeck {
 
   // Short of fifty only when the archetype's lists hold too few distinct cards
   // to fill one: the best of what is there gets the remaining copies.
-  for (const card of [...main].sort((a, b) => (b.edge ?? 0) - (a.edge ?? 0))) {
+  for (const card of [...main].sort((a, b) => (b.assured ?? 0) - (a.assured ?? 0))) {
     if (mainCount >= MAIN_SIZE) break
     const extra = Math.min(MAX_COPIES - card.quantity, MAIN_SIZE - mainCount)
     if (extra <= 0) continue

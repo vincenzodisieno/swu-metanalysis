@@ -121,6 +121,20 @@ test.group('A list from the archetype', () => {
     )
   })
 
+  test('a card played a hundred times at 55% beats one played a handful at 60%', ({ assert }) => {
+    const deck = suggestDeck(
+      report([
+        // Forty-eight slots taken, so only one of the two can come in.
+        ...STAPLES,
+        { name: 'Staple 16', main: { 3: [LISTS, 1000, 55] } },
+        { name: 'Widely Played', main: { 2: [30, 250, 56] } },
+        { name: 'Handful', main: { 2: [2, 6, 62] } },
+      ])
+    )
+    const picked = deck.main.filter((card) => card.reason !== 'pillar').map((card) => card.name)
+    assert.deepEqual(picked, ['Widely Played'])
+  })
+
   test('a card one list tried is left out of the main deck', ({ assert }) => {
     const deck = suggestDeck(
       report([

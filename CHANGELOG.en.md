@@ -12,8 +12,10 @@ in one file and missing from the other is published with the text it has.
 
 - **A ready list for every archetype.** An archetype's page has a list built
   from its results: the cards nearly everyone plays, plus the ones whose lists
-  won the most against the lists without them, without being fooled by one lucky
-  weekend. One click copies it in swudb's format, or as text.
+  won the most against the lists without them. A card that did well over many
+  games counts for more than one that did well once, so the list follows real
+  use rather than one lucky weekend. One click copies it in swudb's format, or as
+  text, and the panel folds away for anyone who does not want it.
 - **How much of a list you already own.** Under the suggested list and under
   every imported list: the share you own, the missing cards, what completing it
   costs and which copies are lent out right when you need them.

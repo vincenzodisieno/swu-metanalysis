@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { m } from '$lib/paraglide/messages';
 	import { resolve } from '$lib/paths';
 	import type { CardType } from '$lib/cards.svelte';
@@ -15,6 +16,34 @@
 
 	/** `extra` is what the page puts under the list - the collection, for a reader with one. */
 	let { suggestion, extra }: { suggestion: Suggestion; extra?: Snippet } = $props();
+
+	/**
+	 * Folded away for somebody who only wants the tables, and kept that way from
+	 * one archetype to the next: a panel that reopens on every page is a panel
+	 * the reader has to close on every page. A per-browser preference, so a
+	 * refused storage only means it opens again.
+	 */
+	const KEY = 'suggestion:collapsed';
+	let collapsed = $state(false);
+	// After mounting, not while hydrating: the server drew it open, and the
+	// stored choice is something only the browser knows.
+	$effect(() => {
+		try {
+			collapsed = localStorage.getItem(KEY) === '1';
+		} catch {
+			/* see above */
+		}
+	});
+
+	function toggle() {
+		collapsed = !collapsed;
+		try {
+			if (collapsed) localStorage.setItem(KEY, '1');
+			else localStorage.removeItem(KEY);
+		} catch {
+			/* see above */
+		}
+	}
 
 	/**
 	 * Below this many lists the suggestion is a sketch: the pillars are whatever
@@ -107,16 +136,33 @@
 
 <Card>
 	{#snippet header()}
-		<div class="flex items-center gap-2">
-			<Sparkles class="size-5 text-primary" aria-hidden="true" />
-			<h2 class="text-lg font-semibold">{m.suggestion_title()}</h2>
-		</div>
-		<p class="text-sm text-muted-foreground">
-			{m.suggestion_intro({ decks: suggestion.decks })}
-		</p>
+		<button
+			type="button"
+			class="flex w-full items-center justify-between gap-3 text-left"
+			aria-expanded={!collapsed}
+			aria-controls="deck-suggestion-body"
+			onclick={toggle}
+		>
+			<span class="flex items-center gap-2">
+				<Sparkles class="size-5 text-primary" aria-hidden="true" />
+				<h2 class="text-lg font-semibold">{m.suggestion_title()}</h2>
+			</span>
+			<span class="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+				{collapsed ? m.suggestion_show() : m.suggestion_hide()}
+				<ChevronDown
+					class="size-4 transition-transform {collapsed ? '' : 'rotate-180'}"
+					aria-hidden="true"
+				/>
+			</span>
+		</button>
+		{#if !collapsed}
+			<p class="text-sm text-muted-foreground">
+				{m.suggestion_intro({ decks: suggestion.decks })}
+			</p>
+		{/if}
 	{/snippet}
 
-	<div class="flex flex-col gap-4">
+	<div id="deck-suggestion-body" class="flex flex-col gap-4" hidden={collapsed}>
 		{#if suggestion.decks < THIN_LISTS}
 			<p class="text-sm text-warning">{m.suggestion_thin({ decks: suggestion.decks })}</p>
 		{/if}

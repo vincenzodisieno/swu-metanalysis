@@ -493,15 +493,20 @@ tabelle: con *Top 8* attivo, è la lista delle top 8. Si costruisce in due passi
   l'archetipo, non una scelta, ed entrano per prime.
 - **Le scelte per il rendimento**: i posti che restano vanno alle carte con cui
   le liste hanno vinto di più rispetto alle liste dello stesso archetipo che non
-  le giocano. I risultati di poche partite vengono riportati verso la media
-  dell'archetipo, tanto più quanto meno partite ci sono: una carta giocata da
-  due liste in un buon weekend non scavalca una carta che ha reso su centinaia
-  di game. Una carta giocata da una lista sola non entra.
+  le giocano, **contando quanto ci si può fidare del numero**. I risultati di
+  poche partite vengono riportati verso la media dell'archetipo, e poi a ogni
+  vantaggio si toglie l'incertezza del suo campione: una carta giocata in cento
+  partite al 55% passa davanti a una giocata in due partite al 60%, perché il
+  secondo numero potrebbe essere qualsiasi cosa. Una carta che rende davvero di
+  più, su abbastanza partite da vederlo, resta comunque prima. Non entrano le
+  carte giocate da meno del 2% delle liste, e mai da una lista sola: sono l'idea
+  di pochi, non una scelta del campo.
 - Se i posti non bastano a riempirsi così, **per arrivare a 50** entrano le più
   giocate fra quelle rimaste.
 
 Le copie di ogni carta sono il numero che ha reso di più, con la stessa
-correzione: quasi sempre è quello che gioca la maggior parte delle liste. Il
+correzione: quasi sempre è quello che gioca la maggior parte delle liste, a meno
+che un altro numero non renda chiaramente meglio. Il
 **sideboard**, dieci carte, si riempie con quelle che più liste tengono nel side,
 perché il rendimento di una carta di side dipende dagli scontri in cui la si
 porta dentro e dice poco sulla carta. Leader e base sono le stampe che queste
@@ -513,6 +518,9 @@ liste con quella carta hanno vinto tre punti più delle altre dello stesso
 archetipo, ed è tanto, perché il confronto è fra liste quasi uguali. Un trattino
 vuol dire che la giocano tutte: non c'è un gruppo senza con cui confrontarla.
 Con poche liste in ambito la lista lo dice da sé: va presa come uno spunto.
+
+Il riquadro **si chiude** toccando il titolo, per chi vuole solo le tabelle, e
+il browser se lo ricorda da un archetipo all'altro.
 
 **Copia JSON per swudb** mette negli appunti la lista nel formato che swudb
 importa. *Copia come testo* la dà divisa in Leader, Base, Deck e Sideboard, da
