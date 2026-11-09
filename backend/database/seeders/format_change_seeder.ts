@@ -139,6 +139,44 @@ const CHANGES: Seeded[] = [
     slug: 'cad-banned',
     note: 'Ashes of the Empire, 11 - the leader "Still Faster than You", not any of the units. The announcement states no effective date; this is the Monday after it, the pattern every earlier suspension followed.',
   },
+  ...[
+    {
+      cardName: 'Chimaera',
+      set: 'ASH',
+      number: '52',
+      note: 'Ashes of the Empire, 52 - "A Frightening Reality".',
+    },
+    {
+      cardName: 'Koska Reeves',
+      set: 'ASH',
+      number: '79',
+      note: 'Ashes of the Empire, 79 - "Warrior of Mandalore".',
+    },
+    {
+      cardName: 'Neel',
+      set: 'ASH',
+      number: '248',
+      note: 'Ashes of the Empire, 248 - "The Cutest Boy".',
+    },
+    {
+      cardName: 'Aggressive Negotiations',
+      set: 'SEC',
+      number: '179',
+      note: 'Secrets of Power, 179.',
+    },
+  ].map((card) => ({
+    ...card,
+    format: 'Premier',
+    /*
+     * The day after the article, which says "effective immediately" and went up
+     * on Sunday 9 November 2026 at 16:00 UTC: that Sunday's events had been
+     * played, or had started, with the old pool, and a period opening on the
+     * 9th would count them as the first events without these four cards.
+     */
+    effectiveOn: '2026-11-10',
+    kind: 'suspension' as const,
+    slug: 'premier-format-update-november-2026',
+  })),
 ]
 
 export default class extends BaseSeeder {
