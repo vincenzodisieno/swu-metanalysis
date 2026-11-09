@@ -6,6 +6,17 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.20.1] - 2026-11-09
+
+### Changed
+
+- **November 2026 suspensions.** Chimaera, Koska Reeves, Neel and Aggressive
+  Negotiations are suspended from Premier. The announcement came on Sunday 9
+  November, effective immediately; here they count from the 10th, because that
+  Sunday's events had already been played with the old pool. *Bans and
+  rotations* carries the announcement, and the *Period* filter opens a new
+  period from the first event on the 10th.
+
 ## [1.20.0] - 2026-11-07
 
 ### Added

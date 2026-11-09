@@ -12,6 +12,16 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.20.1] - 2026-11-09
+
+### Cambiato
+
+- **Sospensioni di novembre 2026.** Chimaera, Koska Reeves, Neel e Aggressive
+  Negotiations sono sospese in Premier. L'annuncio è di domenica 9 novembre e
+  vale da subito: qui contano dal 10, perché gli eventi di quella domenica si
+  erano già giocati con le carte vecchie. In *Ban e rotazioni* c'è l'annuncio, e
+  il filtro *Periodo* apre un periodo nuovo dal primo evento del 10 in poi.
+
 ## [1.20.0] - 2026-11-07
 
 ### Aggiunto
