@@ -147,24 +147,6 @@ export const SET_IN_ORDER = [
 
 export type SwuSet = (typeof SET_IN_ORDER)[number]
 
-/**
- * Set codes swu-db publishes twice, and the code that holds the real set.
- *
- * `LAWP` is a second listing of `LAWOP`: both are called "A Lawless Time - OP
- * Promo", both are declared as forty cards, and asking for the cards of the
- * first returns exactly one - Jabba's Rancor, which the second already holds at
- * number 17. Importing it added a set tab with a single stray card and a name
- * identical to the tab beside it.
- *
- * Curated rather than detected, because the metadata that would betray it is
- * itself wrong: nothing in the set listing tells the two apart, only fetching
- * both and comparing does. One line here beats that machinery for what is, so
- * far, one card.
- */
-export const DUPLICATE_SETS: Record<string, string> = {
-  LAWP: 'LAWOP',
-}
-
 /** Whether a set code is an expansion, and so usable for name resolution. */
 export function isMainSet(code: string): boolean {
   return (SET_IN_ORDER as readonly string[]).includes(code.toUpperCase())

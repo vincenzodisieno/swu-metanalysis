@@ -12,6 +12,42 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.21.0] - 2026-11-15
+
+### Aggiunto
+
+- **Il record nella classifica di un torneo.** Accanto a ogni giocatore ci sono
+  i match vinti, persi e pareggiati nell'evento, taglio finale compreso; un bye
+  conta come vittoria. C'è anche nel CSV della classifica.
+
+### Corretto
+
+- **La domenica mattina i tornei del sabato sono completi.** Quelli finiti
+  dopo l'ultimo import della sera, in pratica tutte le Americhe, restavano *In
+  corso*, senza vincitore e con la classifica di metà giornata, fino al lunedì o
+  a un import lanciato a mano. L'import del mattino legge due giorni di fila, e
+  quando il primo non aveva eventi il secondo veniva letto prima che la ricerca
+  fosse finita, e risultava vuoto. Lo stesso succedeva al recupero del lunedì,
+  che rilegge la settimana per le liste caricate in ritardo: ogni giorno con
+  eventi che seguiva uno senza veniva saltato.
+- **Il bilancio sulla pagina di una lista conta il bye come vittoria**, come
+  dice la guida e come lo conta il torneo. Prima la maggior parte dei bye
+  risultava un pareggio.
+
+## [1.20.2] - 2026-11-14
+
+### Corretto
+
+- **Il catalogo carte torna ad aggiornarsi ogni notte.** Dal 7 novembre
+  l'aggiornamento notturno si fermava prima di leggere qualsiasi set, quindi
+  carte, stampe e traduzioni pubblicate da allora non comparivano. Il blocco
+  veniva dalle promo Weekly Play di A Lawless Time, che l'aggiornamento
+  scambiava per un doppione e cancellava ogni notte per poi ricrearle: una volta
+  finite in una collezione non si potevano più cancellare, e tutto
+  l'aggiornamento si fermava lì. Ora sono un set come gli altri Weekly Play, e
+  il loro storico prezzi, le traduzioni e le voci in lista dei desideri non
+  ripartono più da zero ogni mattina.
+
 ## [1.20.1] - 2026-11-09
 
 ### Cambiato

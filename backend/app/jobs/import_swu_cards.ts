@@ -37,9 +37,6 @@ export default class ImportSwuCards extends BaseJob<ImportSwuCardsPayload> {
      * what a decklist name can resolve to.
      */
     const catalog = await manager.catalogSets()
-    // Before anything is written: a set recognised as a duplicate since the
-    // last run still has its cards in the table, and its tab in the catalog.
-    const pruned = await this.inTransaction(() => manager.pruneDuplicateSets())
     const requested = this.resolveSets()
     const targets = requested ? catalog.filter((set) => requested.includes(set.code)) : catalog
     const sets = targets.map((set) => set.code)
@@ -142,8 +139,6 @@ export default class ImportSwuCards extends BaseJob<ImportSwuCardsPayload> {
       orphanedPrintings: orphaned.length,
       /** Decklist rows and standings re-attached to the catalog by name. */
       relinked,
-      /** Cards dropped because their set turned out to be a duplicate listing. */
-      pruned,
       /** Rows written into card_translations across every language and set. */
       translated,
       locales,

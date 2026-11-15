@@ -42,6 +42,9 @@
 	const CSV_COLUMNS: CsvColumn<Entry>[] = [
 		{ label: m.csv_rank(), value: (entry) => entry.rank },
 		{ label: m.csv_player(), value: (entry) => entry.playerName },
+		{ label: m.csv_wins(), value: (entry) => entry.record?.wins },
+		{ label: m.csv_losses(), value: (entry) => entry.record?.losses },
+		{ label: m.csv_draws(), value: (entry) => entry.record?.draws },
 		{ label: m.csv_leader(), value: (entry) => entry.leader },
 		{ label: m.csv_base(), value: (entry) => entry.base },
 		{ label: m.csv_aspect(), value: (entry) => entry.aspect }
@@ -363,6 +366,9 @@
 									<tr>
 										<th class="px-2 py-2 font-medium">{m.tournaments_rank()}</th>
 										<th class="px-3 py-2 font-medium">{m.tournaments_player()}</th>
+										<th class="px-3 py-2 font-medium whitespace-nowrap">
+											{m.tournaments_record()}
+										</th>
 										<th class="px-3 py-2 font-medium">{m.tournaments_leader()}</th>
 										<th class="hidden px-3 py-2 font-medium sm:table-cell">
 											{m.tournaments_base()}
@@ -384,6 +390,17 @@
 												>
 													{entry.playerName}
 												</a>
+											</td>
+											<td class="px-3 py-2 whitespace-nowrap tabular-nums">
+												{#if entry.record}
+													<span class="text-success">{entry.record.wins}</span><span
+														class="text-muted-foreground">-</span
+													><span class="text-destructive">{entry.record.losses}</span><span
+														class="text-muted-foreground">-{entry.record.draws}</span
+													>
+												{:else}
+													<span class="text-muted-foreground">—</span>
+												{/if}
 											</td>
 											<!-- Both halves of the archetype open the page that ranks it: the
 												 standings are where a reader decides a deck is worth looking

@@ -4,6 +4,7 @@ import { ROUND_READ_FIELDS } from '#models/round'
 import { MATCH_READ_FIELDS } from '#models/match'
 import { ENTRY_READ_FIELDS } from '#models/entry'
 import { aspectOf, baseLabel, leaderLabel } from '#managers/entry_manager'
+import { recordsFromOriginals } from '#constants/matches'
 import { BaseTransformer } from '@adonisjs/core/transformers'
 
 export default class TournamentTransformer extends BaseTransformer<Tournament> {
@@ -14,6 +15,9 @@ export default class TournamentTransformer extends BaseTransformer<Tournament> {
      * entry is the single place any of that is recorded, and the client joins
      * the two by id the same way the database does.
      */
+    const records = recordsFromOriginals(
+      (this.resource.rounds ?? []).flatMap((round) => round.matches ?? [])
+    )
     const entries = (this.resource.entries ?? []).map((entry) => ({
       ...this.pick(entry, ENTRY_READ_FIELDS),
       playerName: entry.player?.name ?? '',
@@ -23,6 +27,9 @@ export default class TournamentTransformer extends BaseTransformer<Tournament> {
       // Zero means the player registered an archetype but never published the
       // list, which is what the round table greys out.
       cardCount: Number(entry.$extras.cards_count ?? 0),
+      // Null where the event published standings and no pairings: there is no
+      // record to tell, which is not the same as 0-0-0.
+      record: records.get(entry.id) ?? null,
     }))
 
     return {

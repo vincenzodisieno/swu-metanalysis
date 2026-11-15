@@ -1381,6 +1381,16 @@ già, e sono quelli a dire chi ha vinto. Da qui dipendono il vincitore mostrato
 nell'elenco, il piazzamento sulla scheda del giocatore e il filtro per
 piazzamento. Chi non ha fatto il taglio tiene la posizione che gli dà melee.
 
+Accanto al giocatore c'è il suo **record** nel torneo, V-S-P: match vinti,
+persi e pareggiati, **taglio finale compreso**, quindi chi è andato avanti nel
+tabellone ha più match di chi si è fermato agli svizzeri. Un bye conta come
+vittoria, come lo conta il torneo. Il record va letto contro i turni dell'evento
+e contro i pareggi, non da solo: fuori dal taglio la posizione la decidono i
+punti, e un pareggio vale un punto contro i tre di una vittoria, quindi un 4-1-1
+sta sopra un 4-2 e sotto un 5-1. Dove l'evento ha pubblicato la classifica ma
+non gli abbinamenti, al posto del record c'è un trattino: i piazzamenti ci sono,
+chi ha battuto chi no.
+
 **Un torneo ancora in corso non ha un vincitore.** Gli eventi si importano
 anche mentre si giocano, e la classifica che melee pubblica a metà giornata è
 quella dell'ultimo round chiuso: chi è primo dopo il terzo turno di sei non ha
