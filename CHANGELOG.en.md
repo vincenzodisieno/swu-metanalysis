@@ -6,6 +6,40 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.21.0] - 2026-11-15
+
+### Added
+
+- **The record in a tournament's standings.** Next to each player are the
+  matches won, lost and drawn at the event, final cut included; a bye counts as
+  a win. It is in the standings CSV too.
+
+### Fixed
+
+- **Saturday's tournaments are complete on Sunday morning.** The ones that
+  ended after the last evening import, in practice all of the Americas, stayed
+  *In progress*, with no winner and the mid-day standings, until Monday or an
+  import started by hand. The morning import reads two days in a row, and when
+  the first had no events the second was read before the search had finished,
+  and came back empty. The Monday catch-up, which rereads the week for lists
+  uploaded late, did the same: every day with events that followed one without
+  was skipped.
+- **The record on a list's page counts a bye as a win**, as the guide says and
+  as the tournament counts it. Most byes used to show as a draw.
+
+## [1.20.2] - 2026-11-14
+
+### Fixed
+
+- **The card catalog updates every night again.** Since 7 November the nightly
+  update stopped before reading any set, so cards, printings and translations
+  published since then did not show up. The cause was the A Lawless Time Weekly
+  Play promos, which the update mistook for a duplicate and deleted every night
+  only to recreate them: once they were in someone's collection they could no
+  longer be deleted, and the whole update stopped there. They are now a set like
+  the other Weekly Play ones, and their price history, translations and wishlist
+  entries no longer start over every morning.
+
 ## [1.20.1] - 2026-11-09
 
 ### Changed

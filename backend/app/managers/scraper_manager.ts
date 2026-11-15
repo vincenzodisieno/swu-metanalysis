@@ -365,8 +365,9 @@ export default class ScraperManager {
       const next = page.locator(TOURNAMENT_NEXT).first()
       if ((await next.count()) === 0 || (await next.isDisabled().catch(() => true))) break
 
+      const before = await page.locator(TOURNAMENT_ROWS).allTextContents()
       await next.click()
-      await this.settled(wanted)
+      await this.settled(wanted, before.join('\n'))
     }
 
     console.log(`Scraping complete. Found ${urls.length} tournaments.`)
@@ -377,7 +378,7 @@ export default class ScraperManager {
    * Waits for the table to be showing the day that was asked for.
    *
    * There is no draw counter to watch any more, so the signal is the answer
-   * itself: the search is done once a row carries the day that was asked for,
+   * itself: the search is done once the rows carry the day that was asked for,
    * or once the table says it has nothing. A table still showing another day is
    * mid-redraw, and running out of time on one throws rather than returning
    * nothing.
@@ -387,14 +388,26 @@ export default class ScraperManager {
    * reported a quiet zero. A scrape that cannot see what it was sent for has to
    * say so.
    *
-   * Which makes the empty day the case to get right, and the one that broke
-   * first: most weekdays have no events, and a search that matches nothing
-   * leaves one placeholder row in the table rather than none. It is told apart
-   * from a real one by its shape - a single cell spanning the table, where an
-   * event has a cell per column - because its wording is the site's and would
-   * have to be guessed in whatever language it is served in.
+   * Which makes the empty day the case to get right: most weekdays have no
+   * events, and a search that matches nothing leaves one placeholder row. It is
+   * told apart from a real one by its shape - a single cell spanning the table,
+   * where an event has a cell per column - because its wording is the site's
+   * and would have to be guessed in whatever language it is served in.
+   *
+   * Both answers are judged against what the table showed before, because on
+   * the production node the redraw takes long enough to be read mid-way:
+   *
+   * - The previous day's placeholder looks exactly like this day's, so reading
+   *   it as an answer made every Saturday after an empty Friday a quiet zero.
+   *   openTournamentTable never hands over a table showing it.
+   * - The archive the search starts from already holds yesterday's rows, so
+   *   one row carrying the day proves nothing; every row has to. The search
+   *   matches whole rows, so an event that only names the day in its title
+   *   still contains it, and the caller checks the date column per row.
+   *
+   * `before` is the page a pager click is leaving, which the new one must not be.
    */
-  private async settled(wanted: string): Promise<void> {
+  private async settled(wanted: string, before?: string): Promise<void> {
     const page = this.browser
 
     /* Polled through locators rather than in a `waitForFunction`: the callback
@@ -403,21 +416,40 @@ export default class ScraperManager {
     const deadline = Date.now() + REDRAW_TIMEOUT
 
     while (Date.now() < deadline) {
-      const rows = await page.locator(TOURNAMENT_ROWS).all()
-      if (rows.length === 0) return
-      if (rows.length === 1 && (await rows[0].locator('td').count()) <= 1) return
-
-      const dates = await page.locator(`${TOURNAMENT_ROWS} td:first-child`).allTextContents()
-      /* One row is enough: the search matches whole rows, so an event named
-         after another date rides along, and waiting for every row to agree
-         hung on it. The caller checks the date column again per row. */
-      if (dates.some((value) => value.trim() === wanted)) return
+      const rows = await page.locator(TOURNAMENT_ROWS).allTextContents()
+      if (rows.length > 0 && rows.join('\n') !== before) {
+        if (await this.showingNothing()) return
+        if (rows.every((row) => row.includes(wanted))) return
+      }
       await page.waitForTimeout(150)
     }
 
     const showing = await page.locator(TOURNAMENT_ROWS).count()
     throw new Error(
       `The results table never settled on ${wanted} (${showing} rows on screen). ` +
+        'competitivehub may have changed its markup again.'
+    )
+  }
+
+  private async showingNothing(): Promise<boolean> {
+    const rows = this.browser.locator(TOURNAMENT_ROWS)
+    return (await rows.count()) === 1 && (await rows.first().locator('td').count()) <= 1
+  }
+
+  /** Waits for the unfiltered archive, so the next search never starts from a placeholder. */
+  private async showingArchive(): Promise<void> {
+    const page = this.browser
+    const deadline = Date.now() + REDRAW_TIMEOUT
+
+    while (Date.now() < deadline) {
+      if ((await page.locator(TOURNAMENT_ROWS).count()) > 0 && !(await this.showingNothing())) {
+        return
+      }
+      await page.waitForTimeout(150)
+    }
+
+    throw new Error(
+      'The results table stayed empty after the search was cleared. ' +
         'competitivehub may have changed its markup again.'
     )
   }
@@ -438,6 +470,7 @@ export default class ScraperManager {
 
     if (page.url().startsWith(TOURNAMENTS_URL)) {
       await page.fill(TOURNAMENT_SEARCH, '')
+      await this.showingArchive()
       return
     }
 
@@ -461,6 +494,7 @@ export default class ScraperManager {
       .selectOption(TOURNAMENT_PAGE_SIZE, TOURNAMENT_PAGE_SIZE_MAX)
       .catch(() => console.log('No page-size select; the default stands.'))
     await page.waitForTimeout(1500)
+    await this.showingArchive()
   }
 
   /**

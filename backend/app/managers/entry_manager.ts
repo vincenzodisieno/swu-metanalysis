@@ -14,7 +14,7 @@ import {
   headlinePrice,
   type PriceSource,
 } from '#constants/prices'
-import type { DeckState } from '#constants/matches'
+import { matchResult, type DeckState, type MatchRecord, type MatchResult } from '#constants/matches'
 import CurrencyManager from '#managers/currency_manager'
 import transactionService from '#services/transaction_service'
 import localeService from '#services/locale_service'
@@ -95,7 +95,7 @@ export type EntrySummary = {
  */
 export type EntryRunMatch = {
   round: string
-  result: 'win' | 'loss' | 'draw'
+  result: MatchResult
   wins: number
   losses: number
   draws: number
@@ -138,7 +138,7 @@ export type EntryDetail = {
   /** Round by round, in the order they were played. Empty for an event whose
    *  pairings were never published - a standings-only import has no matches. */
   run: EntryRunMatch[]
-  record: { wins: number; losses: number; draws: number }
+  record: MatchRecord
 }
 
 /** The archetype rule over the base joined in preload(); see baseArchetypeSql. */
@@ -401,7 +401,7 @@ export default class EntryManager extends ReadManager<typeof Entry> {
 
       return {
         round: match.round?.name ?? '',
-        result: match.winner === 'player' ? 'win' : match.winner === 'opponent' ? 'loss' : 'draw',
+        result: matchResult(match),
         wins: match.wins,
         losses: match.losses,
         draws: match.draws,

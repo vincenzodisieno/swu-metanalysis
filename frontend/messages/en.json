@@ -982,6 +982,7 @@
 	"tournaments_organizer": "Organizer",
 	"tournaments_player": "Player",
 	"tournaments_rank": "Rank",
+	"tournaments_record": "Record (W-L-D)",
 	"tournaments_structure": "Structure",
 	"tournaments_title": "Tournaments",
 	"trend_axis_range": "From {start} to {end}",

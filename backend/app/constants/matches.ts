@@ -2,6 +2,58 @@ export const WINNERS = ['player', 'opponent', 'draw'] as const
 
 export type Winner = (typeof WINNERS)[number]
 
+export type MatchResult = 'win' | 'loss' | 'draw'
+
+export type MatchRecord = { wins: number; losses: number; draws: number }
+
+/**
+ * A round as the tournament counts it in a player's record.
+ *
+ * A round with no opponent is a bye, and a bye is awarded as a win. The import
+ * stores most of them as 0-0-0 draws, because melee names no winner at a table
+ * of one, so a record read off `winner` alone turned every bye into a draw.
+ *
+ * The record only: in the percentages a bye counts for nothing, being a fact
+ * about the pairings rather than about the deck.
+ */
+export function matchResult(match: {
+  winner: Winner
+  opponentEntryId: number | null
+}): MatchResult {
+  if (match.opponentEntryId === null || match.winner === 'player') return 'win'
+  return match.winner === 'opponent' ? 'loss' : 'draw'
+}
+
+const MIRRORED: Record<Winner, Winner> = { player: 'opponent', opponent: 'player', draw: 'draw' }
+
+/**
+ * Every entry's record from the `original` rows alone, each read from both of
+ * its sides. Handed every row instead, it would count each match twice.
+ */
+export function recordsFromOriginals(
+  originals: { entryId: number | null; opponentEntryId: number | null; winner: Winner }[]
+): Map<number, MatchRecord> {
+  const records = new Map<number, MatchRecord>()
+  const tally = (entryId: number, result: MatchResult) => {
+    const record = records.get(entryId) ?? { wins: 0, losses: 0, draws: 0 }
+    if (result === 'win') record.wins += 1
+    else if (result === 'loss') record.losses += 1
+    else record.draws += 1
+    records.set(entryId, record)
+  }
+
+  for (const match of originals) {
+    if (match.entryId !== null) tally(match.entryId, matchResult(match))
+    if (match.opponentEntryId !== null) {
+      tally(
+        match.opponentEntryId,
+        matchResult({ winner: MIRRORED[match.winner], opponentEntryId: match.entryId })
+      )
+    }
+  }
+  return records
+}
+
 export const DECK_ZONES = ['main', 'side'] as const
 
 export type DeckZone = (typeof DECK_ZONES)[number]

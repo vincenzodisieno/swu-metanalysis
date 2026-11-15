@@ -30,7 +30,6 @@ import {
 import { DISPLAY_CURRENCY, headlinePrice } from '#constants/prices'
 import CurrencyManager from '#managers/currency_manager'
 import {
-  DUPLICATE_SETS,
   isMainSet,
   borrowedByExpansionSql,
   catalogGroupSql,
@@ -1115,28 +1114,6 @@ export default class CardManager extends ReadManager<typeof Card> {
     }
 
     return { deckCards, leaders, bases }
-  }
-
-  /**
-   * Removes cards left behind by a set that has since been recognised as a
-   * duplicate, so a database that imported one before heals on the next run
-   * rather than keeping a phantom tab forever.
-   */
-  async pruneDuplicateSets(): Promise<{ set: string; removed: number }[]> {
-    const codes = Object.keys(DUPLICATE_SETS)
-    if (codes.length === 0) return []
-
-    const trx = transactionService.getTransaction()
-    const result = await trx.rawQuery(`delete from cards where set = any(:codes) returning set`, {
-      codes,
-    })
-
-    const removed = new Map<string, number>()
-    for (const row of result.rows as { set: string }[]) {
-      removed.set(row.set, (removed.get(row.set) ?? 0) + 1)
-    }
-
-    return [...removed].map(([set, count]) => ({ set, removed: count }))
   }
 
   /**
