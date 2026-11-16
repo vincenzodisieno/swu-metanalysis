@@ -6,6 +6,27 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.22.0] - 2026-11-16
+
+### Changed
+
+- **The standings are ordered by relevance, not by score.** The *Total* column,
+  the 0-100 score with hand-picked weights, is gone. In its place is
+  **Relevance %**: a deck's meta share multiplied by its win rate, as a share of
+  the whole field. It adds up to a hundred like the share and is read against
+  it: above means a deck that wins more than average, below one that wins less.
+  *Meta over time*, the matchup matrix and the top decks on the home page follow
+  the same order.
+
+### Added
+
+- **Meta win %**, in the standings and on every deck's page: the win rate
+  against the field weighted by relevance, instead of against whichever
+  opponents the deck happened to meet. Compare it with the same deck's Win %:
+  higher means it beats the very decks that matter, lower that its record was
+  made against little-played opponents. Matchups with few matches are smoothed;
+  the raw version sits underneath. Both are in the CSV too.
+
 ## [1.21.0] - 2026-11-15
 
 ### Added

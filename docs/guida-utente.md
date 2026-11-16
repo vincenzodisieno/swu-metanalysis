@@ -9,7 +9,7 @@ Come si legge ogni pagina e cosa significano i numeri.
 > La regola è scritta anche in `CLAUDE.md`.
 
 Questa guida dice **cosa** c'è in ogni pagina. Chi vuole sapere **da dove esce**
-un numero — come si costruisce il punteggio, perché una percentuale su pochi dati
+un numero — come si costruisce la rilevanza, perché una percentuale su pochi dati
 non è quella che verrebbe facendo la divisione, cosa rende una cella grigia —
 trova tutto in [`guida-calcoli.md`](guida-calcoli.md).
 
@@ -234,12 +234,13 @@ C'è una pagina che lo spiega, ed è raggiungibile da ogni pagina di dati: si
 chiama **Metodo**, sta nel menu in alto e anche fra i collegamenti in fondo. Dentro
 c'è ogni regola del sito con il motivo per cui è quella: le tre convenzioni che
 valgono ovunque, perché le percentuali sono smussate e di quanto, da dove esce
-la soglia sotto cui un numero diventa grigio, come nasce il punteggio della
-classifica, cosa entra nel Top 8 %, come si leggono le carte con e senza, e
+la soglia sotto cui un numero diventa grigio, come nascono la rilevanza che
+ordina la classifica e le vittorie sul meta, cosa entra nel Top 8 %, come si
+leggono le carte con e senza, e
 cosa non facciamo di proposito.
 
 Non serve andarci per forza. Sopra ogni tabella c'è una riga di collegamenti —
-*Come si calcolano: Vittorie, Meta %, Top 8 %, Punteggio, Numeri grigi* — e
+*Come si calcolano: Vittorie, Meta %, Top 8 %, Rilevanza, Numeri grigi* — e
 ognuno porta direttamente alla spiegazione di quella colonna. Dove una sezione
 ha una sua nota, il punto interrogativo accanto al titolo la apre lì, senza
 lasciare la pagina.
@@ -374,8 +375,10 @@ quindi si manda a qualcuno e resta valida.
 ### Cosa c'è dentro
 
 **In alto, come va.** Posizione in classifica, percentuale di vittoria smussata
-e grezza, Top 8, conversione, quota di meta e match giocati. Ogni numero porta
-sotto di sé il campione su cui è calcolato.
+e grezza, vittorie sul meta, Top 8, conversione, quota di meta e match giocati.
+Ogni numero porta sotto di sé il campione su cui è calcolato. Le vittorie sul
+meta stanno accanto alle vittorie perché si leggono una contro l'altra: vedi
+*Rilevanza e vittorie sul meta* nella sezione Meta.
 
 Sotto la quota di meta c'è anche **quanto si è mossa nell'ultimo fine settimana
 concluso**, in punti percentuali. Sono due domande diverse — «quanto è grande
@@ -640,7 +643,7 @@ collegamento in alto a destra porta lì.
 | Riquadro | Cosa mostra |
 |---|---|
 | **Il weekend in corso** | Quanti eventi del fine settimana sono già sul registro, chi ha già vinto, chi è in testa finora, e quando il registro è stato aggiornato l'ultima volta |
-| **Mazzi migliori** | I primi archetipi della classifica, col punteggio |
+| **Mazzi migliori** | I primi archetipi della classifica, con la loro rilevanza |
 | **Chi si muove** | Chi ha guadagnato e chi ha perso più quota di meta fra le ultime due settimane e le due precedenti |
 | **Carte del momento** | Le carte più giocate del campo, e quelle che rendono di più a chi le gioca |
 | **Prezzi in movimento** | Le carte che il mercato ha rivalutato o svalutato di più nelle ultime due settimane |
@@ -720,7 +723,7 @@ stampa sbagliata. Cliccando una carta si apre la sua pagina.
 
 ## Meta
 
-La classifica. Una riga per archetipo, ordinata per punteggio.
+La classifica. Una riga per archetipo, ordinata per rilevanza.
 
 Sopra la classifica c'è **Cerca un mazzo**: scrivendo il nome di un leader o di
 una base la tabella mostra solo i mazzi che corrispondono, e **ognuno resta con
@@ -750,7 +753,7 @@ ripercorre le letture.
 
 Le quote sommano a cento su ognuna, perché è la stessa somma divisa in modo
 diverso. E su ogni grana valgono le stesse regole di sempre: vittorie smussate,
-punteggio, conversione.
+rilevanza, vittorie sul meta, conversione.
 
 **Su quali mazzi** — tutti, solo quelli che hanno chiuso in Top 8, solo i
 vincitori. Era un filtro sepolto nella barra e quasi nessuno lo trovava, ed è
@@ -761,10 +764,10 @@ numeratore e denominatore coincidono.
 
 **Le colonne** — sopra la tabella, da computer, ci sono i nomi delle colonne
 facoltative: si accendono e si spengono a piacere e la scelta resta anche
-cambiando pagina. Oltre a quelle di sempre ce ne sono due nuove: **Record**, cioè
-vittorie, sconfitte e pareggi scritti per esteso — 57% su quattrocento match e
-57% su nove sono lo stesso numero e non la stessa affermazione — e **Partite %**,
-le partite vinte invece dei match. Il mazzo e la posizione non si possono
+cambiando pagina. Due sono spente all'inizio: **Record**, cioè vittorie,
+sconfitte e pareggi scritti per esteso — 57% su quattrocento match e 57% su nove
+sono lo stesso numero e non la stessa affermazione — e **Partite %**, le partite
+vinte invece dei match. Il mazzo e la posizione non si possono
 spegnere: senza quei due la riga non è di nessuno. Da telefono non compaiono,
 perché lì ogni riga è già una scheda con ogni numero etichettato.
 
@@ -783,9 +786,10 @@ alle barre: la scala serve a confrontare, non a sostituirli.
 | **Mazzo** | Leader e base. Cliccando si apre il rendimento delle carte di quel mazzo |
 | **Match** | Match giocati dai mazzi di quell'archetipo, bye esclusi |
 | **Vittorie %** | Match vinti, pareggio = mezza vittoria. Sotto la grezza |
+| **Vittorie sul meta %** | Le vittorie contro il campo pesato per rilevanza: vedi sotto. Sotto la grezza |
 | **Top 8 %** | Quota di conversione: vedi sotto |
 | **Meta %** | Quota di iscrizioni sul totale. La barra è piena al 15% |
-| **Totale** | Il punteggio, da 0 a 100. Il dettaglio è nel tooltip |
+| **Rilevanza %** | La quota di meta pesata per le vittorie. È l'ordine della classifica |
 
 Sopra la tabella una riga dice cosa contano davvero le tre percentuali: due sono
 smussate e una è misurata solo su una parte del campo, e un'intestazione di
@@ -798,22 +802,51 @@ un formato maturo ha centinaia di archetipi, e disegnarli tutti insieme — ognu
 con la sua illustrazione — bloccava la pagina per qualche secondo all'apertura.
 In fondo è scritto quanti se ne stanno vedendo sul totale.
 
-### Il punteggio
+### Rilevanza e vittorie sul meta
 
-`Totale = punteggio presenza + punteggio vittorie`, al massimo 40 + 60.
+**Rilevanza %** — la quota di meta di un mazzo moltiplicata per la sua
+percentuale di vittorie, divisa per la somma dello stesso prodotto su tutti i
+mazzi dell'ambito:
 
-- **Presenza (max 40)**: cresce con la quota di meta, ma in scala logaritmica e
-  con un tetto al 15%. Oltre quella quota un mazzo non guadagna più: è già il
-  mazzo da battere.
-- **Vittorie (max 60)**: curva logistica centrata sul 50%. Un mazzo esattamente
-  al 50% prende metà del peso; più si allontana, più sale o scende, senza mai
-  toccare gli estremi.
+`Rilevanza = (Meta % × Vittorie %) / somma di (Meta % × Vittorie %) su tutti`
 
-**Il Top 8 % non entra nel punteggio.** È informativo e ordinabile.
+Somma a cento, come la quota, ed è la parte del campo per cui bisogna
+prepararsi: un mazzo conta sia per quanto spesso lo si incontra sia per quanto
+spesso vince quando lo si incontra. **Si legge contro la sua Meta %, non in
+assoluto.** Una rilevanza più alta della quota è un mazzo che vince più della
+media del campo; più bassa, uno che vince meno. Due mazzi con la stessa quota si
+separano per le vittorie, e un mazzo fortissimo che quasi nessuno gioca resta
+comunque sotto uno buono che gioca mezza sala. Le vittorie usate sono quelle
+smussate, così un mazzo portato una volta che ha vinto tutto non pesa quanto uno
+portato due volte.
 
-Il punteggio risponde a "quanto conta questo mazzo nel meta", che non è la stessa
-domanda di "qual è il mazzo più forte": un mazzo fortissimo ma quasi non giocato
-resta sotto uno buono e ovunque, perché nel meta pesa meno.
+**Vittorie sul meta %** — la percentuale di vittorie contro il campo **pesato
+per rilevanza**, invece che contro gli avversari che il mazzo ha incontrato per
+caso: la media dei suoi matchup, ognuno con il peso della rilevanza
+dell'avversario. **Si legge contro la Vittorie % dello stesso mazzo**, ed è lo
+scarto fra le due che dice qualcosa:
+
+- più alta: il mazzo batte proprio i mazzi che contano, e il suo record lo
+  sottostima;
+- più bassa: il record è stato fatto contro avversari poco giocati o deboli, e
+  contro il campo vero renderà meno di quanto dice;
+- uguale: non c'è prova che vada meglio o peggio contro qualcuno in particolare.
+
+Anche qui i matchup sono smussati. Di quanto un matchup si scosta dal record
+generale del mazzo viene ridotto in proporzione ai match su cui si regge, e un
+avversario mai incontrato conta come la percentuale di vittorie del mazzo. Senza,
+un 2-0 contro il mazzo più giocato peserebbe come un matchup vinto per sempre. Il
+mirror conta come gli altri matchup, cioè al 50%: è un avversario che si incontra
+davvero. Sotto c'è la versione **grezza**, la media pesata dei matchup così come
+sono registrati e solo sugli avversari incontrati; su un mazzo con pochi match si
+allontana molto dalla smussata, ed è il motivo per cui l'ordine non la usa. Un
+mazzo che ha preso solo bye non ha matchup: la grezza dice *nessun avversario*.
+
+Con un filtro su *Su quali mazzi* il campo che pesa è quello filtrato: guardando
+solo il Top 8, le vittorie sul meta pesano gli avversari con la rilevanza che
+hanno fra i mazzi del Top 8.
+
+**Il Top 8 % non entra in nessuna delle due.** È informativo e ordinabile.
 
 ### Come leggere il Top 8 %
 
@@ -942,7 +975,7 @@ sotto quella larghezza tornano una per riga, perché i due grafici di una scheda
 tengono un rapporto fisso fra larghezza e altezza e in una colonna stretta una
 settimana di movimento sarebbe un paio di pixel.
 
-**Si possono scegliere gli archetipi** invece di prendere i primi per punteggio:
+**Si possono scegliere gli archetipi** invece di prendere i primi per rilevanza:
 fino a sei, cercandoli per nome. Senza, la pagina mostra i primi della
 classifica, che è la risposta giusta finché la domanda è «cosa si sta muovendo» e
 quella sbagliata quando la domanda è «come sta andando il mio mazzo».
@@ -959,8 +992,8 @@ di tuffarsi sul fondo e risalire, che racconterebbe un crollo mai avvenuto. Una
 settimana isolata fra due assenze si disegna come un punto solo.
 
 La scala della quota di meta **arriva sempre al 15%**, la stessa soglia a cui si
-riempie la barra nella classifica e a cui il punteggio smette di contare
-presenza. Così un grafico qui e una barra là hanno la stessa altezza, e due
+riempie la barra nella classifica. Così un grafico qui e una barra là hanno la
+stessa altezza, e due
 visite a distanza di una settimana disegnano lo stesso mazzo alla stessa quota.
 Un mazzo che supera il 15% allunga la scala, non viene tagliato.
 

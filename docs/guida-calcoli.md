@@ -208,60 +208,82 @@ la quota di ogni mazzo sembrerebbe salire senza che sia cambiato niente.
 
 ---
 
-## Il punteggio della classifica
+## La rilevanza e le vittorie sul meta
 
-Il numero nella colonna **Totale**, da 0 a 100. È l'unica formula del sito con
-dei pesi decisi a mano, e vale la pena dire cosa significano.
+La classifica è ordinata per **Rilevanza %**. Accanto c'è **Vittorie sul meta
+%**, che usa la rilevanza come peso. Nessuna delle due ha costanti decise a mano.
+
+### Rilevanza
 
 ```
-Totale = punteggio presenza (max 40) + punteggio vittorie (max 60)
+Rilevanza = (Meta % × Vittorie %) / Σ (Meta % × Vittorie %)
 ```
 
-Risponde a **"quanto conta questo mazzo nel meta"**, che non è la stessa domanda
-di "qual è il mazzo più forte". Un mazzo fortissimo che quasi nessuno gioca
-resta sotto un mazzo buono che gioca metà sala: nel meta pesa meno, e chi si
-prepara a un torneo deve prepararsi al secondo.
+La somma è su tutti i mazzi dell'ambito, quindi la rilevanza somma a cento come
+la quota. Risponde a **"per quale parte del campo devo prepararmi"**: un mazzo
+conta per quanto spesso lo si incontra e per quanto spesso vince quando lo si
+incontra. Un mazzo fortissimo che quasi nessuno gioca resta sotto un mazzo buono
+che gioca metà sala, perché chi si prepara a un torneo deve prepararsi al
+secondo.
 
-### Presenza (fino a 40 punti)
+- Si legge **contro la Meta %**: sopra la quota vuol dire che il mazzo vince più
+  della media del campo, sotto che vince meno.
+- Le **Vittorie %** sono quelle **smussate**, mai le grezze: con le grezze un
+  mazzo portato una volta e finito 3-0 peserebbe quanto uno portato due volte e
+  finito in pari.
 
-Cresce con la quota di meta, ma **non in proporzione**: in scala logaritmica,
-con un tetto.
+### Vittorie sul meta
 
-- **Logaritmica** perché il salto che conta è quello all'inizio. La differenza
-  fra un mazzo che nessuno gioca e uno che gioca qualcuno è enorme; la
-  differenza fra due mazzi già molto diffusi è marginale — entrambi vanno
-  messi in conto comunque.
-- **Con un tetto** (fissato alla stessa quota a cui si riempie la barra nella
-  colonna *Meta %*): oltre quella soglia un mazzo non guadagna più niente. È già
-  il mazzo da battere, ed essere ancora più diffuso non lo rende più
-  interessante.
+La media dei matchup di un mazzo, ognuno pesato con la rilevanza
+dell'avversario:
 
-Il tetto è anche il motivo per cui la barra della colonna *Meta %* e la scala
-dei grafici in *Meta nel tempo* si fermano allo stesso valore: un grafico lì e
-una barra qui hanno la stessa altezza.
+```
+Vittorie sul meta(A) = Σ su ogni B di  Rilevanza(B) × matchup(A contro B)  / 100
+```
 
-### Vittorie (fino a 60 punti)
+È la percentuale di vittorie che il mazzo farebbe contro il campo **come pesa**,
+invece che contro gli avversari che ha incontrato per caso. Si legge **contro le
+Vittorie % dello stesso mazzo**: più alta vuol dire che batte proprio i mazzi che
+contano, più bassa che il suo record è fatto contro avversari poco giocati o
+deboli.
 
-Una curva a S centrata sul 50%, applicata alla **percentuale smussata** (mai
-alla grezza — altrimenti il primo posto sarebbe sempre di un mazzo con tre
-match).
+Un matchup grezzo non si può usare così com'è: la maggior parte delle celle
+della matrice si regge su due o tre match, e un 2-0 contro il mazzo più giocato
+entrerebbe come 100% con il peso più grande della somma. Quindi:
 
-- Un mazzo esattamente al 50% prende **metà** del peso, cioè 30 punti. Il 50%
-  non è "zero": è la media, e un mazzo nella media vale la media.
-- Più ci si allontana dal 50%, più si sale o si scende, ma **senza mai toccare
-  gli estremi**. Una curva lineare avrebbe reso i primi punti sopra la media
-  identici a quelli molto sopra; questa dà il massimo effetto proprio dove i
-  mazzi si separano davvero, cioè intorno alla media.
+- `matchup(A contro B)` è le **Vittorie % smussate di A più lo scarto del
+  matchup dal record di A**, e lo scarto è ridotto in proporzione ai match:
+  `n / (n + k)`, dove `n` sono i match fra A e B.
+- `k` si stima dai dati come lo smussamento delle vittorie, ma sugli scarti:
+  quanto i matchup si allontanano davvero dal record del loro mazzo, tolto
+  quello che farebbe il caso da solo. Più i matchup sono polarizzati, più `k` è
+  piccolo.
+- Un avversario **mai incontrato** ha scarto zero: conta come le Vittorie % di
+  A. Dove non c'è prova che vada meglio o peggio, si legge che fa quello che fa
+  di solito.
+- Lo scarto si somma alle vittorie **già smussate** invece di smussare ogni
+  matchup verso di esse: altrimenti i match del mazzo verrebbero contati due
+  volte, e un mazzo che vince allo stesso modo contro tutti finirebbe sopra le
+  sue stesse vittorie solo perché ha incontrato i mazzi che pesano di più. Con
+  questa forma, un mazzo i cui matchup sono tutti uguali al suo record ha
+  vittorie sul meta identiche alle sue vittorie.
+- Il **mirror** è un matchup come gli altri, ed è al 50% per costruzione: è un
+  avversario che si incontra davvero.
 
-Il peso maggiore va alle vittorie (60 contro 40) perché la presenza dice quanto
-un mazzo è *popolare*, e la popolarità è in parte inerzia: il mazzo dello
-scorso mese si continua a giocare per un po'.
+La versione **grezza**, sotto, è la formula senza smussamento e solo sugli
+avversari incontrati: `Σ Rilevanza(B) × matchup grezzo / Σ Rilevanza(B)`. Su un
+mazzo con pochi match si allontana molto dalla smussata, ed è il motivo per cui
+non la si usa per leggere la classifica.
 
-### Cosa non entra nel punteggio
+Con il filtro *Su quali mazzi* il campo che pesa è quello filtrato: gli
+avversari hanno la rilevanza che hanno fra i mazzi del filtro, e chi ne è fuori
+non pesa.
 
-Il **Top 8 %** è informativo e ordinabile, ma non entra: dipende troppo da quali
-eventi un mazzo è stato portato, ed è la colonna che il filtro *Piazzamento*
-rende priva di senso.
+### Cosa non entra
+
+Il **Top 8 %** è informativo e ordinabile, ma non entra in nessuna delle due:
+dipende troppo da quali eventi un mazzo è stato portato, ed è la colonna che il
+filtro *Piazzamento* rende priva di senso.
 
 ---
 

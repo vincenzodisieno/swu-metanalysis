@@ -461,9 +461,30 @@ export type DeckScore = {
   /** Games rather than matches, for a reader who wants the 2-1s. Always raw. */
   gameWinPercentage: number
   metaPercentage: number
-  metaScore: number
-  winScore: number
-  totalScore: number
+  /**
+   * Share times shrunk win rate, over that product summed across the scope: the
+   * part of the field a reader has to prepare for, counting a deck both by how
+   * often it shows up and by how often it wins when it does. Sums to a hundred
+   * like the share, and is what the ranking is ordered by.
+   */
+  metaRelevance: number
+  /**
+   * Win rate against the field as it is weighted by relevance, rather than as
+   * the deck happened to meet it - a deck that farmed the bottom tables reads
+   * lower here than in its own record, and one that beats the decks that
+   * matter reads higher.
+   *
+   * How far each matchup strays from the deck's own record is shrunk, and an
+   * opponent it never met counts at its win rate: where there is no evidence
+   * that a deck does better or worse against someone, it is read as doing what
+   * it usually does. See metaWinRates.
+   */
+  metaWinPercentage: number
+  /**
+   * The same weighting over the matchups as recorded, without shrinking, and
+   * over the opponents actually met. Null where it met nobody in the field.
+   */
+  rawMetaWinPercentage: number | null
   /**
    * Entries that finished in the cut, over entries at events big enough to
    * have one, shrunk toward the field's own conversion rate. Null where the
@@ -560,9 +581,6 @@ function gameRecord(row: Record<string, unknown>): GameRecord {
   }
 }
 
-const META_WEIGHT = 40
-const WIN_WEIGHT = 60
-
 /**
  * The cut a conversion rate is measured against, and the field size below which
  * measuring one is meaningless.
@@ -581,10 +599,6 @@ export const CONVERSION_MIN_PLAYERS = 16
  * round in progress, and a deck in eighth after round three has made no cut.
  */
 const CUT_FIELD = `t.players >= ${CONVERSION_MIN_PLAYERS} and t.finished`
-
-const META_SHARE_CAP = 15
-const WIN_BASELINE = 50
-const WIN_SOFTNESS = 10
 
 /** How many cards each of the tournament's two shortlists holds. */
 const TOURNAMENT_CARD_LIMIT = 12
@@ -630,7 +644,17 @@ const PRICE_MAX_RATIO = 4
 const rate = (wins: number, draws: number, total: number) =>
   total > 0 ? (wins + draws / 2) / total : 0
 
-export type Sample = { successes: number; trials: number }
+export type Sample = {
+  successes: number
+  trials: number
+  /**
+   * The rate this sample is measured against, where the samples do not share
+   * one. A matchup is read against its own deck's win rate: decks differ in
+   * strength, and measured against one common mean that difference would be
+   * counted as matchups differing, which shrinks every matchup too little.
+   */
+  expected?: number
+}
 
 /**
  * How hard to pull a small sample toward the field, measured from the field.
@@ -661,7 +685,10 @@ export function shrinkage(samples: Sample[]): { mean: number; strength: number }
   const mean = trials > 0 ? successes / trials : 0.5
   const rated = samples.filter((s) => s.trials > 0)
 
-  const spread = mean * (1 - mean)
+  const expected = (s: Sample) => s.expected ?? mean
+  const variance = (s: Sample) => expected(s) * (1 - expected(s))
+
+  const spread = trials > 0 ? rated.reduce((sum, s) => sum + s.trials * variance(s), 0) / trials : 0
   // A field of one deck, or one that never lost, has no spread to read.
   if (rated.length < 2 || spread <= 0) return { mean, strength: trials }
 
@@ -674,13 +701,15 @@ export function shrinkage(samples: Sample[]): { mean: number; strength: number }
 
   const weight = readable.reduce((sum, s) => sum + s.trials, 0)
   const observed =
-    readable.reduce((sum, s) => sum + s.trials * (s.successes / s.trials - mean) ** 2, 0) / weight
+    readable.reduce((sum, s) => sum + s.trials * (s.successes / s.trials - expected(s)) ** 2, 0) /
+    weight
   // What sampling alone would have produced, given these sample sizes.
-  const sampling = (spread * readable.length) / weight
+  const sampling = readable.reduce((sum, s) => sum + variance(s), 0) / weight
   const between = observed - sampling
 
   if (between <= 0) return { mean, strength: cap }
-  return { mean, strength: clamp(spread / between, 1, cap) }
+  const readableSpread = readable.reduce((sum, s) => sum + s.trials * variance(s), 0) / weight
+  return { mean, strength: clamp(readableSpread / between, 1, cap) }
 }
 
 export const shrink = (
@@ -871,7 +900,7 @@ export default class MetaManager {
 
     /*
      * Everything below this line is the same statement at every grain: the
-     * scoring, the shrinking and the share are computed over whatever the rows
+     * relevance, the shrinking and the share are computed over whatever the rows
      * come back as, so an axis is a `group by` and nothing else. That is what
      * keeps the shares adding up to a hundred on all five.
      */
@@ -939,16 +968,44 @@ export default class MetaManager {
       stats.map((s) => ({ successes: s.conversionMade, trials: s.conversionEntries }))
     )
 
-    const scored = stats.map((s) => {
-      const metaPct = (s.playCount / totalOccurrences) * 100
-      const rawWin = rate(s.matchWins, s.matchDraws, s.matches) * 100
-      const smoothedWin = shrink(s.matchWins + s.matchDraws / 2, s.matches, winPrior) * 100
+    const rated = stats.map((s) => ({
+      ...s,
+      key: archetypeKey(s.leader, s.base),
+      metaPct: (s.playCount / totalOccurrences) * 100,
+      smoothedWin: shrink(s.matchWins + s.matchDraws / 2, s.matches, winPrior) * 100,
+    }))
 
-      const cappedMeta = Math.min(metaPct, META_SHARE_CAP)
-      const metaScore = (Math.log(cappedMeta + 1) / Math.log(META_SHARE_CAP + 1)) * META_WEIGHT
+    /* The smoothed rate, not the raw one: a deck brought once that went 3-0
+       would otherwise weigh as much as one brought twice that broke even, which
+       is the noise the shrinking exists to keep out of the order. */
+    const relevanceTotal = rated.reduce((sum, s) => sum + s.metaPct * s.smoothedWin, 0)
+    const relevance = new Map(
+      rated.map((s) => [
+        s.key,
+        relevanceTotal > 0 ? ((s.metaPct * s.smoothedWin) / relevanceTotal) * 100 : 0,
+      ])
+    )
 
-      const edge = smoothedWin - WIN_BASELINE
-      const winScore = WIN_WEIGHT / (1 + Math.exp(-edge / WIN_SOFTNESS))
+    const metaWin = await this.metaWinRates(
+      scope,
+      dimension,
+      new Map(rated.map((s) => [s.key, s.smoothedWin / 100])),
+      relevance
+    )
+
+    /* On the unrounded figure, then on something stable: the long tail of decks
+       brought once all rounds to 0.00, and ordered by that it would come out in
+       whatever order the `group by` produced, differently on every load. */
+    const relevanceOf = (key: string) => relevance.get(key) ?? 0
+    rated.sort(
+      (a, b) =>
+        relevanceOf(b.key) - relevanceOf(a.key) ||
+        b.playCount - a.playCount ||
+        a.key.localeCompare(b.key)
+    )
+
+    return rated.map((s) => {
+      const against = metaWin.get(s.key)
 
       return {
         leader: s.leader,
@@ -964,13 +1021,13 @@ export default class MetaManager {
         matchWins: s.matchWins,
         matchDraws: s.matchDraws,
         matchLosses: s.matches - s.matchWins - s.matchDraws,
-        rawWinPercentage: round2(rawWin),
-        winPercentage: round2(smoothedWin),
+        rawWinPercentage: round2(rate(s.matchWins, s.matchDraws, s.matches) * 100),
+        winPercentage: round2(s.smoothedWin),
         gameWinPercentage: round2(rate(s.gameWins, s.gameDraws, s.games) * 100),
-        metaPercentage: round2(metaPct),
-        metaScore: round2(metaScore),
-        winScore: round2(winScore),
-        totalScore: round2(metaScore + winScore),
+        metaPercentage: round2(s.metaPct),
+        metaRelevance: round2(relevanceOf(s.key)),
+        metaWinPercentage: round2(against ? against.shrunk * 100 : s.smoothedWin),
+        rawMetaWinPercentage: against && against.raw !== null ? round2(against.raw * 100) : null,
         conversionEntries: s.conversionEntries,
         rawConversionPercentage:
           s.conversionEntries > 0 ? round2((s.conversionMade / s.conversionEntries) * 100) : null,
@@ -980,8 +1037,117 @@ export default class MetaManager {
             : null,
       }
     })
+  }
 
-    return scored.sort((a, b) => b.totalScore - a.totalScore)
+  /**
+   * Each archetype's win rate against the field weighted by relevance.
+   *
+   * Over the same rows the ranking counts - the player's side in scope, byes
+   * and unreadable opponents left out - so a cut weighs its decks against the
+   * field the cut is made of, and an opponent outside it carries no weight.
+   *
+   * What is shrunk is a matchup's departure from its deck's own record, toward
+   * no departure at all, with a strength read off how far matchups really stray
+   * from their deck's record. Most cells of a matrix rest on two or three
+   * matches, and weighted unshrunk a deck that went 2-0 against the most played
+   * archetype would carry that 100% at the largest weight in the sum.
+   *
+   * The departure is added to the deck's shrunk rate rather than the matchup
+   * shrunk toward it: the shrunk rate already spent the deck's matches once, and
+   * pulling each raw cell toward it would spend them again - a deck that went
+   * 70% against everybody would come out above its own win rate for no other
+   * reason than having been met by the decks that weigh most.
+   */
+  private async metaWinRates(
+    scope: SqlScope,
+    dimension: MetaDimension,
+    ownRate: Map<string, number>,
+    relevance: Map<string, number>
+  ): Promise<Map<string, { shrunk: number; raw: number | null }>> {
+    const trx = transactionService.getTransaction()
+    const mine = dimensionSql(dimension, 'player')
+    const theirs = dimensionSql(dimension, 'opponent')
+
+    const result = await trx.rawQuery(
+      `select ${mine.leader} as leader,
+              ${mine.base} as base,
+              ${theirs.leader} as opp_leader,
+              ${theirs.base} as opp_base,
+              count(*)::int as matches,
+              count(*) filter (where m.winner = 'player')::int as wins,
+              count(*) filter (where m.winner = 'draw')::int as draws
+       ${FROM_BOTH}
+       where ${KNOWN} and ${OPP_KNOWN}${scope.sql}
+       group by 1, 2, 3, 4`,
+      scope.bindings
+    )
+
+    const cells = (result.rows as Record<string, unknown>[]).map((row) => {
+      const matches = Number(row.matches ?? 0)
+      return {
+        player: archetypeKey(String(row.leader), String(row.base)),
+        opponent: archetypeKey(String(row.opp_leader), String(row.opp_base)),
+        matches,
+        successes: Number(row.wins ?? 0) + Number(row.draws ?? 0) / 2,
+      }
+    })
+
+    // Each deck's record over these same cells, which is what its matchups
+    // scatter around - not the shrunk rate, which is already pulled inward.
+    const rowRecord = new Map<string, { successes: number; matches: number }>()
+    for (const cell of cells) {
+      const record = rowRecord.get(cell.player) ?? { successes: 0, matches: 0 }
+      record.successes += cell.successes
+      record.matches += cell.matches
+      rowRecord.set(cell.player, record)
+    }
+    const recordRate = (player: string) => {
+      const record = rowRecord.get(player)
+      return record && record.matches > 0 ? record.successes / record.matches : 0.5
+    }
+
+    const { strength } = shrinkage(
+      cells.map((cell) => ({
+        successes: cell.successes,
+        trials: cell.matches,
+        expected: recordRate(cell.player),
+      }))
+    )
+
+    const totals = new Map<string, { shift: number; faced: number; rawSum: number }>()
+    for (const cell of cells) {
+      const weight = relevance.get(cell.opponent) ?? 0
+      const own = ownRate.get(cell.player)
+      if (weight <= 0 || own === undefined || cell.matches === 0) continue
+
+      const observed = cell.successes / cell.matches
+      const departure =
+        (cell.matches / (cell.matches + strength)) * (observed - recordRate(cell.player))
+      const expected = clamp(own + departure, 0, 1)
+
+      const total = totals.get(cell.player) ?? { shift: 0, faced: 0, rawSum: 0 }
+      total.shift += (weight / 100) * (expected - own)
+      total.faced += weight
+      total.rawSum += weight * observed
+      totals.set(cell.player, total)
+    }
+
+    /* Relevance sums to a hundred over the field, and every opponent not met
+       counts at the deck's own rate - so the weighted mean is that rate moved by
+       the matchups that were met, each as far as its evidence takes it. A deck
+       whose matchups all match its record is left exactly at its win rate. */
+    return new Map(
+      [...ownRate].map(([key, own]) => {
+        const total = totals.get(key)
+        return [
+          key,
+          {
+            shrunk: own + (total?.shift ?? 0),
+            raw: total && total.faced > 0 ? total.rawSum / total.faced : null,
+          },
+        ]
+      })
+    )
   }
 
   /**
