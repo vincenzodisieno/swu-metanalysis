@@ -12,6 +12,18 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.24.0] - 2026-11-16
+
+### Cambiato
+
+- **La classifica torna in ordine di rilevanza.** L'impatto introdotto con la
+  1.23.0 mescolava due domande in un numero solo: un mazzo giocato ovunque che
+  vince il 49% finiva in fondo, e uno che vince ma è giocato poco non compariva.
+  Ora le due domande restano separate. **Rilevanza %**, accanto al nome, dice
+  cosa si incontrerà ed è l'ordine predefinito. Per vedere chi vince si ordina
+  per **Vittorie sul meta %**, guardando i match accanto. La colonna Impatto non
+  c'è più, nemmeno nel CSV.
+
 ## [1.23.0] - 2026-11-16
 
 ### Cambiato

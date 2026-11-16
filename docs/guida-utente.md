@@ -9,7 +9,7 @@ Come si legge ogni pagina e cosa significano i numeri.
 > La regola è scritta anche in `CLAUDE.md`.
 
 Questa guida dice **cosa** c'è in ogni pagina. Chi vuole sapere **da dove esce**
-un numero — come si costruisce l'impatto, perché una percentuale su pochi dati
+un numero — come si costruisce la rilevanza, perché una percentuale su pochi dati
 non è quella che verrebbe facendo la divisione, cosa rende una cella grigia —
 trova tutto in [`guida-calcoli.md`](guida-calcoli.md).
 
@@ -234,13 +234,13 @@ C'è una pagina che lo spiega, ed è raggiungibile da ogni pagina di dati: si
 chiama **Metodo**, sta nel menu in alto e anche fra i collegamenti in fondo. Dentro
 c'è ogni regola del sito con il motivo per cui è quella: le tre convenzioni che
 valgono ovunque, perché le percentuali sono smussate e di quanto, da dove esce
-la soglia sotto cui un numero diventa grigio, come nascono l'impatto che
-ordina la classifica, la rilevanza e le vittorie sul meta, cosa entra nel Top 8 %, come si
+la soglia sotto cui un numero diventa grigio, come nascono la rilevanza che
+ordina la classifica e le vittorie sul meta, cosa entra nel Top 8 %, come si
 leggono le carte con e senza, e
 cosa non facciamo di proposito.
 
 Non serve andarci per forza. Sopra ogni tabella c'è una riga di collegamenti —
-*Come si calcolano: Vittorie, Meta %, Top 8 %, Impatto, Numeri grigi* — e
+*Come si calcolano: Vittorie, Meta %, Top 8 %, Rilevanza, Numeri grigi* — e
 ognuno porta direttamente alla spiegazione di quella colonna. Dove una sezione
 ha una sua nota, il punto interrogativo accanto al titolo la apre lì, senza
 lasciare la pagina.
@@ -378,7 +378,7 @@ quindi si manda a qualcuno e resta valida.
 e grezza, vittorie sul meta, Top 8, conversione, quota di meta e match giocati.
 Ogni numero porta sotto di sé il campione su cui è calcolato. Le vittorie sul
 meta stanno accanto alle vittorie perché si leggono una contro l'altra: vedi
-*Impatto, rilevanza e vittorie sul meta* nella sezione Meta.
+*Rilevanza e vittorie sul meta* nella sezione Meta.
 
 Sotto la quota di meta c'è anche **quanto si è mossa nell'ultimo fine settimana
 concluso**, in punti percentuali. Sono due domande diverse — «quanto è grande
@@ -649,7 +649,7 @@ collegamento in alto a destra porta lì.
 | Riquadro | Cosa mostra |
 |---|---|
 | **Il weekend in corso** | Quanti eventi del fine settimana sono già sul registro, chi ha già vinto, chi è in testa finora, e quando il registro è stato aggiornato l'ultima volta |
-| **Mazzi migliori** | I primi archetipi della classifica, con il loro impatto |
+| **Mazzi migliori** | I primi archetipi della classifica, con la loro rilevanza |
 | **Chi si muove** | Chi ha guadagnato e chi ha perso più quota di meta fra le ultime due settimane e le due precedenti |
 | **Carte del momento** | Le carte più giocate del campo, e quelle che rendono di più a chi le gioca |
 | **Prezzi in movimento** | Le carte che il mercato ha rivalutato o svalutato di più nelle ultime due settimane |
@@ -729,7 +729,7 @@ stampa sbagliata. Cliccando una carta si apre la sua pagina.
 
 ## Meta
 
-La classifica. Una riga per archetipo, ordinata per impatto.
+La classifica. Una riga per archetipo, ordinata per rilevanza.
 
 Sopra la classifica c'è **Cerca un mazzo**: scrivendo il nome di un leader o di
 una base la tabella mostra solo i mazzi che corrispondono, e **ognuno resta con
@@ -759,7 +759,7 @@ ripercorre le letture.
 
 Le quote sommano a cento su ognuna, perché è la stessa somma divisa in modo
 diverso. E su ogni grana valgono le stesse regole di sempre: vittorie smussate,
-impatto, rilevanza, vittorie sul meta, conversione.
+rilevanza, vittorie sul meta, conversione.
 
 **Su quali mazzi** — tutti, solo quelli che hanno chiuso in Top 8, solo i
 vincitori. Era un filtro sepolto nella barra e quasi nessuno lo trovava, ed è
@@ -770,11 +770,10 @@ numeratore e denominatore coincidono.
 
 **Le colonne** — sopra la tabella, da computer, ci sono i nomi delle colonne
 facoltative: si accendono e si spengono a piacere e la scelta resta anche
-cambiando pagina. Tre sono spente all'inizio: **Record**, cioè vittorie,
+cambiando pagina. Due sono spente all'inizio: **Record**, cioè vittorie,
 sconfitte e pareggi scritti per esteso — 57% su quattrocento match e 57% su nove
-sono lo stesso numero e non la stessa affermazione —, **Partite %**, le partite
-vinte invece dei match, e **Rilevanza %**, che serve soprattutto da peso per le
-vittorie sul meta e sta vicina alla Meta % accanto. Il mazzo e la posizione non si possono
+sono lo stesso numero e non la stessa affermazione — e **Partite %**, le partite
+vinte invece dei match. Il mazzo e la posizione non si possono
 spegnere: senza quei due la riga non è di nessuno. Da telefono non compaiono,
 perché lì ogni riga è già una scheda con ogni numero etichettato.
 
@@ -791,13 +790,12 @@ alle barre: la scala serve a confrontare, non a sostituirli.
 |---|---|
 | **#** | Posizione nell'ordinamento a schermo. Riordinando per un'altra colonna si rinumera |
 | **Mazzo** | Leader e base. Cliccando si apre il rendimento delle carte di quel mazzo |
-| **Impatto** | Meta % per i punti di Vittorie sul meta sopra il 50%. È l'ordine della classifica, per questo sta accanto al mazzo |
+| **Rilevanza %** | La quota di meta pesata per le vittorie. È l'ordine della classifica, per questo sta accanto al mazzo |
 | **Match** | Match giocati dai mazzi di quell'archetipo, bye esclusi |
 | **Vittorie %** | Match vinti, pareggio = mezza vittoria. Sotto la grezza |
 | **Vittorie sul meta %** | Le vittorie contro il campo pesato per rilevanza: vedi sotto. Sotto la grezza |
 | **Top 8 %** | Quota di conversione: vedi sotto |
 | **Meta %** | Quota di iscrizioni sul totale. La barra è piena al 15% |
-| **Rilevanza %** | La quota di meta pesata per le vittorie: vedi sotto. Spenta all'inizio |
 
 Sopra la tabella una riga dice cosa contano davvero le tre percentuali: due sono
 smussate e una è misurata solo su una parte del campo, e un'intestazione di
@@ -810,25 +808,7 @@ un formato maturo ha centinaia di archetipi, e disegnarli tutti insieme — ognu
 con la sua illustrazione — bloccava la pagina per qualche secondo all'apertura.
 In fondo è scritto quanti se ne stanno vedendo sul totale.
 
-### Impatto, rilevanza e vittorie sul meta
-
-**Impatto** — la quota di meta per i punti di vittorie sul meta sopra il 50%:
-
-`Impatto = Meta % × (Vittorie sul meta % − 50)`
-
-Un mazzo al 5% del campo che vince il 54% contro il meta vale 5 × 4 = 20. Si
-rifà a mano dalle due colonne accanto, e **lo zero è il metro**: un mazzo
-esattamente in pari vale zero per quanto sia giocato, uno che perde va sotto zero
-e finisce in fondo, uno che vince sale tanto quanto è giocato e quanto vince.
-Raddoppiare la quota o raddoppiare il vantaggio sul 50% conta allo stesso modo.
-Risponde a **quali mazzi tolgono più vittorie al campo**, che è la domanda di chi
-sceglie cosa giocare; il segno è colorato come le vittorie da cui viene.
-
-È l'ordine della classifica perché le altre due misure, da sole, non tengono
-insieme presenza e risultati. La rilevanza ordina quasi solo per presenza (vedi
-sotto), e un mazzo che perde ma è giocato ovunque resterebbe in alto. Le
-vittorie sul meta da sole metterebbero in cima un mazzo con venti match e una
-manciata di iscrizioni.
+### Rilevanza e vittorie sul meta
 
 **Rilevanza %** — la quota di meta di un mazzo moltiplicata per la sua
 percentuale di vittorie, divisa per la somma dello stesso prodotto su tutti i
@@ -844,9 +824,13 @@ media del campo; più bassa, uno che vince meno. Due mazzi con la stessa quota s
 separano per le vittorie, e un mazzo fortissimo che quasi nessuno gioca resta
 comunque sotto uno buono che gioca mezza sala. Le vittorie usate sono quelle
 smussate, così un mazzo portato una volta che ha vinto tutto non pesa quanto uno
-portato due volte. Le percentuali di vittoria stanno quasi tutte in una fascia
-stretta intorno al 50%, quindi la rilevanza resta vicina alla quota: è il peso
-giusto per le vittorie sul meta, non un ordine.
+portato due volte.
+
+Le percentuali di vittoria stanno quasi tutte in una fascia stretta intorno al
+50%, quindi **la rilevanza resta vicina alla quota**: dice cosa si incontrerà,
+non cosa vince. Per vedere chi vince si ordina per **Vittorie sul meta %**,
+guardando i match accanto: anche smussata, in cima può finire un mazzo con
+pochi match e una manciata di iscrizioni.
 
 **Vittorie sul meta %** — la percentuale di vittorie contro il campo **pesato
 per rilevanza**, invece che contro gli avversari che il mazzo ha incontrato per
@@ -874,7 +858,7 @@ Con un filtro su *Su quali mazzi* il campo che pesa è quello filtrato: guardand
 solo il Top 8, le vittorie sul meta pesano gli avversari con la rilevanza che
 hanno fra i mazzi del Top 8.
 
-**Il Top 8 % non entra in nessuna delle tre.** È informativo e ordinabile.
+**Il Top 8 % non entra in nessuna delle due.** È informativo e ordinabile.
 
 ### Come leggere il Top 8 %
 
@@ -1003,7 +987,7 @@ sotto quella larghezza tornano una per riga, perché i due grafici di una scheda
 tengono un rapporto fisso fra larghezza e altezza e in una colonna stretta una
 settimana di movimento sarebbe un paio di pixel.
 
-**Si possono scegliere gli archetipi** invece di prendere i primi per impatto:
+**Si possono scegliere gli archetipi** invece di prendere i primi per rilevanza:
 fino a sei, cercandoli per nome. Senza, la pagina mostra i primi della
 classifica, che è la risposta giusta finché la domanda è «cosa si sta muovendo» e
 quella sbagliata quando la domanda è «come sta andando il mio mazzo».

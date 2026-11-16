@@ -208,32 +208,20 @@ la quota di ogni mazzo sembrerebbe salire senza che sia cambiato niente.
 
 ---
 
-## L'impatto, la rilevanza e le vittorie sul meta
+## La rilevanza e le vittorie sul meta
 
-La classifica è ordinata per **Impatto**, che si costruisce dalle altre due:
-**Vittorie sul meta %**, che usa la **Rilevanza %** come peso. Nessuna delle tre
-ha costanti decise a mano.
+La classifica è ordinata per **Rilevanza %**. Accanto c'è **Vittorie sul meta
+%**, che usa la rilevanza come peso. Nessuna delle due ha costanti decise a mano.
 
-### Impatto
+Sono due risposte a due domande diverse, e restano separate. La rilevanza dice
+**cosa si incontrerà**: le percentuali di vittoria stanno quasi tutte in una
+fascia stretta intorno al 50%, quindi resta vicina alla quota. Le vittorie sul
+meta dicono **cosa vince**, e si leggono ordinando per quella colonna.
 
-```
-Impatto = Meta % × (Vittorie sul meta % − 50)
-```
-
-Risponde a **"quali mazzi tolgono più vittorie al campo"**. Lo zero è il metro:
-un mazzo in pari vale zero per quanto sia giocato, uno che perde va sotto zero,
-e raddoppiare la quota o raddoppiare il vantaggio sul 50% conta allo stesso modo.
-Si rifà a mano dalle due colonne accanto.
-
-Perché non ordinare per rilevanza: le percentuali di vittoria stanno quasi tutte
-in una fascia stretta intorno al 50%, quindi moltiplicarci la quota la sposta di
-poco, e la rilevanza finisce per ordinare quasi solo per presenza — un mazzo che
-perde ma è giocato ovunque resta in alto. Perché non ordinare per vittorie sul
-meta: anche smussate, in cima andrebbe un mazzo con una manciata di iscrizioni.
-Lo scarto dal 50% è la parte della percentuale che dice qualcosa, e moltiplicato
-per la quota tiene insieme le due cose.
-
-A pari impatto vale la rilevanza, poi le iscrizioni.
+Un punteggio unico che tenesse insieme le due cose (quota per punti sopra il
+50%) è stato provato e tolto: un mazzo giocato ovunque al 49% finiva in fondo,
+uno raro che vince non compariva, e non era chiaro a quale domanda rispondesse
+l'ordine.
 
 ### Rilevanza
 
@@ -303,7 +291,7 @@ non pesa.
 
 ### Cosa non entra
 
-Il **Top 8 %** è informativo e ordinabile, ma non entra in nessuna delle tre:
+Il **Top 8 %** è informativo e ordinabile, ma non entra in nessuna delle due:
 dipende troppo da quali eventi un mazzo è stato portato, ed è la colonna che il
 filtro *Piazzamento* rende priva di senso.
 
