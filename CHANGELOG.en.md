@@ -6,6 +6,18 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.24.0] - 2026-11-16
+
+### Changed
+
+- **The standings are back in relevance order.** The impact introduced in
+  1.23.0 folded two questions into one number: a deck played everywhere that
+  wins 49% sank to the bottom, and one that wins but is rarely played never
+  showed up. The two questions now stay apart. **Relevance %**, beside the name,
+  says what you will face and is the default order. To see who wins, sort by
+  **Meta win %**, with an eye on the matches beside it. The Impact column is
+  gone, from the CSV too.
+
 ## [1.23.0] - 2026-11-16
 
 ### Changed

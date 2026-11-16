@@ -206,11 +206,12 @@ Three data-model facts that decide whether a query is correct:
   expressions fall back to the raw scraped name, so an unresolved deck still
   counts; `MetaManager` drops only entries that are `Unknown`/`Unknown`.
 
-`MetaManager.getDeckScores` ranks archetypes by `metaImpact`: meta share ×
-(`metaWinPercentage` − 50), so a deck at 50% is zero however popular and a
-losing one sorts below it. `metaRelevance` (meta share × smoothed win rate,
-normalised to sum to 100) is the weight inside the meta win rate, not the order:
-win rates sit so close to 50% that it ranks by presence alone. Win rate is
+`MetaManager.getDeckScores` ranks archetypes by `metaRelevance`: meta share ×
+smoothed win rate, normalised so the column sums to 100. It answers "what will I
+face" and sits close to the share; "what wins" is a sort by
+`metaWinPercentage`. Do not fold the two back into one score: share × (meta win
+rate − 50) shipped in 1.23.0 and was withdrawn in 1.24.0, because a popular deck
+at 49% sank to the bottom and nobody could say what the order meant. Win rate is
 Bayesian-smoothed toward 50% with a prior sized from the spread of the field
 (`shrinkage`), so a 3-game deck can't top the table — both `rawWinPercentage`
 and smoothed `winPercentage` are returned. `metaWinPercentage` is the win rate

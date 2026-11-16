@@ -695,7 +695,7 @@
 		topics={[
 			{ topic: 'cards', label: m.method_topic_cards() },
 			{ topic: 'win', label: m.meta_win_rate() },
-			{ topic: 'relevance', label: m.meta_impact() },
+			{ topic: 'relevance', label: m.meta_relevance() },
 			{ topic: 'sample', label: m.method_topic_sample() }
 		]}
 	/>

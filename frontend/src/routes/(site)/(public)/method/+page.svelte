@@ -39,7 +39,6 @@
 			id: 'relevance',
 			title: m.method_relevance_title(),
 			paragraphs: [
-				m.method_relevance_impact(),
 				m.method_relevance_p1(),
 				m.method_relevance_p2(),
 				m.method_relevance_p3(),
