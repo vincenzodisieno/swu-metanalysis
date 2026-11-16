@@ -7,6 +7,7 @@ import localeService from '#services/locale_service'
 import transactionService from '#services/transaction_service'
 import type { ListFilter } from '#constants/list_query'
 import { cardKey } from '#constants/cards'
+import { mainDeckSize } from '#constants/star_wars'
 import type { EntryCardEntry } from '#managers/entry_manager'
 
 type CardSummary = NonNullable<EntryCardEntry['card']>
@@ -38,6 +39,8 @@ export type DeckSuggestion = {
   side: SuggestedSlot[]
   mainCount: number
   sideCount: number
+  /** What the base asks the main deck to hold; see mainDeckSize. */
+  mainSize: number
   swudb: SwudbDeck
   /** Names no printing answered for, which the swudb export therefore leaves out. */
   unresolved: string[]
@@ -57,14 +60,13 @@ export default class DeckSuggestionManager {
     const meta = new MetaManager()
     const report = await meta.getDeckCards(leader, base, filters)
     const printings = await meta.getArchetypePrintings(leader, base, filters)
-    const deck = suggestDeck(report)
+    const identity = await this.cards([printings.leaderCardId, printings.baseCardId])
+    const mainSize = mainDeckSize(identity.find((card) => card.id === printings.baseCardId))
+    const deck = suggestDeck(report, mainSize)
 
     const names = [...deck.main, ...deck.side].map((slot) => slot.name)
     const resolved = await new CardManager().resolveByName(names)
-    const translated = await this.withTranslations([
-      ...resolved.values(),
-      ...(await this.cards([printings.leaderCardId, printings.baseCardId])),
-    ])
+    const translated = await this.withTranslations([...resolved.values(), ...identity])
 
     const slot = (card: SuggestedCard): SuggestedSlot => {
       // Keyed by the normalised name, the way every resolution in the app is.
@@ -96,6 +98,7 @@ export default class DeckSuggestionManager {
       side,
       mainCount: deck.mainCount,
       sideCount: deck.sideCount,
+      mainSize,
       swudb: {
         metadata: { name: `${leader} - ${base}`, author: 'metanalysis' },
         leader: leaderId ? { id: leaderId, count: 1 } : null,

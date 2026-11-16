@@ -1,8 +1,12 @@
 import type { DeckCardStats, DeckCardsReport } from '#managers/meta_manager'
 import { shrinkage } from '#managers/meta_manager'
+import { MAIN_DECK_SIZE } from '#constants/star_wars'
 
-/** A legal main deck is fifty cards, and the field plays exactly fifty. */
-export const MAIN_SIZE = 50
+/**
+ * A legal main deck is fifty cards, and the field plays exactly what its base
+ * asks for - fifty, unless the base moves it; see mainDeckSize.
+ */
+export const MAIN_SIZE = MAIN_DECK_SIZE
 export const SIDE_SIZE = 10
 export const MAX_COPIES = 3
 
@@ -71,7 +75,7 @@ const successes = (split: Split) => (split.games * split.winPercentage) / 100
 const spread = (rate: number, games: number) => Math.sqrt((rate * (1 - rate)) / Math.max(games, 1))
 
 /**
- * The fifty and the ten an archetype's own results point at.
+ * The main deck and the ten an archetype's own results point at.
  *
  * Two passes, because the question has two halves. What the archetype is - the
  * cards nearly every list runs - is not up for a vote: those go in first, at
@@ -173,7 +177,7 @@ export function evaluateCards(report: DeckCardsReport): {
   return { main: all('main'), side: all('side') }
 }
 
-export function suggestDeck(report: DeckCardsReport): SuggestedDeck {
+export function suggestDeck(report: DeckCardsReport, mainSize = MAIN_SIZE): SuggestedDeck {
   if (report.baseline.decks === 0) return { main: [], side: [], mainCount: 0, sideCount: 0 }
   const evaluated = evaluateCards(report)
 
@@ -190,7 +194,7 @@ export function suggestDeck(report: DeckCardsReport): SuggestedDeck {
   const main: SuggestedCard[] = []
   let mainCount = 0
   const take = (card: SuggestedCard, reason: SuggestionReason) => {
-    const room = MAIN_SIZE - mainCount
+    const room = mainSize - mainCount
     if (room <= 0) return
     const quantity = Math.min(card.quantity, room)
     main.push({ ...card, quantity, reason })
@@ -200,11 +204,11 @@ export function suggestDeck(report: DeckCardsReport): SuggestedDeck {
   for (const card of pillars) take(card, 'pillar')
   for (const card of choices) take(card, (card.edge ?? 0) > 0 ? 'performer' : 'filler')
 
-  // Short of fifty only when the archetype's lists hold too few distinct cards
-  // to fill one: the best of what is there gets the remaining copies.
+  // Short only when the archetype's lists hold too few distinct cards to fill
+  // one: the best of what is there gets the remaining copies.
   for (const card of [...main].sort((a, b) => (b.assured ?? 0) - (a.assured ?? 0))) {
-    if (mainCount >= MAIN_SIZE) break
-    const extra = Math.min(MAX_COPIES - card.quantity, MAIN_SIZE - mainCount)
+    if (mainCount >= mainSize) break
+    const extra = Math.min(MAX_COPIES - card.quantity, mainSize - mainCount)
     if (extra <= 0) continue
     card.quantity += extra
     mainCount += extra

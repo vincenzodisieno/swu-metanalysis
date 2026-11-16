@@ -6,6 +6,25 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.23.0] - 2026-11-16
+
+### Changed
+
+- **The standings are ordered by impact.** Relevance ranked almost by
+  attendance alone: win rates all sit close to 50%, and a deck that loses but is
+  everywhere stayed near the top. The new **Impact** column is the meta share
+  times the points of meta win rate above 50%: a deck that breaks even is worth
+  zero however many play it, one that loses goes below zero and to the bottom.
+  Relevance and meta win rate stay as columns. *Meta over time*, the matchup
+  matrix and the top decks on the home page follow the new order too.
+
+### Fixed
+
+- **The suggested list keeps to bases that change the number of cards.** With
+  Data Vault the main deck is 60 cards, with Thermal Oscillator 45; it used to be
+  50 every time. The same goes for checking an imported list, which flagged a
+  45-card main as short and accepted a 50-card Data Vault.
+
 ## [1.22.0] - 2026-11-16
 
 ### Changed

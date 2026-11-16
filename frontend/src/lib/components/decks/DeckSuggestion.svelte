@@ -10,6 +10,7 @@
 	import CardName from '$lib/components/common/CardName.svelte';
 	import DeckExportBar from '$lib/components/decks/DeckExportBar.svelte';
 	import type { Snippet } from 'svelte';
+	import { MAIN_DECK_SIZE } from '$shared/star_wars';
 
 	type Suggestion = Registry['meta.meta.deck_suggestion']['types']['response']['data'];
 	type Slot = Suggestion['main'][number];
@@ -217,6 +218,13 @@
 				<h3 class="text-sm font-semibold">
 					{m.suggestion_main({ count: suggestion.mainCount })}
 				</h3>
+				<!-- Said only where the base moves it: a reader counting sixty cards
+					 in a format of fifty would otherwise take it for a mistake. -->
+				{#if suggestion.mainSize !== MAIN_DECK_SIZE}
+					<p class="-mt-2 text-xs text-muted-foreground">
+						{m.suggestion_main_size({ size: suggestion.mainSize })}
+					</p>
+				{/if}
 				{#each groups as group (group.reason)}
 					<div class="flex flex-col gap-1">
 						<div class="flex items-baseline justify-between gap-2">

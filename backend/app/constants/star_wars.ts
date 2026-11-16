@@ -7,6 +7,26 @@
  */
 export const MAX_COPIES = 3
 
+/** The main deck the rules ask for before a base moves it. */
+export const MAIN_DECK_SIZE = 50
+
+const DECK_SIZE_RULE = /minimum deck size is (increased|decreased) by (\d+)/i
+
+/**
+ * The main deck a base asks for.
+ *
+ * Read off the card's own text rather than listed by name: Data Vault says
+ * "increased by 10" and Thermal Oscillator "decreased by 5", and the next base
+ * that moves the number will say it the same way - a list of names would be
+ * wrong from the day that set is imported.
+ */
+export function mainDeckSize(base: { text?: string | null } | null | undefined): number {
+  const rule = base?.text ? DECK_SIZE_RULE.exec(base.text) : null
+  if (!rule) return MAIN_DECK_SIZE
+  const by = Number(rule[2])
+  return rule[1].toLowerCase() === 'increased' ? MAIN_DECK_SIZE + by : MAIN_DECK_SIZE - by
+}
+
 export const ASPECTS = ['Vigilance', 'Command', 'Aggression', 'Cunning'] as const
 
 export type Aspect = (typeof ASPECTS)[number]

@@ -208,10 +208,32 @@ la quota di ogni mazzo sembrerebbe salire senza che sia cambiato niente.
 
 ---
 
-## La rilevanza e le vittorie sul meta
+## L'impatto, la rilevanza e le vittorie sul meta
 
-La classifica è ordinata per **Rilevanza %**. Accanto c'è **Vittorie sul meta
-%**, che usa la rilevanza come peso. Nessuna delle due ha costanti decise a mano.
+La classifica è ordinata per **Impatto**, che si costruisce dalle altre due:
+**Vittorie sul meta %**, che usa la **Rilevanza %** come peso. Nessuna delle tre
+ha costanti decise a mano.
+
+### Impatto
+
+```
+Impatto = Meta % × (Vittorie sul meta % − 50)
+```
+
+Risponde a **"quali mazzi tolgono più vittorie al campo"**. Lo zero è il metro:
+un mazzo in pari vale zero per quanto sia giocato, uno che perde va sotto zero,
+e raddoppiare la quota o raddoppiare il vantaggio sul 50% conta allo stesso modo.
+Si rifà a mano dalle due colonne accanto.
+
+Perché non ordinare per rilevanza: le percentuali di vittoria stanno quasi tutte
+in una fascia stretta intorno al 50%, quindi moltiplicarci la quota la sposta di
+poco, e la rilevanza finisce per ordinare quasi solo per presenza — un mazzo che
+perde ma è giocato ovunque resta in alto. Perché non ordinare per vittorie sul
+meta: anche smussate, in cima andrebbe un mazzo con una manciata di iscrizioni.
+Lo scarto dal 50% è la parte della percentuale che dice qualcosa, e moltiplicato
+per la quota tiene insieme le due cose.
+
+A pari impatto vale la rilevanza, poi le iscrizioni.
 
 ### Rilevanza
 
@@ -281,7 +303,7 @@ non pesa.
 
 ### Cosa non entra
 
-Il **Top 8 %** è informativo e ordinabile, ma non entra in nessuna delle due:
+Il **Top 8 %** è informativo e ordinabile, ma non entra in nessuna delle tre:
 dipende troppo da quali eventi un mazzo è stato portato, ed è la colonna che il
 filtro *Piazzamento* rende priva di senso.
 

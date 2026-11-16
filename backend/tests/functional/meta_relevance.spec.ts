@@ -125,6 +125,7 @@ type Row = {
   metaPercentage: number
   winPercentage: number
   metaRelevance: number
+  metaImpact: number
   metaWinPercentage: number
   rawMetaWinPercentage: number | null
 }
@@ -143,10 +144,7 @@ function rowOf(rows: Row[], archetype: { leader: string; base: string }): Row {
 }
 
 test.group('Meta relevance and meta win rate', () => {
-  test('relevance is share times win rate over the field, and orders the table', async ({
-    client,
-    assert,
-  }) => {
+  test('relevance is share times win rate over the field', async ({ client, assert }) => {
     await seed()
 
     const response = await client.get('/api/v1/meta/deck-scores').qs(q())
@@ -165,12 +163,45 @@ test.group('Meta relevance and meta win rate', () => {
     for (const row of rows) {
       assert.closeTo(row.metaRelevance, (product(row) / total) * 100, 0.05, row.leader)
     }
+  })
 
-    const order = rows.map((row) => row.metaRelevance)
+  test('the table is ordered by share times the edge over 50', async ({ client, assert }) => {
+    await seed()
+
+    const response = await client.get('/api/v1/meta/deck-scores').qs(q())
+    const rows = response.body().data as Row[]
+
+    for (const row of rows) {
+      // Recomputed from the two rounded columns, so off by their rounding.
+      assert.closeTo(
+        row.metaImpact,
+        row.metaPercentage * (row.metaWinPercentage - 50),
+        0.5,
+        row.leader
+      )
+    }
+    const order = rows.map((row) => row.metaImpact)
     assert.deepEqual(
       order,
       [...order].sort((a, b) => b - a)
     )
+  })
+
+  test('a deck that loses ranks below one that breaks even, however many play it', async ({
+    client,
+    assert,
+  }) => {
+    await seed()
+
+    const response = await client.get('/api/v1/meta/deck-scores').qs(q())
+    const rows = response.body().data as Row[]
+    const popular = rowOf(rows, POPULAR)
+    const idle = rowOf(rows, IDLE)
+
+    // Relevance alone would have put it first of the two.
+    assert.isAbove(popular.metaRelevance, idle.metaRelevance)
+    assert.isBelow(popular.metaImpact, 0)
+    assert.isAbove(rows.indexOf(popular), rows.indexOf(idle))
   })
 
   test('a deck whose wins came against the decks that weigh least reads lower', async ({
