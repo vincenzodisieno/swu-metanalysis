@@ -155,11 +155,12 @@
 		deck: (deck) => `${deck.leader} ${deck.base}`,
 		matches: (deck) => deck.totalMatches,
 		win: (deck) => deck.winPercentage,
+		metaWin: (deck) => deck.metaWinPercentage,
 		meta: (deck) => deck.metaPercentage,
 		// The shrunk rate, not the raw one: a deck taken to a single event and cut
 		// once is a 100% converter on the raw number and would head the table.
 		conversion: (deck) => deck.conversionPercentage ?? -1,
-		total: (deck) => deck.totalScore
+		relevance: (deck) => deck.metaRelevance
 	};
 
 	const rows = $derived.by(() => {
@@ -208,8 +209,8 @@
 	const reveal = createReveal(CARD_PAGE_SIZE);
 	const cards = $derived(shown.slice(0, reveal.count));
 
-	/** MetaManager caps meta share at 15% when scoring; the bar shows that
-	 *  ceiling rather than hiding it. */
+	/** The bar is full at 15%: past that a deck is the one to beat whatever its
+	 *  exact share, and a scale that kept growing would flatten every other row. */
 	const META_SHARE_CAP = 15;
 
 	/** Read off the scope rather than fixed: see confidenceFloor. */
@@ -234,11 +235,27 @@
 	 * asks of it - and storing it on the server would mean a request before the
 	 * table can be drawn.
 	 */
-	const COLUMN_KEYS = ['matches', 'record', 'win', 'games', 'conversion', 'meta', 'total'] as const;
+	const COLUMN_KEYS = [
+		'matches',
+		'record',
+		'win',
+		'metaWin',
+		'games',
+		'conversion',
+		'meta',
+		'relevance'
+	] as const;
 
 	type ColumnKey = (typeof COLUMN_KEYS)[number];
 
-	const DEFAULT_COLUMNS: ColumnKey[] = ['matches', 'win', 'conversion', 'meta', 'total'];
+	const DEFAULT_COLUMNS: ColumnKey[] = [
+		'matches',
+		'win',
+		'metaWin',
+		'conversion',
+		'meta',
+		'relevance'
+	];
 
 	const COLUMN_STORE = 'meta.columns';
 
@@ -251,7 +268,13 @@
 		try {
 			const stored = localStorage.getItem(COLUMN_STORE);
 			if (!stored) return;
-			const wanted = JSON.parse(stored) as string[];
+			/* The ranking column used to be the score: a reader who had it on
+			   wanted the ranking figure, which is now these two. Dropped silently
+			   instead, the table would have lost its order column for exactly the
+			   people who had bothered to choose. */
+			const wanted = (JSON.parse(stored) as string[]).flatMap((key) =>
+				key === 'total' ? ['metaWin', 'relevance'] : [key]
+			);
 			const known = COLUMN_KEYS.filter((key) => wanted.includes(key));
 			if (known.length > 0) columns = known;
 		} catch {
@@ -275,10 +298,11 @@
 		matches: m.meta_matches,
 		record: m.meta_record,
 		win: m.meta_win_rate,
+		metaWin: m.meta_meta_win_rate,
 		games: m.meta_game_win_rate,
 		conversion: m.meta_conversion,
 		meta: m.meta_share,
-		total: m.meta_total_score
+		relevance: m.meta_relevance
 	};
 
 	/**
@@ -293,6 +317,7 @@
 		{ key: 'matches', header: m.meta_matches(), cell: matchesCell, sortField: 'matches' },
 		{ key: 'record', header: m.meta_record(), cell: recordCell },
 		{ key: 'win', header: m.meta_win_rate(), cell: winCell, sortField: 'win' },
+		{ key: 'metaWin', header: m.meta_meta_win_rate(), cell: metaWinCell, sortField: 'metaWin' },
 		{ key: 'games', header: m.meta_game_win_rate(), cell: gamesCell },
 		{
 			key: 'conversion',
@@ -303,11 +328,11 @@
 		},
 		{ key: 'meta', header: m.meta_share(), cell: metaCell, sortField: 'meta' },
 		{
-			key: 'total',
-			header: m.meta_total_score(),
-			cell: totalCell,
+			key: 'relevance',
+			header: m.meta_relevance(),
+			cell: relevanceCell,
 			class: 'text-right',
-			sortField: 'total'
+			sortField: 'relevance'
 		}
 	]);
 
@@ -327,21 +352,24 @@
 		{ label: m.csv_draws(), value: (deck) => deck.matchDraws },
 		{ label: m.csv_win(), value: (deck) => deck.winPercentage },
 		{ label: m.csv_win_raw(), value: (deck) => deck.rawWinPercentage },
+		{ label: m.csv_meta_win(), value: (deck) => deck.metaWinPercentage },
+		{ label: m.csv_meta_win_raw(), value: (deck) => deck.rawMetaWinPercentage },
 		{ label: m.csv_games_win(), value: (deck) => deck.gameWinPercentage },
 		{ label: m.csv_meta(), value: (deck) => deck.metaPercentage },
 		{ label: m.csv_conversion(), value: (deck) => deck.conversionPercentage },
-		{ label: m.csv_score(), value: (deck) => deck.totalScore }
+		{ label: m.csv_relevance(), value: (deck) => deck.metaRelevance }
 	];
 
 	/** The orders worth offering where there are no column headers to click. */
 	const SORTS = $derived([
-		{ field: 'total', label: m.meta_total_score() },
+		{ field: 'relevance', label: m.meta_relevance() },
 		{ field: 'meta', label: m.meta_share() },
 		{ field: 'win', label: m.meta_win_rate() },
+		{ field: 'metaWin', label: m.meta_meta_win_rate() },
 		{ field: 'conversion', label: m.meta_conversion() }
 	]);
 
-	const activeSort = $derived(query.sort[0]?.field ?? 'total');
+	const activeSort = $derived(query.sort[0]?.field ?? 'relevance');
 
 	/** The ceiling on placement in force, for the warning that goes with it. */
 	const placementCut = $derived.by(() => {
@@ -370,13 +398,6 @@
 		if (pct >= 52) return 'text-success';
 		if (pct <= 48) return 'text-destructive';
 		return 'text-foreground';
-	}
-
-	function scoreBreakdown(deck: DeckScore): string {
-		return m.meta_score_breakdown({
-			win: deck.winScore.toFixed(1),
-			meta: deck.metaScore.toFixed(1)
-		});
 	}
 
 	/**
@@ -592,13 +613,24 @@
 	</div>
 {/snippet}
 
-{#snippet totalCell(deck: DeckScore)}
-	<!-- The score, and nothing else. Two more numbers explaining how it was
-		 reached belong to whoever goes looking for them, and printing them under
-		 every row made the busiest column on the table the one nobody reads. -->
-	<span class="font-semibold tabular-nums" title={scoreBreakdown(deck)}>
-		{deck.totalScore.toFixed(1)}
-	</span>
+<!-- Coloured on the same thresholds as the win rate it is read against: the
+	 two sit side by side, and a deck that is green on one and red on the other
+	 is the finding. -->
+{#snippet metaWinCell(deck: DeckScore)}
+	<div class="flex flex-col">
+		<span class="font-medium tabular-nums {winClass(deck.metaWinPercentage)}">
+			{deck.metaWinPercentage.toFixed(1)}%
+		</span>
+		<span class="text-sm text-muted-foreground tabular-nums">
+			{deck.rawMetaWinPercentage === null
+				? m.meta_meta_win_none()
+				: `${deck.rawMetaWinPercentage.toFixed(1)}% ${m.meta_win_raw_hint()}`}
+		</span>
+	</div>
+{/snippet}
+
+{#snippet relevanceCell(deck: DeckScore)}
+	<span class="font-semibold tabular-nums">{deck.metaRelevance.toFixed(2)}%</span>
 {/snippet}
 
 {#snippet deckCard(deck: DeckScore, rank: number)}
@@ -627,27 +659,45 @@
 				</div>
 			</div>
 		</div>
-		<div class="grid grid-cols-4 gap-2 border-t border-border pt-2 text-sm">
-			<Stat
-				label={m.meta_total_score()}
-				value={deck.totalScore.toFixed(1)}
-				valueClass="font-semibold"
-			/>
-			<Stat label={m.meta_share()} value="{deck.metaPercentage.toFixed(1)}%" />
-			<Stat
-				label={m.meta_win_rate()}
-				value="{deck.winPercentage.toFixed(1)}%"
-				valueClass={winClass(deck.winPercentage)}
-			/>
-			<Stat
-				label={m.meta_conversion()}
-				value={deck.conversionPercentage === null
-					? '—'
-					: `${deck.conversionPercentage.toFixed(1)}%`}
-				valueClass={deck.conversionPercentage === null
-					? ''
-					: weakClass(deck.conversionEntries, minConversionEntries)}
-			/>
+		<!-- Three shares over two rates: the two win rates are read against each
+			 other, so they share a row, and a half-width cell is what fits
+			 "Vittorie sul meta %" at 390px without cutting it short. -->
+		<div class="grid grid-cols-6 gap-2 border-t border-border pt-2 text-sm">
+			<div class="col-span-2">
+				<Stat
+					label={m.meta_relevance()}
+					value="{deck.metaRelevance.toFixed(2)}%"
+					valueClass="font-semibold"
+				/>
+			</div>
+			<div class="col-span-2">
+				<Stat label={m.meta_share()} value="{deck.metaPercentage.toFixed(1)}%" />
+			</div>
+			<div class="col-span-2">
+				<Stat
+					label={m.meta_conversion()}
+					value={deck.conversionPercentage === null
+						? '—'
+						: `${deck.conversionPercentage.toFixed(1)}%`}
+					valueClass={deck.conversionPercentage === null
+						? ''
+						: weakClass(deck.conversionEntries, minConversionEntries)}
+				/>
+			</div>
+			<div class="col-span-3">
+				<Stat
+					label={m.meta_win_rate()}
+					value="{deck.winPercentage.toFixed(1)}%"
+					valueClass={winClass(deck.winPercentage)}
+				/>
+			</div>
+			<div class="col-span-3">
+				<Stat
+					label={m.meta_meta_win_rate()}
+					value="{deck.metaWinPercentage.toFixed(1)}%"
+					valueClass={winClass(deck.metaWinPercentage)}
+				/>
+			</div>
 		</div>
 		<p class="text-xs text-muted-foreground tabular-nums">
 			{m.meta_card_footnote({
@@ -778,7 +828,7 @@
 			{ topic: 'win', label: m.meta_win_rate() },
 			{ topic: 'share', label: m.meta_share() },
 			{ topic: 'conversion', label: m.meta_conversion() },
-			{ topic: 'score', label: m.meta_total_score() },
+			{ topic: 'relevance', label: m.meta_relevance() },
 			{ topic: 'sample', label: m.method_topic_sample() }
 		]}
 	/>
@@ -858,9 +908,9 @@
 								<Skeleton class="h-3 w-1/2" />
 							</div>
 						</div>
-						<div class="grid grid-cols-4 gap-2 border-t border-border pt-2">
-							{#each { length: 4 }, cell (cell)}
-								<Skeleton class="h-6 w-full" />
+						<div class="grid grid-cols-6 gap-2 border-t border-border pt-2">
+							{#each { length: 5 }, cell (cell)}
+								<Skeleton class="h-6 w-full {cell < 3 ? 'col-span-2' : 'col-span-3'}" />
 							{/each}
 						</div>
 					</div>

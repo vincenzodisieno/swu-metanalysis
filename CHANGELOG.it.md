@@ -12,6 +12,27 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.22.0] - 2026-11-16
+
+### Cambiato
+
+- **La classifica è ordinata per rilevanza, non più per punteggio.** La colonna
+  *Totale*, il punteggio da 0 a 100 con pesi decisi a mano, non c'è più. Al suo
+  posto **Rilevanza %**: la quota di meta di un mazzo moltiplicata per le sue
+  vittorie, in percentuale sul totale del campo. Somma a cento come la quota e si
+  legge contro di lei: sopra vuol dire un mazzo che vince più della media, sotto
+  uno che vince meno. Anche *Meta nel tempo*, la matrice degli scontri e i mazzi
+  migliori in home seguono questo ordine.
+
+### Aggiunto
+
+- **Vittorie sul meta %**, nella classifica e sulla pagina di ogni mazzo: la
+  percentuale di vittorie contro il campo pesato per rilevanza, invece che contro
+  gli avversari incontrati per caso. Si confronta con le Vittorie % dello stesso
+  mazzo: più alta vuol dire che batte proprio i mazzi che contano, più bassa che
+  il suo record è fatto contro avversari poco giocati. I matchup con pochi match
+  sono smussati; sotto c'è la versione grezza. Ci sono anche nel CSV.
+
 ## [1.21.0] - 2026-11-15
 
 ### Aggiunto

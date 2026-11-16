@@ -695,7 +695,7 @@
 		topics={[
 			{ topic: 'cards', label: m.method_topic_cards() },
 			{ topic: 'win', label: m.meta_win_rate() },
-			{ topic: 'score', label: m.meta_total_score() },
+			{ topic: 'relevance', label: m.meta_relevance() },
 			{ topic: 'sample', label: m.method_topic_sample() }
 		]}
 	/>
@@ -729,7 +729,7 @@
 			<!-- Every figure carries the sample it rests on, in the line under it.
 				 A percentage on its own is the thing this site exists not to show. -->
 			{#if !data.outOfScope}
-				<div class="grid min-w-0 flex-1 grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-5">
+				<div class="grid min-w-0 flex-1 grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 2xl:grid-cols-6">
 					{@render figure(
 						m.archetype_rank(),
 						`#${data.rank}`,
@@ -739,6 +739,16 @@
 						m.meta_win_rate(),
 						`${deck.winPercentage.toFixed(1)}%`,
 						`${deck.rawWinPercentage.toFixed(1)}% ${m.meta_win_raw_hint()}`
+					)}
+					<!-- Beside the win rate it is read against: the gap between the two
+						 is whether this deck's record was made against the decks that
+						 matter. -->
+					{@render figure(
+						m.meta_meta_win_rate(),
+						`${deck.metaWinPercentage.toFixed(1)}%`,
+						deck.rawMetaWinPercentage === null
+							? m.meta_meta_win_none()
+							: `${deck.rawMetaWinPercentage.toFixed(1)}% ${m.meta_win_raw_hint()}`
 					)}
 					{@render figure(
 						m.meta_conversion(),

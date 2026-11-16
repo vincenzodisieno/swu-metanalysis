@@ -36,13 +36,13 @@
 			paragraphs: [m.method_share_p1(), m.method_share_p2()]
 		},
 		{
-			id: 'score',
-			title: m.method_score_title(),
+			id: 'relevance',
+			title: m.method_relevance_title(),
 			paragraphs: [
-				m.method_score_p1(),
-				m.method_score_p2(),
-				m.method_score_p3(),
-				m.method_score_p4()
+				m.method_relevance_p1(),
+				m.method_relevance_p2(),
+				m.method_relevance_p3(),
+				m.method_relevance_p4()
 			]
 		},
 		{

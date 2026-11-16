@@ -206,11 +206,16 @@ Three data-model facts that decide whether a query is correct:
   expressions fall back to the raw scraped name, so an unresolved deck still
   counts; `MetaManager` drops only entries that are `Unknown`/`Unknown`.
 
-`MetaManager.getDeckScores` scores archetypes out of 100: a log-scaled meta
-share capped at 15% (weight 40) plus a logistic win-rate edge over 50% (weight
-60). Win rate is Bayesian-smoothed toward 50% with a prior sized from the
-average game count of established decks, so a 3-game deck can't top the table —
-both `rawWinPercentage` and smoothed `winPercentage` are returned.
+`MetaManager.getDeckScores` ranks archetypes by `metaRelevance`: meta share ×
+smoothed win rate, normalised so the column sums to 100. Win rate is
+Bayesian-smoothed toward 50% with a prior sized from the spread of the field
+(`shrinkage`), so a 3-game deck can't top the table — both `rawWinPercentage`
+and smoothed `winPercentage` are returned. `metaWinPercentage` is the win rate
+against the field weighted by relevance: each matchup's departure from its
+deck's record is shrunk toward zero and added to the smoothed rate, and an
+opponent never met counts at that rate (`metaWinRates`; `rawMetaWinPercentage`
+is the unshrunk weighted mean over opponents met). It costs one extra
+player × opponent query per call. There is no hand-weighted score any more.
 
 ### Deck tools
 

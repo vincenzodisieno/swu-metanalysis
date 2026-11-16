@@ -59,8 +59,8 @@
 	/**
 	 * The meta-share axis always reaches this, whatever the data does.
 	 *
-	 * The same 15% the meta table's bar is full at and the score stops counting
-	 * at, so a plot here and a bar there mean the same height. Before, the top
+	 * The same 15% the meta table's bar is full at, so a plot here and a bar
+	 * there mean the same height. Before, the top
 	 * of the axis was whatever the 98th percentile happened to be, which moved
 	 * every time the field did - two visits a week apart drew the same deck at
 	 * two different heights - and clipped the dominant archetype, the one plot
