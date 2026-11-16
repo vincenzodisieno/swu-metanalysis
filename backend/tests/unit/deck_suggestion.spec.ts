@@ -194,6 +194,26 @@ test.group('A list from the archetype', () => {
     assert.notInclude(names, 'Habit')
   })
 
+  test('a base that moves the deck size moves the suggestion with it', ({ assert }) => {
+    const shapes: Shape[] = [
+      ...STAPLES,
+      { name: 'Flex A', main: { 3: [30, 750, 57] } },
+      { name: 'Flex B', main: { 3: [30, 750, 56] } },
+      { name: 'Flex C', main: { 3: [30, 750, 55] } },
+      { name: 'Flex D', main: { 3: [30, 750, 54] } },
+      { name: 'Flex E', main: { 2: [30, 750, 53] } },
+    ]
+
+    for (const size of [45, 60]) {
+      const deck = suggestDeck(report(shapes), size)
+      assert.equal(deck.mainCount, size)
+      assert.equal(
+        deck.main.reduce((sum, card) => sum + card.quantity, 0),
+        size
+      )
+    }
+  })
+
   test('an archetype with no readable lists suggests nothing', ({ assert }) => {
     const empty = report([])
     empty.baseline.decks = 0

@@ -2,12 +2,12 @@ import Card from '#models/card'
 import MetaManager, { type MatchupArchetype } from '#managers/meta_manager'
 import CardManager from '#managers/card_manager'
 import { serializeCard, type EntryCardEntry } from '#managers/entry_manager'
-import { evaluateCards, MAIN_SIZE, MAX_COPIES, PILLAR_INCLUSION } from '#managers/deck_suggestion'
+import { evaluateCards, MAX_COPIES, PILLAR_INCLUSION } from '#managers/deck_suggestion'
 import { swudbId, type SwudbDeck } from '#managers/deck_suggestion_manager'
 import localeService from '#services/locale_service'
 import transactionService from '#services/transaction_service'
 import { cardKey } from '#constants/cards'
-import { baseArchetype } from '#constants/star_wars'
+import { baseArchetype, mainDeckSize } from '#constants/star_wars'
 import { parseDecklist, type ParsedDeck, type ParsedSlot } from '#constants/decklist'
 import type { ListFilter } from '#constants/list_query'
 
@@ -52,6 +52,8 @@ export type DeckAnalysis = {
   side: ImportedSlot[]
   mainCount: number
   sideCount: number
+  /** What the base asks the main deck to hold; see mainDeckSize. */
+  mainSize: number
   /** What nearly every list of the archetype runs and this one does not. */
   missingPillars: { name: string; card: CardSummary | null; inclusion: number; typical: number }[]
   matchups: { best: MatchupArchetype[]; worst: MatchupArchetype[] } | null
@@ -194,6 +196,7 @@ export default class DeckImportManager {
       copies.set(key, (copies.get(key) ?? 0) + slot.quantity)
     }
     const mainCount = mainSlots.reduce((sum, slot) => sum + slot.quantity, 0)
+    const mainSize = mainDeckSize(baseCard)
     const unresolved = [leaderSlot, baseSlot, ...main, ...deck.side]
       .filter((slot): slot is ParsedSlot => slot !== null && !cardOf(slot))
       .map((slot) => slot.name ?? slot.id ?? '')
@@ -201,7 +204,7 @@ export default class DeckImportManager {
     const problems: DeckProblem[] = []
     if (!leaderCard) problems.push('no_leader')
     if (!baseCard) problems.push('no_base')
-    if (mainCount < MAIN_SIZE) problems.push('main_short')
+    if (mainCount < mainSize) problems.push('main_short')
     if ([...copies.values()].some((count) => count > MAX_COPIES)) problems.push('too_many_copies')
     if (unresolved.length > 0) problems.push('unresolved')
 
@@ -242,6 +245,7 @@ export default class DeckImportManager {
       side: sideSlots,
       mainCount,
       sideCount: sideSlots.reduce((sum, slot) => sum + slot.quantity, 0),
+      mainSize,
       missingPillars: pillars.map((card) => {
         const printing = pillarCards.get(cardKey(card.name)) ?? null
         return {

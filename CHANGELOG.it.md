@@ -12,6 +12,26 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.23.0] - 2026-11-16
+
+### Cambiato
+
+- **La classifica è ordinata per impatto.** Con la rilevanza conta quasi solo
+  quanto un mazzo è giocato: le percentuali di vittoria stanno tutte vicine al
+  50%, e un mazzo che perde ma è ovunque restava in alto. La nuova colonna
+  **Impatto** è la quota di meta per i punti di vittorie sul meta sopra il 50%:
+  un mazzo in pari vale zero per quanto sia giocato, uno che perde va sotto zero
+  e finisce in fondo. Rilevanza e vittorie sul meta restano come colonne. Anche
+  *Meta nel tempo*, la matrice degli scontri e i mazzi migliori in home seguono
+  il nuovo ordine.
+
+### Corretto
+
+- **La lista automatica rispetta le basi che cambiano il numero di carte.** Con
+  Data Vault il main ha 60 carte, con Thermal Oscillator 45; prima erano sempre
+  50. Lo stesso vale per il controllo di una lista importata, che segnalava come
+  troppo corto un main da 45 e accettava un Data Vault da 50.
+
 ## [1.22.0] - 2026-11-16
 
 ### Cambiato

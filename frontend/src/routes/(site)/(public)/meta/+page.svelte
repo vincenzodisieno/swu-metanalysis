@@ -160,7 +160,8 @@
 		// The shrunk rate, not the raw one: a deck taken to a single event and cut
 		// once is a 100% converter on the raw number and would head the table.
 		conversion: (deck) => deck.conversionPercentage ?? -1,
-		relevance: (deck) => deck.metaRelevance
+		relevance: (deck) => deck.metaRelevance,
+		impact: (deck) => deck.metaImpact
 	};
 
 	const rows = $derived.by(() => {
@@ -236,6 +237,7 @@
 	 * table can be drawn.
 	 */
 	const COLUMN_KEYS = [
+		'impact',
 		'matches',
 		'record',
 		'win',
@@ -248,16 +250,20 @@
 
 	type ColumnKey = (typeof COLUMN_KEYS)[number];
 
+	/* Relevance is off to start with: it is the weight inside the meta win
+	   rate and sits close to the share beside it, and nine columns pushed the
+	   one the table is ordered by off the side of a laptop screen. */
 	const DEFAULT_COLUMNS: ColumnKey[] = [
+		'impact',
 		'matches',
 		'win',
 		'metaWin',
 		'conversion',
-		'meta',
-		'relevance'
+		'meta'
 	];
 
-	const COLUMN_STORE = 'meta.columns';
+	const COLUMN_STORE = 'meta.columns.v2';
+	const LEGACY_COLUMN_STORE = 'meta.columns';
 
 	let columns = $state<ColumnKey[]>(DEFAULT_COLUMNS);
 
@@ -267,16 +273,28 @@
 		   one drawn with the columns everybody starts with. */
 		try {
 			const stored = localStorage.getItem(COLUMN_STORE);
-			if (!stored) return;
-			/* The ranking column used to be the score: a reader who had it on
-			   wanted the ranking figure, which is now these two. Dropped silently
-			   instead, the table would have lost its order column for exactly the
-			   people who had bothered to choose. */
-			const wanted = (JSON.parse(stored) as string[]).flatMap((key) =>
-				key === 'total' ? ['metaWin', 'relevance'] : [key]
-			);
+			if (stored) {
+				const wanted = JSON.parse(stored) as string[];
+				const known = COLUMN_KEYS.filter((key) => wanted.includes(key));
+				if (known.length > 0) columns = known;
+				return;
+			}
+			/* A choice made before the table was ordered by impact: the column the
+			   order is read off has to be there, or the reader who had bothered to
+			   choose is the one left with a table ordered by nothing on screen. Read
+			   once and moved to the new key, so switching it off afterwards sticks. */
+			const legacy = localStorage.getItem(LEGACY_COLUMN_STORE);
+			if (!legacy) return;
+			const wanted = [
+				...(JSON.parse(legacy) as string[]).flatMap((key) =>
+					key === 'total' ? ['metaWin', 'relevance'] : [key]
+				),
+				'impact'
+			];
 			const known = COLUMN_KEYS.filter((key) => wanted.includes(key));
-			if (known.length > 0) columns = known;
+			if (known.length === 0) return;
+			columns = known;
+			localStorage.setItem(COLUMN_STORE, JSON.stringify(known));
 		} catch {
 			// The default stands.
 		}
@@ -302,7 +320,8 @@
 		games: m.meta_game_win_rate,
 		conversion: m.meta_conversion,
 		meta: m.meta_share,
-		relevance: m.meta_relevance
+		relevance: m.meta_relevance,
+		impact: m.meta_impact
 	};
 
 	/**
@@ -314,6 +333,8 @@
 	 * every time.
 	 */
 	const ALL_COLUMNS: Column<DeckScore>[] = $derived([
+		// Beside the name: it is what the order on screen is read off.
+		{ key: 'impact', header: m.meta_impact(), cell: impactCell, sortField: 'impact' },
 		{ key: 'matches', header: m.meta_matches(), cell: matchesCell, sortField: 'matches' },
 		{ key: 'record', header: m.meta_record(), cell: recordCell },
 		{ key: 'win', header: m.meta_win_rate(), cell: winCell, sortField: 'win' },
@@ -357,11 +378,13 @@
 		{ label: m.csv_games_win(), value: (deck) => deck.gameWinPercentage },
 		{ label: m.csv_meta(), value: (deck) => deck.metaPercentage },
 		{ label: m.csv_conversion(), value: (deck) => deck.conversionPercentage },
-		{ label: m.csv_relevance(), value: (deck) => deck.metaRelevance }
+		{ label: m.csv_relevance(), value: (deck) => deck.metaRelevance },
+		{ label: m.csv_impact(), value: (deck) => deck.metaImpact }
 	];
 
 	/** The orders worth offering where there are no column headers to click. */
 	const SORTS = $derived([
+		{ field: 'impact', label: m.meta_impact() },
 		{ field: 'relevance', label: m.meta_relevance() },
 		{ field: 'meta', label: m.meta_share() },
 		{ field: 'win', label: m.meta_win_rate() },
@@ -369,7 +392,7 @@
 		{ field: 'conversion', label: m.meta_conversion() }
 	]);
 
-	const activeSort = $derived(query.sort[0]?.field ?? 'relevance');
+	const activeSort = $derived(query.sort[0]?.field ?? 'impact');
 
 	/** The ceiling on placement in force, for the warning that goes with it. */
 	const placementCut = $derived.by(() => {
@@ -394,6 +417,8 @@
 	 * roughly 44 to 56 on current data. A wide band would leave every row the
 	 * same colour, so the threshold sits at 2 points either side.
 	 */
+	const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(1)}`;
+
 	function winClass(pct: number): string {
 		if (pct >= 52) return 'text-success';
 		if (pct <= 48) return 'text-destructive';
@@ -630,7 +655,16 @@
 {/snippet}
 
 {#snippet relevanceCell(deck: DeckScore)}
-	<span class="font-semibold tabular-nums">{deck.metaRelevance.toFixed(2)}%</span>
+	<span class="tabular-nums">{deck.metaRelevance.toFixed(2)}%</span>
+{/snippet}
+
+<!-- Signed, and coloured on the rate it is made from: zero is a deck that
+	 breaks even, and a minus is the whole point for a deck that is everywhere
+	 and losing. -->
+{#snippet impactCell(deck: DeckScore)}
+	<span class="font-semibold tabular-nums {winClass(deck.metaWinPercentage)}">
+		{signed(deck.metaImpact)}
+	</span>
 {/snippet}
 
 {#snippet deckCard(deck: DeckScore, rank: number)}
@@ -659,21 +693,24 @@
 				</div>
 			</div>
 		</div>
-		<!-- Three shares over two rates: the two win rates are read against each
-			 other, so they share a row, and a half-width cell is what fits
+		<!-- Four short figures over two rates: the two win rates are read against
+			 each other, so they share a row, and a half-width cell is what fits
 			 "Vittorie sul meta %" at 390px without cutting it short. -->
-		<div class="grid grid-cols-6 gap-2 border-t border-border pt-2 text-sm">
-			<div class="col-span-2">
+		<div class="grid grid-cols-12 gap-2 border-t border-border pt-2 text-sm">
+			<div class="col-span-3">
 				<Stat
-					label={m.meta_relevance()}
-					value="{deck.metaRelevance.toFixed(2)}%"
-					valueClass="font-semibold"
+					label={m.meta_impact()}
+					value={signed(deck.metaImpact)}
+					valueClass="font-semibold {winClass(deck.metaWinPercentage)}"
 				/>
 			</div>
-			<div class="col-span-2">
+			<div class="col-span-3">
+				<Stat label={m.meta_relevance()} value="{deck.metaRelevance.toFixed(2)}%" />
+			</div>
+			<div class="col-span-3">
 				<Stat label={m.meta_share()} value="{deck.metaPercentage.toFixed(1)}%" />
 			</div>
-			<div class="col-span-2">
+			<div class="col-span-3">
 				<Stat
 					label={m.meta_conversion()}
 					value={deck.conversionPercentage === null
@@ -684,14 +721,14 @@
 						: weakClass(deck.conversionEntries, minConversionEntries)}
 				/>
 			</div>
-			<div class="col-span-3">
+			<div class="col-span-6">
 				<Stat
 					label={m.meta_win_rate()}
 					value="{deck.winPercentage.toFixed(1)}%"
 					valueClass={winClass(deck.winPercentage)}
 				/>
 			</div>
-			<div class="col-span-3">
+			<div class="col-span-6">
 				<Stat
 					label={m.meta_meta_win_rate()}
 					value="{deck.metaWinPercentage.toFixed(1)}%"
@@ -828,7 +865,7 @@
 			{ topic: 'win', label: m.meta_win_rate() },
 			{ topic: 'share', label: m.meta_share() },
 			{ topic: 'conversion', label: m.meta_conversion() },
-			{ topic: 'relevance', label: m.meta_relevance() },
+			{ topic: 'relevance', label: m.meta_impact() },
 			{ topic: 'sample', label: m.method_topic_sample() }
 		]}
 	/>
@@ -908,9 +945,9 @@
 								<Skeleton class="h-3 w-1/2" />
 							</div>
 						</div>
-						<div class="grid grid-cols-6 gap-2 border-t border-border pt-2">
-							{#each { length: 5 }, cell (cell)}
-								<Skeleton class="h-6 w-full {cell < 3 ? 'col-span-2' : 'col-span-3'}" />
+						<div class="grid grid-cols-12 gap-2 border-t border-border pt-2">
+							{#each { length: 6 }, cell (cell)}
+								<Skeleton class="h-6 w-full {cell < 4 ? 'col-span-3' : 'col-span-6'}" />
 							{/each}
 						</div>
 					</div>

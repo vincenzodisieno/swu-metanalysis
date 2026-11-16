@@ -206,8 +206,11 @@ Three data-model facts that decide whether a query is correct:
   expressions fall back to the raw scraped name, so an unresolved deck still
   counts; `MetaManager` drops only entries that are `Unknown`/`Unknown`.
 
-`MetaManager.getDeckScores` ranks archetypes by `metaRelevance`: meta share ×
-smoothed win rate, normalised so the column sums to 100. Win rate is
+`MetaManager.getDeckScores` ranks archetypes by `metaImpact`: meta share ×
+(`metaWinPercentage` − 50), so a deck at 50% is zero however popular and a
+losing one sorts below it. `metaRelevance` (meta share × smoothed win rate,
+normalised to sum to 100) is the weight inside the meta win rate, not the order:
+win rates sit so close to 50% that it ranks by presence alone. Win rate is
 Bayesian-smoothed toward 50% with a prior sized from the spread of the field
 (`shrinkage`), so a 3-game deck can't top the table — both `rawWinPercentage`
 and smoothed `winPercentage` are returned. `metaWinPercentage` is the win rate
@@ -227,7 +230,10 @@ page reuses, so both pages agree. A pasted list is parsed by
 `app/constants/decklist.ts` (swudb JSON, sectioned text, bare lines) and read by
 `DeckImportManager`; `CollectionManager.coverage` holds any list against the
 reader's collection, loans included. swudb ids are `SET_NNN`, from the resolved
-card's own set and number.
+card's own set and number. The main deck size is not always 50: `mainDeckSize()`
+in `app/constants/star_wars.ts` reads "minimum deck size is increased/decreased
+by N" off the base's text (Data Vault 60, Thermal Oscillator 45), and both the
+suggestion and the import's `main_short` check use it.
 
 The wishlist is two things. **Goals** (`wishlist_goals`, `WishlistGoalManager`)
 are rules - set or every expansion, copies, and what counts (`WISH_COUNTINGS` in

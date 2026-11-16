@@ -21,7 +21,7 @@
 	const PROBLEM: Record<string, () => string> = {
 		no_leader: m.deck_problem_no_leader,
 		no_base: m.deck_problem_no_base,
-		main_short: m.deck_problem_main_short,
+		main_short: () => m.deck_problem_main_short({ size: analysis.mainSize }),
 		too_many_copies: m.deck_problem_too_many_copies,
 		unresolved: m.deck_problem_unresolved
 	};

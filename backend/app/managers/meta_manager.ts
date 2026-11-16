@@ -465,9 +465,22 @@ export type DeckScore = {
    * Share times shrunk win rate, over that product summed across the scope: the
    * part of the field a reader has to prepare for, counting a deck both by how
    * often it shows up and by how often it wins when it does. Sums to a hundred
-   * like the share, and is what the ranking is ordered by.
+   * like the share, and read against it.
    */
   metaRelevance: number
+  /**
+   * Share times how far the meta win rate sits above 50: what the ranking is
+   * ordered by.
+   *
+   * Relevance alone ranked by presence - every deck wins between about 45 and
+   * 58%, so multiplying a share by its win rate moves it by a tenth at most,
+   * and a deck losing more than it won sat in the top ten on attendance. The
+   * distance from 50 is what the win rate actually says: a deck at 50 is zero
+   * however many play it, one that loses goes below zero, and doubling the
+   * share or doubling the edge counts the same. The two columns it is made of
+   * sit beside it, so a reader can redo it by hand.
+   */
+  metaImpact: number
   /**
    * Win rate against the field as it is weighted by relevance, rather than as
    * the deck happened to meet it - a deck that farmed the bottom tables reads
@@ -993,12 +1006,17 @@ export default class MetaManager {
       relevance
     )
 
-    /* On the unrounded figure, then on something stable: the long tail of decks
-       brought once all rounds to 0.00, and ordered by that it would come out in
-       whatever order the `group by` produced, differently on every load. */
     const relevanceOf = (key: string) => relevance.get(key) ?? 0
+    const metaWinOf = (s: (typeof rated)[number]) =>
+      (metaWin.get(s.key)?.shrunk ?? s.smoothedWin / 100) * 100
+    const impactOf = (s: (typeof rated)[number]) => s.metaPct * (metaWinOf(s) - 50)
+
+    /* On the unrounded figures, then on something stable: the long tail of decks
+       brought once all rounds to zero, and ordered by that it would come out in
+       whatever order the `group by` produced, differently on every load. */
     rated.sort(
       (a, b) =>
+        impactOf(b) - impactOf(a) ||
         relevanceOf(b.key) - relevanceOf(a.key) ||
         b.playCount - a.playCount ||
         a.key.localeCompare(b.key)
@@ -1026,7 +1044,8 @@ export default class MetaManager {
         gameWinPercentage: round2(rate(s.gameWins, s.gameDraws, s.games) * 100),
         metaPercentage: round2(s.metaPct),
         metaRelevance: round2(relevanceOf(s.key)),
-        metaWinPercentage: round2(against ? against.shrunk * 100 : s.smoothedWin),
+        metaImpact: round2(impactOf(s)),
+        metaWinPercentage: round2(metaWinOf(s)),
         rawMetaWinPercentage: against && against.raw !== null ? round2(against.raw * 100) : null,
         conversionEntries: s.conversionEntries,
         rawConversionPercentage:

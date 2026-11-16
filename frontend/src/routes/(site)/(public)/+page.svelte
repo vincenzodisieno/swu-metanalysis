@@ -389,7 +389,7 @@
 		topics={[
 			{ topic: 'share', label: m.meta_share() },
 			{ topic: 'win', label: m.meta_win_rate() },
-			{ topic: 'relevance', label: m.meta_relevance() },
+			{ topic: 'relevance', label: m.meta_impact() },
 			{ topic: 'sample', label: m.method_topic_sample() }
 		]}
 	/>
@@ -432,7 +432,7 @@
 									</span>
 								</div>
 								<span class="shrink-0 text-sm font-semibold tabular-nums">
-									{deck.metaRelevance.toFixed(1)}%
+									{deck.metaImpact > 0 ? '+' : ''}{deck.metaImpact.toFixed(1)}
 								</span>
 							</a>
 						</li>
