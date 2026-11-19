@@ -6,6 +6,7 @@
 	import { toastState } from '$lib/toast.svelte';
 	import { copyText, deckText, downloadJson, fileSlug, type ExportDeck } from '$lib/deck-export';
 	import Button from '$lib/components/common/Button.svelte';
+	import KarabastButton from '$lib/components/decks/KarabastButton.svelte';
 
 	/**
 	 * `swudb` is the JSON as the backend built it, or null for a list that is
@@ -40,5 +41,6 @@
 			<Download class="size-4" aria-hidden="true" />
 			{m.deck_export_download()}
 		</Button>
+		<KarabastButton payload={JSON.stringify(swudb)} />
 	{/if}
 </div>

@@ -19,6 +19,7 @@ import { entryScope, mergeScopes, tournamentScope, type SqlScope } from '#manage
 import { weekendOf, weekStartSql } from '#constants/weeks'
 import type { ListFilter } from '#constants/list_query'
 import {
+  type Band,
   CUT_GROUPS,
   DEFAULT_META_DIMENSION,
   type MetaCut,
@@ -100,6 +101,14 @@ export type DeckCardStats = {
    * then there is genuinely nothing to compare against.
    */
   without: { decks: number; matches: number; games: number; winPercentage: number } | null
+  /**
+   * How much more often this archetype runs the card in its main deck than
+   * every list built on the same leader aspects does: its inclusion here over
+   * its inclusion there. 1 is "as everyone in these colours"; 2 is twice as
+   * often. Association, not performance - that is `without`. Null where the
+   * leader's aspects are unknown or the card is not in the main deck.
+   */
+  lift: number | null
 }
 
 /**
@@ -207,6 +216,31 @@ export type MatchupCell = GameRecord & {
   draws: number
   /** Match win rate, the measure a matchup is normally quoted in. */
   winPercentage: number
+}
+
+/** One player's record on one archetype, inside the scope. */
+export type ArchetypePilot = {
+  playerId: number
+  name: string
+  entries: number
+  matches: number
+  wins: number
+  losses: number
+  draws: number
+  /** Top 8 finishes and titles, at events big enough to have a cut; see CUT_FIELD. */
+  top8: number
+  titles: number
+  /** Best finish at a finished event, whatever its size. Null where none finished. */
+  bestRank: number | null
+}
+
+export type ArchetypePilotsReport = {
+  pilots: ArchetypePilot[]
+  /** The archetype's whole palmarès, not only the pilots listed. */
+  top8: number
+  titles: number
+  /** Titles over top 8 finishes: how often a cut became a win. Null with no cut. */
+  titleConversion: number | null
 }
 
 export type MatchupReport = {
@@ -391,6 +425,46 @@ export type TrendBucket = (typeof TREND_BUCKETS)[number]
  * the average populated period, because that is the rate at which the error on
  * a rate shrinks - the same rule the matchup matrix greys cells by.
  */
+/**
+ * What a deck's meta win rate can be said to be, and nothing more.
+ *
+ * One axis and a written rule, which is the only shape a tier passes the 1.24.0
+ * test in: `above` when the whole interval clears 50%, `below` when the whole
+ * of it falls short, `level` when 50% is inside it, `thin` when the deck has
+ * fewer matches than the scope's reading bar. Not "better than the others" - a
+ * relative tier always fills its tiers - but "better than chance", which with
+ * tournament samples will leave most decks level, and that is the finding.
+ */
+export function bandOf(interval: [number, number], matches: number, bar: number): Band {
+  if (matches < bar) return 'thin'
+  if (interval[0] > 50) return 'above'
+  if (interval[1] < 50) return 'below'
+  return 'level'
+}
+
+/** z for a two-sided 95% interval. */
+const Z95 = 1.96
+
+/**
+ * The 95% interval of a shrunk rate, as percentages. The prior enters as the
+ * pseudo-successes and pseudo-failures it already adds to the estimate, so the
+ * interval and the point are read off one distribution - a thin deck gets the
+ * prior's width, not the width of its three matches.
+ */
+export function shrunkInterval(
+  successes: number,
+  trials: number,
+  prior: { mean: number; strength: number }
+): [number, number] {
+  const alpha = successes + prior.strength * prior.mean
+  const beta = trials - successes + prior.strength * (1 - prior.mean)
+  const total = alpha + beta
+  if (total <= 0) return [0, 100]
+  const mean = alpha / total
+  const sd = Math.sqrt((alpha * beta) / (total * total * (total + 1)))
+  return [round2(clamp(mean - Z95 * sd, 0, 1) * 100), round2(clamp(mean + Z95 * sd, 0, 1) * 100)]
+}
+
 function minGamesToRead(populated: number[]): number {
   if (populated.length === 0) return 1
   const mean = populated.reduce((sum, games) => sum + games, 0) / populated.length
@@ -493,6 +567,20 @@ export type DeckScore = {
    */
   rawMetaWinPercentage: number | null
   /**
+   * Where the shrunk win rate lies with 95% probability, from the same Beta the
+   * shrinking draws on: what was observed plus the prior's pseudo-matches. A
+   * pair of percentages, lowest first.
+   */
+  winInterval: [number, number]
+  /**
+   * The same width around the meta win rate. The weighted matchups move the
+   * rate, not the evidence under it - which is the deck's own matches - so the
+   * interval is the deck's, carried to where its matchups put it.
+   */
+  metaWinInterval: [number, number]
+  /** The label the meta win rate reads as; see bandOf. */
+  band: Band
+  /**
    * Entries that finished in the cut, over entries at events big enough to
    * have one, shrunk toward the field's own conversion rate. Null where the
    * archetype was only ever brought to small events, which is a different
@@ -564,6 +652,10 @@ export type ScopeComparison = {
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max))
 const round2 = (value: number) => Number(value.toFixed(2))
+const shift = (interval: [number, number], by: number): [number, number] => [
+  round2(clamp(interval[0] + by, 0, 100)),
+  round2(clamp(interval[1] + by, 0, 100)),
+]
 
 /** Map key for one archetype. The separator cannot occur in a card name, so
  *  two different pairs can never collapse onto the same key. */
@@ -606,6 +698,9 @@ export const CONVERSION_MIN_PLAYERS = 16
  * round in progress, and a deck in eighth after round three has made no cut.
  */
 const CUT_FIELD = `t.players >= ${CONVERSION_MIN_PLAYERS} and t.finished`
+
+/** How many pilots an archetype page lists. */
+const PILOT_LIMIT = 10
 
 /** How many cards each of the tournament's two shortlists holds. */
 const TOURNAMENT_CARD_LIMIT = 12
@@ -1074,7 +1169,12 @@ export default class MetaManager {
       key: archetypeKey(s.leader, s.base),
       metaPct: (s.playCount / totalOccurrences) * 100,
       smoothedWin: shrink(s.matchWins + s.matchDraws / 2, s.matches, winPrior) * 100,
+      winInterval: shrunkInterval(s.matchWins + s.matchDraws / 2, s.matches, winPrior),
     }))
+
+    // The same bar the pages grey a number under, so a thin band and a grey
+    // figure are one rule.
+    const readingBar = minGamesToRead(stats.map((s) => s.matches).filter((n) => n > 0))
 
     /* The smoothed rate, not the raw one: a deck brought once that went 3-0
        would otherwise weigh as much as one brought twice that broke even, which
@@ -1128,6 +1228,9 @@ export default class MetaManager {
         metaPercentage: round2(s.metaPct),
         metaRelevance: round2(relevanceOf(s.key)),
         metaWinPercentage: round2(metaWinOf(s)),
+        winInterval: s.winInterval,
+        metaWinInterval: shift(s.winInterval, metaWinOf(s) - s.smoothedWin),
+        band: bandOf(shift(s.winInterval, metaWinOf(s) - s.smoothedWin), s.matches, readingBar),
         rawMetaWinPercentage: against && against.raw !== null ? round2(against.raw * 100) : null,
         conversionEntries: s.conversionEntries,
         rawConversionPercentage:
@@ -1731,6 +1834,97 @@ export default class MetaManager {
    * actually faced is an answer to the question, including the fringe one that
    * happens to beat it. The caller decides how few matches is too few to show.
    */
+  /**
+   * Who has played an archetype best, and what the archetype has won.
+   *
+   * The question a reader brings to a deck page after "is it good" is "whose
+   * list do I copy": Limitless and HRI open every deck on its best pilots. Top 8
+   * finishes and titles count only at events big enough to have a cut, the rule
+   * the Top 8 % is read under - a top 8 at a twelve-player store event is most of
+   * the room - and an event still being played counts for neither.
+   */
+  async getArchetypePilots(
+    leader: string,
+    base: string,
+    filters: ListFilter[] = [],
+    limit = PILOT_LIMIT
+  ): Promise<ArchetypePilotsReport> {
+    const trx = transactionService.getTransaction()
+    const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
+
+    const lists = `with lists as (
+         select e.id, e.player_id, e."rank", t.finished,
+                (${CUT_FIELD}) as cut,
+                count(m.id) filter (where m.opponent_entry_id is not null)::int as matches,
+                count(m.id) filter (
+                  where m.opponent_entry_id is not null and m.winner = 'player'
+                )::int as wins,
+                count(m.id) filter (
+                  where m.opponent_entry_id is not null and m.winner = 'draw'
+                )::int as draws
+         from entries e
+         join tournaments t on t.id = e.tournament_id
+         left join cards lc on lc.id = e.leader_card_id
+         left join cards bc on bc.id = e.base_card_id
+         left join matches m on m.entry_id = e.id
+         where ${LEADER} = :leader and ${BASE} = :base${scope.sql}
+         group by e.id, t.id
+       )`
+
+    const [pilots, totals] = [
+      await trx.rawQuery(
+        `${lists}
+         select p.id as "playerId", p.name,
+                count(*)::int as entries,
+                coalesce(sum(l.matches), 0)::int as matches,
+                coalesce(sum(l.wins), 0)::int as wins,
+                coalesce(sum(l.draws), 0)::int as draws,
+                count(*) filter (where l.cut and l."rank" <= ${CONVERSION_CUT})::int as top8,
+                count(*) filter (where l.cut and l."rank" = 1)::int as titles,
+                min(l."rank") filter (where l.finished) as "bestRank"
+         from lists l
+         join players p on p.id = l.player_id
+         group by p.id, p.name
+         order by titles desc, top8 desc, wins desc, entries desc, p.name
+         limit ${Math.max(1, Math.trunc(limit))}`,
+        { leader, base, ...scope.bindings }
+      ),
+      await trx.rawQuery(
+        `${lists}
+         select count(*) filter (where cut and "rank" <= ${CONVERSION_CUT})::int as top8,
+                count(*) filter (where cut and "rank" = 1)::int as titles
+         from lists`,
+        { leader, base, ...scope.bindings }
+      ),
+    ]
+
+    const top8 = Number(totals.rows[0]?.top8 ?? 0)
+    const titles = Number(totals.rows[0]?.titles ?? 0)
+
+    return {
+      pilots: (pilots.rows as Record<string, unknown>[]).map((row) => {
+        const matches = Number(row.matches ?? 0)
+        const wins = Number(row.wins ?? 0)
+        const draws = Number(row.draws ?? 0)
+        return {
+          playerId: Number(row.playerId),
+          name: String(row.name),
+          entries: Number(row.entries ?? 0),
+          matches,
+          wins,
+          draws,
+          losses: matches - wins - draws,
+          top8: Number(row.top8 ?? 0),
+          titles: Number(row.titles ?? 0),
+          bestRank: row.bestRank === null ? null : Number(row.bestRank),
+        }
+      }),
+      top8,
+      titles,
+      titleConversion: top8 > 0 ? round2((titles / top8) * 100) : null,
+    }
+  }
+
   async getDeckMatchups(
     leader: string,
     base: string,
@@ -1985,6 +2179,7 @@ export default class MetaManager {
         copies: [],
         zones: [],
         without: null,
+        lift: null,
       }
       card.copies.push({
         zone: row.zone === 'side' ? 'side' : 'main',
@@ -2130,11 +2325,76 @@ export default class MetaManager {
       card.aspects = Array.isArray(parsed) ? parsed.map(String) : []
     }
 
+    await this.attachLift(byCard, baseline.decks, leader, base, filters)
+
     const cards = [...byCard.values()].sort(
       (a, b) => b.decks - a.decks || a.name.localeCompare(b.name)
     )
 
     return { leader, base, aspect: String(baselineRow?.aspect ?? ''), opponent, baseline, cards }
+  }
+
+  /**
+   * Each card's lift: how much more this archetype plays it than the decks
+   * built on the same leader aspects do.
+   *
+   * Inclusion alone cannot say what makes a deck that deck. A card in 90% of the
+   * lists can be in 90% of every list in those colours, and then it says nothing
+   * about this one; one in 40% that nobody else in the colours runs is its
+   * signature. EDHREC moved from a difference of inclusions to this ratio in
+   * December 2025: the difference was asymmetric and went wild on cards most
+   * decks run. The comparison group is every countable list in scope whose leader
+   * has the same aspects, this archetype included.
+   */
+  private async attachLift(
+    byCard: Map<string, DeckCardStats>,
+    archetypeDecks: number,
+    leader: string,
+    base: string,
+    filters: ListFilter[]
+  ): Promise<void> {
+    if (archetypeDecks === 0) return
+    const trx = transactionService.getTransaction()
+    const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
+    const leaderAspects = `array_to_string(
+      array(select jsonb_array_elements_text(lc.aspects) order by 1), ' ')`
+
+    const result = await trx.rawQuery(
+      `with colours as (
+         select ${leaderAspects} as aspects
+         from entries e
+         join tournaments t on t.id = e.tournament_id
+         join cards lc on lc.id = e.leader_card_id
+         left join cards bc on bc.id = e.base_card_id
+         where ${LEADER} = :leader and ${BASE} = :base${scope.sql}
+         limit 1
+       ),
+       field as (
+         select e.id
+         from entries e
+         join tournaments t on t.id = e.tournament_id
+         join cards lc on lc.id = e.leader_card_id
+         where ${COUNTABLE_DECK}
+           and ${leaderAspects} = (select aspects from colours)${scope.sql}
+       )
+       select dc.name,
+              count(distinct dc.entry_id)::int as decks,
+              (select count(*) from field)::int as total
+       from deck_cards dc
+       join field f on f.id = dc.entry_id
+       where dc.zone = 'main'
+       group by dc.name`,
+      { leader, base, ...scope.bindings }
+    )
+
+    for (const row of result.rows as Record<string, unknown>[]) {
+      const card = byCard.get(String(row.name))
+      const total = Number(row.total ?? 0)
+      const decks = Number(row.decks ?? 0)
+      const main = card?.zones.find((zone) => zone.zone === 'main')
+      if (!card || !main || total === 0 || decks === 0) continue
+      card.lift = round2(main.decks / archetypeDecks / (decks / total))
+    }
   }
 
   /**

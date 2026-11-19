@@ -6,6 +6,12 @@
 	import { page } from '$app/state';
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot } from '$lib/aspects';
+	import { SIGNATURE_LIFT, SIGNATURE_MIN_INCLUSION } from '$shared/meta';
+	import {
+		BAND_CLASS as WIN_BAND_CLASS,
+		BAND_LABEL as WIN_BAND_LABEL,
+		formatInterval
+	} from '$lib/bands';
 	import { cardArtState } from '$lib/cards.svelte';
 	import { bandOf, INCLUSION_BANDS, slug, type BandId } from '$lib/archetype';
 	import { confidenceFloor, WEAK_CLASS } from '$lib/confidence';
@@ -129,6 +135,7 @@
 		cards: null,
 		matchups: null,
 		lists: null,
+		pilots: null,
 		listsCapped: false,
 		movement: null,
 		suggestion: null
@@ -199,6 +206,13 @@
 					? (row.split.decks / body.current.cards.baseline.decks) * 100
 					: null
 		},
+		{
+			label: m.csv_lift(),
+			value: (row) =>
+				row.split.zone === 'main'
+					? (body.current.cards?.cards.find((card) => card.name === row.name)?.lift ?? null)
+					: null
+		},
 		{ label: m.csv_decks(), value: (row) => row.split.decks },
 		{ label: m.csv_matches(), value: (row) => row.split.matches },
 		{ label: m.csv_games(), value: (row) => row.split.games },
@@ -206,6 +220,12 @@
 		{ label: m.csv_without_win(), value: (row) => row.split.without?.winPercentage ?? null }
 	];
 	type CardRow = Report['cards'][number];
+
+	/** See SIGNATURE_LIFT: what sets the deck apart from its colours. */
+	const isSignature = (card: CardRow) =>
+		card.lift !== null &&
+		card.lift >= SIGNATURE_LIFT &&
+		inclusionOf(card, 'main') >= SIGNATURE_MIN_INCLUSION;
 	type Matchup = NonNullable<ArchetypeExtra['matchups']>[number];
 
 	/**
@@ -493,10 +513,10 @@
 	});
 </script>
 
-{#snippet figure(label: string, value: string, hint: string)}
+{#snippet figure(label: string, value: string, hint: string, tone: string = '')}
 	<div class="flex min-w-0 flex-col">
 		<span class="truncate text-xs text-muted-foreground">{label}</span>
-		<span class="text-lg font-semibold tabular-nums">{value}</span>
+		<span class="text-lg font-semibold tabular-nums {tone}">{value}</span>
 		<span class="truncate text-xs text-muted-foreground">{hint}</span>
 	</div>
 {/snippet}
@@ -603,7 +623,17 @@
 						<td class="px-3 py-1.5">
 							<div class="flex items-center gap-2">
 								<CardImage name={card.name} class="h-12 w-9 shrink-0 rounded bg-muted" />
-								<CardName name={card.name} class="block max-w-32" />
+								<div class="flex min-w-0 flex-col items-start gap-0.5">
+									<CardName name={card.name} class="block max-w-32" />
+									{#if zone === 'main' && isSignature(card)}
+										<span
+											class="rounded-full border border-primary/50 px-1.5 text-[0.6875rem] text-primary"
+											title={m.archetype_signature_title({ lift: (card.lift ?? 0).toFixed(1) })}
+										>
+											{m.archetype_signature()}
+										</span>
+									{/if}
+								</div>
 							</div>
 						</td>
 						<td
@@ -746,9 +776,8 @@
 					{@render figure(
 						m.meta_meta_win_rate(),
 						`${deck.metaWinPercentage.toFixed(1)}%`,
-						deck.rawMetaWinPercentage === null
-							? m.meta_meta_win_none()
-							: `${deck.rawMetaWinPercentage.toFixed(1)}% ${m.meta_win_raw_hint()}`
+						`${WIN_BAND_LABEL[deck.band]()} · ${formatInterval(deck.metaWinInterval)}`,
+						WIN_BAND_CLASS[deck.band]
 					)}
 					{@render figure(
 						m.meta_conversion(),
@@ -982,6 +1011,52 @@
 							</tbody>
 						</table>
 					</div>
+				</section>
+			{/if}
+
+			<!-- Whose list to copy, which is the question a deck page is opened with
+				 once "is it good" has been answered above. -->
+			{#if body.current.pilots && body.current.pilots.pilots.length > 0}
+				{@const palmares = body.current.pilots}
+				<section class="flex min-w-0 flex-col gap-2">
+					<div class="flex flex-wrap items-baseline justify-between gap-2">
+						<h2 class="text-base font-semibold">{m.archetype_pilots_title()}</h2>
+						<span class="text-xs text-muted-foreground tabular-nums">
+							{m.archetype_pilots_palmares({ top8: palmares.top8, titles: palmares.titles })}
+							{#if palmares.titleConversion !== null}
+								· {m.archetype_pilots_conversion({
+									conversion: palmares.titleConversion.toFixed(0)
+								})}
+							{/if}
+						</span>
+					</div>
+					<p class="text-xs text-muted-foreground">{m.archetype_pilots_hint()}</p>
+					<ul class="flex flex-col divide-y divide-border rounded-lg border border-border">
+						{#each palmares.pilots as pilot (pilot.playerId)}
+							<li>
+								<a
+									class="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm hover:bg-accent/50"
+									href={resolve('/(site)/(public)/players/[id]', { id: String(pilot.playerId) })}
+								>
+									<span class="min-w-0 flex-1 truncate font-medium">{pilot.name}</span>
+									<span class="shrink-0 text-xs tabular-nums">
+										{m.matchups_record({
+											wins: pilot.wins,
+											losses: pilot.losses,
+											draws: pilot.draws
+										})}
+									</span>
+									<span class="w-full text-xs text-muted-foreground tabular-nums">
+										{m.archetype_pilot_detail({
+											titles: pilot.titles,
+											top8: pilot.top8,
+											entries: pilot.entries
+										})}
+									</span>
+								</a>
+							</li>
+						{/each}
+					</ul>
 				</section>
 			{/if}
 

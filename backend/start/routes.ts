@@ -270,6 +270,7 @@ router
         router.get('deck-suggestion', [controllers.Meta, 'deckSuggestion'])
         router.get('deck-trend', [controllers.Meta, 'deckTrend'])
         router.get('deck-matchups', [controllers.Meta, 'deckMatchups'])
+        router.get('deck-pilots', [controllers.Meta, 'deckPilots'])
         router.get('field', [controllers.Meta, 'field'])
         router.get('field-deck', [controllers.Meta, 'fieldDeck'])
         router.get('card-meta', [controllers.Meta, 'cardMeta'])
@@ -356,6 +357,8 @@ router
     router
       .group(() => {
         router.get('base-archetypes', [controllers.Entries, 'baseArchetypes'])
+        // Before `:id`, which would otherwise swallow it.
+        router.get('summary', [controllers.Entries, 'summary'])
         router.get('/', [controllers.Entries, 'index'])
         router.get(':id', [controllers.Entries, 'show'])
       })

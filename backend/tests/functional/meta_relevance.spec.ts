@@ -164,6 +164,33 @@ test.group('Meta relevance and meta win rate', () => {
     }
   })
 
+  test('every deck carries its interval and a band read off it', async ({ client, assert }) => {
+    await seed()
+
+    const response = await client.get('/api/v1/meta/deck-scores').qs(q())
+    const rows = response.body().data as (Row & {
+      metaWinInterval: [number, number]
+      winInterval: [number, number]
+      band: string
+    })[]
+
+    for (const row of rows) {
+      assert.isAtMost(row.winInterval[0], row.winPercentage, row.leader)
+      assert.isAtLeast(row.winInterval[1], row.winPercentage, row.leader)
+      assert.isAtMost(row.metaWinInterval[0], row.metaWinPercentage, row.leader)
+      assert.isAtLeast(row.metaWinInterval[1], row.metaWinPercentage, row.leader)
+      assert.include(['above', 'level', 'below', 'thin'], row.band)
+    }
+    // Eight wins out of eight clear 50% even through the prior; nothing else here
+    // has enough to say it beats the field.
+    const strong = rows.find((row) => row.leader === STRONG.leader)
+    assert.equal(strong?.band, 'above')
+    assert.isTrue(
+      rows.filter((row) => row !== strong).every((row) => row.band !== 'above'),
+      'only the deck that never lost is above the field'
+    )
+  })
+
   test('the table is ordered by relevance', async ({ client, assert }) => {
     await seed()
 

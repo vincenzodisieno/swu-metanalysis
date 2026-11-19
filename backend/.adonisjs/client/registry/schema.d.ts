@@ -727,6 +727,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckMatchups']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'meta.meta.deck_pilots': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/meta/deck-pilots'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/meta').deckMatchupsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckPilots']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckPilots']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'meta.meta.field': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/meta/field'
@@ -1085,6 +1097,18 @@ export interface Registry {
       query: ExtractQueryForGet<InferInput<(typeof import('#validators/entry').searchBaseArchetypesValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/entries_controller').default['baseArchetypes']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/entries_controller').default['baseArchetypes']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'entries.entries.summary': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/entries/summary'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/entry').listEntriesValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/entries_controller').default['summary']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/entries_controller').default['summary']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'entries.entries.index': {

@@ -64,6 +64,7 @@ export type ScannedRoutes = {
     'meta.meta.deck_suggestion': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_trend': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_matchups': { paramsTuple?: []; params?: {} }
+    'meta.meta.deck_pilots': { paramsTuple?: []; params?: {} }
     'meta.meta.field': { paramsTuple?: []; params?: {} }
     'meta.meta.field_deck': { paramsTuple?: []; params?: {} }
     'meta.meta.card_meta': { paramsTuple?: []; params?: {} }
@@ -94,6 +95,7 @@ export type ScannedRoutes = {
     'sitemap.sitemap.show': { paramsTuple: [ParamValue]; params: {'resource': ParamValue} }
     'articles.articles.index': { paramsTuple?: []; params?: {} }
     'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
+    'entries.entries.summary': { paramsTuple?: []; params?: {} }
     'entries.entries.index': { paramsTuple?: []; params?: {} }
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'releases.releases.latest': { paramsTuple?: []; params?: {} }
@@ -184,6 +186,7 @@ export type ScannedRoutes = {
     'meta.meta.deck_suggestion': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_trend': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_matchups': { paramsTuple?: []; params?: {} }
+    'meta.meta.deck_pilots': { paramsTuple?: []; params?: {} }
     'meta.meta.field': { paramsTuple?: []; params?: {} }
     'meta.meta.field_deck': { paramsTuple?: []; params?: {} }
     'meta.meta.card_meta': { paramsTuple?: []; params?: {} }
@@ -213,6 +216,7 @@ export type ScannedRoutes = {
     'sitemap.sitemap.show': { paramsTuple: [ParamValue]; params: {'resource': ParamValue} }
     'articles.articles.index': { paramsTuple?: []; params?: {} }
     'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
+    'entries.entries.summary': { paramsTuple?: []; params?: {} }
     'entries.entries.index': { paramsTuple?: []; params?: {} }
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'releases.releases.latest': { paramsTuple?: []; params?: {} }
@@ -277,6 +281,7 @@ export type ScannedRoutes = {
     'meta.meta.deck_suggestion': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_trend': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_matchups': { paramsTuple?: []; params?: {} }
+    'meta.meta.deck_pilots': { paramsTuple?: []; params?: {} }
     'meta.meta.field': { paramsTuple?: []; params?: {} }
     'meta.meta.field_deck': { paramsTuple?: []; params?: {} }
     'meta.meta.card_meta': { paramsTuple?: []; params?: {} }
@@ -306,6 +311,7 @@ export type ScannedRoutes = {
     'sitemap.sitemap.show': { paramsTuple: [ParamValue]; params: {'resource': ParamValue} }
     'articles.articles.index': { paramsTuple?: []; params?: {} }
     'entries.entries.base_archetypes': { paramsTuple?: []; params?: {} }
+    'entries.entries.summary': { paramsTuple?: []; params?: {} }
     'entries.entries.index': { paramsTuple?: []; params?: {} }
     'entries.entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'releases.releases.latest': { paramsTuple?: []; params?: {} }

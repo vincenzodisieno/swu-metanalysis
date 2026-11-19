@@ -28,7 +28,12 @@
 		{
 			id: 'sample',
 			title: m.method_sample_title(),
-			paragraphs: [m.method_sample_p1(), m.method_sample_p2(), m.method_sample_p3()]
+			paragraphs: [
+				m.method_sample_p1(),
+				m.method_sample_p2(),
+				m.method_sample_p3(),
+				m.method_sample_p4()
+			]
 		},
 		{
 			id: 'share',

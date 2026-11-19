@@ -84,3 +84,21 @@ export const CUT_GROUPS: Record<MetaCut, readonly string[]> = {
   base: ['plain', 'force', 'splash', 'ability', 'unknown'],
   leaderForce: ['force', 'other'],
 }
+
+/**
+ * The labels a meta win rate reads as, one axis and one rule: see bandOf in
+ * MetaManager. Here so the pages name them from the same list the API sends.
+ */
+export const BANDS = ['above', 'level', 'below', 'thin'] as const
+export type Band = (typeof BANDS)[number]
+
+/**
+ * When a card is a deck's signature rather than one of its colours' staples:
+ * its main-deck inclusion here at least half as high again as across every list
+ * on the same leader aspects (see DeckCardStats.lift), and in at least a third
+ * of the archetype's lists - the share below which a card is somebody's choice
+ * rather than the archetype's. Written down because it is a choice: the lift is
+ * a measurement, where it starts to mean "signature" is not.
+ */
+export const SIGNATURE_LIFT = 1.5
+export const SIGNATURE_MIN_INCLUSION = 33

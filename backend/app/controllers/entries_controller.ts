@@ -17,6 +17,11 @@ export default class EntriesController {
     return { data: entries.all().map((entry) => manager.summarize(entry)), meta: entries.getMeta() }
   }
 
+  async summary({ request }: HttpContext) {
+    const params = await request.validateUsing(listEntriesValidator)
+    return { data: await new EntryManager().summary(params.q) }
+  }
+
   async show({ params }: HttpContext) {
     return { data: await new EntryManager().detail(params.id) }
   }

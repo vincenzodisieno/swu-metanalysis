@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import KarabastButton from '$lib/components/decks/KarabastButton.svelte';
 	import Info from '@lucide/svelte/icons/info';
 	import { resolve } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
@@ -523,6 +524,10 @@
 							<ExternalLink class="size-3 shrink-0" aria-hidden="true" />
 						</a>
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						<!-- melee is one of the sites Karabast reads a link from, so the
+							 published list is what it gets: the same cards the player
+							 registered, not our reading of them. -->
+						<KarabastButton payload={entry.decklistUrl} />
 					{/if}
 				</div>
 			</div>

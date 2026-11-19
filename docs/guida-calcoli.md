@@ -289,6 +289,29 @@ Con il filtro *Su quali mazzi* il campo che pesa è quello filtrato: gli
 avversari hanno la rilevanza che hanno fra i mazzi del filtro, e chi ne è fuori
 non pesa.
 
+### Intervalli e fasce
+
+La percentuale smussata è la media di una distribuzione Beta: i match del mazzo
+più i match fittizi del prior. L'intervallo al 95% si legge dalla stessa
+distribuzione (media ± 1,96 deviazioni standard), quindi un mazzo con pochi
+match ha l'ampiezza del prior, non quella dei suoi tre match.
+
+Per le vittorie sul meta si usa la stessa ampiezza, spostata dove i matchup
+portano il numero: i matchup pesati spostano la percentuale, non le prove che ci
+stanno sotto, che restano i match del mazzo.
+
+La fascia è un'etichetta su questo intervallo, con una regola sola:
+
+```
+sopra il campo   se il limite basso supera il 50%
+sotto il campo   se il limite alto resta sotto il 50%
+in linea         negli altri casi
+campione insufficiente   se i match sono meno della soglia dei numeri grigi
+```
+
+Non è una tier list relativa: non riempie fasce per forza, e dice «meglio del
+caso», non «meglio degli altri».
+
 ### Contro un campo scelto
 
 La pagina *Prepara un torneo* usa la formula delle vittorie sul meta con pesi

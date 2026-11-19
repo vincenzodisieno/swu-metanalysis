@@ -397,6 +397,23 @@ gruppi per quanto sono diffuse, con la soglia scritta accanto al titolo:
 | **Comuni** | Fra il 33% e l'80%. La lista resta riconoscibile con o senza |
 | **Flessibili** | Sotto il 33%. Qui sta la scelta di chi costruisce |
 
+Accanto al nome di alcune carte del mazzo principale c'è l'etichetta **Firma**.
+La diffusione dice quante liste giocano una carta, ma non se la carta è *di
+questo mazzo* o di tutti i mazzi dei suoi colori: un 90% può essere un 90% di
+ogni lista con quel leader e quegli aspetti, e allora non distingue niente. La
+firma confronta le due cose: la percentuale di liste dell'archetipo che la
+giocano, divisa per la stessa percentuale fra **tutte le liste dell'ambito con
+gli stessi aspetti del leader**, questo archetipo compreso. È **firma** quando
+questo rapporto arriva ad almeno 1,5 — una volta e mezzo più diffusa qui che nei
+colori — e la carta è in almeno un terzo delle liste. Il rapporto esatto si legge
+passando sopra l'etichetta, ed è nel CSV.
+
+Il metro è 1: una carta a 1 è giocata qui quanto nei colori. Un archetipo che da
+solo fa gran parte dei mazzi nei suoi colori ha rapporti bassi per forza, perché
+è lui stesso buona parte del confronto. La firma dice **associazione**, non
+rendimento: se una carta fa vincere lo dice lo *Scarto*, e le due cose non vanno
+confuse.
+
 Ogni riga è una carta, e le colonne sono queste:
 
 | Colonna | Cosa dice |
@@ -540,6 +557,12 @@ browser se lo ricorda da un archetipo all'altro.
 importa. *Copia come testo* la dà divisa in Leader, Base, Deck e Sideboard, da
 incollare in una chat. *Scarica .json* la salva come file.
 
+**Gioca su Karabast** copia la lista e apre Karabast, il simulatore, in una
+nuova scheda: lì si aggiunge un mazzo e si incolla. Karabast non ha un indirizzo
+che apra un mazzo già caricato, quindi l'incolla è un passo che resta a te. Lo
+stesso pulsante c'è sotto le liste importate e sulla pagina di ogni lista vera,
+dove copia il link della lista su melee, che Karabast sa leggere.
+
 ### Quanto ne hai già
 
 Sotto la lista, con un account, c'è **quanto di quella lista hai già**, leader e
@@ -560,6 +583,15 @@ desideri, con il numero di copie che la lista richiede.
 per percentuale di vittoria con quelli su pochi match in coda e in grigio, e le
 **liste vere** di quell'archetipo. Anche questi scorrono dentro di sé: non c'è
 niente da aprire.
+
+Accanto c'è **Chi lo gioca meglio**: i piloti con più titoli e più Top 8 su quel
+mazzo nell'ambito scelto, ognuno con il suo record e collegato alla sua scheda.
+Sopra l'elenco c'è il palmarès dell'archetipo intero, cioè quanti Top 8 e
+quanti titoli ha fatto, e quanti di quei Top 8 sono diventati un titolo. Top 8 e
+titoli contano solo i tornei conclusi da 16 giocatori in su, la stessa regola
+del Top 8 %: in un torneo da dieci persone il primo posto è un piazzamento, non
+un taglio superato. Il metro per leggere *dal Top 8 al titolo* è uno su otto,
+cioè il 12,5%, la quota che spetterebbe a un mazzo qualunque fra gli otto.
 
 Le liste vere possono essere **meno delle iscrizioni** che compaiono sotto la
 quota di meta, e quando succede il riquadro dice quante mancano. Sono giocatori
@@ -777,7 +809,7 @@ vinte invece dei match. Il mazzo e la posizione non si possono
 spegnere: senza quei due la riga non è di nessuno. Da telefono non compaiono,
 perché lì ogni riga è già una scheda con ogni numero etichettato.
 
-**Tabella o grafico** — il grafico è una barra per riga: la lunghezza è la quota
+**Tabella, grafico o quota × vittorie** — il grafico è una barra per riga: la lunghezza è la quota
 di meta, in scala sulla barra più alta in elenco e non su un massimo fisso,
 altrimenti in un formato senza mazzi dominanti sarebbero tutte corte uguali. A
 destra una seconda barra più piccola è lo scarto dal 50% di vittorie, disegnata
@@ -786,14 +818,26 @@ l'asse e non il fondo, perché ogni match è registrato da entrambe le parti e l
 media del campo è cinquanta per costruzione. I numeri restano scritti accanto
 alle barre: la scala serve a confrontare, non a sostituirli.
 
+**Quota × vittorie** è la terza vista: un punto per mazzo, con la quota di meta in
+verticale e le vittorie sul meta in orizzontale. Le due domande che si fanno a
+una classifica — cosa incontrerò, cosa vince — stanno sui due assi invece che
+dentro un numero solo: in alto a destra i mazzi giocati e vincenti, in basso a
+destra quelli che vincono ma si vedono poco. La barra che attraversa ogni punto è
+il suo intervallo al 95% e la linea tratteggiata è il 50%: un mazzo la cui barra
+la attraversa non si può dire né sopra né sotto il campo. Il colore è l'aspetto
+del mazzo, come altrove; i nomi dei primi sono scritti accanto, gli altri
+compaiono passando sopra al punto, e un clic apre il mazzo. Si vedono i primi per
+rilevanza — venticinque da computer, dodici da telefono — perché la coda lunga
+sarebbe una nuvola in fondo che la tabella elenca già.
+
 | Colonna | Cosa dice |
 |---|---|
 | **#** | Posizione nell'ordinamento a schermo. Riordinando per un'altra colonna si rinumera |
 | **Mazzo** | Leader e base. Cliccando si apre il rendimento delle carte di quel mazzo |
 | **Rilevanza %** | La quota di meta pesata per le vittorie. È l'ordine della classifica, per questo sta accanto al mazzo |
 | **Match** | Match giocati dai mazzi di quell'archetipo, bye esclusi |
-| **Vittorie %** | Match vinti, pareggio = mezza vittoria. Sotto la grezza |
-| **Vittorie sul meta %** | Le vittorie contro il campo pesato per rilevanza: vedi sotto. Sotto la grezza |
+| **Vittorie %** | Match vinti, pareggio = mezza vittoria. Sotto la grezza. Verde o rosso solo se l'intervallo al 95% sta tutto da una parte del 50% |
+| **Vittorie sul meta %** | Le vittorie contro il campo pesato per rilevanza: vedi sotto. Sotto l'intervallo al 95%, e il colore è la fascia |
 | **Top 8 %** | Quota di conversione: vedi sotto |
 | **Meta %** | Quota di iscrizioni sul totale. La barra è piena al 15% |
 
@@ -849,10 +893,28 @@ generale del mazzo viene ridotto in proporzione ai match su cui si regge, e un
 avversario mai incontrato conta come la percentuale di vittorie del mazzo. Senza,
 un 2-0 contro il mazzo più giocato peserebbe come un matchup vinto per sempre. Il
 mirror conta come gli altri matchup, cioè al 50%: è un avversario che si incontra
-davvero. Sotto c'è la versione **grezza**, la media pesata dei matchup così come
-sono registrati e solo sugli avversari incontrati; su un mazzo con pochi match si
-allontana molto dalla smussata, ed è il motivo per cui l'ordine non la usa. Un
-mazzo che ha preso solo bye non ha matchup: la grezza dice *nessun avversario*.
+davvero. Esiste anche una versione **grezza**, la media pesata dei matchup così
+come sono registrati e solo sugli avversari incontrati: passando sopra al numero
+la si legge, ed è nel CSV. Su un mazzo con pochi match si allontana molto dalla
+smussata, ed è il motivo per cui la tabella non la mostra.
+
+**L'intervallo e la fascia.** Sotto le vittorie sul meta c'è l'intervallo in cui
+la percentuale cade con il 95% di probabilità, letto dalla stessa distribuzione
+che la smussa: più match ha il mazzo, più è stretto. Il colore del numero è la
+sua **fascia**:
+
+- **sopra il campo**, in verde, quando l'intervallo sta tutto sopra il 50%;
+- **sotto il campo**, in rosso, quando sta tutto sotto;
+- **in linea**, senza colore, quando il 50% ci sta dentro;
+- **campione insufficiente**, in grigio, quando il mazzo ha meno match della
+  soglia dei numeri grigi.
+
+La fascia **non** dice chi è meglio degli altri: dice chi batte il campo meglio
+del caso. Con i campioni da torneo molti mazzi restano in linea, soprattutto in
+un set appena uscito, e non è un difetto: un 53% su poche decine di match è
+davvero compatibile con un mazzo da 50%. La stessa regola colora le Vittorie %,
+sul loro intervallo. Sulla pagina del mazzo, sotto le vittorie sul meta, c'è
+scritta la fascia con il suo intervallo.
 
 Con un filtro su *Su quali mazzi* il campo che pesa è quello filtrato: guardando
 solo il Top 8, le vittorie sul meta pesano gli avversari con la rilevanza che
@@ -1181,6 +1243,16 @@ di ogni aspetto non fanno nulla se non reggere i danni, quindi il mazzo è
 identificato dal suo aspetto, mentre una base rara dà il nome all'archetipo.
 Chiedere una base comune per nome darebbe solo chi ha registrato quella carta
 invece di tutti i mazzi di quell'aspetto.
+
+Sotto leader e base ci sono **Contiene la carta** e **Non contiene la carta**:
+lasciano solo le liste che giocano una carta nel mazzo principale, o quelle che
+non la giocano, con qualunque stampa della carta. È il modo di vedere le liste
+vere dietro lo scarto di una carta sulla pagina dell'archetipo, e chi ci ha
+vinto. Sopra la tabella c'è sempre il **record delle liste filtrate**, tutte
+insieme: quante sono, vittorie, sconfitte e pareggi, e la percentuale di match
+vinti. È grezza, perché sono quelle liste e non una stima del mazzo: si legge
+contro il 50%, e su poche liste dice poco — è l'elenco a cui guardare, non il
+numero.
 
 Per ogni riga: il mazzo, il giocatore, il torneo con paese e data, il formato, il
 piazzamento sul totale dei partecipanti e quante carte ha la lista. **Tre cose

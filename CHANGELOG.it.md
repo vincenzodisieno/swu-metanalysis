@@ -12,6 +12,50 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.26.0] - 2026-11-20
+
+### Aggiunto
+
+- **Quanto è sicuro ogni numero di vittorie.** Sotto le Vittorie sul meta c'è
+  ora l'intervallo in cui la percentuale cade con il 95% di probabilità, e il
+  colore dice la sua fascia: verde se il mazzo batte il campo oltre ogni dubbio
+  ragionevole, rosso se ci perde, normale se il 50% è ancora dentro l'intervallo,
+  grigio se i match sono troppo pochi. Prima il verde partiva da un 52% fisso,
+  che su un set appena uscito era rumore. Sulla pagina del mazzo la fascia è
+  scritta per esteso, e intervallo e fascia sono anche nel CSV.
+
+- **Chi gioca meglio un mazzo.** La pagina di ogni archetipo elenca i piloti
+  con più titoli e Top 8 su quel mazzo, con il loro record, e il palmarès
+  dell'archetipo: quanti Top 8, quanti titoli e quanti Top 8 sono diventati un
+  titolo. Contano i tornei conclusi da 16 giocatori in su.
+
+- **Le liste con una carta, e il loro record.** In Decklist si filtrano le liste
+  che contengono una carta, o che non la contengono, e sopra la tabella c'è il
+  record di tutte le liste filtrate. È il modo di vedere le liste vere dietro lo
+  scarto di una carta.
+
+- **Le carte firma di un mazzo.** Sulla pagina dell'archetipo le carte del main
+  che il mazzo gioca molto più di tutti gli altri mazzi con gli stessi aspetti
+  del leader portano l'etichetta *Firma*: dicono cosa rende quel mazzo diverso
+  dai suoi colori, che la sola diffusione non dice. Il rapporto è anche nel CSV.
+
+- **Gioca su Karabast.** Dalla lista automatica, da una lista importata o dalla
+  pagina di una lista vera, un pulsante copia la lista e apre Karabast: basta
+  aggiungere un mazzo e incollarla.
+
+- **Quota × vittorie.** Nella pagina Meta una terza vista mette ogni mazzo in un
+  grafico: quanto è giocato in verticale, quanto vince contro il meta in
+  orizzontale, con il suo intervallo e la linea del 50%. Cosa incontrerai e cosa
+  vince, insieme ma senza fonderli in un numero.
+
+### Corretto
+
+- **Più liste lette da melee.** In alcuni eventi melee pubblica la lista solo
+  nel dettaglio del giocatore, quello che si apre passando il mouse, e non nella
+  classifica: su un evento di novembre le liste visibili erano 2 su 24. L'import
+  ora le legge anche da lì. Gli eventi già importati si aggiornano al prossimo
+  import che li rilegge.
+
 ## [1.25.0] - 2026-11-19
 
 ### Aggiunto
