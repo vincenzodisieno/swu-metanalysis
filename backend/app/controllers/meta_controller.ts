@@ -1,5 +1,6 @@
 import MetaManager from '#managers/meta_manager'
 import DeckSuggestionManager from '#managers/deck_suggestion_manager'
+import FieldManager from '#managers/field_manager'
 import {
   cardHighlightsValidator,
   cardMetaValidator,
@@ -7,6 +8,8 @@ import {
   deckCardsValidator,
   deckMatchupsValidator,
   deckScoresValidator,
+  fieldDeckValidator,
+  fieldValidator,
   deckSuggestionValidator,
   deckTrendValidator,
   matchupsValidator,
@@ -57,6 +60,23 @@ export default class MetaController {
     const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
 
     return { data: await manager.getDeckMatchups(params.leader, params.base, filters) }
+  }
+
+  async field({ request }: HttpContext) {
+    const params = await request.validateUsing(fieldValidator)
+    const manager = new FieldManager()
+    const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
+
+    return { data: await manager.report(filters, await manager.parse(params.field)) }
+  }
+
+  async fieldDeck({ request }: HttpContext) {
+    const params = await request.validateUsing(fieldDeckValidator)
+    const manager = new FieldManager()
+    const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
+    const spec = await manager.parse(params.field)
+
+    return { data: await manager.deck(filters, spec, params.leader, params.base) }
   }
 
   async cardMeta({ request }: HttpContext) {

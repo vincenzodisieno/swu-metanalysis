@@ -120,6 +120,8 @@ export interface ApiDefinition {
       deckSuggestion: typeof routes['meta.meta.deck_suggestion']
       deckTrend: typeof routes['meta.meta.deck_trend']
       deckMatchups: typeof routes['meta.meta.deck_matchups']
+      field: typeof routes['meta.meta.field']
+      fieldDeck: typeof routes['meta.meta.field_deck']
       cardMeta: typeof routes['meta.meta.card_meta']
       compare: typeof routes['meta.meta.compare']
       split: typeof routes['meta.meta.split']

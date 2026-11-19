@@ -6,6 +6,19 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.25.0] - 2026-11-19
+
+### Added
+
+- **Prepare for an event.** A new page, from the button on the Meta page: pick
+  the field you expect — start from the scope's meta, change the shares, take
+  out the decks you do not expect to meet and add the ones you do — and the page
+  says which decks do best against that field, and how much the field helps or
+  hurts each of them compared with usual. Pick your own deck to see every
+  matchup with its weight in the field, and open from each one the deck's page
+  with the cards that do best against that opponent. The field and the deck stay
+  in the address, so a preparation can be sent to a team-mate.
+
 ## [1.24.0] - 2026-11-16
 
 ### Changed

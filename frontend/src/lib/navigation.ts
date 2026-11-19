@@ -23,6 +23,7 @@ import Shield from '@lucide/svelte/icons/shield';
 import Swords from '@lucide/svelte/icons/swords';
 import Tags from '@lucide/svelte/icons/tags';
 import TrendingUp from '@lucide/svelte/icons/trending-up';
+import Crosshair from '@lucide/svelte/icons/crosshair';
 import Trophy from '@lucide/svelte/icons/trophy';
 import Users from '@lucide/svelte/icons/users';
 import UsersRound from '@lucide/svelte/icons/users-round';
@@ -45,6 +46,7 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/releases': Rocket,
 	'/meta': ChartColumn,
 	'/meta/trend': TrendingUp,
+	'/meta/prepare': Crosshair,
 	'/matchups': Swords,
 	'/method': Sigma,
 	'/weekly': CalendarDays,

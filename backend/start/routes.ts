@@ -270,6 +270,8 @@ router
         router.get('deck-suggestion', [controllers.Meta, 'deckSuggestion'])
         router.get('deck-trend', [controllers.Meta, 'deckTrend'])
         router.get('deck-matchups', [controllers.Meta, 'deckMatchups'])
+        router.get('field', [controllers.Meta, 'field'])
+        router.get('field-deck', [controllers.Meta, 'fieldDeck'])
         router.get('card-meta', [controllers.Meta, 'cardMeta'])
         router.get('compare', [controllers.Meta, 'compare'])
         router.get('split', [controllers.Meta, 'split'])

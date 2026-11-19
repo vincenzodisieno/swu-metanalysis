@@ -42,7 +42,8 @@
 				m.method_relevance_p1(),
 				m.method_relevance_p2(),
 				m.method_relevance_p3(),
-				m.method_relevance_p4()
+				m.method_relevance_p4(),
+				m.method_relevance_prepare()
 			]
 		},
 		{

@@ -289,6 +289,22 @@ Con il filtro *Su quali mazzi* il campo che pesa è quello filtrato: gli
 avversari hanno la rilevanza che hanno fra i mazzi del filtro, e chi ne è fuori
 non pesa.
 
+### Contro un campo scelto
+
+La pagina *Prepara un torneo* usa la formula delle vittorie sul meta con pesi
+scelti da chi legge invece della rilevanza:
+
+```
+Contro il campo(A) = Vittorie %(A) + Σ su ogni B di  quota(B) × scarto(A contro B) / 100
+```
+
+dove `scarto(A contro B)` è lo stesso scarto smussato del matchup dal record di
+A, e un avversario mai incontrato ha scarto zero. Le quote dei mazzi nominati
+sono percentuali del campo; il resto del campo, se è tenuto, si divide quello che
+avanza in proporzione alla rilevanza. Se le quote nominate superano cento, o il
+resto è tolto, tutto viene riscalato a cento. Matchup, smussamento e percentuali
+di partenza restano quelli dell'ambito: cambia solo quanto pesa ogni avversario.
+
 ### Cosa non entra
 
 Il **Top 8 %** è informativo e ordinabile, ma non entra in nessuna delle due:

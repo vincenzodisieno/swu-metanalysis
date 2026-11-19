@@ -12,6 +12,20 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.25.0] - 2026-11-19
+
+### Aggiunto
+
+- **Prepara un torneo.** Una pagina nuova, dal pulsante sulla pagina Meta: si
+  sceglie il campo che ci si aspetta — partendo dal meta dell'ambito, si cambiano
+  le quote, si tolgono i mazzi che non si pensa di trovare e si aggiungono quelli
+  che sì — e la pagina dice quali mazzi rendono di più contro quel campo, e di
+  quanto il campo li favorisce o li penalizza rispetto al solito. Scegliendo il
+  proprio mazzo si vede ogni matchup con il suo peso nel campo, e da ognuno si
+  apre la pagina del mazzo con le carte che rendono di più contro
+  quell'avversario. Campo e mazzo restano nell'indirizzo, quindi una
+  preparazione si manda a un compagno di squadra.
+
 ## [1.24.0] - 2026-11-16
 
 ### Cambiato

@@ -64,6 +64,8 @@ export type ScannedRoutes = {
     'meta.meta.deck_suggestion': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_trend': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_matchups': { paramsTuple?: []; params?: {} }
+    'meta.meta.field': { paramsTuple?: []; params?: {} }
+    'meta.meta.field_deck': { paramsTuple?: []; params?: {} }
     'meta.meta.card_meta': { paramsTuple?: []; params?: {} }
     'meta.meta.compare': { paramsTuple?: []; params?: {} }
     'meta.meta.split': { paramsTuple?: []; params?: {} }
@@ -182,6 +184,8 @@ export type ScannedRoutes = {
     'meta.meta.deck_suggestion': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_trend': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_matchups': { paramsTuple?: []; params?: {} }
+    'meta.meta.field': { paramsTuple?: []; params?: {} }
+    'meta.meta.field_deck': { paramsTuple?: []; params?: {} }
     'meta.meta.card_meta': { paramsTuple?: []; params?: {} }
     'meta.meta.compare': { paramsTuple?: []; params?: {} }
     'meta.meta.split': { paramsTuple?: []; params?: {} }
@@ -273,6 +277,8 @@ export type ScannedRoutes = {
     'meta.meta.deck_suggestion': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_trend': { paramsTuple?: []; params?: {} }
     'meta.meta.deck_matchups': { paramsTuple?: []; params?: {} }
+    'meta.meta.field': { paramsTuple?: []; params?: {} }
+    'meta.meta.field_deck': { paramsTuple?: []; params?: {} }
     'meta.meta.card_meta': { paramsTuple?: []; params?: {} }
     'meta.meta.compare': { paramsTuple?: []; params?: {} }
     'meta.meta.split': { paramsTuple?: []; params?: {} }

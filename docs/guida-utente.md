@@ -956,6 +956,49 @@ la pagina le tiene distinte.
 Vale anche qui la scelta di *Raggruppa per*: il confronto per aspetti dice se un
 ban ha spostato un colore, quello per archetipi quali liste si sono mosse.
 
+## Prepara un torneo
+
+Dalla pagina Meta, il pulsante **Prepara un torneo**. Risponde alla domanda che ci
+si fa la settimana prima di un evento: *contro il campo che mi aspetto, cosa
+rende, e come se la cava il mio mazzo?*
+
+**Il campo che ti aspetti.** Parte dal meta dell'ambito scelto con la barra dei
+filtri — set, formato, livello dell'evento, date — pesato per rilevanza: i primi
+dieci mazzi uno per uno, gli altri in una riga sola, *Resto del campo*. Ogni quota
+si cambia a mano, in percentuale del campo: «mi aspetto un quinto della sala su
+Lando» è 20. La crocetta toglie un mazzo che non ti aspetti, *Aggiungi un mazzo
+al campo* ne mette uno che pensi di trovare, e il resto del campo riempie quello
+che avanza in proporzione alla sua rilevanza. Togliendo la spunta *Conta il resto
+del campo* restano solo i mazzi nominati; se le loro quote non arrivano a cento,
+o la superano, vengono riscalate e accanto si legge quanto conta davvero
+ciascuno. *Torna al campo del meta* annulla tutto.
+
+**Cosa rende contro questo campo.** Per ogni mazzo dell'ambito, **Contro il campo
+%** è la percentuale di vittorie attesa contro il campo scelto: i suoi matchup,
+ognuno pesato per la quota dell'avversario nel campo. È la stessa formula delle
+*vittorie sul meta*, con il tuo campo al posto di quello dell'ambito. **Si legge
+contro la Vittorie % dello stesso mazzo**, che è nella colonna accanto: lo
+**Scarto** dice quanto questo campo lo favorisce (in positivo) o lo penalizza (in
+negativo). *Campo incontrato* è la parte del campo contro cui il mazzo ha
+davvero giocato: dove è bassa, la percentuale attesa poggia soprattutto sul suo
+rendimento generale. I mazzi con pochi match sono nascosti all'inizio — la soglia
+è la stessa dei numeri grigi — e si mostrano con un clic.
+
+**Il tuo mazzo contro il campo.** Scegliendo un mazzo, dalla casella o cliccando
+il nome nella tabella, compare un matchup per ogni avversario nominato: la sua
+quota, il record, la percentuale grezza, quella **attesa** e l'**Effetto**, cioè
+di quanti punti quell'avversario sposta la percentuale contro il campo — la sua
+quota per lo scarto del matchup dal solito. Sommando alla Vittorie % del mazzo
+tutti gli effetti, resto del campo compreso, si ottiene esattamente la
+percentuale contro il campo. Un matchup con pochi match conta poco, uno mai
+giocato conta come il solito: dove non c'è prova che il mazzo vada meglio o
+peggio, si legge che fa quello che fa di solito. *Carte contro* apre la pagina
+del mazzo già filtrata sulle partite contro quell'avversario, con le carte che
+rendono di più in quel matchup.
+
+Tutto quello che si sceglie — ambito, campo, mazzo — sta nell'indirizzo:
+una preparazione si manda a un compagno di squadra e si apre identica.
+
 ## Meta nel tempo
 
 Le stesse voci della classifica, tagliate per settimana o per mese, per vedere
