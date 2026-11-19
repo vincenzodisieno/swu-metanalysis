@@ -484,7 +484,7 @@ export type DeckScore = {
    * How far each matchup strays from the deck's own record is shrunk, and an
    * opponent it never met counts at its win rate: where there is no evidence
    * that a deck does better or worse against someone, it is read as doing what
-   * it usually does. See metaWinRates.
+   * it usually does. See weighMatchups.
    */
   metaWinPercentage: number
   /**
@@ -567,7 +567,7 @@ const round2 = (value: number) => Number(value.toFixed(2))
 
 /** Map key for one archetype. The separator cannot occur in a card name, so
  *  two different pairs can never collapse onto the same key. */
-const archetypeKey = (leader: string, base: string) => `${leader}||${base}`
+export const archetypeKey = (leader: string, base: string) => `${leader}||${base}`
 
 /** What a row is called when the axis left both halves empty. */
 const UNKNOWN_LABEL = 'Unknown'
@@ -724,6 +724,87 @@ export const shrink = (
   trials: number,
   prior: { mean: number; strength: number }
 ) => (successes + prior.strength * prior.mean) / (trials + prior.strength)
+
+/** One archetype against one opponent archetype, both keyed by archetypeKey. */
+export type PairRecord = {
+  player: string
+  opponent: string
+  matches: number
+  wins: number
+  draws: number
+  /** Wins plus half the draws, the numerator every rate here is taken over. */
+  successes: number
+}
+
+export type MatchupModel = {
+  pairs: PairRecord[]
+  /** A deck's raw record over its pairs, which its matchups scatter around. */
+  recordRate: (player: string) => number
+  /** Matches at which a matchup's departure from that record counts half. */
+  strength: number
+}
+
+/**
+ * What a deck is expected to score against one opponent: its own shrunk rate,
+ * moved by how far this matchup strays from the deck's record - the departure
+ * shrunk toward none, as far as the matches behind it allow.
+ *
+ * The departure is added to the shrunk rate rather than the matchup shrunk
+ * toward it: the shrunk rate already spent the deck's matches once, and
+ * pulling each raw cell toward it would spend them again - a deck that went 70%
+ * against everybody would come out above its own win rate for no other reason
+ * than having been met by the decks that weigh most.
+ */
+export function matchupExpectation(model: MatchupModel, pair: PairRecord, own: number): number {
+  if (pair.matches === 0) return own
+  const departure =
+    (pair.matches / (pair.matches + model.strength)) *
+    (pair.successes / pair.matches - model.recordRate(pair.player))
+  return clamp(own + departure, 0, 1)
+}
+
+/**
+ * Each deck's rate against a field, as the field is weighted rather than as
+ * the deck happened to meet it.
+ *
+ * `weights` sum to a hundred over the field, and every opponent not met counts
+ * at the deck's own rate - so the weighted mean is that rate moved by the
+ * matchups that were met, each as far as its evidence takes it. A deck whose
+ * matchups all match its record is left exactly at its win rate. `faced` is the
+ * share of the field's weight the deck has actually played against.
+ */
+export function weighMatchups(
+  model: MatchupModel,
+  ownRate: Map<string, number>,
+  weights: Map<string, number>
+): Map<string, { shrunk: number; raw: number | null; faced: number }> {
+  const totals = new Map<string, { shift: number; faced: number; rawSum: number }>()
+  for (const pair of model.pairs) {
+    const weight = weights.get(pair.opponent) ?? 0
+    const own = ownRate.get(pair.player)
+    if (weight <= 0 || own === undefined || pair.matches === 0) continue
+
+    const total = totals.get(pair.player) ?? { shift: 0, faced: 0, rawSum: 0 }
+    total.shift += (weight / 100) * (matchupExpectation(model, pair, own) - own)
+    total.faced += weight
+    total.rawSum += weight * (pair.successes / pair.matches)
+    totals.set(pair.player, total)
+  }
+
+  return new Map(
+    [...ownRate].map(([key, own]) => {
+      const total = totals.get(key)
+      return [
+        key,
+        {
+          shrunk: own + (total?.shift ?? 0),
+          raw: total && total.faced > 0 ? total.rawSum / total.faced : null,
+          faced: total?.faced ?? 0,
+        },
+      ]
+    })
+  )
+}
 
 /*
  * The archetype is stored nowhere. It is derived from the base card an entry
@@ -901,6 +982,19 @@ export default class MetaManager {
     filters: ListFilter[] = [],
     dimension: MetaDimension = DEFAULT_META_DIMENSION
   ): Promise<DeckScore[]> {
+    const { scores } = await this.scoreDecks(filters, dimension)
+    return scores
+  }
+
+  /**
+   * The ranking, with what it was computed from: the matchups and each deck's
+   * shrunk rate, which a page weighing the same matchups against a field of its
+   * own needs too - and would otherwise have to query a second time.
+   */
+  async scoreDecks(
+    filters: ListFilter[] = [],
+    dimension: MetaDimension = DEFAULT_META_DIMENSION
+  ): Promise<{ scores: DeckScore[]; model: MatchupModel; ownRate: Map<string, number> }> {
     const trx = transactionService.getTransaction()
     const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
     const group = dimensionSql(dimension, 'player')
@@ -993,12 +1087,9 @@ export default class MetaManager {
       ])
     )
 
-    const metaWin = await this.metaWinRates(
-      scope,
-      dimension,
-      new Map(rated.map((s) => [s.key, s.smoothedWin / 100])),
-      relevance
-    )
+    const ownRate = new Map(rated.map((s) => [s.key, s.smoothedWin / 100]))
+    const model = await this.matchupModel(scope, dimension)
+    const metaWin = weighMatchups(model, ownRate, relevance)
 
     const relevanceOf = (key: string) => relevance.get(key) ?? 0
     const metaWinOf = (s: (typeof rated)[number]) =>
@@ -1014,7 +1105,7 @@ export default class MetaManager {
         a.key.localeCompare(b.key)
     )
 
-    return rated.map((s) => {
+    const scores = rated.map((s) => {
       const against = metaWin.get(s.key)
 
       return {
@@ -1047,33 +1138,25 @@ export default class MetaManager {
             : null,
       }
     })
+
+    return { scores, model, ownRate }
   }
 
   /**
-   * Each archetype's win rate against the field weighted by relevance.
+   * Every archetype against every other, over the rows the ranking counts, and
+   * how far a matchup has to be trusted before it moves a deck off its record.
    *
    * Over the same rows the ranking counts - the player's side in scope, byes
    * and unreadable opponents left out - so a cut weighs its decks against the
    * field the cut is made of, and an opponent outside it carries no weight.
    *
-   * What is shrunk is a matchup's departure from its deck's own record, toward
-   * no departure at all, with a strength read off how far matchups really stray
-   * from their deck's record. Most cells of a matrix rest on two or three
-   * matches, and weighted unshrunk a deck that went 2-0 against the most played
-   * archetype would carry that 100% at the largest weight in the sum.
-   *
-   * The departure is added to the deck's shrunk rate rather than the matchup
-   * shrunk toward it: the shrunk rate already spent the deck's matches once, and
-   * pulling each raw cell toward it would spend them again - a deck that went
-   * 70% against everybody would come out above its own win rate for no other
-   * reason than having been met by the decks that weigh most.
+   * What gets shrunk is a matchup's departure from its deck's own record,
+   * toward no departure at all, with a strength read off how far matchups
+   * really stray from their deck's record. Most cells of a matrix rest on two or
+   * three matches, and weighted unshrunk a deck that went 2-0 against the most
+   * played archetype would carry that 100% at the largest weight in the sum.
    */
-  private async metaWinRates(
-    scope: SqlScope,
-    dimension: MetaDimension,
-    ownRate: Map<string, number>,
-    relevance: Map<string, number>
-  ): Promise<Map<string, { shrunk: number; raw: number | null }>> {
+  private async matchupModel(scope: SqlScope, dimension: MetaDimension): Promise<MatchupModel> {
     const trx = transactionService.getTransaction()
     const mine = dimensionSql(dimension, 'player')
     const theirs = dimensionSql(dimension, 'opponent')
@@ -1092,24 +1175,27 @@ export default class MetaManager {
       scope.bindings
     )
 
-    const cells = (result.rows as Record<string, unknown>[]).map((row) => {
-      const matches = Number(row.matches ?? 0)
+    const pairs: PairRecord[] = (result.rows as Record<string, unknown>[]).map((row) => {
+      const wins = Number(row.wins ?? 0)
+      const draws = Number(row.draws ?? 0)
       return {
         player: archetypeKey(String(row.leader), String(row.base)),
         opponent: archetypeKey(String(row.opp_leader), String(row.opp_base)),
-        matches,
-        successes: Number(row.wins ?? 0) + Number(row.draws ?? 0) / 2,
+        matches: Number(row.matches ?? 0),
+        wins,
+        draws,
+        successes: wins + draws / 2,
       }
     })
 
-    // Each deck's record over these same cells, which is what its matchups
+    // Each deck's record over these same pairs, which is what its matchups
     // scatter around - not the shrunk rate, which is already pulled inward.
     const rowRecord = new Map<string, { successes: number; matches: number }>()
-    for (const cell of cells) {
-      const record = rowRecord.get(cell.player) ?? { successes: 0, matches: 0 }
-      record.successes += cell.successes
-      record.matches += cell.matches
-      rowRecord.set(cell.player, record)
+    for (const pair of pairs) {
+      const record = rowRecord.get(pair.player) ?? { successes: 0, matches: 0 }
+      record.successes += pair.successes
+      record.matches += pair.matches
+      rowRecord.set(pair.player, record)
     }
     const recordRate = (player: string) => {
       const record = rowRecord.get(player)
@@ -1117,47 +1203,14 @@ export default class MetaManager {
     }
 
     const { strength } = shrinkage(
-      cells.map((cell) => ({
-        successes: cell.successes,
-        trials: cell.matches,
-        expected: recordRate(cell.player),
+      pairs.map((pair) => ({
+        successes: pair.successes,
+        trials: pair.matches,
+        expected: recordRate(pair.player),
       }))
     )
 
-    const totals = new Map<string, { shift: number; faced: number; rawSum: number }>()
-    for (const cell of cells) {
-      const weight = relevance.get(cell.opponent) ?? 0
-      const own = ownRate.get(cell.player)
-      if (weight <= 0 || own === undefined || cell.matches === 0) continue
-
-      const observed = cell.successes / cell.matches
-      const departure =
-        (cell.matches / (cell.matches + strength)) * (observed - recordRate(cell.player))
-      const expected = clamp(own + departure, 0, 1)
-
-      const total = totals.get(cell.player) ?? { shift: 0, faced: 0, rawSum: 0 }
-      total.shift += (weight / 100) * (expected - own)
-      total.faced += weight
-      total.rawSum += weight * observed
-      totals.set(cell.player, total)
-    }
-
-    /* Relevance sums to a hundred over the field, and every opponent not met
-       counts at the deck's own rate - so the weighted mean is that rate moved by
-       the matchups that were met, each as far as its evidence takes it. A deck
-       whose matchups all match its record is left exactly at its win rate. */
-    return new Map(
-      [...ownRate].map(([key, own]) => {
-        const total = totals.get(key)
-        return [
-          key,
-          {
-            shrunk: own + (total?.shift ?? 0),
-            raw: total && total.faced > 0 ? total.rawSum / total.faced : null,
-          },
-        ]
-      })
-    )
+    return { pairs, recordRate, strength }
   }
 
   /**

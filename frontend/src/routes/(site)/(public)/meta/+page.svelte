@@ -7,6 +7,7 @@
 	import ChartBar from '@lucide/svelte/icons/chart-bar';
 	import TableIcon from '@lucide/svelte/icons/table';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
+	import Crosshair from '@lucide/svelte/icons/crosshair';
 	import { resolve } from '$lib/paths';
 	import Button from '$lib/components/common/Button.svelte';
 	import { api } from '$lib/services/client';
@@ -737,6 +738,12 @@
 					<ArrowLeftRight class="size-4" aria-hidden="true" />
 				{/snippet}
 				{m.compare_link()}
+			</Button>
+			<Button variant="outline" size="sm" href={resolve('/meta/prepare')}>
+				{#snippet leadingIcon()}
+					<Crosshair class="size-4" aria-hidden="true" />
+				{/snippet}
+				{m.prepare_link()}
 			</Button>
 			<Button variant="outline" size="sm" href={resolve('/cards')}>
 				{#snippet leadingIcon()}

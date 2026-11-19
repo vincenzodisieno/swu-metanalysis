@@ -217,9 +217,18 @@ Bayesian-smoothed toward 50% with a prior sized from the spread of the field
 and smoothed `winPercentage` are returned. `metaWinPercentage` is the win rate
 against the field weighted by relevance: each matchup's departure from its
 deck's record is shrunk toward zero and added to the smoothed rate, and an
-opponent never met counts at that rate (`metaWinRates`; `rawMetaWinPercentage`
-is the unshrunk weighted mean over opponents met). It costs one extra
-player × opponent query per call. There is no hand-weighted score any more.
+opponent never met counts at that rate (`matchupModel` + `weighMatchups`;
+`rawMetaWinPercentage` is the unshrunk weighted mean over opponents met). It
+costs one extra player × opponent query per call. There is no hand-weighted
+score any more.
+
+`/meta/prepare` reuses that model with a field the reader chooses:
+`FieldManager` (`app/managers/field_manager.ts`) takes the scope's matchups and
+rates from `MetaManager.scoreDecks` and swaps the weights for the ones
+`resolveField` builds from the `field` parameter (named decks as percentages of
+the field, the rest filling what is left by relevance). Keep the two on the same
+`weighMatchups` call, or "vs field" and "meta win %" stop agreeing when the field
+is the scope's own.
 
 ### Deck tools
 

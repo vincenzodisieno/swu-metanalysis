@@ -94,3 +94,35 @@ export const splitValidator = vine.create({
   ...listQueryFields,
   cut: vine.enum(META_CUTS).optional(),
 })
+
+/**
+ * The field a reader expects, as the `field` parameter carries it once parsed.
+ *
+ * Bounded so a link cannot ask for a field of a thousand named decks: forty is
+ * already more than any tournament has archetypes worth naming.
+ */
+export const fieldSpecValidator = vine.create({
+  decks: vine
+    .array(
+      vine.object({
+        leader: vine.string().trim().minLength(1),
+        base: vine.string().trim().minLength(1),
+        weight: vine.number().min(0).max(100),
+      })
+    )
+    .maxLength(40),
+  rest: vine.boolean(),
+})
+
+export const fieldValidator = vine.create({
+  ...listQueryFields,
+  /** A FieldSpec as JSON; absent, the field is the scope's own. */
+  field: vine.string().trim().maxLength(8000).optional(),
+})
+
+export const fieldDeckValidator = vine.create({
+  ...listQueryFields,
+  field: vine.string().trim().maxLength(8000).optional(),
+  leader: vine.string().trim().minLength(1),
+  base: vine.string().trim().minLength(1),
+})

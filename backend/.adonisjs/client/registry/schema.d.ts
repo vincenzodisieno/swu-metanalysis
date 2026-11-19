@@ -727,6 +727,30 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['deckMatchups']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'meta.meta.field': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/meta/field'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/meta').fieldValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['field']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['field']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'meta.meta.field_deck': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/meta/field-deck'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/meta').fieldDeckValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['fieldDeck']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['fieldDeck']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'meta.meta.card_meta': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/meta/card-meta'
