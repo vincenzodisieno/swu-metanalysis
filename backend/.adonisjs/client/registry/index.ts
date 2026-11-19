@@ -366,6 +366,12 @@ const routes = {
     tokens: [{"old":"/api/v1/meta/deck-matchups","type":0,"val":"api","end":""},{"old":"/api/v1/meta/deck-matchups","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/deck-matchups","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/deck-matchups","type":0,"val":"deck-matchups","end":""}],
     types: placeholder as Registry['meta.meta.deck_matchups']['types'],
   },
+  'meta.meta.deck_pilots': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/meta/deck-pilots',
+    tokens: [{"old":"/api/v1/meta/deck-pilots","type":0,"val":"api","end":""},{"old":"/api/v1/meta/deck-pilots","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/deck-pilots","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/deck-pilots","type":0,"val":"deck-pilots","end":""}],
+    types: placeholder as Registry['meta.meta.deck_pilots']['types'],
+  },
   'meta.meta.field': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/meta/field',
@@ -545,6 +551,12 @@ const routes = {
     pattern: '/api/v1/entries/base-archetypes',
     tokens: [{"old":"/api/v1/entries/base-archetypes","type":0,"val":"api","end":""},{"old":"/api/v1/entries/base-archetypes","type":0,"val":"v1","end":""},{"old":"/api/v1/entries/base-archetypes","type":0,"val":"entries","end":""},{"old":"/api/v1/entries/base-archetypes","type":0,"val":"base-archetypes","end":""}],
     types: placeholder as Registry['entries.entries.base_archetypes']['types'],
+  },
+  'entries.entries.summary': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/entries/summary',
+    tokens: [{"old":"/api/v1/entries/summary","type":0,"val":"api","end":""},{"old":"/api/v1/entries/summary","type":0,"val":"v1","end":""},{"old":"/api/v1/entries/summary","type":0,"val":"entries","end":""},{"old":"/api/v1/entries/summary","type":0,"val":"summary","end":""}],
+    types: placeholder as Registry['entries.entries.summary']['types'],
   },
   'entries.entries.index': {
     methods: ["GET","HEAD"],

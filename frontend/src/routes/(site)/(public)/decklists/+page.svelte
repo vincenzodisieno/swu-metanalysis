@@ -18,6 +18,7 @@
 	import type { Registry } from '$api-registry/schema';
 
 	type Entry = Registry['entries.entries.index']['types']['response']['data'][number];
+	type Summary = Registry['entries.entries.summary']['types']['response']['data'];
 	type CardOption = { id: number; name: string; subtitle: string | null; set: string };
 	type ArchetypeOption = { id: string; name: string };
 
@@ -36,6 +37,8 @@
 
 	let leader = $state<CardOption[]>([]);
 	let base = $state<ArchetypeOption[]>([]);
+	let withCard = $state<CardOption[]>([]);
+	let withoutCard = $state<CardOption[]>([]);
 
 	/**
 	 * The two halves of an archetype, picked against the catalog rather than
@@ -82,6 +85,41 @@
 		base = selected;
 		query.set('baseArchetype', 'eq', selected[0]?.id ?? null);
 	}
+
+	/*
+	 * A card in the list, or not: the way to see the actual lists behind a
+	 * card's edge on its archetype page, and who won with them.
+	 */
+	const anyCard = async (search: string): Promise<CardOption[]> => {
+		const [result, error] = await api
+			.request('cards.cards.search', { query: { q: search.trim() } })
+			.safe();
+		return error ? [] : result.data;
+	};
+
+	function pickWith(selected: CardOption[]) {
+		withCard = selected;
+		query.set('withCard', 'eq', selected[0]?.id ?? null);
+	}
+
+	function pickWithout(selected: CardOption[]) {
+		withoutCard = selected;
+		query.set('withoutCard', 'eq', selected[0]?.id ?? null);
+	}
+
+	/** How the lists on screen did, all together; see EntryManager.summary. */
+	let summary = $state<Summary | null>(null);
+
+	$effect(() => {
+		const q = query.param;
+		if (!ready) return;
+		api
+			.request('entries.entries.summary', { query: { q } })
+			.safe()
+			.then(([result, error]) => {
+				summary = error ? null : result.data;
+			});
+	});
 
 	// See the tournaments list: until the reader's own scope is known the table
 	// still shows the server's answer, so the key it was fetched under stands in.
@@ -252,9 +290,48 @@
 			placeholder={m.filters_search()}
 			onchange={pickBase}
 		/>
+		<Autocomplete
+			label={m.decklists_with_card()}
+			single
+			selected={withCard}
+			fetcher={anyCard}
+			getId={(card: CardOption) => card.id}
+			getLabel={cardLabel}
+			placeholder={m.filters_search()}
+			onchange={pickWith}
+		/>
+		<Autocomplete
+			label={m.decklists_without_card()}
+			single
+			selected={withoutCard}
+			fetcher={anyCard}
+			getId={(card: CardOption) => card.id}
+			getLabel={cardLabel}
+			placeholder={m.filters_search()}
+			onchange={pickWithout}
+		/>
+		{#if withCard.length > 0 || withoutCard.length > 0}
+			<p class="col-span-2 text-xs text-muted-foreground">{m.decklists_card_hint()}</p>
+		{/if}
 	</div>
 
 	<FilterBar {filters} {query} />
+
+	{#if summary}
+		<p class="text-sm text-muted-foreground tabular-nums">
+			{summary.winPercentage === null
+				? m.decklists_summary_no_matches({ entries: summary.entries })
+				: m.decklists_summary({
+						entries: summary.entries,
+						record: m.matchups_record({
+							wins: summary.wins,
+							losses: summary.losses,
+							draws: summary.draws
+						}),
+						rate: summary.winPercentage.toFixed(1)
+					})}
+		</p>
+	{/if}
 
 	{#if ready}
 		<InfiniteTable

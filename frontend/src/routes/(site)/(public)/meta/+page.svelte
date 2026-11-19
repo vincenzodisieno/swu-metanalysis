@@ -19,6 +19,7 @@
 	import { cardArtState } from '$lib/cards.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import { confidenceFloor, weakClass } from '$lib/confidence';
+	import { BAND_CLASS, BAND_LABEL, formatInterval, intervalClass } from '$lib/bands';
 	import type { Registry } from '$api-registry/schema';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import BiasNotice from '$lib/components/common/BiasNotice.svelte';
@@ -44,6 +45,8 @@
 	import { page } from '$app/state';
 	import Tabs from '$lib/components/common/Tabs.svelte';
 	import MetaBars from '$lib/components/meta/MetaBars.svelte';
+	import MetaPlot from '$lib/components/meta/MetaPlot.svelte';
+	import ScatterChart from '@lucide/svelte/icons/chart-scatter';
 	import MetaSplit from '$lib/components/meta/MetaSplit.svelte';
 	import { createReveal } from '$lib/viewport.svelte';
 	import { untrack } from 'svelte';
@@ -98,7 +101,10 @@
 		return isMetaDimension(value) ? value : DEFAULT_META_DIMENSION;
 	});
 
-	const view = $derived(page.url.searchParams.get('view') === 'chart' ? 'chart' : 'table');
+	const view = $derived.by(() => {
+		const value = page.url.searchParams.get('view');
+		return value === 'chart' || value === 'plot' ? value : 'table';
+	});
 
 	/* Read off the filter rather than off `placementCut`, which is declared
 	   further down: one source, and no ordering to keep in mind. */
@@ -364,6 +370,9 @@
 		{ label: m.csv_win_raw(), value: (deck) => deck.rawWinPercentage },
 		{ label: m.csv_meta_win(), value: (deck) => deck.metaWinPercentage },
 		{ label: m.csv_meta_win_raw(), value: (deck) => deck.rawMetaWinPercentage },
+		{ label: m.csv_meta_win_low(), value: (deck) => deck.metaWinInterval[0] },
+		{ label: m.csv_meta_win_high(), value: (deck) => deck.metaWinInterval[1] },
+		{ label: m.csv_band(), value: (deck) => BAND_LABEL[deck.band]() },
 		{ label: m.csv_games_win(), value: (deck) => deck.gameWinPercentage },
 		{ label: m.csv_meta(), value: (deck) => deck.metaPercentage },
 		{ label: m.csv_conversion(), value: (deck) => deck.conversionPercentage },
@@ -399,16 +408,14 @@
 		return deck.leader && deck.base ? archetypePath(deck.leader, deck.base) : null;
 	}
 
-	/**
-	 * winPercentage is shrunk toward the field, so the real spread is narrow -
-	 * roughly 44 to 56 on current data. A wide band would leave every row the
-	 * same colour, so the threshold sits at 2 points either side.
-	 */
-	function winClass(pct: number): string {
-		if (pct >= 52) return 'text-success';
-		if (pct <= 48) return 'text-destructive';
-		return 'text-foreground';
-	}
+	const metaWinTitle = (deck: DeckScore) =>
+		`${BAND_LABEL[deck.band]()}. ${m.meta_interval_title({
+			interval: formatInterval(deck.metaWinInterval),
+			raw:
+				deck.rawMetaWinPercentage === null
+					? m.meta_meta_win_none()
+					: `${deck.rawMetaWinPercentage.toFixed(1)}%`
+		})}`;
 
 	/**
 	 * The period on screen when it is not the one that was asked for.
@@ -553,7 +560,7 @@
 
 {#snippet winCell(deck: DeckScore)}
 	<div class="flex flex-col">
-		<span class="font-medium tabular-nums {winClass(deck.winPercentage)}">
+		<span class="font-medium tabular-nums {intervalClass(deck.winInterval)}">
 			{deck.winPercentage.toFixed(1)}%
 		</span>
 		<span class="text-sm text-muted-foreground tabular-nums">
@@ -626,15 +633,16 @@
 <!-- Coloured on the same thresholds as the win rate it is read against: the
 	 two sit side by side, and a deck that is green on one and red on the other
 	 is the finding. -->
+<!-- The interval under the figure rather than the raw rate: the raw weighted
+	 mean leans on two-match matchups and says less than the range does. It
+	 stays in the tooltip and in the CSV. -->
 {#snippet metaWinCell(deck: DeckScore)}
-	<div class="flex flex-col">
-		<span class="font-medium tabular-nums {winClass(deck.metaWinPercentage)}">
+	<div class="flex flex-col" title={metaWinTitle(deck)}>
+		<span class="font-medium tabular-nums {BAND_CLASS[deck.band]}">
 			{deck.metaWinPercentage.toFixed(1)}%
 		</span>
 		<span class="text-sm text-muted-foreground tabular-nums">
-			{deck.rawMetaWinPercentage === null
-				? m.meta_meta_win_none()
-				: `${deck.rawMetaWinPercentage.toFixed(1)}% ${m.meta_win_raw_hint()}`}
+			{formatInterval(deck.metaWinInterval)}
 		</span>
 	</div>
 {/snippet}
@@ -698,14 +706,14 @@
 				<Stat
 					label={m.meta_win_rate()}
 					value="{deck.winPercentage.toFixed(1)}%"
-					valueClass={winClass(deck.winPercentage)}
+					valueClass={intervalClass(deck.winInterval)}
 				/>
 			</div>
 			<div class="col-span-6">
 				<Stat
 					label={m.meta_meta_win_rate()}
 					value="{deck.metaWinPercentage.toFixed(1)}%"
-					valueClass={winClass(deck.metaWinPercentage)}
+					valueClass={BAND_CLASS[deck.band]}
 				/>
 			</div>
 		</div>
@@ -792,7 +800,7 @@
 				<!-- The columns, on the widths that have a table. On a phone the rows
 					 are cards with every figure labelled, so there is nothing to choose
 					 between. -->
-				{#if view !== 'chart'}
+				{#if view === 'table'}
 					<span class="hidden items-center gap-1.5 sm:flex">
 						<span class="text-xs text-muted-foreground">{m.meta_columns()}</span>
 						{#each COLUMN_KEYS as key (key)}
@@ -828,6 +836,16 @@
 						<ChartBar class="size-4" aria-hidden="true" />
 					{/snippet}
 					{m.meta_view_chart()}
+				</Button>
+				<Button
+					variant={view === 'plot' ? 'primary' : 'outline'}
+					size="sm"
+					onclick={() => setParam('view', 'plot')}
+				>
+					{#snippet leadingIcon()}
+						<ScatterChart class="size-4" aria-hidden="true" />
+					{/snippet}
+					{m.meta_view_plot()}
 				</Button>
 			</div>
 		</div>
@@ -869,7 +887,10 @@
 		 would have offered are buttons instead. On the table it is the phone's
 		 control alone; in the chart it is everybody's, because a chart has no
 		 headings at any width. -->
-	<div class="flex flex-col gap-2 {view === 'chart' ? '' : 'sm:hidden'}">
+	<div
+		class="flex flex-col gap-2 {view === 'chart' ? '' : 'sm:hidden'}"
+		class:hidden={view === 'plot'}
+	>
 		<span class="text-xs text-muted-foreground">{m.meta_sort_by()}</span>
 		<div class="flex flex-wrap gap-2">
 			{#each SORTS as option (option.field)}
@@ -886,7 +907,7 @@
 
 	<!-- Find a deck's place without scrolling the whole ranking: the rows narrow
 		 as one types, and the number beside each is still its rank in the table. -->
-	{#if view !== 'chart' && rows.length > 0}
+	{#if view === 'table' && rows.length > 0}
 		<div class="flex flex-col gap-1">
 			<div class="w-full max-w-sm">
 				<Input
@@ -910,6 +931,10 @@
 		<!-- One drawing for both screens: bars are the view that already works at
 			 390px, so there is no second markup for the phone here. -->
 		<MetaBars {rows} {loading} href={deckHref} />
+	{:else if view === 'plot'}
+		<!-- In relevance order whatever the table was sorted by: the plot shows
+			 the decks that matter, not the top of the last column clicked. -->
+		<MetaPlot rows={decks} {loading} href={deckHref} />
 	{:else}
 		<div class="flex flex-col gap-2 sm:hidden">
 			{#if loading}

@@ -14,6 +14,7 @@ type DeckCards = Registry['meta.meta.deck_cards']['types']['response']['data'];
 type DeckSuggestion = Registry['meta.meta.deck_suggestion']['types']['response']['data'];
 type DeckMatchup = Registry['meta.meta.deck_matchups']['types']['response']['data'][number];
 type Entry = Registry['entries.entries.index']['types']['response']['data'][number];
+type Pilots = Registry['meta.meta.deck_pilots']['types']['response']['data'];
 type Movement = Registry['weeks.weekly.archetype']['types']['response']['data'];
 
 /**
@@ -30,6 +31,7 @@ export type ArchetypeExtra = {
 	cards: DeckCards | null;
 	matchups: DeckMatchup[] | null;
 	lists: Entry[] | null;
+	pilots: Pilots | null;
 	/** The lists above stopped at SAMPLE_LISTS, so they are not every list there is. */
 	listsCapped: boolean;
 	movement: Movement | null;
@@ -199,6 +201,13 @@ export const load: PageServerLoad = async (event) => {
 				query: { q: scoped, leader: deck.leader, base: deck.base }
 			});
 
+	const pilotsPromise = outOfScope
+		? Promise.resolve<Pilots | null>(null)
+		: apiGet<Pilots>('meta/deck-pilots', {
+				...options,
+				query: { q, leader: deck.leader, base: deck.base }
+			});
+
 	const movementPromise = outOfScope
 		? Promise.resolve<Movement | null>(null)
 		: apiGet<Movement>('weeks/archetype', {
@@ -216,15 +225,17 @@ export const load: PageServerLoad = async (event) => {
 	 * fill in. See deferred.
 	 */
 	const extra = (async (): Promise<ArchetypeExtra> => {
-		const [matchups, lists, movement] = await Promise.all([
+		const [matchups, lists, pilots, movement] = await Promise.all([
 			matchupsPromise,
 			listsPromise,
+			pilotsPromise,
 			movementPromise
 		]);
 		return {
 			cards: await cardsPromise,
 			matchups,
 			lists,
+			pilots,
 			listsCapped: (lists?.length ?? 0) >= Number(SAMPLE_LISTS),
 			movement,
 			suggestion: await suggestionPromise
@@ -238,6 +249,7 @@ export const load: PageServerLoad = async (event) => {
 					cards: null,
 					matchups: null,
 					lists: null,
+					pilots: null,
 					listsCapped: false,
 					movement: null,
 					suggestion: null

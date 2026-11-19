@@ -6,7 +6,13 @@ import type Card from '#models/card'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
 import { equals } from '#managers/filters'
 import type { ModifierMap } from '#managers/modifiers'
-import { PLACEMENT_FIELD, type ListSort } from '#constants/list_query'
+import {
+  PLACEMENT_FIELD,
+  decodeListQuery,
+  type ListFilter,
+  type ListSort,
+} from '#constants/list_query'
+import { applyListQuery } from '#managers/modifiers'
 import { baseArchetype, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
 import {
   DEFAULT_VARIANT,
@@ -155,6 +161,28 @@ const BASE_ARCHETYPE_EXPRESSION = baseArchetypeSql('base_cards', 'entries.base_n
  */
 const LEADER_LABEL_EXPRESSION = leaderLabelSql('leader_cards', 'entries.leader_name')
 
+export type EntriesSummary = {
+  entries: number
+  matches: number
+  wins: number
+  losses: number
+  draws: number
+  /** Raw: these are the lists themselves, not an estimate of a deck. */
+  winPercentage: number | null
+}
+
+const PLAYS_CARD = `exists (
+  select 1 from deck_cards dc
+  join cards c on c.id = dc.card_id
+  where dc.entry_id = entries.id and dc.zone = 'main'
+    and c.name_key = (select name_key from cards where id = ?)
+)`
+
+function cardIdOf(filter: ListFilter): number | null {
+  const id = Number(Array.isArray(filter.value) ? filter.value[0] : filter.value)
+  return Number.isInteger(id) && id > 0 ? id : null
+}
+
 export default class EntryManager extends ReadManager<typeof Entry> {
   protected model = Entry
   protected filters = [
@@ -221,6 +249,69 @@ export default class EntryManager extends ReadManager<typeof Entry> {
     },
     playerId: { column: 'entries.player_id', operators: ['eq', 'in'] },
     playerName: { column: 'players.name', operators: ['contains'], sortable: true },
+    /*
+     * A card in the main deck, by catalog id but matched on its name: the same
+     * card printed in two sets is two rows in `cards`, and a list that registered
+     * the other printing still plays it.
+     */
+    withCard: {
+      column: 'entries.id',
+      operators: ['eq'],
+      where: (query, filter) => {
+        const id = cardIdOf(filter)
+        if (id !== null) query.whereRaw(PLAYS_CARD, [id])
+      },
+    },
+    withoutCard: {
+      column: 'entries.id',
+      operators: ['eq'],
+      where: (query, filter) => {
+        const id = cardIdOf(filter)
+        if (id !== null) query.whereRaw(`not ${PLAYS_CARD}`, [id])
+      },
+    },
+  }
+
+  /**
+   * The record of every list the filters leave, in one line above the table.
+   *
+   * Over the same query the list runs, so the two cannot disagree about which
+   * lists are meant: "the lists with this card" is the table, and this is how
+   * they did. Byes out, draws as half a win, as everywhere else.
+   */
+  async summary(encoded?: string): Promise<EntriesSummary> {
+    const trx = transactionService.getTransaction()
+    const query = this.query('list')
+    applyListQuery(query, decodeListQuery(encoded), this.modifiers, [])
+    // toQuery() on the model builder, not on its knex query: the filters are
+    // only applied when the builder is run, and the knex one holds none of them.
+    const ids = query.clearOrder().clearSelect().select('entries.id').toQuery()
+
+    const result = await trx.rawQuery(
+      `select count(distinct ids.id)::int as entries,
+              count(m.id) filter (where m.opponent_entry_id is not null)::int as matches,
+              count(m.id) filter (
+                where m.opponent_entry_id is not null and m.winner = 'player'
+              )::int as wins,
+              count(m.id) filter (
+                where m.opponent_entry_id is not null and m.winner = 'draw'
+              )::int as draws
+       from (${ids}) ids
+       left join matches m on m.entry_id = ids.id`
+    )
+
+    const row = (result.rows[0] ?? {}) as Record<string, unknown>
+    const matches = Number(row.matches ?? 0)
+    const wins = Number(row.wins ?? 0)
+    const draws = Number(row.draws ?? 0)
+    return {
+      entries: Number(row.entries ?? 0),
+      matches,
+      wins,
+      draws,
+      losses: matches - wins - draws,
+      winPercentage: matches > 0 ? Number((((wins + draws / 2) / matches) * 100).toFixed(2)) : null,
+    }
   }
 
   /** Newest event first, best finish first inside it: how results are read. */

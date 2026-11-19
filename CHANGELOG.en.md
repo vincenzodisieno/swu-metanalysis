@@ -6,6 +6,49 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.26.0] - 2026-11-20
+
+### Added
+
+- **How sure every win rate is.** The meta win rate now shows the interval it
+  falls in with 95% probability, and its colour is its band: green when the deck
+  beats the field beyond reasonable doubt, red when it loses to it, plain when
+  50% is still inside the interval, grey when there are too few matches. Green
+  used to start at a fixed 52%, which on a fresh set was noise. The deck page
+  spells the band out, and interval and band are in the CSV too.
+
+- **Who plays a deck best.** Every archetype page lists the pilots with the
+  most titles and top 8s on that deck, with their record, and the archetype's
+  palmarès: how many top 8s, how many titles and how many top 8s became a
+  title. Finished events of 16 players or more count.
+
+- **Lists with a card, and their record.** Decklists can be filtered to the
+  lists that run a card, or that do not, and the table opens on the record of
+  every list the filters leave. It is how to see the real lists behind a card's
+  edge.
+
+- **A deck's signature cards.** On the archetype page, main-deck cards the deck
+  plays far more than every other deck on the same leader aspects carry a
+  *Signature* label: they say what sets the deck apart from its colours, which
+  inclusion alone does not. The ratio is in the CSV too.
+
+- **Play on Karabast.** From the suggested list, an imported list or the page of
+  a real list, one button copies the list and opens Karabast: add a deck and
+  paste it.
+
+- **Share × wins.** A third view on the Meta page puts every deck on a chart: how
+  much it is played up the side, how much it wins against the meta across, with
+  its interval and the 50% line. What you will face and what wins, together but
+  not folded into one number.
+
+### Fixed
+
+- **More lists read from melee.** Some events publish a list only in the
+  player's detail, the panel that opens on hover, and not in the standings: on
+  one November event 2 lists of 24 were visible. The import now reads them from
+  there too. Events already imported are updated the next time an import rereads
+  them.
+
 ## [1.25.0] - 2026-11-19
 
 ### Added

@@ -62,6 +62,14 @@ export default class MetaController {
     return { data: await manager.getDeckMatchups(params.leader, params.base, filters) }
   }
 
+  async deckPilots({ request }: HttpContext) {
+    const params = await request.validateUsing(deckMatchupsValidator)
+    const manager = new MetaManager()
+    const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
+
+    return { data: await manager.getArchetypePilots(params.leader, params.base, filters) }
+  }
+
   async field({ request }: HttpContext) {
     const params = await request.validateUsing(fieldValidator)
     const manager = new FieldManager()

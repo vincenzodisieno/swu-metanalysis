@@ -58,6 +58,7 @@ function report(shapes: Shape[], baseline = { games: 1000, winPercentage: 55 }):
       copies,
       zones,
       without: null,
+      lift: null,
     }
   })
 

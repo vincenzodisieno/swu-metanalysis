@@ -120,6 +120,7 @@ export interface ApiDefinition {
       deckSuggestion: typeof routes['meta.meta.deck_suggestion']
       deckTrend: typeof routes['meta.meta.deck_trend']
       deckMatchups: typeof routes['meta.meta.deck_matchups']
+      deckPilots: typeof routes['meta.meta.deck_pilots']
       field: typeof routes['meta.meta.field']
       fieldDeck: typeof routes['meta.meta.field_deck']
       cardMeta: typeof routes['meta.meta.card_meta']
@@ -172,6 +173,7 @@ export interface ApiDefinition {
   entries: {
     entries: {
       baseArchetypes: typeof routes['entries.entries.base_archetypes']
+      summary: typeof routes['entries.entries.summary']
       index: typeof routes['entries.entries.index']
       show: typeof routes['entries.entries.show']
     }

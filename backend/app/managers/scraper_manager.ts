@@ -867,6 +867,27 @@ export default class ScraperManager {
           })
         }
 
+        /*
+         * Some events publish a list in the player's detail and nowhere in the
+         * standings: melee shows it on hover, labelled Free-form. 466423 had 2
+         * of 24 lists in the standings column and all but one in the details,
+         * so reading the column alone was reading a twelfth of the event.
+         * Asked only for the players the column left without a list.
+         */
+        const missing = new Map<number, number>()
+        for (const [standingIndex, row] of standings.entries()) {
+          const id = row.Team?.Players?.[0]?.ID
+          if (id && !leaderboard[standingIndex].decklistUrl) missing.set(id, standingIndex)
+        }
+        const recovered = await this.fetchPlayerDecklists([...missing.keys()])
+        for (const [id, deck] of Object.entries(recovered)) {
+          const standingIndex = missing.get(Number(id))
+          if (standingIndex === undefined) continue
+          const entry = leaderboard[standingIndex]
+          Object.assign(entry, { leader: deck.leader, base: deck.base, decklistUrl: deck.url })
+          playerDeckMap.set(entry.playerName, deck)
+        }
+
         const avatars = await this.fetchProfileImages([...avatarUsernames])
         for (const [standingIndex, row] of standings.entries()) {
           const username = row.Team?.Players?.[0]?.Username
@@ -1149,6 +1170,53 @@ export default class ScraperManager {
     return images
   }
 
+  /**
+   * The list a player registered, from their detail rather than the standings:
+   * the hover panel, which on some events is the only place it is published.
+   */
+  private async fetchPlayerDecklists(
+    playerIds: number[]
+  ): Promise<Record<number, { leader: string; base: string; url: string | null }>> {
+    const decks: Record<number, { leader: string; base: string; url: string | null }> = {}
+    const queue = [...playerIds]
+
+    const worker = async () => {
+      for (;;) {
+        const id = queue.shift()
+        if (id === undefined) return
+        try {
+          const response = await fetch(`${MELEE_ORIGIN}/Player/GetPlayerDetails?id=${id}`, {
+            headers: {
+              'user-agent': MELEE_USER_AGENT,
+              'accept-language': 'en-US',
+              'x-requested-with': 'XMLHttpRequest',
+            },
+            signal: AbortSignal.timeout(MELEE_TIMEOUT_MS),
+          })
+          if (!response.ok) throw await released(response, `HTTP ${response.status}`)
+          const detail = (await response.json()) as MeleePlayerDetails
+          const deck = detail.decklists?.[0]
+          if (deck?.id) {
+            decks[id] = decklistOf([{ DecklistId: deck.id, DecklistName: deck.name ?? '' }])
+          }
+        } catch (error) {
+          console.error(`Failed to read the details of player ${id}: ${errorMessage(error)}`)
+        }
+      }
+    }
+
+    await Promise.all(
+      Array.from({ length: Math.min(PROFILE_CONCURRENCY, playerIds.length || 1) }, worker)
+    )
+
+    if (playerIds.length > 0) {
+      console.log(
+        `[DEBUG] Recovered ${Object.keys(decks).length}/${playerIds.length} lists from player details.`
+      )
+    }
+    return decks
+  }
+
   /** See fetchDecklistPages, which is the same work without a scrape around it. */
   private fetchDecklists(
     urls: string[],
@@ -1248,12 +1316,15 @@ const STANDING_COLUMNS: DataTablesColumn[] = [
 ]
 
 type MeleePlayer = {
+  /** The player's registration in this event, which is what GetPlayerDetails takes. */
+  ID?: number | null
   DisplayName?: string | null
   Username?: string | null
   /** 0 for a player who never uploaded an avatar; see fetchProfileImages. */
   ProfileImageVersion?: number | null
 }
 type MeleeDecklist = { DecklistId?: string | null; DecklistName?: string | null }
+type MeleePlayerDetails = { decklists?: { id?: string | null; name?: string | null }[] | null }
 type MeleeCompetitor = {
   Team?: { Players?: MeleePlayer[] | null } | null
   Decklists?: MeleeDecklist[] | null
