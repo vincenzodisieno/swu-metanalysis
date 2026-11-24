@@ -62,7 +62,8 @@
 		ban: m.changes_kind_ban,
 		suspension: m.changes_kind_suspension,
 		restore: m.changes_kind_restore,
-		rotation: m.changes_kind_rotation
+		rotation: m.changes_kind_rotation,
+		release: m.changes_kind_release
 	};
 
 	const kindLabel = (kind: string) => (KIND_LABELS[kind] ?? (() => kind))();

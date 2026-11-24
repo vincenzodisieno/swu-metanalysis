@@ -6,6 +6,22 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.27.0] - 2026-11-24
+
+### Added
+
+- **Homeworlds before and after Icons.** The release of Icons 2027 Edition on 20
+  November cuts Homeworlds the way a ban does, and in the *Period* filter every
+  intermediate change also offers *from here to today, and everything after*. So
+  Homeworlds can be read whole with Icons included, only from the 10 November
+  suspensions on, or only from Icons on. The ban registry lists the release as
+  *Released*.
+- **Data Vault's suspension in Eternal**, from 24 November, is in the ban
+  registry and cuts the Eternal periods.
+- **The 2026 gift box in the catalog.** Its three Icons promos (Moff Gideon,
+  General Veers, Chewbacca) are not in the official database yet: the catalog
+  takes them from swudb and attaches them to the Icons cards they reprint.
+
 ## [1.26.0] - 2026-11-20
 
 ### Added

@@ -108,3 +108,19 @@ export function meleeSlug(name: string, subtitle?: string | null): string {
   const back = subtitle ? strip(subtitle) : ''
   return back ? `${front}-${back}` : front
 }
+
+/**
+ * Promo sets the publisher's own database has not published, read from swudb.com
+ * instead, with what each is called and where it sorts among the expansions.
+ *
+ * The official feed is the catalog's source and stays it: these are the few
+ * sets it is late on. The 2026 gift box - three Icons cards, on sale from 20
+ * November 2026 - was on swudb and nowhere in the feed. A set the feed starts
+ * publishing is read from the feed and skipped here, so an entry can stay until
+ * somebody tidies it away. The sort value sits just after its expansion's; the
+ * variant type is what the printings are called, as the feed names its other
+ * promos ("Costco Exclusive", "Movie Promo").
+ */
+export const SWUDB_ONLY_SETS: Record<string, { sortValue: number; variantType: string }> = {
+  G26: { sortValue: 120, variantType: 'Gift Box' },
+}

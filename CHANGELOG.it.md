@@ -12,6 +12,22 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.27.0] - 2026-11-24
+
+### Aggiunto
+
+- **Homeworlds prima e dopo Icons.** L'uscita di Icons 2027 Edition, il 20
+  novembre, taglia Homeworlds come fa un ban, e nel filtro *Periodo* ogni
+  cambiamento intermedio offre anche *da qui a oggi, e tutto quello che è venuto
+  dopo*. Così si legge Homeworlds intero con Icons compreso, solo dalle
+  sospensioni del 10 novembre in poi, o solo da Icons in poi. Nel registro dei
+  ban l'uscita compare come *Uscita*.
+- **La sospensione di Data Vault in Eternal**, dal 24 novembre, è nel registro
+  dei ban e taglia i periodi Eternal.
+- **Il gift box 2026 nel catalogo.** Le tre carte promo di Icons (Moff Gideon,
+  General Veers, Chewbacca) non sono ancora nel database ufficiale: il catalogo
+  le prende da swudb e le aggancia alle carte di Icons che ristampano.
+
 ## [1.26.0] - 2026-11-20
 
 ### Aggiunto
