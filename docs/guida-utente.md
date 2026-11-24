@@ -228,6 +228,21 @@ l'altra: salvato come un intervallo chiuso, il periodo corrente si congelava al
 giorno in cui l'avevi scelto, e la volta dopo mancavano tutti i tornei giocati
 nel frattempo senza niente a schermo che lo dicesse.
 
+**Un set tagliato più volte offre anche i periodi «da qui in poi».** Quando dentro
+un set ci sono stati due cambiamenti o più — una sospensione e poi l'uscita di un
+altro set, per esempio — oltre ai singoli tratti il filtro offre, per ogni
+cambiamento intermedio, *dal suo giorno a oggi, e tutto quello che è venuto
+dopo*. Si leggono così tre cose diverse:
+
+- **il set intero**, scegliendo il set e nessun periodo, o con la scorciatoia
+  *set in corso*;
+- **tutto quello che è successo da un cambiamento in poi**, con la voce *e tutto
+  quello che è venuto dopo*;
+- **solo l'ultimo tratto**, cioè il *periodo in corso*.
+
+Un set entrato nel pool a metà di un altro conta come un cambiamento: i suoi
+tornei restano sotto il set di prima, e il periodo che apre porta il suo nome.
+
 ## Come sono calcolati i numeri
 
 C'è una pagina che lo spiega, ed è raggiungibile da ogni pagina di dati: si
@@ -1621,6 +1636,12 @@ Ogni carta è mostrata con la sua figura e il suo sottotitolo, non solo col nome
 che l'annuncio scrive: gli annunci dicono «Boba Fett», e di Boba Fett il gioco ne
 ha stampati quattro come leader. La carta esatta è dichiarata nel registro con
 set e numero, che è l'unica cosa che ne identifica una sola.
+
+Oltre a ban, sospensioni, riabilitazioni e rotazioni, il registro segna l'**uscita**
+di un set che entra nel pool senza aprire un set suo nelle liste dei tornei, come
+Icons 2027 Edition a metà di Homeworlds: i tornei giocati dopo restano sotto
+Homeworlds, e senza quella riga il set sembrerebbe un pool solo quando sono stati
+due. La riga non ha una carta, ha il nome del set.
 
 Cliccandone uno, a destra compare il **prima e dopo**. Il confronto non è «il
 mese prima contro il mese dopo»: è il **periodo che quel cambiamento ha chiuso**

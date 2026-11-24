@@ -4,7 +4,13 @@ import type { JobOptions } from '@adonisjs/queue/types'
 import db from '@adonisjs/lucid/services/db'
 import CardManager, { type VariantRow } from '#managers/card_manager'
 import transactionService from '#services/transaction_service'
-import { CARD_BASE_LOCALE, CARD_LOCALES, isCardLocale, type CardLocale } from '#constants/cards'
+import {
+  CARD_BASE_LOCALE,
+  CARD_LOCALES,
+  isCardLocale,
+  SWUDB_ONLY_SETS,
+  type CardLocale,
+} from '#constants/cards'
 
 type ImportSwuCardsPayload = {
   /** Comma-separated set codes; defaults to every set swu-db publishes. */
@@ -126,6 +132,30 @@ export default class ImportSwuCards extends BaseJob<ImportSwuCardsPayload> {
 
     const printings = await this.inTransaction(() => manager.importVariants(deferred))
 
+    /*
+     * The promo sets the feed has not published yet, from swudb.com, once every
+     * expansion is in so their cards have something to be printings of. Never
+     * fatal: a set missing from a secondary source is the state the catalog was
+     * already in.
+     */
+    const swudbOnly: { set: string; linked: number; reason?: string }[] = []
+    const published = new Set(catalog.map((set) => set.code))
+
+    // A set the feed has caught up with: its own printings replace swudb's.
+    const caughtUp = Object.keys(SWUDB_ONLY_SETS).filter((code) => published.has(code))
+    const retired = await this.inTransaction(() => manager.retireSwudbPrintings(caughtUp))
+
+    for (const code of Object.keys(SWUDB_ONLY_SETS)) {
+      if (published.has(code) || (requested && !requested.includes(code))) continue
+      try {
+        const rows = await this.inTransaction(() => manager.swudbOnlyVariants(code))
+        const linked = await this.inTransaction(() => manager.importVariants(rows))
+        swudbOnly.push({ set: code, linked: linked.size })
+      } catch (error) {
+        swudbOnly.push({ set: code, linked: 0, reason: errorMessage(error) })
+      }
+    }
+
     // Decklists imported before a card existed - or before the catalog changed
     // source - have a name and no card. Now is when that can be put right.
     const relinked = await this.inTransaction(() => manager.relinkByName())
@@ -135,6 +165,10 @@ export default class ImportSwuCards extends BaseJob<ImportSwuCardsPayload> {
       imported,
       /** Printings attached on the second pass, once every card was in. */
       linkedPrintings: printings.size,
+      /** Promo sets read from swudb.com because the feed lacks them; see SWUDB_ONLY_SETS. */
+      swudbOnly,
+      /** swudb printings handed over to the feed's own, once it published them. */
+      retiredSwudbPrintings: retired,
       /** Printings whose card is in no expansion we imported. */
       orphanedPrintings: orphaned.length,
       /** Decklist rows and standings re-attached to the catalog by name. */

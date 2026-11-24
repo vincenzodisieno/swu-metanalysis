@@ -199,6 +199,7 @@ export const CATALOG_GROUPS: Record<string, { code: string; name: string }> = {
    * `SS` variant type rather than behind a tab of its own.
    */
   G25: { code: 'OTHER', name: 'Other' },
+  G26: { code: 'OTHER', name: 'Other' },
   GG: { code: 'OTHER', name: 'Other' },
   MV26: { code: 'OTHER', name: 'Other' },
   CST: { code: 'OTHER', name: 'Other' },

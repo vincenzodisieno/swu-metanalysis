@@ -5,8 +5,14 @@
  * banned/legal: a suspension is announced as temporary and has been lifted
  * before, and recording it as a ban would lose the distinction the moment
  * someone asks why a card came back.
+ *
+ * `release` is the one that names a set rather than a card: an expansion that
+ * joins the pool without starting a set of its own on the tournament listings.
+ * Icons 2027 Edition went legal in the middle of Homeworlds, and the events
+ * after it are still filed under HMW - so without a row here the set reads as
+ * one pool when it was two, and nobody could ask for "only since Icons".
  */
-export const FORMAT_CHANGE_KINDS = ['ban', 'suspension', 'restore', 'rotation'] as const
+export const FORMAT_CHANGE_KINDS = ['ban', 'suspension', 'restore', 'rotation', 'release'] as const
 
 export type FormatChangeKind = (typeof FORMAT_CHANGE_KINDS)[number]
 

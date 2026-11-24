@@ -245,6 +245,21 @@ in `app/constants/star_wars.ts` reads "minimum deck size is increased/decreased
 by N" off the base's text (Data Vault 60, Thermal Oscillator 45), and both the
 suggestion and the import's `main_short` check use it.
 
+The catalog reads the publisher's feed (`ImportSwuCards`). A promo set the feed
+has not published yet can be listed in `SWUDB_ONLY_SETS` (`app/constants/cards.ts`):
+the import then reads it from swudb.com's JSON and attaches each printing to the
+card it reprints, by name and subtitle, under a `swudb-<set>-<number>` uid. The
+2026 gift box (`G26`) is the first. The day the feed publishes such a set,
+`retireSwudbPrintings` moves collections, loans and wishes onto the official
+printing with the same set and number and deletes the swudb row, so the entry in
+`SWUDB_ONLY_SETS` can stay until someone tidies it.
+
+Format periods are cut by every row of `format_changes`, and a `release` row is
+the one that names a set instead of a card: an expansion that joins the pool
+without starting a set of its own on the tournament listings (Icons 2027 Edition,
+mid-Homeworlds). The period filter also offers "from this change to the end of
+the set" for every cut but the first and last (`cumulativePeriodsFor`).
+
 The wishlist is two things. **Goals** (`wishlist_goals`, `WishlistGoalManager`)
 are rules - set or every expansion, copies, and what counts (`WISH_COUNTINGS` in
 `app/constants/wishlist.ts`) - answered against the collection on every read,

@@ -162,6 +162,43 @@ function createFacetsState() {
 			);
 		},
 
+		/**
+		 * Every stretch from one change to the end of the set, beside the
+		 * stretches between two changes.
+		 *
+		 * A set cut twice - Homeworlds by the November suspensions and then by
+		 * Icons - is three periods, and "since the ban" is two of them: the
+		 * question somebody asks after a change is what the format has been
+		 * since, not what it was until the next one. Not offered for the first
+		 * stretch, which reaches the end of the set and is the set itself, nor for
+		 * the last, which is already its own "since".
+		 */
+		cumulativePeriodsFor(format: string, set: string): PeriodOption[] {
+			if (!format || !set) return [];
+			const own = (facets?.periods ?? []).filter(
+				(period) => period.format === format && period.set === set
+			);
+			const last = own.at(-1);
+			if (!last || own.length < 3) return [];
+
+			return own.slice(1, -1).map((period) => ({
+				value: `${period.id}+`,
+				open: last.open,
+				label: last.open
+					? m.filter_period_since_onward({
+							from: formatDate(period.from),
+							cards: period.openedBy ?? ''
+						})
+					: m.filter_period_through({
+							from: formatDate(period.from),
+							to: formatDate(last.to),
+							cards: period.openedBy ?? ''
+						}),
+				from: period.from,
+				to: last.to
+			}));
+		},
+
 		periodsFor(format: string, set: string): PeriodOption[] {
 			if (!format || !set) return [];
 			const own = (facets?.periods ?? []).filter(
@@ -250,7 +287,16 @@ export function tournamentFilters(query?: ListQueryState): FilterDescriptor[] {
 			field: 'date',
 			label: m.filter_period(),
 			type: 'period',
-			options: facetsState.periodsFor(format, set)
+			// Each "since" right after the stretch it starts with, so the list reads
+			// in the order the set was played.
+			options: [
+				...facetsState.periodsFor(format, set),
+				...facetsState.cumulativePeriodsFor(format, set)
+			].sort(
+				(a, b) =>
+					a.from.localeCompare(b.from) ||
+					Number(a.value.endsWith('+')) - Number(b.value.endsWith('+'))
+			)
 		},
 		{
 			field: 'country',

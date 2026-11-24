@@ -210,6 +210,33 @@ test.group('Format periods', () => {
     assert.include(own[1].openedBy ?? '', 'Some Card')
   })
 
+  test('a set that joins the pool mid-set cuts it like a suspension does', async ({
+    client,
+    assert,
+  }) => {
+    await events(['2026-06-01', '2026-06-20', '2026-07-01'])
+    await FormatChange.create({
+      format: 'Premier',
+      effectiveOn: DateTime.fromISO('2026-06-10'),
+      kind: 'suspension',
+      cardName: 'Some Card',
+    })
+    await FormatChange.create({
+      format: 'Premier',
+      effectiveOn: DateTime.fromISO('2026-06-25'),
+      kind: 'release',
+      cardName: 'Test Expansion',
+    })
+
+    const own = await periodsOf(client)
+
+    assert.lengthOf(own, 3)
+    assert.equal(own[1].from, '2026-06-10')
+    assert.equal(own[1].to, '2026-06-24')
+    assert.equal(own[2].from, '2026-06-25')
+    assert.include(own[2].openedBy ?? '', 'Test Expansion')
+  })
+
   test('one announcement that took several cards names them all', async ({ client, assert }) => {
     await events(['2026-06-01', '2026-07-01'])
     for (const card of ['First Card', 'Second Card']) {

@@ -34,7 +34,10 @@ type Seeded = {
   format: string
   effectiveOn: string
   kind: FormatChangeKind
-  /** As the announcement writes it, which is usually without the subtitle. */
+  /**
+   * As the announcement writes it, which is usually without the subtitle. For a
+   * `release`, the set's name.
+   */
   cardName: string
   /**
    * The printing, as set and collector number.
@@ -45,9 +48,10 @@ type Seeded = {
    * The article always states the set and the number, and those do identify one
    * printing, so they are what the link is made from.
    */
-  set: string
-  number: string
-  slug: string
+  set?: string
+  number?: string
+  /** Null where no single article announced it, which is how a set launches. */
+  slug: string | null
   note: string
 }
 
@@ -177,6 +181,34 @@ const CHANGES: Seeded[] = [
     kind: 'suspension' as const,
     slug: 'premier-format-update-november-2026',
   })),
+  {
+    format: 'Eternal',
+    /*
+     * The day after the article, by the same reading as the Premier one above:
+     * "effective immediately", published on Monday 23 November 2026 at 21:30
+     * UTC, when that Monday's events had been played with the old pool.
+     */
+    effectiveOn: '2026-11-24',
+    kind: 'suspension',
+    cardName: 'Data Vault',
+    set: 'JTL',
+    number: '24',
+    slug: 'eternal-format-update-november-2026',
+    note: 'Jump to Lightspeed, 24. Suspended for three set releases rather than two, as every suspension from this one on.',
+  },
+  /*
+   * Icons 2027 Edition joins both constructed pools on its release day, 20
+   * November 2026, in the middle of Homeworlds. No card is named: the row is
+   * here so the set is cut where its pool grew; see `release`.
+   */
+  ...['Premier', 'Eternal'].map((format) => ({
+    format,
+    effectiveOn: '2026-11-20',
+    kind: 'release' as const,
+    cardName: 'Icons 2027 Edition',
+    slug: null,
+    note: 'Icons 2027 Edition enters the pool. Tournaments after it are still filed under Homeworlds.',
+  })),
 ]
 
 export default class extends BaseSeeder {
@@ -188,10 +220,10 @@ export default class extends BaseSeeder {
        * of these. Written on every run because it is derived, not a correction
        * somebody could have made in the app: there is no field for it there.
        */
-      const card = await Card.query()
-        .where('set', change.set)
-        .where('number', change.number)
-        .first()
+      const card =
+        change.set && change.number
+          ? await Card.query().where('set', change.set).where('number', change.number).first()
+          : null
 
       await FormatChange.updateOrCreate(
         {
@@ -205,7 +237,7 @@ export default class extends BaseSeeder {
           cardName: change.cardName,
           kind: change.kind,
           cardId: card?.id ?? null,
-          sourceUrl: `${ARTICLE}/${change.slug}`,
+          sourceUrl: change.slug ? `${ARTICLE}/${change.slug}` : null,
           note: change.note,
         }
       )

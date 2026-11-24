@@ -25,6 +25,7 @@ import {
   cardKey,
   cardNameKey,
   meleeSlug,
+  SWUDB_ONLY_SETS,
   type CardLocale,
 } from '#constants/cards'
 import { DISPLAY_CURRENCY, headlinePrice } from '#constants/prices'
@@ -60,6 +61,34 @@ import {
  * showdown among them. This one is the record the game is published from.
  */
 const OFFICIAL_API = 'https://admin.starwarsunlimited.com/api'
+
+/** swudb.com's own JSON endpoints, the ones its set and card pages call. */
+const SWUDB_API = 'https://swudb.com/api/card'
+/** Where swudb serves the images its `frontImagePath` names. */
+const SWUDB_IMAGES = 'https://swudb.com/images'
+
+type SwudbSetInfo = {
+  expansionName?: string | null
+  printingGroups?: { printings?: { cardName?: string; cardNumber?: string }[] | null }[] | null
+}
+
+type SwudbPrintingInfo = {
+  cardName?: string | null
+  /** The subtitle, which swudb calls the title. */
+  title?: string | null
+  frontImagePath?: string | null
+}
+
+async function postSwudb<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  const response = await fetch(`${SWUDB_API}/${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'accept': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(30_000),
+  })
+  if (!response.ok) throw new Error(`swudb.com ${path} returned HTTP ${response.status}`)
+  return (await response.json()) as T
+}
 
 /** How many rows a page asks for; the feed answers with everything populated. */
 const OFFICIAL_PAGE = 100
@@ -820,6 +849,143 @@ export default class CardManager extends ReadManager<typeof Card> {
    * on its own the day it is published; which of them count as expansions is
    * still the curated call in SET_IN_ORDER, for the reason given there.
    */
+  /**
+   * The printings of a set only swudb.com has, attached to the cards they
+   * reprint.
+   *
+   * A promo set reprints cards an expansion already has, so each printing is a
+   * variant of that card rather than a card of its own - found by name and
+   * subtitle, preferring the newest expansion that prints it. swudb's set page
+   * names the cards without their subtitles, and two Icons cards are called
+   * General Veers, so each printing is asked for once more to learn which one.
+   * A printing whose card the catalog does not hold is left out: there is
+   * nothing for it to be a printing of.
+   */
+  async swudbOnlyVariants(code: string): Promise<VariantRow[]> {
+    const info = await postSwudb<SwudbSetInfo>('getSetInfo', {
+      expansionAbbreviation: code,
+      fullSet: false,
+    })
+    const numbers = (info.printingGroups ?? [])
+      .flatMap((group) => group.printings ?? [])
+      .map((printing) => printing.cardNumber)
+      .filter((number): number is string => Boolean(number))
+
+    const rows: VariantRow[] = []
+    for (const number of numbers) {
+      const printing = await postSwudb<SwudbPrintingInfo>('getPrintingInfo', {
+        expansionAbbreviation: code,
+        cardNumber: number,
+        isFoil: null,
+        language: '',
+        stamp: null,
+      })
+      if (!printing.cardName) continue
+
+      const owner = await Card.query({ client: transactionService.getTransaction() })
+        .where('key', cardKey(printing.cardName, printing.title || undefined))
+        .orderBy('main_set', 'desc')
+        .orderByRaw('set_sort desc nulls last')
+        .first()
+      if (!owner?.cardUid) continue
+
+      rows.push({
+        // Not the publisher's uid, which these printings do not have yet: the
+        // day the feed publishes the set, its own rows take over.
+        cardUid: `swudb-${code}-${number}`,
+        baseUid: owner.cardUid,
+        set: code,
+        setName: info.expansionName ?? code,
+        setSort: SWUDB_ONLY_SETS[code]?.sortValue ?? null,
+        number,
+        variantType: SWUDB_ONLY_SETS[code]?.variantType ?? 'Promo',
+        frontArt: printing.frontImagePath
+          ? `${SWUDB_IMAGES}${printing.frontImagePath}`
+          : owner.frontArt,
+        backArt: null,
+        rarity: null,
+      })
+    }
+    return rows
+  }
+
+  /**
+   * Hands a set over to the feed once the feed publishes it.
+   *
+   * Every printing read from swudb that now has an official twin - same set,
+   * same number - gives way to it: collections, loans and wishes move across,
+   * and the swudb row goes. Left alone, the gift box would show each card
+   * twice, and a collection could not be tidied by hand anyway: a copy pins the
+   * row it points at, and deleting under a wish deletes the wish.
+   *
+   * Two rows the same reader holds for both printings become one: copies are
+   * added (they are cards on a shelf), loans follow the row that survives, and
+   * of two wishes the larger stands (a wish is how many are wanted in total).
+   */
+  async retireSwudbPrintings(codes: string[]): Promise<number> {
+    if (codes.length === 0) return 0
+    const trx = transactionService.getTransaction()
+
+    const pairs = await trx.rawQuery(
+      `select old.id as "oldId", fresh.id as "newId", fresh.card_id as "newCardId"
+       from card_variants old
+       join card_variants fresh
+         on fresh.set = old.set and fresh.number = old.number
+        and fresh.card_uid not like 'swudb-%'
+       where old.set = any(:codes) and old.card_uid like 'swudb-%'`,
+      { codes }
+    )
+
+    for (const pair of pairs.rows as { oldId: number; newId: number; newCardId: number }[]) {
+      const ids = { old: pair.oldId, fresh: pair.newId, card: pair.newCardId }
+      const twin = `twin.user_id = moved.user_id
+        and coalesce(twin.locale, '') = coalesce(moved.locale, '')
+        and twin.card_variant_id = :fresh and moved.card_variant_id = :old`
+
+      await trx.rawQuery(
+        `update loans set collection_item_id = twin.id
+         from collection_items moved, collection_items twin
+         where loans.collection_item_id = moved.id and ${twin}`,
+        ids
+      )
+      await trx.rawQuery(
+        `update collection_items twin set quantity = twin.quantity + moved.quantity
+         from collection_items moved
+         where ${twin}`,
+        ids
+      )
+      await trx.rawQuery(
+        `delete from collection_items moved using collection_items twin where ${twin}`,
+        ids
+      )
+      await trx.rawQuery(
+        `update collection_items set card_variant_id = :fresh where card_variant_id = :old`,
+        ids
+      )
+
+      const wish = `twin.user_id = moved.user_id and twin.card_key = moved.card_key
+        and twin.card_variant_id = :fresh and moved.card_variant_id = :old`
+      await trx.rawQuery(
+        `update wishlist_items twin set quantity = greatest(twin.quantity, moved.quantity)
+         from wishlist_items moved where ${wish}`,
+        ids
+      )
+      await trx.rawQuery(
+        `delete from wishlist_items moved using wishlist_items twin where ${wish}`,
+        ids
+      )
+      await trx.rawQuery(
+        `update wishlist_items set card_variant_id = :fresh, card_id = :card
+         where card_variant_id = :old`,
+        ids
+      )
+
+      await trx.rawQuery(`delete from card_variants where id = :old`, ids)
+    }
+
+    return pairs.rows.length
+  }
+
   async catalogSets(): Promise<SwuSetInfo[]> {
     const expansions = await fetchOfficial<OfficialExpansion>('card-expansions')
 
