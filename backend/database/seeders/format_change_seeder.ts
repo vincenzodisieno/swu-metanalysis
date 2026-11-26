@@ -21,8 +21,8 @@ const ARTICLE = 'https://starwarsunlimited.com/articles'
  * Correcting a date is not an edit. The seeder keys on
  * (format, effectiveOn, cardName), so a new date writes a second row and leaves
  * the old one still cutting the periods where it always did - which reads as a
- * period that will not go away. Delete the superseded row, in the app or by
- * hand, whenever one of these dates moves.
+ * period that will not go away. Whenever one of these dates moves, list the old
+ * one in `SUPERSEDED` below.
  *
  * Also absent: `Updates and Rotations`, which explains how rotation will work
  * rather than rotating anything on a date.
@@ -197,22 +197,43 @@ const CHANGES: Seeded[] = [
     note: 'Jump to Lightspeed, 24. Suspended for three set releases rather than two, as every suspension from this one on.',
   },
   /*
-   * Icons 2027 Edition joins both constructed pools on its release day, 20
-   * November 2026, in the middle of Homeworlds. No card is named: the row is
-   * here so the set is cut where its pool grew; see `release`.
+   * Icons 2027 Edition reached the shops on 20 November 2026 but tournaments
+   * only on the 27th: the events of the weekend in between were played without
+   * it. The day the pool grew is the one that cuts the set, so it is the 27th.
+   * No card is named; see `release`.
    */
   ...['Premier', 'Eternal'].map((format) => ({
     format,
-    effectiveOn: '2026-11-20',
+    effectiveOn: '2026-11-27',
     kind: 'release' as const,
     cardName: 'Icons 2027 Edition',
     slug: null,
-    note: 'Icons 2027 Edition enters the pool. Tournaments after it are still filed under Homeworlds.',
+    note: 'Icons 2027 Edition becomes tournament legal, a week after its release. Tournaments after it are still filed under Homeworlds.',
+  })),
+]
+
+/**
+ * Rows a corrected date replaced, deleted on every run so the deploy that
+ * carries the correction also removes the cut the old date left behind.
+ */
+const SUPERSEDED: Pick<Seeded, 'format' | 'effectiveOn' | 'cardName'>[] = [
+  ...['Premier', 'Eternal'].map((format) => ({
+    format,
+    effectiveOn: '2026-11-20',
+    cardName: 'Icons 2027 Edition',
   })),
 ]
 
 export default class extends BaseSeeder {
   async run() {
+    for (const gone of SUPERSEDED) {
+      await FormatChange.query()
+        .where('format', gone.format)
+        .where('effective_on', gone.effectiveOn)
+        .where('card_name', gone.cardName)
+        .delete()
+    }
+
     for (const change of CHANGES) {
       /*
        * Looked up here rather than left to the manager's own `resolve`, which

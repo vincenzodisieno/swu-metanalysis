@@ -12,6 +12,16 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.27.1] - 2026-11-26
+
+### Corretto
+
+- **Icons taglia Homeworlds dal 27 novembre, non dal 20.** Le carte di Icons
+  2027 Edition si possono usare nei tornei dal 27 novembre, una settimana dopo
+  l'uscita nei negozi: i tornei del weekend in mezzo si giocavano ancora senza.
+  Il periodo *da Icons in poi* ora parte dal 27, e quei tornei tornano nel tratto
+  che segue le sospensioni del 10 novembre.
+
 ## [1.27.0] - 2026-11-24
 
 ### Aggiunto
