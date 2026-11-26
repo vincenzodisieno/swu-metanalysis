@@ -1641,7 +1641,10 @@ Oltre a ban, sospensioni, riabilitazioni e rotazioni, il registro segna l'**usci
 di un set che entra nel pool senza aprire un set suo nelle liste dei tornei, come
 Icons 2027 Edition a metà di Homeworlds: i tornei giocati dopo restano sotto
 Homeworlds, e senza quella riga il set sembrerebbe un pool solo quando sono stati
-due. La riga non ha una carta, ha il nome del set.
+due. La riga non ha una carta, ha il nome del set, e la sua data è il giorno da
+cui le carte si possono usare nei tornei, non quello in cui il set arriva nei
+negozi: i due possono distare una settimana, e i tornei giocati in mezzo sono
+ancora del pool vecchio.
 
 Cliccandone uno, a destra compare il **prima e dopo**. Il confronto non è «il
 mese prima contro il mese dopo»: è il **periodo che quel cambiamento ha chiuso**

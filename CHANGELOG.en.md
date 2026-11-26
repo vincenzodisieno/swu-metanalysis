@@ -6,6 +6,16 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.27.1] - 2026-11-26
+
+### Fixed
+
+- **Icons cuts Homeworlds from 27 November, not the 20th.** Icons 2027 Edition
+  cards are tournament legal from 27 November, a week after the set reached the
+  shops: the events of the weekend in between were still played without them.
+  The *from Icons on* period now starts on the 27th, and those events are back in
+  the stretch that follows the 10 November suspensions.
+
 ## [1.27.0] - 2026-11-24
 
 ### Added

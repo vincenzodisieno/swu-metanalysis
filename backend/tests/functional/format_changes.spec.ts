@@ -1,9 +1,11 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
 import { createUserWithPermission } from './helpers.js'
 import Card from '#models/card'
 import FormatChange from '#models/format_change'
 import Tournament from '#models/tournament'
+import FormatChangeSeeder from '#database/seeders/format_change_seeder'
 import type { ApiClient } from '@japa/api-client'
 import type { FormatPeriod } from '#constants/format_changes'
 import { PERMISSION_SLUGS } from '#constants/permissions'
@@ -301,5 +303,22 @@ test.group('Format periods', () => {
     const own = await periodsOf(client)
 
     assert.lengthOf(own, 1)
+  })
+
+  test('a corrected date leaves no cut at the old one after the next seed', async ({ assert }) => {
+    for (const format of ['Premier', 'Eternal']) {
+      await FormatChange.firstOrCreate(
+        { format, effectiveOn: DateTime.fromISO('2026-11-20'), cardName: 'Icons 2027 Edition' },
+        { kind: 'release' }
+      )
+    }
+
+    await new FormatChangeSeeder(db.connection()).run()
+
+    const icons = await FormatChange.query().where('card_name', 'Icons 2027 Edition')
+    assert.sameMembers(
+      icons.map((row) => `${row.format} ${row.effectiveOn.toISODate()}`),
+      ['Premier 2026-11-27', 'Eternal 2026-11-27']
+    )
   })
 })
