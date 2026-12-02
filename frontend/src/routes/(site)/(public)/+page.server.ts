@@ -1,4 +1,5 @@
 import { m } from '$lib/paraglide/messages';
+import { resolve } from '$lib/paths';
 import { apiGet, buildsDocument, defaultQuery, optionsFrom } from '$lib/server/api';
 import { baseLocale, cookieName } from '$lib/paraglide/runtime';
 import { decodeListQuery, encodeListQuery } from '$shared/list_query';
@@ -31,7 +32,11 @@ const CARD_HIGHLIGHTS = '4';
 export const load: PageServerLoad = async (event) => {
 	const options = optionsFrom(event);
 	const locale = event.cookies.get(cookieName) ?? baseLocale;
-	const meta = { title: m.seo_home_title(), description: m.seo_home_description() };
+	const meta = {
+		title: m.seo_home_title(),
+		description: m.seo_home_description(),
+		image: resolve('/og/[kind]/[id]', { kind: 'site', id: 'home' })
+	};
 
 	/*
 	 * Clicked from another section, the page draws now and fetches for itself -

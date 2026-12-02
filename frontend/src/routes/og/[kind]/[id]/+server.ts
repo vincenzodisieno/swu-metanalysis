@@ -22,7 +22,7 @@ type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][
  * event, and the only difference between their cards is which language the
  * labels are in - which is what the `lang` parameter carries.
  */
-const KINDS = ['tournament', 'entry', 'player', 'archetype', 'week'] as const;
+const KINDS = ['tournament', 'entry', 'player', 'archetype', 'week', 'site'] as const;
 type Kind = (typeof KINDS)[number];
 
 const isKind = (value: string): value is Kind => (KINDS as readonly string[]).includes(value);
@@ -45,7 +45,16 @@ export const GET: RequestHandler = async (event) => {
 	const siteName = m.app_name();
 	let card: OgCard | null = null;
 
-	if (kind === 'tournament') {
+	if (kind === 'site') {
+		if (id === 'home') {
+			card = {
+				eyebrow: m.og_site_eyebrow(),
+				title: m.seo_home_title(),
+				subtitle: m.seo_home_description(),
+				siteName
+			};
+		}
+	} else if (kind === 'tournament') {
 		const row = await apiGet<Tournament>(`tournaments/${id}`, options);
 		if (row) {
 			const place = [row.location, row.country]

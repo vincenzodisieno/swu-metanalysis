@@ -43,7 +43,8 @@ compaiono nemmeno nel menu di chi non ha un account.
 Due conseguenze pratiche. **Un link condiviso mostra un'anteprima**: incollando
 l'indirizzo di un torneo, di una lista o di un giocatore su Discord o su una
 chat compare un riquadro con il nome, la data e i numeri principali, invece di
-una riga grigia. E in fondo a ogni pagina c'è **l'elenco di tutte le sezioni**,
+una riga grigia. L'indirizzo della home mostra la scheda del sito, con il suo
+nome e cosa contiene. E in fondo a ogni pagina c'è **l'elenco di tutte le sezioni**,
 così da una lista lunga non serve risalire in cima per andare altrove.
 
 ### La lingua è nell'indirizzo

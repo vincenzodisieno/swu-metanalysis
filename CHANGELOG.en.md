@@ -6,6 +6,14 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.27.2] - 2026-12-02
+
+### Fixed
+
+- **A shared link to the home page has its picture.** Pasting the site's address
+  into LinkedIn, Discord or a chat showed text only: it now shows the site's
+  card too, as tournaments, lists, players and archetypes already did.
+
 ## [1.27.1] - 2026-11-26
 
 ### Fixed
