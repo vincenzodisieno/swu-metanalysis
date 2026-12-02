@@ -1,210 +1,117 @@
-# rex
+# metanalysis
 
-Base project to clone for every new project. AdonisJS 7 API backend + PostgreSQL,
-with the boring stuff (auth, RBAC, transactions, background jobs) already wired
-up so a new project starts from a working foundation instead of scaffolding.
+A competitive meta analysis site for the Star Wars: Unlimited trading card game,
+live at **[metanalysis.vincenzodisieno.org](https://metanalysis.vincenzodisieno.org)**.
 
-A SvelteKit frontend (`frontend/`) is included too, wired to the backend via
-generated types (Tuyau) - see `frontend/src/lib` for its conventions
-(services, `.svelte.ts` state files, common components).
+It collects tournament results from melee.gg every week, resolves every deck
+against the full card catalog, and answers the questions players ask between
+rounds: what am I going to face, what actually wins, how does my deck do against
+the field I expect, and which cards am I still missing to build it.
 
-Backend and frontend live in one pnpm workspace, orchestrated by Turborepo -
-one `pnpm install` and one `pnpm dev` is all you need.
+Unofficial fan project, not affiliated with Lucasfilm or Fantasy Flight Games.
 
-## Stack
+## What it does
 
-- **Backend**: AdonisJS 7 (`backend/`), TypeScript, VineJS validators
-- **Frontend**: SvelteKit / Svelte 5 (`frontend/`), Tailwind v4, Paraglide i18n
-- **Database**: PostgreSQL, Lucid ORM
-- **Jobs**: `@adonisjs/queue` (database-backed by default, see [Background jobs](#background-jobs))
-- **Tests**: Japa, functional tests run against the real DB inside a rolled-back transaction
-- **Monorepo**: pnpm workspaces + Turborepo (`turbo.json`)
+- **Meta table**: every archetype (leader + base) ranked by meta share and by a
+  win rate weighted against the field, with confidence intervals.
+- **Archetype pages**: matchups, results over time, top-cut conversion, and a
+  suggested decklist: the cards nearly every list runs, then the ones whose
+  lists measurably do better.
+- **Matchup matrix, trends and comparisons** across sets and format changes.
+- **Event preparation**: pick the field you expect and see how each deck fares
+  against it.
+- **Card catalog** with full-text search in every language and a filter panel;
+  personal **collection, loans and wishlist**, and a decklist import that checks
+  a pasted list against what you own.
+- **Tournaments, players and organizers**, a weekly report, and release notes
+  posted to Discord.
 
-## Setup
+The interface is in Italian and English, and every page is built to work on a
+phone at 390px.
 
-Requires Node 22+, [pnpm](https://pnpm.io/installation), and a running PostgreSQL instance.
+## How the numbers work
+
+A deck seen in three games should not top the table, so win rates are shrunk
+toward 50% with a Bayesian prior sized from the spread of the whole field; both
+the raw and the smoothed rate are returned. The "meta win rate" weighs each
+matchup by how often you will meet that opponent, shrinking each matchup's
+departure from the deck's own record so thin evidence moves it little.
+Ranking by share and ranking by win rate stay two separate sorts on purpose:
+one answers "what will I face", the other "what wins".
+
+The full method, written for players, is in [docs/guida-calcoli.md](docs/guida-calcoli.md)
+(Italian) and on the site's method page.
+
+## Architecture
+
+pnpm workspace orchestrated by Turborepo.
+
+**Backend** (`backend/`): AdonisJS 7, TypeScript, PostgreSQL through Lucid,
+VineJS validation, Japa tests.
+
+- Requests flow `Controller → Manager → Model`: controllers hold no logic,
+  managers own queries and writes, transformers pick response fields from one
+  shared field list per model.
+- One database transaction per request, opened by middleware and carried in
+  `AsyncLocalStorage`, so managers never thread a `trx` argument.
+- Background jobs on a database-backed queue, in two queues so the Chromium
+  scraper never blocks catalog and price imports. Progress goes
+  `pg_notify` → web process → Server-Sent Events → a live toast in the browser.
+- The scraping pipeline uses Playwright against melee.gg: standings, pairings
+  per round, then each decklist, persisted one tournament per transaction so a
+  bad event does not lose the batch.
+
+**Frontend** (`frontend/`): SvelteKit with Svelte 5 runes, Tailwind v4,
+Paraglide i18n. The API client is typed end to end from the backend's routes
+(Tuyau): no hand-written request types.
+
+**Delivery**: GitHub Actions builds both images to GHCR and deploys them to a
+two-node Docker Swarm on Hetzner. The deploy holds no stored credential: it
+proves itself to OpenBao with the OIDC token GitHub mints for the run, and the
+role only answers to the `master` branch of the private repository. The servers are built by
+[swarm-terraform](https://github.com/vincenzodisieno/swarm-terraform) and
+[swarm-ansible](https://github.com/vincenzodisieno/swarm-ansible).
+
+This public repository is a copy of the private one where CI/CD runs, so its
+Actions are disabled.
+
+## Running it locally
+
+Requires Node 22+, pnpm and a reachable PostgreSQL.
 
 ```bash
 pnpm install
 cp backend/.env.example backend/.env
-(cd backend && node ace generate:key)   # writes APP_KEY into backend/.env
+(cd backend && node ace generate:key)
 ```
 
-Fill in `backend/.env`: `DB_*` (must point at an existing database),
-`QUEUE_DRIVER` (`database` unless you've set up Redis), `ADMIN_EMAIL`/
-`ADMIN_PASSWORD` (the seeded superuser's login). Copy `frontend/.env.example`
-to `frontend/.env` too if `PUBLIC_API_URL` needs to change.
+Fill `DB_*` and `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `backend/.env` (the seeded
+superuser holds every permission), then:
 
 ```bash
 pnpm dev
 ```
 
-That's the only command you need. Turborepo runs the backend's `db:setup`
-task first (migrations, then seeders), then starts the API server, the queue
-worker, and the frontend dev server in parallel - API on
-`http://localhost:3333`, frontend on `http://localhost:5173`.
-
-Log in with `ADMIN_EMAIL`/`ADMIN_PASSWORD` via `POST /api/v1/auth/login` (or
-through the frontend's login page) to get a bearer token - the seeded user
-has every permission.
-
-**After adding a new controller and wiring it into `start/routes.ts`**, run
-`pnpm --filter backend test` or `pnpm dev` at least once before running
-`node ace migration:run` or other one-off ace commands directly. The
-generated controller registry (`.adonisjs/server/controllers.ts`, used by
-`#generated/controllers` in routes) only regenerates on commands that fully
-boot the app (`test`, `serve`) - other ace commands can crash on a route
-referencing a controller the registry doesn't know about yet.
-
-### Other commands
-
-Turborepo fans these out to whichever workspace package defines them:
+That runs migrations and seeders, then the API, both queue workers and the
+frontend. Other commands:
 
 ```bash
-pnpm build       # production build, both packages
-pnpm lint        # eslint + prettier --check, both packages
-pnpm check       # svelte-check (frontend) + tsc --noEmit (backend)
-pnpm test        # backend Japa tests
+pnpm build    # production build
+pnpm lint     # eslint + prettier --check
+pnpm check    # svelte-check + tsc --noEmit
+pnpm test     # backend unit and functional tests
 ```
 
-Scope any command to one package with `--filter`, e.g. `pnpm --filter backend
-db:setup` to just (re)run migrations + seeders, or run ace commands directly
-with `pnpm --filter backend exec node ace <command>`.
+Tests run against the dev database inside a transaction that is rolled back
+after each test, so nothing they write is left behind.
 
-### Tests
+## How it was built
 
-```bash
-pnpm --filter backend test
-```
-
-Every test runs inside its own DB transaction (`tests/bootstrap.ts`, via
-`testUtils.db().withGlobalTransaction()`), rolled back after the test. This
-runs against your normal dev database - no separate test DB, and nothing a
-test writes is ever left behind. It composes correctly with the app's own
-per-request transaction (nested via savepoint), so functional tests that hit
-real HTTP routes work exactly like production requests.
-
-## Architecture
-
-```
-Request → Controller → Manager → Model
-                     ↳ Transformer (response shape)
-                     ↳ Validator (input shape)
-```
-
-**Controllers hold no business logic.** They validate nothing themselves,
-touch no models directly - they instantiate a manager, call one of its
-methods, and serialize the result. See `app/controllers/roles_controller.ts`
-for the reference shape (all 5 CRUD methods, ~30 lines total).
-
-**Managers** (`app/managers/`) extend `BaseManager<Model, CreateValidator,
-UpdateValidator>` (`app/managers/base_manager.ts`), which gives every manager
-`create`, `get`, `update`, `delete`, `list` for free:
-
-```ts
-export default class RoleManager extends BaseManager<
-  typeof Role,
-  typeof createRoleValidator,
-  typeof updateRoleValidator
-> {
-  protected model = Role
-  protected createValidator = createRoleValidator
-  protected updateValidator = updateRoleValidator
-}
-```
-
-Add manager-specific logic (extra methods, scoped queries) directly on the
-subclass - see `UserManager.signup`/`.login`/`.logout` for an example of a
-manager method that isn't part of the generic CRUD shape.
-
-**Models** (`app/models/`) declare two field arrays as the single source of
-truth for what a client can write vs. read - never repeat a key list
-elsewhere:
-
-```ts
-export const ROLE_CREATE_FIELDS = ['name', 'slug'] as const
-export const ROLE_READ_FIELDS = ['id', 'name', 'slug', 'createdAt', 'updatedAt'] as const
-
-export type RoleCreateInput = Pick<Role, (typeof ROLE_CREATE_FIELDS)[number]>
-export type RoleRead = Pick<Role, (typeof ROLE_READ_FIELDS)[number]>
-```
-
-**Transformers** (`app/transformers/`) extend `BaseTransformer<Model>` and
-pick from the model's own `*_READ_FIELDS` array - never hardcode the key list
-in the transformer itself.
-
-**Validators** (`app/validators/`) are plain VineJS, one file per entity.
-
-## Auth & permissions
-
-Token-based only (`@adonisjs/auth` access tokens guard) - no session/cookie
-auth, since this is a pure JSON API for SPA/mobile clients. Gate a route with
-`middleware.auth()` for "must be logged in", and add
-`middleware.permission({ permissions: ['slug.here'] })` for "must hold this
-permission":
-
-```ts
-router
-  .group(() => {
-    router.get('/', [controllers.Roles, 'index'])
-    // ...
-  })
-  .prefix('roles')
-  .use([middleware.auth(), middleware.permission({ permissions: ['roles.manage'] })])
-```
-
-RBAC is many-to-many: a `User` has `roles`, a `Role` has `permissions`.
-`user.hasPermission('slug')` / `user.hasRole('slug')` are available on any
-`User` instance. `database/seeders/role_permission_seeder.ts` is the source
-of truth for which permissions exist - add new ones there.
-
-## Transactions
-
-Every HTTP request is wrapped in a single DB transaction automatically
-(`app/middleware/transaction_middleware.ts`, first in the router middleware
-stack) - committed on success, rolled back on any error or a `>=400`
-response. `BaseManager` picks it up transparently via
-`app/services/transaction_service.ts`; you never pass a transaction around by
-hand. Outside a request (seeders, ace commands, scripts) a manager call
-throws unless you wrap it yourself with
-`transactionService.runWithTrx(await db.transaction(), callback)`.
-
-## Background jobs
-
-`@adonisjs/queue`, `database` driver by default (no Redis required to start).
-Jobs extend `BaseJob` (`app/jobs/base_job.ts`), not `Job` directly - it
-tracks every run in the `job_runs` table (status, attempt count, payload,
-timing, error) automatically, so a job's own code only ever implements
-`perform()`:
-
-```ts
-export default class SendWelcomeEmail extends BaseJob<Payload> {
-  async perform() {
-    // business logic only - no bookkeeping
-  }
-}
-```
-
-`node ace make:job` scaffolds a job extending `Job` directly - change that to
-`BaseJob` and rename `execute()` to `perform()`.
-
-`pnpm dev` already runs the worker alongside the API server and frontend
-(`backend`'s `worker` script, `node ace queue:work`) - no separate process to
-start by hand. `app/jobs/ping_job.ts` is a minimal reference example.
-
-## Directory layout
-
-```
-backend/app/
-  controllers/   thin HTTP handlers, one per resource
-  managers/      business logic, extend BaseManager
-  models/        Lucid models + CREATE/READ field arrays
-  transformers/  response serialization, extend BaseTransformer
-  validators/    VineJS input validation
-  middleware/
-  jobs/          extend BaseJob
-  services/      cross-cutting singletons (transaction_service, ...)
-backend/database/
-  migrations/
-  seeders/
-```
+I built this with [Claude Code](https://claude.com/claude-code) as a pair
+programmer, and the history says so: commits it co-wrote carry a
+`Co-Authored-By: Claude` trailer. [CLAUDE.md](CLAUDE.md) is the brief it works
+from (architecture, conventions, and the mistakes not to repeat) and doubles as
+the developer guide for anyone reading the code. What to build, how the
+statistics should behave, the architecture and the infrastructure are my
+decisions; the test suite and strict type checks are there so the result does
+not rest on trust.
