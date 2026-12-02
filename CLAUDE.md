@@ -10,10 +10,10 @@ results from swu-competitivehub.com / melee.gg, persists tournaments → entries
 against an imported swu-db catalog, and ranks deck archetypes (leader + base) by
 a combined meta-share / win-rate score.
 
-`README.md` is stale: it still describes the repo as the generic "rex" base
-template (auth/RBAC/jobs boilerplate). That part is accurate as far as it goes,
-but it documents none of the domain. `frontend/README.md` is the untouched
-`sv create` default — ignore it.
+`README.md` is the project's front page for whoever opens the public copy (see
+"The public copy" below): what the site does, how the numbers work, the
+architecture. Keep it true when one of those changes. `frontend/README.md` is
+the untouched `sv create` default — ignore it.
 
 ## Commands
 
@@ -369,7 +369,7 @@ address it cannot answer.
 
 `orchestrator.yml` runs on push to `master`: `changes.yml` (path filters) gates
 `backend-ci` / `frontend-ci` (build + push images to GHCR), then
-`deploy-stack.yml` deploys the `rex` Docker stack (`infra/rex/`) if backend,
+`deploy-stack.yml` deploys `infra/app/` as the `metanalysis-app` stack if backend,
 frontend, or infra changed. CI builds but does not run tests or lint — run
 `pnpm check` and `pnpm test` locally.
 
@@ -440,3 +440,36 @@ Leave the change in the working tree and stop there: the repository's owner
 reads the diff and commits it themselves. Do not commit, do not push, do not
 tag. A push to `master` triggers the deploy in `orchestrator.yml`, so committing
 on someone's behalf here is shipping to production on their behalf.
+
+## The public copy
+
+This repository stays private: the swarm's self-hosted runner and the OpenBao
+deploy role are bound to it, and on a public repository any fork's pull request
+could run code on the swarm manager. Its history also holds credentials that
+have since been revoked.
+
+What the world sees is a separate repository,
+https://github.com/vincenzodisieno/swu-metanalysis, with Actions disabled. It is
+built by `/home/lh/Documents/progetti/public-export/export.sh`: a fresh clone of
+the local `master`, with the paths listed in the script removed from every
+commit and private contributor addresses mapped by `mailmap`, then scanned with
+gitleaks. The rewrite is deterministic, so each update is a fast-forward.
+
+Keep it current. Whenever a release lands (a new heading in `CHANGELOG.it.md`),
+or a session ends with commits worth showing that the public copy lacks, propose
+the update to the owner:
+
+```bash
+cd /home/lh/Documents/progetti/public-export
+./export.sh metanalysis
+git -C out/metanalysis fetch -q public
+git -C out/metanalysis log --oneline public/master..master   # what would go out
+git -C out/metanalysis push public master
+```
+
+The export reads committed history only, so it runs after the owner commits, and
+the push publishes, so it waits for the owner's go-ahead like any other push. A
+file that must never go public is added to the script's path list before the
+next export, not deleted from the public copy afterwards. If the push is ever
+rejected as non-fast-forward, the export itself changed (a new path, a new
+mailmap entry): find out why before forcing anything.
