@@ -48,31 +48,19 @@
 		cardArtState.load();
 	});
 
-	/*
-	 * The same scope as every other data page, and the same stored one: an
-	 * archetype read over a set nobody is playing is the wrong answer here for
-	 * exactly the reason it is wrong on the table this page is opened from.
-	 */
 	const scoped = createScopedListQuery();
 	const query = scoped.query;
 
 	/**
-	 * The tournament filters, without the cut.
-	 *
-	 * The cut is on this page already, as the three buttons over the card tables,
-	 * and they are not the same control twice: the buttons narrow which lists the
-	 * cards are counted over and leave the figures at the top standing over all of
-	 * them, while the filter narrowed the whole page. Two controls with one name
-	 * and two meanings is worse than either.
+	 * Without the cut: the population buttons over the card tables narrow only
+	 * the lists cards are counted over, while a cut filter would narrow the whole
+	 * page. Two controls with one name and two meanings is worse than either.
 	 */
 	const filters = $derived(tournamentFilters(query));
 
 	/**
-	 * Every figure on this page is computed by the server, so a filter has to
-	 * reach it: the tables are cross-sections of the archive, not a list the
-	 * browser can re-sort. A navigation rather than a fetch, and a replacing one,
-	 * so the back button leaves the page instead of walking the reader back
-	 * through each filter they moved.
+	 * Every figure is computed server-side, so a filter change navigates. It
+	 * replaces history so Back leaves the page instead of undoing each filter.
 	 */
 	$effect(() => {
 		const param = query.param;
@@ -84,11 +72,8 @@
 		goto(next, { replaceState: true, noScroll: true, keepFocus: true });
 	});
 
-	/*
-	 * Which lists the cards are read over, and against whom: both live in the
-	 * address, because both change every number in the two tables below and an
-	 * answer nobody can send to somebody else is half an answer.
-	 */
+	// Population and opponent live in the address: both change every number in
+	// the card tables, and the answer has to be shareable.
 	const POPULATIONS = [
 		{ id: 'all', label: m.archetype_among_all() },
 		{ id: 'top8', label: m.archetype_among_top8() },
@@ -101,15 +86,8 @@
 	);
 
 	/**
-	 * The same page under a different question, which is not a page to come back
-	 * to.
-	 *
-	 * These are real links - shareable, openable in a tab, readable by a crawler -
-	 * but following one pushed a history entry, so "back to the standings", which
-	 * goes back when there is an entry below, walked the reader through every
-	 * population they had tried instead of leaving the page. The filter bar has
-	 * always replaced rather than pushed for the same reason; this is the rest of
-	 * that rule.
+	 * Real links (shareable, crawlable) that replace history instead of pushing:
+	 * pushing made "back to the standings" walk through every population tried.
 	 */
 	function replaceWith(event: MouseEvent, href: string) {
 		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
@@ -127,10 +105,7 @@
 		return `${next.pathname}${next.search}`;
 	}
 
-	/*
-	 * The body of the page, which the load may have handed over unresolved on a
-	 * client-side navigation. See createSettled.
-	 */
+	// The load may hand this over unresolved on a client-side navigation.
 	const body = createSettled(() => data.extra, {
 		cards: null,
 		matchups: null,
@@ -142,12 +117,9 @@
 	} as ArchetypeExtra);
 
 	/**
-	 * Entries of this archetype with no list to open: never published, or one
-	 * melee marks Not Valid, whose cards are dropped on import. They count in the
-	 * meta share - somebody did bring the deck - and nowhere a card is counted,
-	 * so the share says one number and this section another. Said here, where
-	 * the gap shows. Only when the sample is whole: a capped one is short by
-	 * design and says nothing about what is missing.
+	 * Entries with no readable list (unpublished, or melee's Not Valid, dropped on
+	 * import) count in the meta share but in no card count. Only reported when the
+	 * sample is uncapped: a capped one is short by design.
 	 */
 	const unreadable = $derived(
 		body.current.lists && !body.current.listsCapped
@@ -158,15 +130,9 @@
 	const report = $derived(body.current.cards);
 
 	/**
-	 * The aspects of the archetype's typical list, not of every list added up.
-	 *
-	 * Each card is worth the copies an average list of this archetype runs of it:
-	 * the copies in a bucket times the lists in that bucket, over the lists the
-	 * report rests on. Summed raw instead, an archetype with a thousand lists and
-	 * one with ten would produce numbers that cannot be read the same way - and
-	 * the question being asked is about one deck, the one across the table.
-	 *
-	 * Main deck only: a sideboard is not in the deck while the game is played.
+	 * Aspects of the typical list: each card weighs the copies an average list
+	 * runs, so archetypes with a thousand lists and with ten read on one scale.
+	 * Main deck only: a sideboard is not in play.
 	 */
 	const spread = $derived.by(() => {
 		const decks = report?.baseline.decks ?? 0;
@@ -185,11 +151,6 @@
 
 	type Report = NonNullable<ArchetypeExtra['cards']>;
 
-	/**
-	 * The card tables as a file, one row per card and zone, with the group that
-	 * leaves it out beside it - the comparison every cell on the page is read
-	 * against.
-	 */
 	type CardCsvRow = { name: string; split: Report['cards'][number]['zones'][number] };
 	const cardCsvRows = $derived(
 		(body.current.cards?.cards ?? []).flatMap((card) =>
@@ -229,42 +190,24 @@
 	type Matchup = NonNullable<ArchetypeExtra['matchups']>[number];
 
 	/**
-	 * The card as it is used in one zone: the lists that run it there, and the
-	 * lists that do not.
-	 *
-	 * Everything on a zone's table is read off this rather than off the card as a
-	 * whole. `card.decks` counts a list running it anywhere, so a main deck staple
-	 * with a single sideboard copy read as 100% under the sideboard heading, and
-	 * its difference compared the lists running it in any zone against the handful
-	 * running it in none - which answers a question the sideboard table is not
-	 * asking.
+	 * Zone tables read off the zone split, never the whole card: `card.decks`
+	 * counts a list running it anywhere, so a main-deck staple with one sideboard
+	 * copy read as 100% in the sideboard.
 	 */
 	const zoneOf = (card: CardRow, zone: 'main' | 'side') =>
 		card.zones.find((split) => split.zone === zone) ?? null;
 
-	/**
-	 * Over the baseline's decks rather than over the archetype's entries: the
-	 * baseline counts the lists these numbers were actually computed from, and
-	 * the two differ whenever a registered list played no counted match.
-	 */
 	const decksIn = (card: CardRow, zone: 'main' | 'side') => zoneOf(card, zone)?.decks ?? 0;
 
+	// Over the baseline's decks, not the archetype's entries: they differ whenever
+	// a registered list played no counted match.
 	const inclusionOf = (card: CardRow, zone: 'main' | 'side') =>
 		lists > 0 ? (decksIn(card, zone) / lists) * 100 : 0;
 
 	/**
-	 * How much evidence each side of the comparison needs before it is shown.
-	 *
-	 * Both sides, which is the whole point: a card in one list out of a hundred
-	 * and fifty has an enormous "without" group and a dozen games of its own, and
-	 * flooring only the group that is obviously large lets a single afternoon's
-	 * results print as a fifteen-point swing. Measured in games rather than in
-	 * lists, because a rate is only as good as the games under it.
-	 *
-	 * Read off the spread of the page's own numbers rather than fixed, and per
-	 * zone: sideboards are a tenth of the sample main decks are, so a floor taken
-	 * over both together would be set by the main deck and would silence the whole
-	 * sideboard table.
+	 * Both sides of the comparison are floored: a card in one list of 150 would
+	 * otherwise print one afternoon's results as a fifteen-point swing. Per zone,
+	 * because sideboards are a tenth of the main-deck sample.
 	 */
 	const floors = $derived.by(() => {
 		const per = (zone: 'main' | 'side') => {
@@ -276,12 +219,8 @@
 					splits.map((split) => split.games),
 					4
 				),
-				/**
-				 * ...and how many lists, which is not the same question. Two players
-				 * who both went deep bring enough games to clear the floor above while
-				 * being two people: what the games measure is then how those two played
-				 * that weekend, not what the card does.
-				 */
+				// Lists as well as games: two players who went deep clear the games
+				// floor while measuring how two people played, not the card.
 				lists: confidenceFloor(
 					splits.map((split) => split.decks),
 					3
@@ -293,11 +232,8 @@
 	});
 
 	/**
-	 * The difference, or why there isn't one.
-	 *
-	 * Which side is short matters to whoever reads it: "too thin" beside a card in
-	 * a hundred and fifty lists reads as a contradiction, when what is thin is the
-	 * handful of lists that left it out. The two cases get their own words.
+	 * Which side is short gets its own words: "too thin" beside a card in 150 lists
+	 * reads as a contradiction when what is thin is the few lists without it.
 	 */
 	type Delta =
 		| { kind: 'value'; value: number }
@@ -318,7 +254,6 @@
 		return { kind: 'value', value: split.winPercentage - split.without.winPercentage };
 	}
 
-	/** Cards that appear in a zone at all, grouped by how widely they are played. */
 	function banded(zone: 'main' | 'side') {
 		const rows = (report?.cards ?? [])
 			.filter((card) => decksIn(card, zone) > 0)
@@ -366,32 +301,17 @@
 	const EDGE = 2;
 
 	/**
-	 * Whether a restricted report holds enough to paint anything.
-	 *
-	 * One matchup is a slice of a slice: an archetype with 400 games over the
-	 * field can have 30 against one opponent, and split by card and copy count
-	 * that is a handful each. Below the floor the tables still render - the counts
-	 * are the answer, and hiding them would hide that the answer is "not enough
-	 * data" - but nothing in them is painted as good or bad.
+	 * One matchup is a slice of a slice. Below the floor the tables still render,
+	 * since the counts are the answer, but nothing is painted good or bad.
 	 */
 	const thin = $derived(!!data.versus && (baseline?.games ?? 0) < 30);
 
-	/** Same rule as everywhere else, read off the archetype's own lists. */
 	const minDecksForColour = $derived(confidenceFloor([lists], 3));
 
 	/**
-	 * A win rate is painted on the cell, not on the digits.
-	 *
-	 * Everything in these tables is a percentage, and a table where a share, a win
-	 * rate and a difference are all dark grey numerals of the same size is a table
-	 * a reader has to decode column by column. So each kind gets its own way of
-	 * being drawn: a share fills its cell as a bar, a win rate tints its cell
-	 * towards the colour it deserves, and the difference - the only signed number
-	 * here - keeps the coloured digits.
-	 *
-	 * The tint deepens with the gap so a column can be scanned rather than read,
-	 * and stops entirely below the sample floor: a cell nobody has played enough
-	 * has no business looking like an answer.
+	 * Each kind of percentage is drawn differently so columns need no decoding:
+	 * shares as bars, win rates as a cell tint that deepens with the gap (none
+	 * below the sample floor), the signed difference as coloured digits.
 	 */
 	function rateStyle(split: { decks: number; winPercentage: number } | null): string {
 		if (!split || thin || split.decks < minDecksForColour) return '';
@@ -408,22 +328,15 @@
 		thin || split.decks < minDecksForColour ? WEAK_CLASS : 'text-foreground';
 
 	/**
-	 * The share as a bar the width of itself, drawn behind its own number.
-	 *
-	 * Neutral rather than a hue, and growing leftwards from the digits it belongs
-	 * to: colour on this page means a win rate is above or below the archetype,
-	 * and a teal bar beside a green cell asked the reader to tell two greens
-	 * apart to learn they meant different things.
+	 * Neutral, not a hue: colour on this page means a win rate above or below the
+	 * archetype, and a teal bar beside a green cell read as the same signal.
 	 */
 	const shareStyle = (pct: number) =>
 		`background: linear-gradient(to left, color-mix(in oklab, var(--color-muted-foreground) 18%, transparent) ${pct}%, transparent ${pct}%)`;
 
 	/**
-	 * Read matchups, then thin ones - not one list sorted by win rate.
-	 *
-	 * A single 2-0 against a fringe deck is a 100% matchup, and sorted purely by
-	 * rate it would sit above every matchup the reader can act on. The mirror is
-	 * dropped: it is 50% by construction and says nothing about the deck.
+	 * Thin matchups sort after readable ones, or a single 2-0 would top the list.
+	 * The mirror is dropped: it is 50% by construction.
 	 */
 	const played = $derived(
 		(body.current.matchups ?? []).filter(
@@ -456,11 +369,8 @@
 
 	type Opponent = { id: string; leader: string; base: string };
 
-	/**
-	 * Searched over the matchups this page already holds rather than against the
-	 * API: the right options are exactly the archetypes this deck has faced, and
-	 * every other one would answer an empty table.
-	 */
+	// Searches the loaded matchups, not the API: any archetype this deck has not
+	// faced would answer an empty table.
 	async function searchOpponents(search: string): Promise<Opponent[]> {
 		const needle = search.trim().toLowerCase();
 		return played
@@ -491,14 +401,9 @@
 	}
 
 	/**
-	 * The full list, already narrowed to this archetype.
-	 *
-	 * The scope travels too, so "all of them" means all of them inside what the
-	 * reader was looking at rather than the whole archive. The leader half has no
-	 * chip of its own on that page - its picker filters by printing, and an
-	 * archetype is a label over several - so it filters silently while the base
-	 * shows; the alternative was a link landing on an unfiltered list, which is
-	 * worse than a filter without a chip.
+	 * Carries the scope too. The leader filter shows no chip on /decklists (its
+	 * picker filters by printing, an archetype spans several), so it applies
+	 * silently: better than landing on an unfiltered list.
 	 */
 	const listsHref = $derived.by(() => {
 		const q = encodeListQuery({
@@ -521,20 +426,13 @@
 	</div>
 {/snippet}
 
-<!-- A rate and the lists it rests on, in one cell: the count is what makes the
-	 percentage readable, so it is never a hover away. -->
+<!-- The list count shares the cell: it is what makes the percentage readable. -->
 {#snippet rateCell(
 	split: { decks: number; matches: number; winPercentage: number } | null,
 	rule: string,
 	/**
-	 * The control group, which is a different kind of number from the ones
-	 * beside it.
-	 *
-	 * Painted like them it was indistinguishable from a copy count: four cells
-	 * of the same tinted percentage in a row, and only the heading said which
-	 * one was the thing the others are measured against. It is the baseline, so
-	 * it gets no verdict - a neutral band and quiet digits - and the reader can
-	 * see at a glance where the comparison starts and where the answers begin.
+	 * The control group gets no verdict, just a neutral band and quiet digits:
+	 * tinted, it was indistinguishable from the copy counts measured against it.
 	 */
 	baseline = false
 )}
@@ -563,9 +461,8 @@
 {/snippet}
 
 {#snippet zoneTable(zone: 'main' | 'side', bands: { id: BandId; cards: CardRow[] }[])}
-	<!-- Separate borders, and every rule drawn by a cell: with the collapsed
-		 borders the rest of the app uses, Chromium leaves a hairline between the
-		 head and the rows scrolling under it. -->
+	<!-- Separate borders drawn by cells: with collapsed borders Chromium leaves a
+		 hairline between the sticky head and the rows scrolling under it. -->
 	<table class="w-full border-separate border-spacing-0 text-left text-sm">
 		<thead class="sticky top-0 z-10 bg-muted text-muted-foreground [&_th]:bg-muted">
 			<tr class="[&>th]:border-b [&>th]:border-border/60">
@@ -573,9 +470,7 @@
 				<th class="border-b border-l border-border px-2 py-2 text-right font-medium" rowspan="2">
 					{m.archetype_column_inclusion()}
 				</th>
-				<!-- The control group before the copies it is the control for: the
-					 reader compares each copy count against it, and a baseline printed
-					 after the numbers it explains is read second. -->
+				<!-- The control group before the copy counts compared against it. -->
 				<th
 					class="border-b border-l border-border bg-muted/40 px-2 py-2 text-right font-medium"
 					rowspan="2"
@@ -606,10 +501,8 @@
 		</thead>
 		<tbody class="[&>tr+tr>td]:border-t [&>tr+tr>td]:border-t-border/60">
 			{#each bands as band (band.id)}
-				<!-- The band as a row inside the table rather than a table of its own:
-					 three bands times two zones meant six heads repeated down the page.
-					 The threshold rides on the label because the band is a choice
-					 somebody made and a reader is owed the number. -->
+				<!-- Bands as rows, not tables: separate tables repeated six heads down
+					 the page. -->
 				<tr>
 					<td class="bg-accent/40 px-3 py-1.5" colspan={quantities.length + 4}>
 						<span class="text-sm font-semibold text-foreground">{BAND_LABEL[band.id]}</span>
@@ -666,9 +559,8 @@
 									{delta.value >= 0 ? '+' : ''}{delta.value.toFixed(1)}
 								</span>
 							{:else}
-								<!-- Wrapping, and narrow: these are sentences in a column of
-									 numbers, and letting one of them set the column's width
-									 pushed the whole table out of its panel. -->
+								<!-- Narrow and wrapping: left free, these sentences set the
+									 column width and pushed the table out of its panel. -->
 								<span class="ml-auto block max-w-24 text-xs leading-tight text-muted-foreground">
 									{delta.kind === 'universal'
 										? m.archetype_delta_none()
@@ -698,9 +590,7 @@
 				<p class="text-sm text-muted-foreground">{m.common_no_results()}</p>
 			</div>
 		{:else}
-			<!-- Capped and scrolled rather than run out down the page: a decklist is
-				 sixty-odd rows, and a page as tall as its longest table is a page whose
-				 height is decided by the deck rather than by the reader. -->
+			<!-- Capped and scrolled so a sixty-row decklist does not set the page height. -->
 			<div
 				class="scrollbar-visible overflow-auto rounded-lg border border-border"
 				use:fitViewport={{ min: 280 }}
@@ -714,9 +604,6 @@
 <div class="mx-auto flex w-full max-w-7xl flex-col gap-5">
 	<PageTitle {title} back={resolve('/meta')} backLabel={m.archetype_back()} />
 
-	<!-- The same bar as the table this page is opened from: every number below is
-		 a cross-section of one scope, and a page that shows one without letting the
-		 reader move it is a screenshot. -->
 	<TimeWindows {query} />
 
 	<FilterBar {filters} {query} />
@@ -736,18 +623,12 @@
 		<Card><p class="text-sm text-muted-foreground">{m.archetype_out_of_scope()}</p></Card>
 	{/if}
 
-	<!-- The header answers "is this deck any good" before anything else on the
-		 page tries to answer "what is in it". -->
 	<Card>
-		<!-- Art beside the figures only where both fit whole: at 1024 the five of
-			 them plus the leader ran four pixels past the window. -->
+		<!-- Side by side only from xl: at 1024 the figures plus the leader ran four
+			 pixels past the window. -->
 		<div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-			<!-- The art and the base name take the width they need; the figures take
-				 what is left and truncate their own captions.
-				 Sized the other way round, this group's box was whatever the figures
-				 did not want - and since its contents refuse to shrink, a long base
-				 name was painted straight over the first figure instead of stopping
-				 at the edge of a box too small for it. -->
+			<!-- shrink-0 here, truncation in the figures: sized the other way, a long
+				 base name was painted over the first figure. -->
 			<div class="flex shrink-0 items-center gap-3">
 				<CardImage name={deck.leader} type="Leader" class="h-20 w-30 shrink-0 rounded bg-muted" />
 				<span class="flex shrink-0 items-center gap-2 whitespace-nowrap">
@@ -756,8 +637,7 @@
 				</span>
 			</div>
 
-			<!-- Every figure carries the sample it rests on, in the line under it.
-				 A percentage on its own is the thing this site exists not to show. -->
+			<!-- Every figure carries the sample it rests on in the line under it. -->
 			{#if !data.outOfScope}
 				<div class="grid min-w-0 flex-1 grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 2xl:grid-cols-6">
 					{@render figure(
@@ -770,9 +650,7 @@
 						`${deck.winPercentage.toFixed(1)}%`,
 						`${deck.rawWinPercentage.toFixed(1)}% ${m.meta_win_raw_hint()}`
 					)}
-					<!-- Beside the win rate it is read against: the gap between the two
-						 is whether this deck's record was made against the decks that
-						 matter. -->
+					<!-- Next to the win rate it is read against. -->
 					{@render figure(
 						m.meta_meta_win_rate(),
 						`${deck.metaWinPercentage.toFixed(1)}%`,
@@ -784,10 +662,6 @@
 						deck.conversionPercentage === null ? '—' : `${deck.conversionPercentage.toFixed(1)}%`,
 						m.meta_conversion_entries({ entries: deck.conversionEntries })
 					)}
-					<!-- The scope's share, and under it what it did last weekend: the two
-						 answer different questions - "how big is this deck in what I am
-						 looking at" and "is it growing" - and the second is the one a
-						 reader came back on Monday for. -->
 					<div class="flex min-w-0 flex-col">
 						<span class="truncate text-xs text-muted-foreground">{m.meta_share()}</span>
 						<span class="text-lg font-semibold tabular-nums">
@@ -828,8 +702,6 @@
 		{#if !report || lists === 0}
 			<Card><p class="text-sm text-muted-foreground">{m.archetype_no_cards()}</p></Card>
 		{:else}
-			<!-- The two controls that move every number in the tables, side by side
-				 and above them: which lists, and against whom. -->
 			<div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
 				<div class="flex flex-col gap-2">
 					<span class="text-sm font-medium">{m.archetype_among()}</span>
@@ -873,17 +745,12 @@
 			<BiasNotice cut={populationCut} />
 
 			{#if thin}
-				<!-- Stated rather than implied by grey numbers: one matchup is a slice
-					 of a slice, and a reader who has just narrowed to it is the one most
-					 likely to over-read what comes back. -->
 				<p class="text-sm text-warning">
 					{m.cards_versus_thin({ games: baseline?.games ?? 0 })}
 				</p>
 			{/if}
 
-			<!-- The tables below answer "what does each card do"; this puts the answer
-				 together as a list somebody can take to a tournament. Before them, since
-				 it is the conclusion and the tables are the working. -->
+			<!-- Before the card tables: it is the conclusion, they are the working. -->
 			{#if body.current.suggestion && body.current.suggestion.mainCount > 0}
 				{@const suggestion = body.current.suggestion}
 				<DeckSuggestion {suggestion}>
@@ -910,18 +777,12 @@
 				</DeckSuggestion>
 			{/if}
 
-			<!-- Which aspect to name when a card is taken from a deck of this archetype.
-				 The card tables answer what to play; this answers what to say, which is a
-				 question asked at the table. On its own row: it is one short list, and
-				 inside the grid below it took the main deck's column and pushed the
-				 sideboard out of line with it. -->
+			<!-- On its own row: inside the grid below it took the main deck's column and
+				 pushed the sideboard out of line. -->
 			{#if spread.length > 0}
 				<Card><AspectSpread items={spread} note={m.aspects_spread_typical()} /></Card>
 			{/if}
 
-			<!-- Main and sideboard beside each other where there is room: they are two
-				 questions, and stacking them put the second one a decklist's height
-				 below the first. -->
 			<div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
 				{@render zonePanel('main', mainBands)}
 				{@render zonePanel('side', sideBands)}
@@ -969,9 +830,7 @@
 								{#each rankedMatchups as row (`${row.leader}||${row.base}`)}
 									<tr class="hover:bg-accent/50">
 										<td class="px-3 py-1.5">
-											<!-- The opponent's name is how the reader restricts the two
-												 tables to that matchup: it is the question they are
-												 already asking while reading the row. -->
+											<!-- The opponent's name restricts the card tables to that matchup. -->
 											<!-- eslint-disable svelte/no-navigation-without-resolve -- withParam returns this page's own address with one search param changed; there is no route to resolve -->
 											<a
 												href={withParam('vs', `${slug(row.leader)}--${slug(row.base)}`)}
@@ -1014,8 +873,6 @@
 				</section>
 			{/if}
 
-			<!-- Whose list to copy, which is the question a deck page is opened with
-				 once "is it good" has been answered above. -->
 			{#if body.current.pilots && body.current.pilots.pilots.length > 0}
 				{@const palmares = body.current.pilots}
 				<section class="flex min-w-0 flex-col gap-2">

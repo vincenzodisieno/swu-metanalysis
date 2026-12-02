@@ -26,25 +26,13 @@ import {
   type MetaDimension,
 } from '#constants/meta'
 
-/**
- * How many unimported events the coverage report names before it stops.
- *
- * The point of the list is that a reader can go and look at what is missing,
- * not that it is exhaustive: a scope spanning a whole set can be short by a
- * hundred small events, and printing all of them buries the six that matter in
- * the window somebody is actually reading.
- */
+// Capped: a set-wide scope can miss a hundred small events, and listing them all
+// buries the few that matter in the window being read.
 const MISSING_LIMIT = 50
 
-/** What a finished import calls itself in `job_runs`; see BaseJob.execute. */
 const MELEE_JOB_NAME = 'ImportMeleeTournaments'
 
-/**
- * How many weeks the coverage breakdown carries.
- *
- * A season's worth: enough to see whether a gap is one weekend or a habit, and
- * short enough that the panel stays a panel.
- */
+// A season: enough to tell one bad weekend from a habit.
 const WEEK_LIMIT = 12
 
 export type CardCopyStats = {
@@ -58,16 +46,9 @@ export type CardCopyStats = {
 }
 
 /**
- * One card as it is used in one zone, against the decks that do not use it
- * there.
- *
- * The card-level `without` below cannot answer a sideboard question: a staple
- * that every main deck runs leaves almost nobody in the group that skipped it
- * entirely, so a sideboard copy of it read against that group says "everybody
- * plays this" under a heading about sideboards. Split by zone, the comparison
- * is the one a reader is actually making - the lists with it in the side
- * against the lists without it in the side, main deck copies included on both
- * sides because they are not what is being asked about.
+ * A card in one zone against the lists without it in that zone. The card-level
+ * `without` cannot answer a sideboard question: a staple every main deck runs leaves
+ * almost nobody in the group that skipped it.
  */
 export type CardZoneStats = {
   zone: 'main' | 'side'
@@ -80,12 +61,7 @@ export type CardZoneStats = {
 
 export type DeckCardStats = {
   name: string
-  /**
-   * The aspects of the printing this name resolved to, empty where it resolved
-   * to none - which is a card with no aspect, and also a name that resolved to
-   * nothing at all. Both are the same answer to the only question asked of it:
-   * naming this card's aspect cannot succeed.
-   */
+  /** Empty both for a card with no aspect and for a name that resolved to nothing. */
   aspects: string[]
   /** Decks running the card at all, in either zone; drives the default order. */
   decks: number
@@ -93,42 +69,28 @@ export type DeckCardStats = {
   /** The same comparison as `without`, asked once per zone; see CardZoneStats. */
   zones: CardZoneStats[]
   /**
-   * The rest of the archetype: the decks that left the card out entirely.
-   *
-   * Without it a card's win rate can only be read against the archetype's
-   * average, which the card's own decks are part of - so a staple every list
-   * runs looks like it does nothing. Null where every deck runs it, because
-   * then there is genuinely nothing to compare against.
+   * The archetype's decks that left the card out. Against the archetype average, which
+   * includes the card's own decks, a staple would look like it does nothing.
    */
   without: { decks: number; matches: number; games: number; winPercentage: number } | null
   /**
-   * How much more often this archetype runs the card in its main deck than
-   * every list built on the same leader aspects does: its inclusion here over
-   * its inclusion there. 1 is "as everyone in these colours"; 2 is twice as
-   * often. Association, not performance - that is `without`. Null where the
-   * leader's aspects are unknown or the card is not in the main deck.
+   * Main-deck inclusion here over inclusion among all lists on the same leader aspects;
+   * 1 is "as everyone in these colours". Association, not performance - that is `without`.
+   * Null where the leader's aspects are unknown or the card is not in the main deck.
    */
   lift: number | null
 }
 
 /**
- * What the archive holds for one scope, and what it is missing.
- *
- * Every figure on this site is computed over the events that were imported, and
- * an event whose organiser never published its standings is invisible in every
- * one of them - it simply is not there. Stating how many of those there are is
- * the difference between a number and a number somebody can weigh.
+ * What the archive holds for one scope, and what it misses: an event that never
+ * published standings is invisible in every other figure.
  */
 export type CoverageReport = {
-  /** Events on record inside the scope. */
   tournaments: number
-  /** ...of which have at least one standing imported. */
   withStandings: number
   /** Players the events themselves declared, standings or not. */
   players: number
-  /** Entries actually recorded. */
   entries: number
-  /** ...of which registered a main deck. */
   entriesWithDeck: number
   /** Read, but short of what melee declares the list holds; see DECK_STATES. */
   entriesPartial: number
@@ -146,23 +108,10 @@ export type CoverageReport = {
     country: string
     date: string
     players: number
-    /**
-     * Who ran it, where the event names an organiser.
-     *
-     * A name, not a link: the organiser pages carry contact addresses and stay
-     * behind a session, and a nav entry that answers with a login form is a nav
-     * entry that lied. What a reader is owed here is which shop did not publish,
-     * which is a public fact about a public event.
-     */
+    /** A name, not a link: organiser pages carry contact details and sit behind a login. */
     organizer: string | null
   }[]
-  /**
-   * The same tally, one row per week of tournaments.
-   *
-   * The scope's total answers "how much is missing"; this answers "was it one
-   * bad weekend or is it every weekend", which is the question that decides
-   * whether a trend line can be read at all.
-   */
+  /** The same tally per week, to tell one bad weekend from a gap every weekend. */
   weeks: { week: string; weekend: string; tournaments: number; withStandings: number }[]
   /** True when the list above was cut; see MISSING_LIMIT. */
   missingTruncated: boolean
@@ -174,18 +123,13 @@ export type DeckCardsReport = {
   leader: string
   base: string
   aspect: string
-  /**
-   * The archetype this report is restricted to playing against, or null for
-   * every opponent. Echoed back so the reader cannot be looking at one matchup's
-   * numbers under another matchup's heading after a slow response.
-   */
+  /** Null for every opponent. Echoed so a late response cannot mislabel a matchup. */
   opponent: { leader: string; base: string } | null
   /** The archetype's own numbers, so a card's split has something to beat. */
   baseline: { decks: number; matches: number; games: number; winPercentage: number }
   cards: DeckCardStats[]
 }
 
-/** The games under the matches, which are a second reading of the same rows. */
 export type GameRecord = {
   games: number
   gameWins: number
@@ -218,7 +162,6 @@ export type MatchupCell = GameRecord & {
   winPercentage: number
 }
 
-/** One player's record on one archetype, inside the scope. */
 export type ArchetypePilot = {
   playerId: number
   name: string
@@ -252,7 +195,6 @@ export type CardArchetypeUsage = {
   leader: string
   base: string
   aspect: string
-  /** Decks of this archetype running the card. */
   decks: number
   archetypeDecks: number
   /** decks / archetypeDecks, as a percentage. */
@@ -287,26 +229,18 @@ export type CardMetaSummary = {
   fieldConversionPercentage: number | null
 }
 
-/** Inclusion over time, so a card that is on the way out reads as one. */
 export type CardTrend = {
   buckets: string[]
-  /** Null where the scope had no decks that period, which is a gap and not a zero. */
+  /** Null where the scope had no decks that period: a gap, not a zero. */
   inclusion: (number | null)[]
 }
 
-/**
- * What a copy has cost, day by day.
- *
- * Starts the first time the price import ran, not the card's release: nothing
- * was recorded before there was a table to record it in, and inventing the
- * earlier part of the line would be inventing prices.
- */
+/** Starts at the first price import: nothing was recorded before it, and none is invented. */
 export type CardPriceTrend = {
   days: string[]
   prices: (number | null)[]
 }
 
-/** What a copy costs, where a marketplace has been imported for it. */
 export type CardPriceSummary = {
   source: PriceSource
   currency: string
@@ -329,21 +263,19 @@ export type CardMetaReport = {
   archetypes: CardArchetypeUsage[]
 }
 
-/** One card on the dashboard's shortlists: how much of the field runs it, and whether it helps. */
 export type CardHighlight = {
   cardId: number
   name: string
   /** Decklists running it in the main deck, and the share of the field that is. */
   decks: number
   inclusion: number
-  /** Game win rate of those decks, shrunk toward the field; see getCardHighlights. */
+  /** Raw game win rate of those decks. */
   winPercentage: number
-  /** The same measure over every other deck in scope. Null where there is no other deck. */
+  /** The same archetypes' decks without the card, shrunk; see cardSummary. Null if none. */
   withoutWinPercentage: number | null
   delta: number | null
 }
 
-/** What a copy has done on the market lately, for the cards people actually play. */
 export type CardPriceMove = {
   cardId: number
   name: string
@@ -355,12 +287,10 @@ export type CardPriceMove = {
   to: string
 }
 
-/** One archetype as an event brought it, against how the field brings it. */
 export type TournamentDeck = {
   leader: string
   base: string
   aspect: string
-  /** Decklists of this archetype at the event, and the share of the room that is. */
   entries: number
   share: number
   /** The same share over the field this event is read against. */
@@ -371,7 +301,6 @@ export type TournamentDeck = {
   draws: number
   /** Raw, always: five rounds leave nothing to shrink toward. */
   winPercentage: number | null
-  /** Best finish the archetype reached here, null where nobody was placed. */
   best: number | null
 }
 
@@ -382,7 +311,6 @@ export type TournamentDecksReport = {
   decks: TournamentDeck[]
 }
 
-/** One card as an event ran it, against how the wider field runs the same card. */
 export type TournamentCard = {
   cardId: number | null
   name: string
@@ -399,7 +327,6 @@ export type TournamentCardsReport = {
   /** Countable decklists in the event, and in the field it is compared against. */
   decks: number
   fieldDecks: number
-  /** What the comparison is against, in words the page can print. */
   field: { set: string | null; format: string | null }
   mostPlayed: TournamentCard[]
   standOut: TournamentCard[]
@@ -420,20 +347,9 @@ export const TREND_BUCKETS = ['week', 'month'] as const
 export type TrendBucket = (typeof TREND_BUCKETS)[number]
 
 /**
- * Never a number: how many games a period needs before its win rate is a
- * reading rather than noise depends on how much data the scope holds. sqrt of
- * the average populated period, because that is the rate at which the error on
- * a rate shrinks - the same rule the matchup matrix greys cells by.
- */
-/**
- * What a deck's meta win rate can be said to be, and nothing more.
- *
- * One axis and a written rule, which is the only shape a tier passes the 1.24.0
- * test in: `above` when the whole interval clears 50%, `below` when the whole
- * of it falls short, `level` when 50% is inside it, `thin` when the deck has
- * fewer matches than the scope's reading bar. Not "better than the others" - a
- * relative tier always fills its tiers - but "better than chance", which with
- * tournament samples will leave most decks level, and that is the finding.
+ * The meta win rate against chance, not against the other decks - a relative tier
+ * always fills every tier. With tournament samples most decks are `level`, and that
+ * is the finding.
  */
 export function bandOf(interval: [number, number], matches: number, bar: number): Band {
   if (matches < bar) return 'thin'
@@ -446,10 +362,8 @@ export function bandOf(interval: [number, number], matches: number, bar: number)
 const Z95 = 1.96
 
 /**
- * The 95% interval of a shrunk rate, as percentages. The prior enters as the
- * pseudo-successes and pseudo-failures it already adds to the estimate, so the
- * interval and the point are read off one distribution - a thin deck gets the
- * prior's width, not the width of its three matches.
+ * 95% interval from the same Beta as the shrunk point (prior as pseudo-counts), so a
+ * thin deck gets the prior's width, not the width of its three matches.
  */
 export function shrunkInterval(
   successes: number,
@@ -465,6 +379,8 @@ export function shrunkInterval(
   return [round2(clamp(mean - Z95 * sd, 0, 1) * 100), round2(clamp(mean + Z95 * sd, 0, 1) * 100)]
 }
 
+// The games a rate needs before it reads as more than noise: sqrt of the average sample,
+// the rate at which a rate's error shrinks. The matchup matrix greys cells by this rule.
 function minGamesToRead(populated: number[]): number {
   if (populated.length === 0) return 1
   const mean = populated.reduce((sum, games) => sum + games, 0) / populated.length
@@ -478,24 +394,14 @@ export type TrendPoint = {
   matches: number
   /** Null where the archetype was absent that period - a gap, not a zero. */
   metaPercentage: number | null
-  /**
-   * Shrunk toward the field, the same way the meta table's rate is, so a period
-   * the deck played four matches in still has a readable number instead of a
-   * hole. Null only on absence.
-   */
+  /** Shrunk like the meta table's rate, so a four-match period still reads. */
   winPercentage: number | null
-  /** The same period before shrinking, so the actual record stays visible. */
   rawWinPercentage: number | null
   /**
-   * How many of that period's entries made the cut, shrunk like the win rate.
-   *
-   * Only over the events big enough to have a cut, which is the same rule the
-   * standings use - a store showdown of twelve has no top 8 to miss, and
-   * counting it as a failure to convert would punish a deck for where it was
-   * taken. Null where the archetype was at no such event that period.
+   * Entries that made the cut, shrunk like the win rate; only events big enough to have
+   * one (CUT_FIELD). Null where the archetype was at no such event that period.
    */
   conversionPercentage: number | null
-  /** The entries that could have made a cut, so the rate has its denominator. */
   conversionEntries: number
 }
 
@@ -514,7 +420,7 @@ export type TrendReport = {
 }
 
 export type DeckScore = {
-  /** Empty on an axis that does not name a leader; see DIMENSION_SQL. */
+  /** Empty on an axis that does not name a leader; see dimensionSql. */
   leader: string
   base: string
   /** SWU aspect the archetype is coloured by. Empty where the axis has none. */
@@ -526,74 +432,46 @@ export type DeckScore = {
   /** Byes excluded: a free win is not evidence about the deck. */
   totalMatches: number
   totalGames: number
-  /** The record behind the rate, for a reader who wants it spelled out. */
   matchWins: number
   matchLosses: number
   matchDraws: number
   rawWinPercentage: number
   winPercentage: number
-  /** Games rather than matches, for a reader who wants the 2-1s. Always raw. */
+  /** Games rather than matches. Always raw. */
   gameWinPercentage: number
   metaPercentage: number
   /**
-   * Share times shrunk win rate, over that product summed across the scope: the
-   * part of the field a reader has to prepare for, counting a deck both by how
-   * often it shows up and by how often it wins when it does. Sums to a hundred
-   * like the share, is read against it, and is what the ranking is ordered by.
-   *
-   * It answers "what will I face", which is mostly presence: win rates sit
-   * close to 50%, so the product moves a share by little. "What wins" is the
-   * meta win rate below, a sort of its own. A single score folding the two
-   * together (share times the edge over 50) was tried and dropped: a widely
-   * played deck at 49% sank to the bottom and a rare winner never surfaced,
-   * and nobody could say what question the order answered.
+   * Share x shrunk win rate, normalised to sum to 100: "what will I face", and the rank
+   * order. Share x (win rate - 50) was tried and dropped: a popular deck at 49% sank to
+   * the bottom and nobody could say what the order meant.
    */
   metaRelevance: number
   /**
-   * Win rate against the field as it is weighted by relevance, rather than as
-   * the deck happened to meet it - a deck that farmed the bottom tables reads
-   * lower here than in its own record, and one that beats the decks that
-   * matter reads higher.
-   *
-   * How far each matchup strays from the deck's own record is shrunk, and an
-   * opponent it never met counts at its win rate: where there is no evidence
-   * that a deck does better or worse against someone, it is read as doing what
-   * it usually does. See weighMatchups.
+   * Win rate against the field weighted by relevance, not as met: each matchup's
+   * departure from the deck's record is shrunk, and an unmet opponent counts at the
+   * deck's own rate. See weighMatchups.
    */
   metaWinPercentage: number
-  /**
-   * The same weighting over the matchups as recorded, without shrinking, and
-   * over the opponents actually met. Null where it met nobody in the field.
-   */
+  /** Unshrunk, over the opponents met. Null where it met nobody in the field. */
   rawMetaWinPercentage: number | null
-  /**
-   * Where the shrunk win rate lies with 95% probability, from the same Beta the
-   * shrinking draws on: what was observed plus the prior's pseudo-matches. A
-   * pair of percentages, lowest first.
-   */
+  /** 95% interval of the shrunk win rate, from the shrinking's own Beta. Lowest first. */
   winInterval: [number, number]
   /**
-   * The same width around the meta win rate. The weighted matchups move the
-   * rate, not the evidence under it - which is the deck's own matches - so the
-   * interval is the deck's, carried to where its matchups put it.
+   * The win interval shifted to the meta win rate: matchups move the rate, not the
+   * evidence under it, which is the deck's own matches.
    */
   metaWinInterval: [number, number]
   /** The label the meta win rate reads as; see bandOf. */
   band: Band
   /**
-   * Entries that finished in the cut, over entries at events big enough to
-   * have one, shrunk toward the field's own conversion rate. Null where the
-   * archetype was only ever brought to small events, which is a different
-   * statement from "never converted".
+   * Top-8 entries over entries at events big enough for a cut, shrunk toward the field's
+   * rate. Null where only small events: not the same as "never converted".
    */
   conversionPercentage: number | null
-  /** The same rate before shrinking, so the raw record stays visible. */
   rawConversionPercentage: number | null
-  /** The denominator above, so a reader can see how much it rests on. */
   conversionEntries: number
 }
 
-/** One group of the field, at the three levels the field is read at. */
 export type SplitGroup = {
   /** Matches a key in CUT_GROUPS; the client names it. */
   key: string
@@ -608,8 +486,7 @@ export type SplitGroup = {
   winners: number
   winnerShare: number
   matches: number
-  /** Raw: the groups are each other's opponents, so there is no field to shrink
-   *  toward that is not one of them. */
+  /** Raw: the groups together are the field, so shrinking would pull them into each other. */
   winPercentage: number
 }
 
@@ -622,7 +499,6 @@ export type SplitReport = {
   winners: number
 }
 
-/** One side of a comparison, or null where that scope never saw the deck. */
 export type ComparedSide = {
   entries: number
   share: number
@@ -657,14 +533,11 @@ const shift = (interval: [number, number], by: number): [number, number] => [
   round2(clamp(interval[1] + by, 0, 100)),
 ]
 
-/** Map key for one archetype. The separator cannot occur in a card name, so
- *  two different pairs can never collapse onto the same key. */
+/** The separator cannot occur in a card name, so two pairs never share a key. */
 export const archetypeKey = (leader: string, base: string) => `${leader}||${base}`
 
-/** What a row is called when the axis left both halves empty. */
 const UNKNOWN_LABEL = 'Unknown'
 
-/** The three game counts a row carries, and the rate they make. */
 function gameRecord(row: Record<string, unknown>): GameRecord {
   const gameWins = Number(row.gameWins ?? 0)
   const gameLosses = Number(row.gameLosses ?? 0)
@@ -681,67 +554,41 @@ function gameRecord(row: Record<string, unknown>): GameRecord {
 }
 
 /**
- * The cut a conversion rate is measured against, and the field size below which
- * measuring one is meaningless.
- *
- * A twelve-player store showdown has a top 8 that half the room makes, so
- * counting it would say more about which events a deck was taken to than about
- * the deck. Sixteen is the smallest field where a top 8 is a cut rather than
- * attendance.
+ * A top 8 is a cut only from 16 players up: at a 12-player store event half the room
+ * makes it, which says more about the event than the deck.
  */
 const CONVERSION_CUT = 8
 export const CONVERSION_MIN_PLAYERS = 16
 
-/**
- * The events a conversion is measured on, as a condition over `t`. An event
- * still being played is left out of the count altogether: its table is the
- * round in progress, and a deck in eighth after round three has made no cut.
- */
+/** Unfinished events are left out: eighth after round three is not a cut. */
 const CUT_FIELD = `t.players >= ${CONVERSION_MIN_PLAYERS} and t.finished`
 
-/** How many pilots an archetype page lists. */
 const PILOT_LIMIT = 10
 
-/** How many cards each of the tournament's two shortlists holds. */
 const TOURNAMENT_CARD_LIMIT = 12
 
 /** A card has to be in this share of the room before it can be a signature. */
 const STAND_OUT_FLOOR = 0.05
 
-/** How many cards each dashboard shortlist holds, unless the caller asks otherwise. */
 const HIGHLIGHT_LIMIT = 5
 
 /**
- * How far back a price move is measured, and the price below which one is not
- * worth reporting.
- *
- * A fortnight covers the weekend a set or a result actually moves a card, and
- * is short enough that the move is still news. The floor is in the currency the
- * shop quotes, before conversion, because that is where the rounding happens:
- * bulk sits at a few cents, and a cent of rounding on it is a double-digit
- * percentage.
+ * A fortnight covers the weekend that moves a card and is still news. The floor is in
+ * the shop's currency, before conversion: on cent-priced bulk, rounding alone is a
+ * double-digit percentage.
  */
 const PRICE_WINDOW_DAYS = 14
 const PRICE_FLOOR = 0.5
 
 /**
- * How far a price may move in a fortnight and still be a price move.
- *
- * Four times, or a quarter. Past that it is not the market, it is the import:
- * the shop hangs several products off one card, and a run that matches the
- * serialized printing for a day reports a common at forty euro and back again.
- * Left in, those rows are the whole of the list - they are the largest moves on
- * record by construction - and the reader is told that a bulk uncommon
- * quintupled. A genuine spike after a result or a spoiler is inside this band.
+ * Beyond 4x either way it is the import, not the market: one card has several shop
+ * products, and a day matched to the serialized printing quotes a common at forty euro.
  */
 const PRICE_MAX_RATIO = 4
 
 /**
- * A draw is half a win, everywhere a rate is taken.
- *
- * Counting it as a loss - which dividing by the total silently does - makes a
- * deck that draws often look beaten by decks it never lost to, and SWU's
- * timed rounds produce enough draws for that to move a table.
+ * A draw is half a win. Counted as a loss, a deck that draws often looks beaten by decks
+ * it never lost to, and SWU's timed rounds draw often enough to move a table.
  */
 const rate = (wins: number, draws: number, total: number) =>
   total > 0 ? (wins + draws / 2) / total : 0
@@ -750,36 +597,20 @@ export type Sample = {
   successes: number
   trials: number
   /**
-   * The rate this sample is measured against, where the samples do not share
-   * one. A matchup is read against its own deck's win rate: decks differ in
-   * strength, and measured against one common mean that difference would be
-   * counted as matchups differing, which shrinks every matchup too little.
+   * Overrides the common mean: a matchup is read against its own deck's rate, or deck
+   * strength would count as matchup spread and every matchup would be shrunk too little.
    */
   expected?: number
 }
 
 /**
- * How hard to pull a small sample toward the field, measured from the field.
+ * Prior strength for shrinking small samples, read off the field (beta-binomial method
+ * of moments): observed spread between samples minus what sampling alone produces is what
+ * they really differ by. A tight field shrinks hard, a spread-out one barely.
  *
- * The question "is a 30% win rate over ten matches real, or is it ten unlucky
- * matches" has no answer in that deck's own row; it has one in the spread of
- * every other deck. Beta-binomial method of moments: the variance actually
- * observed between decks is what the decks genuinely differ by plus what
- * sampling alone would produce, so subtracting the second leaves the first,
- * and the prior weighs as many trials as it takes to see through that spread.
- *
- * A tight field therefore shrinks hard - the differences on show are mostly
- * noise - and a field where decks really do separate barely shrinks at all.
- * Neither is a constant anyone had to pick, which is the point: with a top-8
- * filter on, the scope shrinks and the threshold moves with it.
- *
- * The spread is read only off the archetypes whose own rate is readable, and
- * the prior can never outweigh the best-evidenced row. Both guards exist for
- * the same failure, which the conversion column showed first: a format has
- * hundreds of archetypes somebody brought once, their rates are pure noise,
- * and subtracting that noise leaves nothing - so the estimator concluded that
- * every difference was luck and flattened a deck with 400 entries onto the
- * field average alongside the deck with one.
+ * Only readable samples feed the spread, and the prior never outweighs the best-evidenced
+ * one: otherwise hundreds of one-entry archetypes read as pure noise and flattened a
+ * 400-entry deck onto the field mean.
  */
 export function shrinkage(samples: Sample[]): { mean: number; strength: number } {
   const trials = samples.reduce((sum, s) => sum + s.trials, 0)
@@ -796,8 +627,7 @@ export function shrinkage(samples: Sample[]): { mean: number; strength: number }
 
   const bar = minGamesToRead(rated.map((s) => s.trials))
   const readable = rated.filter((s) => s.trials >= bar)
-  // The prior is allowed to be as strong as the row it would be shrinking, and
-  // no stronger: past that it stops being a correction and becomes the answer.
+  // Capped at the strongest row: past that the prior stops correcting and becomes the answer.
   const cap = Math.max(...rated.map((s) => s.trials))
   if (readable.length < 2) return { mean, strength: cap }
 
@@ -840,15 +670,9 @@ export type MatchupModel = {
 }
 
 /**
- * What a deck is expected to score against one opponent: its own shrunk rate,
- * moved by how far this matchup strays from the deck's record - the departure
- * shrunk toward none, as far as the matches behind it allow.
- *
- * The departure is added to the shrunk rate rather than the matchup shrunk
- * toward it: the shrunk rate already spent the deck's matches once, and
- * pulling each raw cell toward it would spend them again - a deck that went 70%
- * against everybody would come out above its own win rate for no other reason
- * than having been met by the decks that weigh most.
+ * The deck's shrunk rate plus this matchup's departure from its raw record, shrunk
+ * toward zero. Shrinking the cell toward the shrunk rate instead would spend the deck's
+ * matches twice and lift a deck above its own rate for meeting heavy-weighted decks.
  */
 export function matchupExpectation(model: MatchupModel, pair: PairRecord, own: number): number {
   if (pair.matches === 0) return own
@@ -859,14 +683,9 @@ export function matchupExpectation(model: MatchupModel, pair: PairRecord, own: n
 }
 
 /**
- * Each deck's rate against a field, as the field is weighted rather than as
- * the deck happened to meet it.
- *
- * `weights` sum to a hundred over the field, and every opponent not met counts
- * at the deck's own rate - so the weighted mean is that rate moved by the
- * matchups that were met, each as far as its evidence takes it. A deck whose
- * matchups all match its record is left exactly at its win rate. `faced` is the
- * share of the field's weight the deck has actually played against.
+ * Each deck's rate against a weighted field (weights sum to 100). Unmet opponents count
+ * at the deck's own rate, so matchups in line with its record leave it unchanged.
+ * `faced` is the share of the field's weight actually played.
  */
 export function weighMatchups(
   model: MatchupModel,
@@ -901,13 +720,7 @@ export function weighMatchups(
   )
 }
 
-/*
- * The archetype is stored nowhere. It is derived from the base card an entry
- * resolved to, falling back to the raw scraped name when the catalog has no
- * printing under that name. Both expressions come from #constants/star_wars so
- * the queries below cannot drift apart from each other or from the TypeScript
- * version of the same rule.
- */
+// From #constants/star_wars, so these queries and the TypeScript rule cannot drift apart.
 const LEADER = leaderLabelSql('lc', 'e.leader_name')
 const BASE = baseArchetypeSql('bc', 'e.base_name')
 const OPP_LEADER = leaderLabelSql('olc', 'oe.leader_name')
@@ -916,19 +729,9 @@ const ASPECT = aspectSql('bc', 'e.base_name')
 const OPP_ASPECT = aspectSql('obc', 'oe.base_name')
 
 /**
- * What each axis groups by, as the three columns every reading of the ranking
- * needs: the leader it names, the base it names, and the aspect it is coloured
- * by.
- *
- * Built per side rather than written twice, because the matchup matrix groups
- * both halves of a match the same way: the player's side reads from `lc`/`bc`
- * and the opponent's from `olc`/`obc`, and a matrix whose two axes disagreed
- * about what a row is would not mirror.
- *
- * An axis that does not name one of the two leaves it empty rather than null:
- * the column is what the table prints and what the row is keyed by, and a null
- * would have to be handled at every one of those. Empty says "this axis does
- * not answer for that", which is exactly what it means.
+ * The leader, base and aspect each axis groups by, built per side so both axes of the
+ * matchup matrix agree on what a row is. A half the axis does not name is '' rather
+ * than null, since it is printed and used as a key.
  */
 type DimensionGroup = { leader: string; base: string; aspect: string }
 
@@ -944,19 +747,11 @@ export function dimensionSql(
   const base = baseArchetypeSql(baseCard, `${entry}.base_name`)
   const aspect = aspectSql(baseCard, `${entry}.base_name`)
 
-  /* An aspect we could not read and a base we could not resolve are the same
-     answer - we do not know - so they are one row rather than two both called
-     Unknown. */
+  // An unreadable aspect and an unresolved base are both "unknown": one row, not two.
   const unknownAspect = `case when coalesce(${aspect}, '') in ('', 'Unknown') then 'Unknown' else ${aspect} end`
 
-  /*
-   * Sorted, or one pair is two rows.
-   *
-   * The publisher stores a leader's aspects in the order they are printed, and
-   * that order is not the same for every card: Aggression/Heroism and
-   * Heroism/Aggression are the same two colours and were coming back as two
-   * separate archetypes, each with half the decks.
-   */
+  // Sorted: aspects are stored in printed order, which varies, so Aggression/Heroism and
+  // Heroism/Aggression came back as two archetypes.
   const leaderAspects = `coalesce(
     nullif(
       array_to_string(array(select jsonb_array_elements_text(${leaderCard}.aspects) order by 1), ' '),
@@ -965,15 +760,8 @@ export function dimensionSql(
     'Unknown'
   )`
 
-  /*
-   * The coloured half of the pair.
-   *
-   * A leader carries one of the four aspects and one alignment - Heroism or
-   * Villainy - and only the four have a colour of their own; taking whichever
-   * came first alphabetically painted half the rows neutral grey. The colour has
-   * to be part of the grouping, or one pair becomes two rows, so it is picked
-   * here rather than on the client.
-   */
+  // The pair's coloured aspect (alignments have no colour). It is part of the grouping,
+  // or one pair splits into two rows, so it is picked here rather than on the client.
   const leaderAspectColour = `coalesce(
     (
       select value from jsonb_array_elements_text(${leaderCard}.aspects) as t(value)
@@ -986,35 +774,22 @@ export function dimensionSql(
 
   switch (dimension) {
     case 'leader':
-      // A leader's own aspects, not its base's: grouped by leader, the base is
-      // whatever each of its players chose and colouring by it would be
-      // arbitrary.
+      // The leader's own aspects: the base varies per player, so colouring by it is arbitrary.
       return { leader, base: `''`, aspect: `coalesce(${leaderCard}.aspects->>0, '')` }
     case 'base':
       return { leader: `''`, base, aspect }
     case 'aspect':
       return { leader: `''`, base: unknownAspect, aspect: unknownAspect }
     case 'leaderAspects':
-      /* The pair of aspects a leader is built on - Vigilance/Heroism, and so on
-         - which is the reading a beginner can hold in their head: two colours,
-         and what everybody is doing with them. */
       return { leader: `''`, base: leaderAspects, aspect: leaderAspectColour }
     case 'set':
-      // The set the leader came from, which is the coarsest reading there is:
-      // whether a format is still being played with last season's decks.
       return { leader: `''`, base: `coalesce(${leaderCard}.set, '')`, aspect: `''` }
     default:
       return { leader, base, aspect }
   }
 }
 
-/**
- * A match with the player's side resolved to an archetype.
- *
- * tournaments is joined even when nothing is being filtered on it: every one of
- * these reports answers to the same tournament filters as the list pages, and a
- * join on a primary key the row already carries costs nothing.
- */
+/** tournaments is always joined: every report takes the list pages' tournament filters. */
 const FROM_PLAYER = `
   from matches m
   join entries e on e.id = m.entry_id
@@ -1022,7 +797,7 @@ const FROM_PLAYER = `
   left join cards lc on lc.id = e.leader_card_id
   left join cards bc on bc.id = e.base_card_id`
 
-/** ...and with the opponent's side resolved too. Excludes byes either way. */
+/** The inner join on the opponent excludes byes. */
 const FROM_BOTH = `${FROM_PLAYER}
   join entries oe on oe.id = m.opponent_entry_id
   left join cards olc on olc.id = oe.leader_card_id
@@ -1032,26 +807,10 @@ const FROM_BOTH = `${FROM_PLAYER}
 const KNOWN = `not (${LEADER} = 'Unknown' and ${BASE} = 'Unknown')`
 
 /**
- * The lists whose cards can be counted.
- *
- * A list read short - fewer cards than melee declares it holds - is still a
- * real deck and keeps its archetype, its matches and its place in the meta
- * share. What it cannot do is answer "how many decks of this archetype ran this
- * card": every card it is missing counts as a deliberate omission, and every
- * inclusion percentage of that archetype comes out lower than the truth.
- *
- * A list melee marks Not Valid is the same case at its extreme: it keeps its
- * archetype, and its cards are dropped on import, so counted here it was a
- * list that ran nothing - every card of its archetype read as left out by one
- * more deck. HMW opened with one list in eight in that state.
- *
- * So: a complete list, or an `absent` one that still holds cards - the archive
- * has a few dozen, whole lists whose state says otherwise (see the empty-page
- * note in reread_decklists). The lookup is spent on those alone: a complete
- * list always has cards, since an empty page is never called complete, and
- * asking all of them tripled the cost of every card query over the archive.
- *
- * Applied where cards are counted, and nowhere else. See DECK_STATES.
+ * Lists whose cards can be counted (see DECK_STATES). A short or Not Valid list keeps its
+ * archetype and matches, but every card it lacks would read as left out. An `absent` list
+ * still holding cards counts; only those pay for the lookup, as a complete list always
+ * has cards and checking every list tripled each card query. Only where cards are counted.
  */
 const COUNTABLE_DECK = `(e.deck_state = 'complete' or (e.deck_state = 'absent'
   and exists (select 1 from deck_cards counted where counted.entry_id = e.id)))`
@@ -1059,19 +818,9 @@ const OPP_KNOWN = `not (${OPP_LEADER} = 'Unknown' and ${OPP_BASE} = 'Unknown')`
 
 export default class MetaManager {
   /**
-   * Meta share is counted in entries rather than matches: an entry is one
-   * player bringing one deck to one tournament, which is the unit "how much of
-   * the field was this deck" actually means. Win rate is counted over every
-   * match row, both perspectives included, because that is the per-deck view.
-   *
-   * Quoted per match, like the matchup matrix, rather than per game: a swiss
-   * standing is made of matches won, and a deck that takes its wins 2-0 and
-   * loses 1-2 is not better than its record. Games are still returned, for a
-   * reader who wants to know how close those matches were.
-   *
-   * Byes are excluded from every rate. They are a property of the bracket, not
-   * of the deck, and a deck that drew two of them would otherwise carry two
-   * free wins into its win rate.
+   * Share counts entries (one player, one deck, one event). Win rate counts every match
+   * row from both sides, per match rather than per game, as swiss standings are. Byes are
+   * excluded from every rate: they belong to the bracket, not the deck.
    */
   async getDeckScores(
     filters: ListFilter[] = [],
@@ -1081,11 +830,7 @@ export default class MetaManager {
     return scores
   }
 
-  /**
-   * The ranking, with what it was computed from: the matchups and each deck's
-   * shrunk rate, which a page weighing the same matchups against a field of its
-   * own needs too - and would otherwise have to query a second time.
-   */
+  /** The ranking plus the matchups and shrunk rates behind it, for pages that reweigh them. */
   async scoreDecks(
     filters: ListFilter[] = [],
     dimension: MetaDimension = DEFAULT_META_DIMENSION
@@ -1094,12 +839,7 @@ export default class MetaManager {
     const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
     const group = dimensionSql(dimension, 'player')
 
-    /*
-     * Everything below this line is the same statement at every grain: the
-     * relevance, the shrinking and the share are computed over whatever the rows
-     * come back as, so an axis is a `group by` and nothing else. That is what
-     * keeps the shares adding up to a hundred on all five.
-     */
+    // Every axis is just a different group by, which keeps shares summing to 100 on all.
     const result = await trx.rawQuery(
       `select ${group.leader} as leader,
               ${group.base} as base,
@@ -1149,14 +889,9 @@ export default class MetaManager {
 
     const totalOccurrences = stats.reduce((sum, s) => sum + s.playCount, 0) || 1
 
-    /*
-     * Two separate priors. The win-rate field mean lands on 50% by
-     * construction - every match is stored from both sides, so one deck's win
-     * is another's loss - which is what makes shrinking toward 50 defensible
-     * rather than assumed. Conversion has no such symmetry: its field mean is
-     * roughly the cut over the average field size, nowhere near 50, and
-     * shrinking toward 50 would have promoted every deck nobody cut with.
-     */
+    // Two priors. The win-rate mean is 50% by construction (each match is stored from both
+    // sides); conversion's is about cut over field size, and shrinking it toward 50% would
+    // promote every deck nobody cut with.
     const winPrior = shrinkage(
       stats.map((s) => ({ successes: s.matchWins + s.matchDraws / 2, trials: s.matches }))
     )
@@ -1172,13 +907,10 @@ export default class MetaManager {
       winInterval: shrunkInterval(s.matchWins + s.matchDraws / 2, s.matches, winPrior),
     }))
 
-    // The same bar the pages grey a number under, so a thin band and a grey
-    // figure are one rule.
+    // The bar the pages grey a figure under, so a thin band and a grey number agree.
     const readingBar = minGamesToRead(stats.map((s) => s.matches).filter((n) => n > 0))
 
-    /* The smoothed rate, not the raw one: a deck brought once that went 3-0
-       would otherwise weigh as much as one brought twice that broke even, which
-       is the noise the shrinking exists to keep out of the order. */
+    // Smoothed, not raw: one 3-0 entry would weigh as much as two entries that broke even.
     const relevanceTotal = rated.reduce((sum, s) => sum + s.metaPct * s.smoothedWin, 0)
     const relevance = new Map(
       rated.map((s) => [
@@ -1195,9 +927,7 @@ export default class MetaManager {
     const metaWinOf = (s: (typeof rated)[number]) =>
       (metaWin.get(s.key)?.shrunk ?? s.smoothedWin / 100) * 100
 
-    /* On the unrounded figure, then on something stable: the long tail of decks
-       brought once all rounds to 0.00, and ordered by that it would come out in
-       whatever order the `group by` produced, differently on every load. */
+    // Unrounded first, then stable tie-breaks: the one-entry tail all rounds to 0.00.
     rated.sort(
       (a, b) =>
         relevanceOf(b.key) - relevanceOf(a.key) ||
@@ -1212,9 +942,7 @@ export default class MetaManager {
         leader: s.leader,
         base: s.base,
         aspect: s.aspect,
-        /* What the row is called, decided here rather than by each page: an
-           axis that names only one of the two would otherwise be printed as
-           "Vigilance " with a stray separator on every client that forgets. */
+        // Decided here so no client prints a stray separator for a one-half axis.
         label: [s.leader, s.base].filter(Boolean).join(' · ') || UNKNOWN_LABEL,
         entries: s.playCount,
         totalMatches: s.matches,
@@ -1246,18 +974,9 @@ export default class MetaManager {
   }
 
   /**
-   * Every archetype against every other, over the rows the ranking counts, and
-   * how far a matchup has to be trusted before it moves a deck off its record.
-   *
-   * Over the same rows the ranking counts - the player's side in scope, byes
-   * and unreadable opponents left out - so a cut weighs its decks against the
-   * field the cut is made of, and an opponent outside it carries no weight.
-   *
-   * What gets shrunk is a matchup's departure from its deck's own record,
-   * toward no departure at all, with a strength read off how far matchups
-   * really stray from their deck's record. Most cells of a matrix rest on two or
-   * three matches, and weighted unshrunk a deck that went 2-0 against the most
-   * played archetype would carry that 100% at the largest weight in the sum.
+   * Every archetype against every other, over the rows the ranking counts, and how far a
+   * matchup is trusted: most cells rest on two or three matches, and unshrunk a 2-0
+   * against the most played deck would carry 100% at the largest weight.
    */
   private async matchupModel(scope: SqlScope, dimension: MetaDimension): Promise<MatchupModel> {
     const trx = transactionService.getTransaction()
@@ -1291,8 +1010,7 @@ export default class MetaManager {
       }
     })
 
-    // Each deck's record over these same pairs, which is what its matchups
-    // scatter around - not the shrunk rate, which is already pulled inward.
+    // The raw record over these pairs, not the shrunk rate, which is already pulled inward.
     const rowRecord = new Map<string, { successes: number; matches: number }>()
     for (const pair of pairs) {
       const record = rowRecord.get(pair.player) ?? { successes: 0, matches: 0 }
@@ -1317,18 +1035,8 @@ export default class MetaManager {
   }
 
   /**
-   * The same ranking twice, side by side.
-   *
-   * "How it was before the ban and how it is after", "Europe against North
-   * America": two scopes, one row per archetype, and the gap between them. It is
-   * two readings of the same statement rather than a statement of its own, which
-   * is why it runs getDeckScores twice instead of growing a query - each side
-   * has to be shrunk against its own field, or a quiet weekend would make every
-   * deck in it look worse than the same deck in a busy one.
-   *
-   * A deck missing from a side is a zero share and a null rate, and the two are
-   * different things: nobody brought it, so it has no record - but its absence
-   * is exactly the movement the page exists to show.
+   * The ranking for two scopes side by side, each shrunk against its own field. A deck
+   * missing from a side is a zero share and a null rate: nobody brought it, so no record.
    */
   async compareScopes(
     left: ListFilter[],
@@ -1375,9 +1083,7 @@ export default class MetaManager {
     const compared = [...rows.values()].map((row) => ({
       ...row,
       deltaShare: round2((row.right?.share ?? 0) - (row.left?.share ?? 0)),
-      /* Only where both sides have a rate: a deck nobody brought on one side has
-         no rate there, and treating that as zero would read as "it lost every
-         match" rather than "it was not played". */
+      // Both sides only: a missing rate means "not played", not "lost every match".
       deltaWin:
         row.left && row.right ? round2(row.right.winPercentage - row.left.winPercentage) : null,
     }))
@@ -1390,28 +1096,15 @@ export default class MetaManager {
   }
 
   /**
-   * What the field is made of, read at the three levels it is read at.
-   *
-   * What everybody brought, what made a cut, and what won: a group can be half
-   * the room and a third of the winners, and that gap is the whole point of
-   * asking. The three are shares of different denominators on purpose - among
-   * entries, among the entries that made a cut, among winners - so they are not
-   * three readings of one number.
-   *
-   * The win rate is raw here and nowhere else. Shrinking pulls a group toward
-   * the field's mean, and these groups between them *are* the field: they would
-   * be shrunk toward each other, which is a way of deleting the difference being
-   * asked about.
+   * Field groups as shares of three denominators: entries, cut entries, and winners.
+   * Win rate is raw here only: the groups together are the field, so shrinking would
+   * pull them toward each other and erase the difference being asked about.
    */
   async getSplit(filters: ListFilter[] = [], cut: MetaCut = 'base'): Promise<SplitReport> {
     const trx = transactionService.getTransaction()
     const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
 
-    /*
-     * The variants are read off the same table the archetype names them from,
-     * so a set that prints a new kind of common base is one entry in
-     * COMMON_BASE_SUFFIX away from being counted correctly here too.
-     */
+    // From COMMON_BASE_SUFFIX, so a new kind of common base is one entry there.
     const variant = Object.entries(COMMON_BASE_SUFFIX)
       .map(([set, suffix]) => `when '${set}' then '${suffix.trim().toLowerCase()}'`)
       .join(' ')
@@ -1472,8 +1165,7 @@ export default class MetaManager {
     const winners = sum('winners')
     const share = (part: number, whole: number) => (whole > 0 ? round2((part / whole) * 100) : 0)
 
-    /* In the declared order, and only the groups that exist: a set that printed
-       no splash base has no splash row, which is the truth about that set. */
+    // Declared order, existing groups only: a set with no splash base has no splash row.
     const groups: SplitGroup[] = CUT_GROUPS[cut].flatMap((key) => {
       const row = rows.find((candidate) => candidate.grp === key)
       if (!row) return []
@@ -1503,27 +1195,9 @@ export default class MetaManager {
   }
 
   /**
-   * The same archetypes, cut into periods, so a deck's direction is visible.
-   *
-   * The meta table answers "what is good"; it cannot answer "what is rising",
-   * because a deck that doubled its share last week and one that halved it show
-   * up as the same average.
-   *
-   * Which decks appear, and in what order, comes from getDeckScores over the
-   * whole range rather than from any single period - a deck that spiked once
-   * would otherwise displace one that has been strong throughout, and the order
-   * would stop matching the meta table the reader just came from.
-   *
-   * Meta share is per period: the denominator is that period's entries, not the
-   * range's, so a share is comparable across a set's life even as attendance
-   * grows.
-   *
-   * Win rate is shrunk, like the meta table's. A period is a fraction of the
-   * data a whole range holds, so most of them fall under any honest bar for
-   * reading a raw rate - and blanking those left the charts mostly empty and
-   * the headline figure stuck weeks behind the deck. The population to shrink
-   * toward is every archetype-period in the report, whose pooled rate is 50% by
-   * construction; the raw figure travels alongside so nothing is hidden.
+   * Archetypes per period. Which decks and in what order come from getDeckScores over the
+   * whole range, so a one-week spike cannot displace a steady deck. Share is per period.
+   * Win rate is shrunk, since most periods are too thin to read raw; the raw rate rides along.
    */
   async getDeckTrend(
     filters: ListFilter[] = [],
@@ -1533,21 +1207,11 @@ export default class MetaManager {
     const trx = transactionService.getTransaction()
     const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
 
-    // Whitelisted rather than bound: date_trunc's field is a keyword, not a
-    // value, so it cannot be a parameter.
-    //
-    // A week here is the same week the report and the archive mean - Postgres
-    // truncates to Monday and `#constants/weeks` is built on that, which is why
-    // WEEK_STARTS_ON is that day and not a matter of taste. Two pages naming one
-    // weekend have to draw its edges in the same place.
+    // Whitelisted, not bound: date_trunc's field is a keyword. Its weeks start on Monday,
+    // which is why #constants/weeks does too: every page must draw a week's edges alike.
     const unit = TREND_BUCKETS.includes(bucket) ? bucket : 'week'
 
-    /*
-     * The period in progress is left out entirely. It holds whatever has been
-     * imported so far - often a single midweek store event - so beside a
-     * finished week every archetype's share and win rate reads as a collapse,
-     * and the last point of every plot is the one nobody can trust.
-     */
+    // The period in progress is left out: half-imported, it reads as a collapse on every chart.
     const result = await trx.rawQuery(
       `select to_char(date_trunc('${unit}', t."date"), 'YYYY-MM-DD') as bucket,
               ${LEADER} as leader,
@@ -1607,9 +1271,7 @@ export default class MetaManager {
     }
 
     const ordered = [...buckets].sort()
-    // One prior for the whole report, read off every archetype-period at once:
-    // a single period cannot say how far apart decks really are, but the grid
-    // of them can, and that is exactly what shrinkage measures.
+    // One prior over every archetype-period: a single period cannot show how far decks spread.
     const periodPrior = shrinkage(
       [...byArchetype.values()].flatMap((periods) =>
         [...periods.values()]
@@ -1617,12 +1279,8 @@ export default class MetaManager {
           .map((row) => ({ successes: row.wins + row.draws / 2, trials: row.matches }))
       )
     )
-    /*
-     * A prior of its own for the conversion, read the same way: the two rates
-     * are not equally noisy - an archetype plays dozens of matches a weekend
-     * and is entered at a handful of events with a cut - so one prior serving
-     * both would over-smooth one and under-smooth the other.
-     */
+    // A prior of its own: conversion rests on far fewer samples than win rate, and one
+    // prior would over-smooth one and under-smooth the other.
     const conversionPrior = shrinkage(
       [...byArchetype.values()].flatMap((periods) =>
         [...periods.values()]
@@ -1639,9 +1297,7 @@ export default class MetaManager {
         leader: score.leader,
         base: score.base,
         aspect: score.aspect,
-        // Filled across every period, not only the ones the deck showed up in:
-        // a chart that skipped the empty weeks would draw a straight line over
-        // an absence and call it continuity.
+        // Every period, not only those played: a chart would otherwise bridge an absence.
         points: ordered.map((period) => {
           const row = periods?.get(period)
           const total = bucketTotals.get(period) ?? 0
@@ -1670,21 +1326,8 @@ export default class MetaManager {
   }
 
   /**
-   * Archetype versus archetype, as a matrix.
-   *
-   * Every match is stored twice, once from each side, which is exactly what a
-   * matchup table wants: the row is the deck being played, the column the deck
-   * being faced, and the two directions are separate rows that should mirror
-   * each other. Quoted as match win rate rather than the game win rate the
-   * meta table uses - a matchup is won or lost, not won 2-1.
-   *
-   * Covers every archetype. `limit` keeps only the most played ones and is
-   * there for callers that want an excerpt; the default is the whole matrix,
-   * however many pairs that turns out to be.
-   *
-   * Rows and columns follow the meta ranking, not raw match count, so the
-   * matrix reads in the same order as the meta table. Pairs the meta table
-   * does not score - they only ever show up as an opponent - sort last.
+   * Archetype versus archetype, from both stored sides of each match, so the matrix
+   * mirrors. `limit` keeps only the most played; the default is the whole matrix.
    */
   async getMatchups(
     limit: number | null = null,
@@ -1692,32 +1335,18 @@ export default class MetaManager {
     dimension: MetaDimension = DEFAULT_META_DIMENSION
   ): Promise<MatchupReport> {
     const trx = transactionService.getTransaction()
-    /*
-     * The cut applies to both sides here, unlike everywhere else. A matrix whose
-     * rows were cut decks and whose columns were the whole field would stop
-     * mirroring - "cut A beat any B" is not the reverse of "cut B beat any A" -
-     * and the mirror is how a reader checks a cell.
-     */
+    // The cut applies to both sides here: cut rows against uncut columns would stop the
+    // matrix mirroring, and the mirror is how a reader checks a cell.
     const scope = mergeScopes(
       tournamentScope(filters),
       entryScope(filters),
       entryScope(filters, 'oe')
     )
 
-    /*
-     * The clause is built rather than bound because a null bind parameter has
-     * no inferable type in Postgres and the driver rejects it outright. The
-     * value is a validated positive integer and goes through Math.trunc, so
-     * nothing but digits can reach the statement.
-     */
+    // Interpolated, not bound: Postgres cannot infer a null parameter's type. The value
+    // is a validated integer through Math.trunc, so only digits reach the SQL.
     const limitClause = limit === null ? '' : `limit ${Math.trunc(limit)}`
 
-    /*
-     * Both sides grouped the same way, and both records counted: a match is won
-     * by whoever took more games, and the games underneath it are a second
-     * reading of the same rows - a 2-0 and a 2-1 are one match each and not the
-     * same afternoon. Which of the two a reader wants is their choice.
-     */
     const mine = dimensionSql(dimension, 'player')
     const theirs = dimensionSql(dimension, 'opponent')
 
@@ -1789,9 +1418,7 @@ export default class MetaManager {
       }
     })
 
-    // Meta order, so the first row of the matrix is the deck at the top of
-    // /meta and the two pages read the same way. Archetypes the meta table
-    // does not score - they only ever appear as an opponent - sort last.
+    // Meta order, so the matrix reads like /meta; opponent-only archetypes sort last.
     const scores = await this.getDeckScores(filters, dimension)
     const rankOf = new Map(scores.map((score, i) => [archetypeKey(score.leader, score.base), i]))
     const rank = (a: MatchupArchetype) =>
@@ -1823,25 +1450,8 @@ export default class MetaManager {
   }
 
   /**
-   * One row of the matrix, for the page about one archetype.
-   *
-   * The matrix answers "how does the field play against the field", which is
-   * 25 by 25 cells the reader has to find their deck inside. Someone on the
-   * deck page has already picked a deck; what they are asking is what beats it,
-   * and that is a list, not a grid.
-   *
-   * No cut on the opponent side, unlike the matrix: every archetype this deck
-   * actually faced is an answer to the question, including the fringe one that
-   * happens to beat it. The caller decides how few matches is too few to show.
-   */
-  /**
-   * Who has played an archetype best, and what the archetype has won.
-   *
-   * The question a reader brings to a deck page after "is it good" is "whose
-   * list do I copy": Limitless and HRI open every deck on its best pilots. Top 8
-   * finishes and titles count only at events big enough to have a cut, the rule
-   * the Top 8 % is read under - a top 8 at a twelve-player store event is most of
-   * the room - and an event still being played counts for neither.
+   * An archetype's best pilots and palmarès. Top 8s and titles count only at events big
+   * enough to have a cut, and an event still being played counts for neither.
    */
   async getArchetypePilots(
     leader: string,
@@ -1925,6 +1535,7 @@ export default class MetaManager {
     }
   }
 
+  /** One row of the matrix, for an archetype page; the caller sets the minimum matches. */
   async getDeckMatchups(
     leader: string,
     base: string,
@@ -1975,12 +1586,8 @@ export default class MetaManager {
   }
 
   /**
-   * The most recent expansion an archetype has readable lists in, under every
-   * other filter in force - the format, the country - but whatever the set.
-   *
-   * For a list pasted from an older meta: compared only with the latest
-   * expansion, a deck nobody plays any more has nothing to be held against,
-   * when the last expansion it was played in has hundreds of lists.
+   * The latest set an archetype has countable lists in, ignoring the set filter: a list
+   * from an older meta has nothing to compare against in the newest set alone.
    */
   async getLatestSetFor(
     leader: string,
@@ -2010,11 +1617,8 @@ export default class MetaManager {
   }
 
   /**
-   * The leader and base printings an archetype's lists actually register.
-   *
-   * An archetype names a base by its aspect - "Command Splash" is any common
-   * Command base of the splash sets - and a decklist has to name one card. The
-   * commonest wins, among the lists in scope; null where none of them resolved.
+   * The commonest leader and base printings among the archetype's lists: an archetype
+   * names a base by aspect, but a decklist has to name one card.
    */
   async getArchetypePrintings(
     leader: string,
@@ -2043,22 +1647,9 @@ export default class MetaManager {
   }
 
   /**
-   * Per-card win rate inside one archetype, split by how many copies a deck
-   * ran in the main deck and in the sideboard.
-   *
-   * Answers "how many copies of this card should I play": a card at 3 copies
-   * and a card at 1 copy are different decisions, and lumping them together
-   * hides exactly the comparison being asked for.
-   *
-   * Every split carries its deck and match counts because the small ones are
-   * misleading on their own - a card that only one deck ran, in a tournament
-   * that deck happened to win, reads as a 100% card.
-   *
-   * Counted over the lists whose cards were read, baseline included. An entry
-   * with no readable list still has an archetype and still counts in the meta
-   * share, but here it would join every card's "without" group and pull every
-   * inclusion down by one deck, for a list nobody saw. The page divides by the
-   * baseline's decks, so the two have to be the same population.
+   * Per-card win rate inside one archetype, split by copies in main and side. Only over
+   * countable lists, baseline included: the page divides by the baseline's decks, so
+   * both must be the same population.
    */
   async getDeckCards(
     leader: string,
@@ -2069,19 +1660,9 @@ export default class MetaManager {
   ): Promise<DeckCardsReport> {
     const trx = transactionService.getTransaction()
 
-    /*
-     * Restricted to one matchup, every number here has to move together: the
-     * baseline, the per-card splits and the decks-without group are all built
-     * from the same set of matches, or a card's rate against one opponent would
-     * be read against the archetype's rate against the whole field - which is
-     * the comparison this filter exists to avoid making by hand.
-     *
-     * The opponent side is scoped too, the same way getDeckMatchups does it, so
-     * the matchup row on the page and the baseline underneath it are counting
-     * the same matches. They still differ in unit: a matchup is won or lost,
-     * while cards are measured over games, and a 2-1 is one match and three
-     * games.
-     */
+    // Against one opponent, baseline, splits and without-groups all come from the same
+    // matches, with the opponent scoped as in getDeckMatchups. Cards count games, not
+    // matches: a 2-1 is one match and three games.
     const scope = opponent
       ? mergeScopes(tournamentScope(filters), entryScope(filters), entryScope(filters, 'oe'))
       : mergeScopes(tournamentScope(filters), entryScope(filters))
@@ -2100,8 +1681,7 @@ export default class MetaManager {
       ...scope.bindings,
     }
 
-    // Byes carry free game wins that belong to the bracket rather than to any
-    // card, so they are kept out of every rate here, exactly as in the scores.
+    // Byes excluded, as in the scores: their free game wins belong to the bracket.
     const PLAYED = `m.opponent_entry_id is not null`
 
     const baselineResult = await trx.rawQuery(
@@ -2128,11 +1708,7 @@ export default class MetaManager {
       winPercentage: round2(rate(baselineWins, baselineDraws, baselineGames) * 100),
     }
 
-    /*
-     * entry_stats collapses each entry to its own record first, so an entry
-     * that played nine matches counts once per card rather than nine times
-     * when the card slots are joined on.
-     */
+    // Collapsed per entry first, so an entry counts once per card, not once per match.
     const ENTRY_STATS = `arch as (
          select e.id as entry_id, m.wins, m.losses, m.draws
          ${FROM}
@@ -2192,11 +1768,7 @@ export default class MetaManager {
       byCard.set(name, card)
     }
 
-    /*
-     * An entry can appear under the same card twice (two in main, one in side),
-     * so summing the split deck counts would double it. The distinct total is
-     * taken separately.
-     */
+    // An entry can hold a card in both zones, so the distinct total is taken separately.
     const totals = await trx.rawQuery(
       `with ${ENTRY_STATS},
        card_entries as (
@@ -2216,11 +1788,7 @@ export default class MetaManager {
       bindings
     )
 
-    /*
-     * The decks that skipped the card are the archetype minus the ones that
-     * ran it, which is a subtraction rather than a query: every entry either
-     * has the card or does not, so the two groups partition the baseline.
-     */
+    // Without = baseline minus with: every entry either has the card or not.
     for (const row of totals.rows as Record<string, unknown>[]) {
       const card = byCard.get(String(row.name))
       if (!card) continue
@@ -2241,13 +1809,8 @@ export default class MetaManager {
           : null
     }
 
-    /*
-     * The same subtraction, once per zone: a list either runs the card in this
-     * zone or it does not, and the two groups partition the baseline exactly as
-     * the card-level pair does. A list running it in both zones belongs to the
-     * "with" group of both, which is what makes each zone's answer readable on
-     * its own.
-     */
+    // The same subtraction per zone. A list with the card in both zones is in both
+    // "with" groups, so each zone reads on its own.
     const zoneTotals = await trx.rawQuery(
       `with ${ENTRY_STATS},
        card_zone_entries as (
@@ -2298,15 +1861,8 @@ export default class MetaManager {
       })
     }
 
-    /*
-     * The aspects of each name, asked once for the whole report.
-     *
-     * Not part of the queries above because those group by the decklist's text
-     * and this is a property of the printing behind it: joining the catalog
-     * there would multiply the rows of any name two printings share. A name the
-     * catalog never matched simply has none, which is the truthful answer -
-     * nothing can be said about the aspect of a card we could not identify.
-     */
+    // Separate query: joining the catalog above would multiply the rows of a name two
+    // printings share. A name the catalog never matched has no aspects.
     const aspects = await trx.rawQuery(
       `with ${ENTRY_STATS}
        select dc.name, max(c.aspects::text) as aspects
@@ -2335,16 +1891,9 @@ export default class MetaManager {
   }
 
   /**
-   * Each card's lift: how much more this archetype plays it than the decks
-   * built on the same leader aspects do.
-   *
-   * Inclusion alone cannot say what makes a deck that deck. A card in 90% of the
-   * lists can be in 90% of every list in those colours, and then it says nothing
-   * about this one; one in 40% that nobody else in the colours runs is its
-   * signature. EDHREC moved from a difference of inclusions to this ratio in
-   * December 2025: the difference was asymmetric and went wild on cards most
-   * decks run. The comparison group is every countable list in scope whose leader
-   * has the same aspects, this archetype included.
+   * Lift: main-deck inclusion here over inclusion among all countable lists on the same
+   * leader aspects, this archetype included. A ratio, not a difference, as EDHREC moved
+   * to: the difference was asymmetric and blew up on cards most decks run.
    */
   private async attachLift(
     byCard: Map<string, DeckCardStats>,
@@ -2398,20 +1947,9 @@ export default class MetaManager {
   }
 
   /**
-   * The inverse of getDeckCards: one card, and every archetype that runs it.
-   *
-   * getDeckCards answers "given this deck, which cards earn their slot"; this
-   * answers "given this card, who plays it and does it help" - the question a
-   * new set actually raises, when nobody knows yet which shells want the card.
-   *
-   * Matched on `card_id` rather than on the decklist's text, so the printing
-   * the import already resolved is the one being counted; a decklist that spells
-   * a name the catalog never matched has no card_id and is simply not running
-   * it as far as this is concerned.
-   *
-   * Main deck only. A three-of in the side is a plan against one matchup, not a
-   * deckbuilding choice, and averaging the two would report a copy count no
-   * decklist contains.
+   * One card and every archetype running it, matched on the resolved card_id. Main deck
+   * only: a sideboard three-of is a plan against one matchup, and averaging it in would
+   * report a copy count no decklist contains.
    */
   async getCardMeta(cardId: number, filters: ListFilter[] = []): Promise<CardMetaReport> {
     const trx = transactionService.getTransaction()
@@ -2427,19 +1965,13 @@ export default class MetaManager {
        left join card_prices p on p.card_id = c.id and p.variant = :variant
        where c.id = :cardId
        limit 1`,
-      // The constant rather than the word: this said 'Normal' long after the
-      // printings were renamed, so the join matched nothing and the page
-      // reported no price for every card in the catalog.
+      // The constant, not a literal: a stale 'Normal' here once priced no card at all.
       { cardId, variant: DEFAULT_VARIANT }
     )
     const cardRow = (card.rows as Record<string, unknown>[])[0]
     if (!cardRow) throw new Error(`No card with id ${cardId}`)
 
-    /*
-     * entry_stats collapses each entry to one row before the card slots are
-     * joined on, so an entry that played nine matches is one deck here rather
-     * than nine.
-     */
+    // Collapsed per entry first, so an entry is one deck here, not one per match.
     const result = await trx.rawQuery(
       `with entry_stats as (
          select e.id as entry_id,
@@ -2497,9 +2029,7 @@ export default class MetaManager {
 
     const rows = result.rows as Record<string, unknown>[]
 
-    // Every archetype comes back, not only the ones running the card: the ones
-    // that never play it are the denominator for how much of the field it
-    // reaches, and dropping them in SQL would leave that unanswerable.
+    // Every archetype, running the card or not: together they are the reach's denominator.
     const totalDecks = rows.reduce((sum, row) => sum + Number(row.archetypeDecks ?? 0), 0)
     const running = rows.filter((row) => Number(row.decks ?? 0) > 0)
     const decks = running.reduce((sum, row) => sum + Number(row.decks ?? 0), 0)
@@ -2551,17 +2081,8 @@ export default class MetaManager {
   }
 
   /**
-   * What the room was made of, read against the field it belongs to.
-   *
-   * A list of archetypes with their counts is the standings again, in fewer
-   * words. The question this can answer and the standings cannot is which decks
-   * this room had *more* of than the format does, and which ones stayed home -
-   * so every archetype carries its share here beside its share over every event
-   * of the same set and format, and the gap between the two.
-   *
-   * The win rate is raw, and stays raw: over the handful of rounds an event
-   * lasts there is nothing to shrink toward, and a corrected figure would
-   * answer "how good is this deck", which no single Sunday can.
+   * The event's archetypes, each share against its share over every event of the same set
+   * and format. Win rate stays raw: a few rounds give nothing to shrink toward.
    */
   async getTournamentDecks(tournamentId: number): Promise<TournamentDecksReport> {
     const trx = transactionService.getTransaction()
@@ -2575,11 +2096,7 @@ export default class MetaManager {
     const set = (row.set as string | null) ?? null
     const format = (row.format as string | null) ?? null
 
-    /*
-     * Entries lead and matches follow, rather than the usual way round: a deck
-     * that was registered and dropped before round one is still part of what
-     * the room was made of, and the join the other way would lose it.
-     */
+    // Entries lead the join, so a deck dropped before round one still counts in the room.
     const result = await trx.rawQuery(
       `with here as (
          select e.id as entry_id, ${LEADER} as leader, ${BASE} as base, ${ASPECT} as aspect,
@@ -2662,19 +2179,9 @@ export default class MetaManager {
   }
 
   /**
-   * What an event played, and what it played differently.
-   *
-   * The first half is the obvious one - the cards most of the room ran. The
-   * second is the half worth opening the page for: the same cards measured
-   * against the field this event belongs to, so a reader sees what this room
-   * brought that the rest of the format does not, and what the rest of the
-   * format runs that this room left at home.
-   *
-   * The comparison is against the same set and format across every event,
-   * because those are what decide which cards are legal - comparing a Premier
-   * event to a pool that includes Limited decks would report the whole card
-   * base as an anomaly. The event itself stays in the baseline: taking it out
-   * would make a large event stand out against a field it largely is.
+   * The event's cards against the same set and format over every event, which decide
+   * legality (mixing in Limited would flag the whole pool). The event stays in its own
+   * baseline, or a large event would stand out against a field it largely is.
    */
   async getTournamentCards(
     tournamentId: number,
@@ -2692,12 +2199,8 @@ export default class MetaManager {
     const set = (row.set as string | null) ?? null
     const format = (row.format as string | null) ?? null
 
-    /*
-     * Decks, not copies, on both sides: "three quarters of the room had one"
-     * is the statement being compared, and a card someone ran four of is not
-     * four decks. The average copies ride along because two decks running one
-     * copy and two running four are the same inclusion and not the same choice.
-     */
+    // Decks, not copies: a four-of is one deck. Average copies ride along, since one copy
+    // and four are the same inclusion but not the same choice.
     const result = await trx.rawQuery(
       `with here as (
          select e.id
@@ -2734,8 +2237,7 @@ export default class MetaManager {
               (select count(*) from field)::int as "fieldTotal"
        from here_cards h
        left join field_cards f on f.card_id is not distinct from h.card_id`,
-      // Empty strings rather than nulls: a bound null would have to be cast on
-      // both sides of the comparison to be read as text at all.
+      // Empty strings, not nulls: a bound null would need casting on both sides to compare.
       { id: tournamentId, set: set ?? '', format: format ?? '' }
     )
 
@@ -2761,12 +2263,8 @@ export default class MetaManager {
       }
     })
 
-    /*
-     * A card two people played is a coincidence, not a signature. The floor is
-     * read off the event rather than fixed, for the reason confidenceFloor
-     * gives on the frontend: a 600-player qualifier and a 14-player store event
-     * do not agree on what "a few decks" means.
-     */
+    // At least two decks and scaled to the event (as confidenceFloor on the frontend):
+    // "a few decks" means different things at 600 players and at 14.
     const floor = Math.max(2, Math.ceil(decks * STAND_OUT_FLOOR))
 
     return {
@@ -2784,16 +2282,8 @@ export default class MetaManager {
   }
 
   /**
-   * The cards worth knowing about right now, for a reader who has not picked
-   * one yet.
-   *
-   * The card page answers "what does this card do"; it cannot be opened until
-   * you already have a card in mind, which is the wrong way round for a new set
-   * or a new week. So: what the field is running, what is beating the field,
-   * and what the market has repriced.
-   *
-   * Main deck only, and by resolved `card_id` rather than by the decklist's
-   * text, for the same reasons getCardMeta gives.
+   * Dashboard shortlists for a reader with no card in mind yet: most played, best
+   * performing, and price moves. Main deck and resolved card_id, as in getCardMeta.
    */
   async getCardHighlights(
     filters: ListFilter[] = [],
@@ -2803,21 +2293,9 @@ export default class MetaManager {
     const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
     const size = Math.max(1, Math.trunc(limit))
 
-    /*
-     * Split by archetype, not pooled over the field.
-     *
-     * The baseline has to be the one the card page will show once the reader
-     * clicks the row - decks of the *same* archetypes that left the card out -
-     * or the shortlist ranks cards by one number and the page they open states
-     * another. Pooled over the field it also measured the wrong thing: a card
-     * that only the strongest archetype plays scored as a great card, when all
-     * it says is that the archetype is good.
-     *
-     * entry_stats collapses each entry to one row before the card slots are
-     * joined on, and the distinct pair does the same on the other side: a card
-     * a decklist repeats across two rows would otherwise count its entry's
-     * games twice.
-     */
+    // Split by archetype, so the baseline is the card page's (same archetypes, without the
+    // card); pooled, a card only the strongest archetype plays looked great. Entries are
+    // collapsed and slots made distinct so no entry's games count twice.
     const result = await trx.rawQuery(
       `with entry_stats as (
          select e.id as entry_id,
@@ -2843,13 +2321,7 @@ export default class MetaManager {
          group by 1, 2
        ),
        slots as (
-         /*
-          * Joined to entry_stats rather than read whole and narrowed by the
-          * join below. Every other card query here does the same, and this one
-          * did not: on a real archive it read every card slot ever recorded,
-          * then merge-joined a million and a half rows against the handful of
-          * entries actually in scope. The home page waited minutes for it.
-          */
+         /* Joined to entry_stats: reading every slot ever recorded took minutes. */
          select distinct dc.card_id, dc.entry_id
          from deck_cards dc
          join entry_stats es on es.entry_id = dc.entry_id
@@ -2935,8 +2407,7 @@ export default class MetaManager {
       usage.set(cardId, card)
     }
 
-    // How many decklists a card needs before its edge is worth ranking, read
-    // off the scope rather than picked; see minGamesToRead.
+    // Decklists a card needs before its edge is ranked, from the scope; see minGamesToRead.
     const bar = minGamesToRead(
       [...usage.values()].map((card) => card.decks).filter((decks) => decks > 0)
     )
@@ -2952,11 +2423,7 @@ export default class MetaManager {
           }
         })
 
-        // The card page's baseline, arrived at the same way and for the same
-        // reasons: every archetype's rate shrunk toward the pooled one first, so
-        // a two-game row cannot vote like a forty-game one, then weighted by the
-        // card's own games so the answer is not about which archetypes exist.
-        // See cardSummary.
+        // The card page's baseline, computed the same way; see cardSummary.
         const withoutPrior = shrinkage(
           withoutRows.map((row) => ({ successes: row.winsWithout, trials: row.gamesWithout }))
         )
@@ -3017,13 +2484,8 @@ export default class MetaManager {
   }
 
   /**
-   * What the market did to those cards over the last fortnight.
-   *
-   * Only cards somebody actually registered: the catalog reprices thousands of
-   * pieces of cardboard a week, and a 40% swing on a card nobody plays is not
-   * news about the meta. A floor on the starting price is there for the same
-   * reason - a card going from 10 to 25 cents is the largest move on the table
-   * in percentage terms and the smallest in money.
+   * Fortnight price moves, only for cards somebody registered: a swing on a card nobody
+   * plays is not meta news. The price floor keeps cent-level bulk off the top.
    */
   private async getPriceMoves(
     played: Map<number, string>,
@@ -3053,8 +2515,7 @@ export default class MetaManager {
       { variant: DEFAULT_VARIANT, days: PRICE_WINDOW_DAYS, ids: [...played.keys()] }
     )
 
-    // One rate for both ends of the move, so the line is about the card rather
-    // than about the euro; see CurrencyManager.
+    // One rate for both ends, so the move is the card's, not the euro's; see CurrencyManager.
     const convert = (value: number) => (eurRate === null ? value : value * eurRate)
 
     const moves = (result.rows as Record<string, unknown>[])
@@ -3094,13 +2555,7 @@ export default class MetaManager {
     }
   }
 
-  /**
-   * Every reading kept for the card, oldest first.
-   *
-   * Deliberately outside the tournament filters: a price is a fact about the
-   * market on a day, and narrowing it to the set or format a reader happens to
-   * be looking at would not change it, only shorten it.
-   */
+  /** Ignores tournament filters: a price is a fact about the market on a day. */
   private async getPriceTrend(cardId: number, eurRate: number | null): Promise<CardPriceTrend> {
     const trx = transactionService.getTransaction()
     const result = await trx.rawQuery(
@@ -3122,15 +2577,7 @@ export default class MetaManager {
     }
   }
 
-  /**
-   * Inclusion per week: of the decks the scope holds that week, how many ran
-   * the card.
-   *
-   * Kept to the whole field rather than split by archetype because the reading
-   * it exists for - is this card on the way in or on the way out - is a
-   * property of the format, and a per-archetype split has too few decks a week
-   * to show one.
-   */
+  /** Weekly inclusion over the whole field: per archetype, a week has too few decks. */
   private async getCardTrend(cardId: number, scope: SqlScope): Promise<CardTrend> {
     const trx = transactionService.getTransaction()
 
@@ -3166,22 +2613,12 @@ export default class MetaManager {
     }
   }
 
-  /**
-   * How much of the scope the numbers on the page were actually computed from.
-   *
-   * Only the tournament filters apply: a cut narrows which decks are counted
-   * inside an event, and an event does not become less imported because the
-   * reader asked for its top 8.
-   */
+  /** Tournament filters only: a cut narrows the decks counted, not which events were imported. */
   async getCoverage(filters: ListFilter[] = []): Promise<CoverageReport> {
     const trx = transactionService.getTransaction()
     const scope = tournamentScope(filters)
 
-    /*
-     * A lateral join rather than two grouped subqueries: both counts are read
-     * off the same pass over an event's entries, and the outer query then has
-     * one row per event to aggregate however it likes.
-     */
+    // Lateral join: both counts come from one pass over an event's entries.
     const totals = await trx.rawQuery(
       `select count(*)::int as tournaments,
               count(*) filter (where s.entries > 0)::int as "withStandings",
@@ -3201,12 +2638,7 @@ export default class MetaManager {
                     select 1 from deck_cards dc where dc.entry_id = e.id and dc.zone = 'main'
                   )
                 )::int as "withDeck",
-                /*
-                 * The three ways an entry can be short of a whole list, kept
-                 * apart because they are three different people's business: the
-                 * player who never published one, the list melee rejected, and
-                 * the one we read short.
-                 */
+                /* Kept apart: the player, melee and our reader each own one of the three. */
                 count(*) filter (where e.deck_state = 'partial')::int as partial,
                 count(*) filter (where e.deck_state = 'invalid')::int as invalid,
                 count(*) filter (
@@ -3245,12 +2677,8 @@ export default class MetaManager {
       scope.bindings
     )
 
-    /*
-     * The class name, not the label: a run that finished was written by the job
-     * itself, and the job knows itself by its class. The row a dispatch writes
-     * carries the human label and is still queued, which is not what "last
-     * updated" means.
-     */
+    // The class name, not the label: completed runs are written by the job itself; the
+    // dispatch row carries the label and stays queued.
     const imported = await trx.rawQuery(
       `select to_char(max(finished_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
                 as "lastImportAt"
@@ -3324,12 +2752,6 @@ function priceSummary(
   }
 }
 
-/**
- * The card's own line, over every archetype at once.
- *
- * Kept out of the manager because it is arithmetic over rows already fetched
- * and reads better next to the weighting rule it exists to apply.
- */
 function cardSummary(
   rows: Record<string, unknown>[],
   archetypes: CardArchetypeUsage[],
@@ -3346,18 +2768,9 @@ function cardSummary(
   )
   const winPercentage = games > 0 ? (wins / games) * 100 : 0
 
-  /*
-   * The baseline is standardised on the card's own archetype mix, and every
-   * archetype's rate is shrunk toward the pooled one first.
-   *
-   * Both steps are load-bearing and were found the hard way. A plain average
-   * of the per-archetype rates read a staple as +24 points, because most
-   * archetypes have one or two decks that left the card out and a deck that
-   * went 0-2 contributes a 0% as loudly as one with forty games contributes a
-   * 51%. Shrinking first stops a two-game row from voting like a forty-game
-   * one; weighting by the card's own games afterwards stops the answer from
-   * being about which archetypes happen to exist.
-   */
+  // The baseline is standardised on the card's archetype mix, each archetype's rate shrunk
+  // toward the pooled one first: a plain average read a staple as +24 points, because a
+  // 0-2 deck without the card voted as loudly as a forty-game one.
   const comparable = rows.filter((row) => num(row, 'gamesWithout') > 0 && num(row, 'games') > 0)
   const withoutPrior = shrinkage(
     rows.map((row) => ({ successes: num(row, 'winsWithout'), trials: num(row, 'gamesWithout') }))

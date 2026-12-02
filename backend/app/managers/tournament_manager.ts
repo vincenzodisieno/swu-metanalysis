@@ -27,22 +27,19 @@ import { cardKey } from '#constants/cards'
 import { namesArchetype, type DeckState, type DeckZone } from '#constants/matches'
 import type { ScrapedTournamentData, RoundData, PlayerData } from '#managers/scraper_manager'
 
-/** What one player brought to one tournament, gathered from every source. */
 type EntryDraft = {
   playerName: string
   rank: number | null
   leaderName: string
   baseName: string
-  /** How melee linked the two, where it did. See meleeSlug. */
+  /** melee's card slugs, where it linked them. See meleeSlug. */
   leaderSlug: string | null
   baseSlug: string | null
   decklistUrl: string | null
-  /** What the decklist page said about itself; see DeckState. */
   deckState: DeckState
   slots: { name: string; quantity: number; zone: DeckZone; slug?: string | null }[]
 }
 
-/** One country, one venue, one announced event: the three rows of "where". */
 export type PlacesReport = {
   countries: { country: string; tournaments: number; players: number; lastDate: string | null }[]
   venues: {
@@ -75,15 +72,10 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     equals<typeof Tournament>('set'),
   ]
 
-  /*
-   * Qualified with the table name because preload() joins nothing but does
-   * `select tournaments.*`, and an unqualified `set` or `type` would be
-   * ambiguous the moment a join is added.
-   */
+  // Table-qualified so a future join cannot make `set` or `type` ambiguous.
   protected modifiers: ModifierMap = {
     format: { column: 'tournaments.format', operators: ['eq', 'in'], sortable: true },
-    // So the organizer page can reuse the tournament list rather than grow a
-    // list endpoint of its own.
+    // Lets the organizer page reuse this list instead of an endpoint of its own.
     organizerId: { column: 'tournaments.organizer_id', operators: ['eq'], sortable: false },
     country: {
       column: 'tournaments.country',
@@ -112,32 +104,12 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     },
   }
 
-  /** Newest first: a results table is read from the most recent event back. */
   protected defaultSort: ListSort[] = [{ field: 'date', direction: 'desc' }]
 
   /**
-   * The values the filter bar offers, taken from the data rather than from a
-   * list kept by hand - a country or a set only becomes a choice once an event
-   * has been imported under it.
-   *
-   * `latestSet` is the newest set in release order that any tournament actually
-   * used, which is what the data pages narrow to by default: a meta table
-   * averaged over every set that ever existed describes no format anyone plays.
-   */
-  /**
-   * Where the game is actually played, past and announced.
-   *
-   * The archive knows every venue that has ever run an event and the calendar
-   * knows what is coming, and neither was reachable by anyone asking the only
-   * question a new player has: is there anything near me. So: one row per
-   * country with what it has run, one row per venue inside it, and the
-   * announced events attached to the country they will be held in.
-   *
-   * Venue and city are not matched across the two halves on purpose. The
-   * archive stores a venue as melee prints it ("FFG Dallas Fort Worth, USA")
-   * and the calendar stores a city on its own ("Dallas"), and a join that
-   * guesses which of those are the same place would be wrong often enough to
-   * be worse than not joining at all. Country is the one key both agree on.
+   * Past venues and announced events, grouped by country. Archive venues
+   * ("FFG Dallas Fort Worth, USA") and calendar cities ("Dallas") are not joined
+   * on purpose: a guessed match is wrong too often. Country is the shared key.
    */
   async places(country?: string): Promise<PlacesReport> {
     const trx = transactionService.getTransaction()
@@ -170,8 +142,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
       bindings
     )
 
-    /* Only what has not happened yet: a calendar entry for last month is a
-       tournament, and the archive already has it. */
+    // Past calendar entries are already in the archive as tournaments.
     const upcoming = await trx.rawQuery(
       `select u.country, u.city, u.name, u.format, u.date::text as date,
               u.players, u.info_url as "infoUrl", u.melee_link as "meleeLink"
@@ -210,6 +181,10 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     }
   }
 
+  /**
+   * Filter-bar values, taken from the data. `latestSet` is the default scope of
+   * the data pages: a meta averaged over every set describes no format anyone plays.
+   */
   async facets() {
     const trx = transactionService.getTransaction()
     const rows = await trx.rawQuery(
@@ -229,8 +204,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
         .filter((row) => row.facet === facet)
         .map((row) => String(row.value))
 
-    // Ranked types only, lowest first: the "and above" filter offers a tier,
-    // and a type nobody has placed on the ladder is not one.
+    // Ranked types only: the "and above" filter needs a place on the ladder.
     const levels = await trx.rawQuery<{ rows: { type: string; rank: number }[] }>(
       `select type, rank from event_levels order by rank, type`
     )
@@ -248,8 +222,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
       types: of('type'),
       levels: levels.rows,
       latestSet,
-      // Answered here rather than from a page of its own: the filter bar asks
-      // for its values once per session, and a period is one of those values.
+      // Here rather than its own endpoint: the filter bar loads its values once per session.
       periods: await new FormatChangeManager().periods(),
     }
   }
@@ -272,22 +245,9 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     )
 
     /*
-     * Who won, when the standings say so.
-     *
-     * A correlated subquery rather than a preloaded relation: the list is the
-     * page that asks for fifty tournaments at a time, and loading an entry
-     * apiece to read one row from it is fifty joins for four fields. The same
-     * shape `missingDecks` above already uses.
-     *
-     * `rank = 1` and nothing else, so an event whose standings were never
-     * imported answers null instead of guessing from the round table - which is
-     * the difference between "nobody has won yet" and "we do not know". And only
-     * once melee has closed every round: before that, first is whoever leads
-     * the round being played.
-     *
-     * The labels come from the same helpers every other page formats an
-     * archetype with, so the winner here reads exactly as it does on the meta
-     * table rather than nearly.
+     * A correlated subquery like `missingDecks`, cheaper than preloading an entry
+     * per listed tournament. Only `rank = 1` of a finished event: missing standings
+     * answer null rather than a guess, and mid-event first place is not a winner.
      */
     query.select(
       db.raw(
@@ -308,8 +268,6 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     )
 
     if (context === 'get') {
-      // Who ran it, so the page can point at them: reaching an organizer from a
-      // result is the common direction, and looking one up by name is not.
       query.preload('organizer')
 
       query
@@ -331,14 +289,8 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     const trx = transactionService.getTransaction()
 
     /*
-     * The organizer is upserted before the tournament so the row can point at
-     * it, and their contact block is refreshed on every sighting: a shop that
-     * changes its address publishes the new one in the same place.
-     *
-     * A tournament whose page named no organization keeps whatever it had, which
-     * matters on a re-import: melee occasionally answers a page without the link,
-     * and clearing the association over one bad read would lose a fact nobody
-     * can recover from the tournament alone.
+     * Contact details are refreshed on every sighting. A page that names no
+     * organizer keeps the existing link: melee sometimes omits it on a re-read.
      */
     const scraped = data.tournament.organizer
     const organizer = scraped
@@ -373,9 +325,8 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
       { client: trx }
     )
 
-    // Entries cascade into their deck cards, and rounds into their matches, so
-    // a re-import rebuilds rather than merges: a decklist edited on melee
-    // between two runs must not leave the cards it dropped behind.
+    // Rebuilt rather than merged (deletes cascade to deck cards and matches), so
+    // cards dropped from a list edited on melee do not linger.
     await tournament.useTransaction(trx).related('rounds').query().delete()
     await tournament.useTransaction(trx).related('entries').query().delete()
 
@@ -394,9 +345,8 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
   }
 
   /**
-   * One entry per player, merged from the two places a player shows up: the
-   * standings, which carry the rank and usually the decklist, and the pairings,
-   * which are the only source for a player who dropped before the final table.
+   * Merges standings (rank, usually the decklist) with pairings, the only source
+   * for a player who dropped before the final standings.
    */
   private collectDrafts(data: ScrapedTournamentData): Map<string, EntryDraft> {
     const drafts = new Map<string, EntryDraft>()
@@ -419,8 +369,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
       }
 
       if (rank !== null) draft.rank = rank
-      // A published list is the authoritative spelling; a pairing row only
-      // knows what the standings told it.
+      // A published list is the authoritative spelling.
       if (decklist?.leader && decklist.leader !== 'Unknown') {
         draft.leaderName = decklist.leader
         draft.leaderSlug = decklist.leaderSlug ?? null
@@ -431,8 +380,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
         draft.baseSlug = decklist.baseSlug ?? null
       } else if (draft.baseName === 'Unknown' && player.base) draft.baseName = player.base
 
-      // The worst verdict any page gave for this player wins: a pairing row
-      // carries no list, and a list read once does not become absent later.
+      // A row without a list must not reset a list already read to absent.
       if (decklist) draft.deckState = decklist.state
 
       if (player.decklistUrl) draft.decklistUrl = player.decklistUrl
@@ -496,14 +444,9 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     if (drafts.length === 0) return new Map()
 
     /*
-     * A Limited event has no list to record.
-     *
-     * What melee publishes for a sealed or drafted event is the pool a player
-     * opened, not a deck they chose, and it is wrong often enough that the few
-     * entries carrying any - three in a hundred - buy nothing and leak into
-     * every archetype count. Blanked to the 'Unknown' pair rather than skipped,
-     * because that is what the meta queries already read as "no archetype": see
-     * KNOWN in meta_manager.
+     * A Limited "list" is an opened pool, not a chosen deck, and often wrong.
+     * Blanked to the 'Unknown' pair, which the meta queries read as "no archetype"
+     * (KNOWN in meta_manager), rather than skipped.
      */
     if (data.tournament.format === 'Limited') {
       for (const draft of drafts) {
@@ -517,9 +460,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
       }
     }
 
-    // Avatars only ever come off the standings, which is also the only place a
-    // melee username appears; a player seen just in the pairings keeps whatever
-    // avatar a previous import already found for them.
+    // Only the standings carry avatars; other players keep what an earlier import found.
     const avatarByPlayer = new Map(
       data.leaderboard
         .filter((entry) => entry.profileImageUrl)
@@ -531,9 +472,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
       avatarByPlayer
     )
 
-    // One resolve for the whole tournament: the same forty cards recur across
-    // every list in it, and a per-entry lookup would repeat the query once per
-    // player.
+    // One lookup per tournament, not per entry: the same cards recur across lists.
     const names = drafts.flatMap((draft) => [
       draft.leaderName,
       draft.baseName,
@@ -551,22 +490,15 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
       cards.resolveBySlug(slugs.filter((slug): slug is string => !!slug)),
     ])
 
-    /*
-     * The slug first, because it identifies a printing where a name only
-     * describes one: melee had already chosen between the five cards called
-     * Millennium Falcon when it rendered the page, and the name it printed
-     * beside the link cannot tell them apart.
-     */
+    // Slug first: it identifies a printing, while a name like "Millennium Falcon"
+    // matches several cards.
     const card = (name: string, slug?: string | null) =>
       (slug ? bySlug.get(slug) : undefined) ?? byName.get(cardKey(name))
 
     const cardId = (name: string, slug?: string | null) => card(name, slug)?.id ?? null
 
-    /*
-     * A list melee rejects keeps its names only where the catalog agrees they
-     * are a leader and a base; see namesArchetype. Everything else keeps
-     * whatever it was given, resolved or not.
-     */
+    // A list melee rejected keeps a name only if the catalog agrees it is a
+    // leader or base (namesArchetype); others keep theirs, resolved or not.
     const archetypeOf = (draft: EntryDraft) => {
       const leader = card(draft.leaderName, draft.leaderSlug)
       const base = card(draft.baseName, draft.baseSlug)
@@ -607,15 +539,8 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
       const draft = drafts[index]
       entryIdByPlayer.set(draft.playerName, entry.id)
 
-      /*
-       * Merged by slot, not appended.
-       *
-       * A decklist occasionally names the same card twice in the same zhttps://melee.gg/Tournament/View/376824,https://melee.gg/Tournament/View/377154one -
-       * two lines of "2 Vader" instead of one of four - and `deck_cards` is
-       * unique on (entry, zone, name), so the second row broke the insert and
-       * took the whole tournament down with it. The copies are added together,
-       * which is what the two lines meant.
-       */
+      // Merged, not appended: a list may repeat a card in one zone (two lines of
+      // "2 Vader"), and `deck_cards` is unique on (entry, zone, name).
       const bySlot = new Map<string, (typeof slots)[number]>()
       for (const slot of draft.slots) {
         const key = `${slot.zone}|${slot.name}`
@@ -630,8 +555,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
           quantity: slot.quantity,
           zone: slot.zone,
           cardId: cardId(slot.name, slot.slug),
-          // Kept, not only used: a later pass over the archive cannot tell five
-          // Millennium Falcons apart from the name, and melee already did.
+          // Stored for later re-resolution, which the name alone cannot do reliably.
           meleeSlug: slot.slug ?? '',
         })
       }
@@ -651,10 +575,8 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     const unique = [...new Set(names)]
     if (unique.length === 0) return new Map()
 
-    // One statement rather than one per name: a 500-player event was 500
-    // sequential round-trips inside the tournament's transaction.
-    // The avatar key is left off entirely when this run found none, so an update
-    // cannot blank out one an earlier run did find.
+    // The avatar key is omitted when none was found, so an update cannot blank
+    // one an earlier run stored.
     const players = await Player.updateOrCreateMany(
       ['name'],
       unique.map((name) => {

@@ -24,42 +24,26 @@
 		rowHeight?: number;
 		maxHeight?: string;
 		/**
-		 * Caps the box at the room left under it rather than at a constant; see
-		 * fitViewport. On by default because a virtualised list has to scroll
-		 * inside a box of its own - it is the box that tells it which rows exist.
+		 * Caps the box at the room left under it; see fitViewport. On by default:
+		 * a virtualised list needs its own scrolling box to know which rows exist.
 		 */
 		fit?: boolean;
-		/** Current order, so a header can show which way it is pointing. */
 		sort?: ListSort[];
 		/** Called with the column's `sortField`; the caller cycles the direction. */
 		onSort?: (field: string) => void;
 		/** Distinguishes two tables at one URL; see createScrollMemory. */
 		scrollKey?: string;
-		/** Shown instead of the bare "nothing here"; see EmptyAction. */
 		emptyAction?: EmptyAction;
 		/**
-		 * One row drawn as a card, for the narrow side of `sm`.
-		 *
-		 * Five columns of a tournament list inside 390px is three characters of
-		 * each, and shrinking the type to fit makes a data table unreadable, which
-		 * is the whole point of having it. A phone gets the same rows stacked
-		 * instead - one card per row, the same data, laid out down rather than
-		 * across. Without this the table is what a phone gets, which is right for
-		 * the short ones.
+		 * One row drawn as a card below `sm`: five columns in 390px is three
+		 * characters each. Without it phones get the table, fine for short ones.
 		 */
 		card?: Snippet<[T]>;
 		/** The virtualiser's starting guess for a card; it measures the real ones. */
 		cardHeight?: number;
 		/**
-		 * The first page, already fetched by the server load.
-		 *
-		 * Without it the table is empty in the document and fills itself once the
-		 * browser has run: a crawler sees no rows, a shared link previews none, and
-		 * a phone on event wifi watches an empty box. With it the rows are in the
-		 * HTML and the first round trip is the one that was already made.
-		 *
-		 * Trusted only while `resetKey` still matches `initialKey` - the moment the
-		 * reader moves a filter it is a different list, and the seed is stale.
+		 * The first page from the server load, so crawlers and link previews see
+		 * rows. Trusted only while `resetKey` still matches `initialKey`.
 		 */
 		initial?: T[];
 		/** The `resetKey` the `initial` rows were fetched for. */
@@ -87,26 +71,15 @@
 
 	const compact = createCompact();
 
-	/** Cards only where there are cards to draw and no room to draw a table. */
 	const asCards = $derived(compact.current && card !== undefined);
 
-	/**
-	 * The orders the headers would have offered, as buttons.
-	 *
-	 * A card list has no column headings to click, so without these swapping the
-	 * table for cards would quietly take sorting away from the readers who have
-	 * the least screen to sort by hand on.
-	 */
+	// Sort buttons for the card layout, which has no column headings to click.
 	const sortable = $derived(onSort ? columns.filter((column) => column.sortField) : []);
 	const activeSort = $derived(sort[0]?.field ?? null);
 
 	const memory = createScrollMemory(() => scrollKey);
 
-	/*
-	 * Seeded straight into the initial value rather than in an effect: effects do
-	 * not run while the server renders, and the whole point of the seed is to be
-	 * in the document that leaves the server.
-	 */
+	// Seeded in the initial value, not an effect: effects do not run during SSR.
 	const seeded = untrack(() => initial);
 	let items = $state<T[]>(seeded ?? []);
 	let exhausted = $state(untrack(() => (seeded?.length ?? pageSize) < pageSize));
@@ -114,22 +87,10 @@
 	let scrollEl = $state<HTMLDivElement>();
 
 	/*
-	 * Column widths are measured once, from the first batch, and then pinned.
-	 *
-	 * Only a window of rows is ever mounted, so an auto layout re-sizes every
-	 * column as rows swap in and out on scroll - and the sticky header, which
-	 * shares those columns, visibly jumped with them. Taking the widths the
-	 * browser worked out for the first batch and fixing the table to them keeps
-	 * that content-derived layout without letting any later batch change it, so
-	 * no page has to hand-declare a width per column.
-	 *
-	 * The pinned widths are absolute, and the table is given their sum: a table
-	 * asked for a width its fixed columns do not add up to leaves the browser
-	 * distributing the difference, which is how columns end up overlapping their
-	 * neighbours. When the measured columns need less than the box, they are
-	 * scaled up to fill it rather than leaving a gap; when they need more, the
-	 * table stays wide and the box scrolls sideways, which is the same thing the
-	 * auto layout did.
+	 * Column widths are measured from the first batch and pinned: with only a
+	 * window of rows mounted, auto layout re-sized columns on scroll and the
+	 * sticky header jumped. The table gets the widths' sum (scaled up to fill the
+	 * box), since fixed columns that do not add up to the table width overlap.
 	 */
 	let headRow = $state<HTMLTableRowElement>();
 	let pinned = $state<{ widths: number[]; total: number } | null>(null);
@@ -150,16 +111,14 @@
 		if (asCards || items.length === 0 || !scrollEl || !headRow) return;
 
 		if (!pinned) {
-			// Next frame, not this one: the batch that just rendered is what brings
-			// the vertical scrollbar in, and measuring before the browser has laid
-			// it out reads a box that is a scrollbar too wide.
+			// Next frame: the batch just rendered brings in the vertical scrollbar,
+			// and measuring earlier reads a box one scrollbar too wide.
 			const frame = requestAnimationFrame(measure);
 			return () => cancelAnimationFrame(frame);
 		}
 
-		// A resize can add or drop a whole column at a breakpoint, so the widths
-		// have to be taken again - which means unpinning first, or what comes back
-		// is what was pinned rather than what the content asks for.
+		// A resize can add or drop a column at a breakpoint. Unpin so the next
+		// measure reads the content rather than the pinned widths.
 		const box = scrollEl;
 		const observer = new ResizeObserver(() => {
 			if (Math.round(box.clientWidth) !== measuredBoxWidth) pinned = null;
@@ -175,8 +134,6 @@
 		overscan: 10
 	});
 
-	/** A card is two or three times a row; the same estimate for both leaves the
-	 *  list a screen short or a screen long until every card has been measured. */
 	const estimate = $derived(asCards ? cardHeight : rowHeight);
 
 	// The virtualiser is typed to the element it was created with, but it only
@@ -199,25 +156,13 @@
 		fetching = false;
 	}
 
-	/**
-	 * Ceiling on what a restore may ask for, so a reader who scrolled to row nine
-	 * thousand cannot make the next visit fetch nine thousand rows. Past it they
-	 * land as far down as this and scroll on from there.
-	 */
+	/** Caps the rows a scroll restore may refetch; past it the reader lands here. */
 	const RESTORE_LIMIT = 600;
 
 	/**
-	 * Refetches the first `target` rows, in the largest pages the API allows.
-	 *
-	 * Not one request for all of them: `perPage` is capped server-side, and a
-	 * request over the cap fails validation and comes back empty - which read as
-	 * "the list ended here" and left the table blank. Not the ordinary
-	 * thirty-row batches either, which would be twenty round trips deep down a
-	 * list.
-	 *
-	 * `loadMore` derives its page number from `startIndex / count`, so every
-	 * call has to keep `startIndex` a multiple of `count`; stepping by the chunk
-	 * size does, and the ordinary batches resume correctly afterwards.
+	 * Refetches the first `target` rows in MAX_PER_PAGE chunks: one request over
+	 * the server's cap fails validation and reads as an empty list. `loadMore`
+	 * derives the page from `startIndex / count`, so keep the two aligned.
 	 */
 	async function refill(target: number) {
 		if (fetching || exhausted) return;
@@ -230,8 +175,6 @@
 			if (gen !== generation) return;
 
 			collected = [...collected, ...batch];
-			// Shown as they arrive rather than at the end: the reader watches the
-			// table fill instead of watching an empty box.
 			items = collected;
 			if (batch.length < MAX_PER_PAGE) {
 				exhausted = true;
@@ -242,12 +185,8 @@
 		fetching = false;
 	}
 
-	/*
-	 * Primed with the key the seed was fetched for, so the first run of the
-	 * effect below leaves those rows alone. Without this the reset fires once on
-	 * mount - `lastResetKey` starts unset, so any key differs from it - and threw
-	 * away the rows the server had just sent.
-	 */
+	// Primed with the seed's key, or the reset below fires on mount and throws
+	// away the rows the server just sent.
 	let lastResetKey: unknown = seeded === undefined ? undefined : untrack(() => initialKey);
 	$effect(() => {
 		if (resetKey === lastResetKey) return;
@@ -256,8 +195,7 @@
 		items = [];
 		exhausted = false;
 		fetching = false;
-		// A filter change can swap the content for something a different width;
-		// the pinned columns were measured against what is being thrown away.
+		// The pinned widths were measured on the content being thrown away.
 		pinned = null;
 		scrollEl?.scrollTo({ top: 0 });
 	});
@@ -280,34 +218,25 @@
 		}
 	});
 
-	/**
-	 * The first row actually on screen, which is what a restore aims at.
-	 *
-	 * Not `getVirtualItems()[0]`: that list starts ten rows earlier, because
-	 * overscan renders a margin above the viewport, and anchoring to it put the
-	 * reader a screen away from where they had been.
-	 */
-	/** How much of a row is hidden above the top edge of the box. */
 	function hiddenAbove(box: HTMLElement, index: number): number {
 		const row = box.querySelector(`[data-index="${index}"]`);
 		return row ? box.getBoundingClientRect().top - row.getBoundingClientRect().top : 0;
 	}
 
+	/**
+	 * The row the top edge cuts through and how much of it is hidden, which is
+	 * what a restore aims at. Not `getVirtualItems()[0]`, which includes overscan
+	 * rows above the viewport.
+	 */
 	function topRow(): { index: number | null; offset: number } {
 		if (!scrollEl) return { index: null, offset: 0 };
 		const top = scrollEl.scrollTop;
 		const rows = get(virtualizerStore).getVirtualItems();
-		// The row the top edge cuts through, and how much of it is hidden. The
-		// pair is what makes a restore exact: anchoring to the first *whole* row
-		// instead would throw away that remainder and land a third of a row off,
-		// every time.
 		const visible = rows.find((row) => row.start + row.size > top) ?? rows.at(-1);
 		if (!visible) return { index: null, offset: 0 };
 
-		// Measured off the rendered row rather than the virtualiser's own
-		// coordinates: those count from the top of the scrolling content, which
-		// here starts with the table head, so the difference between the two is a
-		// header's height of drift on every restore.
+		// Off the rendered row, not the virtualiser's coordinates: those include
+		// the table head, a header's height of drift on every restore.
 		return { index: visible.index, offset: hiddenAbove(scrollEl, visible.index) };
 	}
 
@@ -317,48 +246,33 @@
 	});
 
 	/**
-	 * Both signals the restore has to follow.
-	 *
-	 * `resetKey` is in here because on mount the two effects race: a refill
-	 * started first has its batch thrown away by the reset's generation bump, so
-	 * the restore has to be asked again once the reset has had its turn.
+	 * `resetKey` is included because on mount a refill started first is discarded
+	 * by the reset's generation bump, so the restore has to run again after it.
 	 */
 	const restoreSignal = $derived({ loaded: items.length, reset: resetKey });
 
-	/*
-	 * Coming back to a virtualised list means putting the rows back before the
-	 * offset means anything: row 300 cannot be scrolled to while thirty rows are
-	 * loaded.
-	 *
-	 * Asked for in one request rather than replayed batch by batch. Ten round
-	 * trips at thirty rows each is a visible second of the table filling itself
-	 * in under the reader, and every one of those pages is a query the server
-	 * has already answered once.
-	 */
+	// Rows have to be loaded before an offset can be restored; they are refilled
+	// in large chunks rather than replayed batch by batch.
 	$effect(() => {
 		const loaded = restoreSignal.loaded;
 		if (!scrollEl) return;
 		const element = scrollEl;
 		const target = Math.min(memory.wantedCount, RESTORE_LIMIT);
 
-		// A box with no height is one nobody is looking at - a table behind a
-		// breakpoint or a closed panel. Refilling it would fetch the whole list
-		// to restore a position that is not on screen.
+		// A zero-height box (behind a breakpoint or a closed panel) is not on
+		// screen; refilling it would fetch the list for nothing.
 		if (loaded < target && !exhausted && element.clientHeight > 0) {
 			refill(target);
 			return;
 		}
 
-		// Two frames, not one: scrollToIndex moves the scroll offset, but the rows
-		// it brings into view are only laid out afterwards, so the fine
-		// adjustment has to measure what the next frame actually rendered.
+		// Two frames: scrollToIndex moves the offset, but its rows lay out only
+		// afterwards, so the fine adjustment measures the next frame.
 		let anchored = false;
 
 		return memory.applyWhenReady(element, (saved) => {
 			if (saved.index === null) return true;
-			// Clamped: the list can have shrunk since - a tournament reimported, a
-			// user deleted - and scrolling to a row that is no longer there does
-			// nothing at all rather than landing near it.
+			// Clamped: the list may have shrunk, and scrolling past its end does nothing.
 			const row = Math.min(saved.index, items.length - 1);
 			if (row < 0) return false;
 
@@ -368,8 +282,7 @@
 				return false;
 			}
 
-			// Puts back exactly as much of the anchor row as the reader had
-			// already scrolled past.
+			// Re-hide exactly as much of the anchor row as was scrolled past.
 			element.scrollTop += saved.offset - hiddenAbove(element, row);
 			return true;
 		});
@@ -451,9 +364,7 @@
 				{/if}
 			</div>
 		{:else}
-			<!-- Column rules as well as row rules: read across as much as down.
-			 Fixed layout only once the widths have been measured; until then the
-			 auto layout is what works them out - see the note on `pinned`. -->
+			<!-- Fixed layout only once widths are measured; see `pinned`. -->
 			<table
 				class="min-w-full text-left text-base [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50 {pinned
 					? 'table-fixed'
