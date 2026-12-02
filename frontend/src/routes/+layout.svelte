@@ -37,7 +37,8 @@
 	 *
 	 * Absolute, because every platform that fetches it does so from somewhere
 	 * else, and a path means nothing to them. Only the pages that describe one
-	 * thing carry one: a filtered table has no single subject to draw.
+	 * thing carry one, the home counting as the site itself: a filtered table has
+	 * no single subject to draw.
 	 */
 	const image = $derived(meta?.image ? `${page.url.origin}${meta.image}` : null);
 

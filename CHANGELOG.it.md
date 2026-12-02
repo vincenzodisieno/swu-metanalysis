@@ -12,6 +12,14 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.27.2] - 2026-12-02
+
+### Corretto
+
+- **La home condivisa ha la sua immagine.** Incollando l'indirizzo del sito su
+  LinkedIn, Discord o in una chat compariva solo il testo: ora compare anche la
+  scheda del sito, come già succedeva per tornei, liste, giocatori e archetipi.
+
 ## [1.27.1] - 2026-11-26
 
 ### Corretto
