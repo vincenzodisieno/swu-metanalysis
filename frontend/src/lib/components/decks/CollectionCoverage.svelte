@@ -15,17 +15,13 @@
 
 	type Coverage = Registry['collection.collection.coverage']['types']['response']['data'];
 
-	/**
-	 * `cards` is the whole list, leader and base included - a deck needs them as
-	 * much as the fifty. `source` names where a wish came from, on the wishlist.
-	 */
+	// `cards` includes leader and base; `source` labels the wishes on the wishlist.
 	let { cards, source }: { cards: { name: string; quantity: number }[]; source: string } = $props();
 
 	let coverage = $state<Coverage | null>(null);
 	let adding = $state(false);
 
-	// Asked again only when the list itself changes, not on every render of the
-	// page around it: the key is the list's own content.
+	// Keyed on content so a re-render with an equal list does not refetch.
 	const asked = $derived(JSON.stringify(cards));
 
 	$effect(() => {
@@ -78,8 +74,6 @@
 	{#if !authState.isAuthenticated}
 		<SignInPrompt message={m.owned_list_sign_in()} />
 	{:else if coverage}
-		<!-- The share of the list already owned, as a bar and in words: the
-			 number is what is remembered, the bar is what is seen first. -->
 		<div class="flex flex-col gap-1.5">
 			<div class="flex items-baseline justify-between gap-2 text-sm">
 				<span>
@@ -112,8 +106,7 @@
 				{/if}
 			</p>
 			{#if coverage.lentAway > 0}
-				<!-- The part of A8.8 the collection could not say on its own: the list
-					 is owned, the copies are in somebody else's binder. -->
+				<!-- Owned but lent out: the collection alone would count these as available. -->
 				<p class="inline-flex items-center gap-1.5 text-sm text-warning">
 					<HandCoins class="size-4 shrink-0" aria-hidden="true" />
 					{m.owned_list_lent_away({ count: coverage.lentAway, now: coverage.missingNow })}

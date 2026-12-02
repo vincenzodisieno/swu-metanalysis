@@ -13,21 +13,8 @@ import { scopeState } from '$lib/scope.svelte';
 import { formatDate } from '$lib/utils';
 import { PLACEMENT_CUTS, PLACEMENT_FIELD, STICKY_SCOPE_FIELDS } from '$shared/list_query';
 
-/**
- * The values the tournament filters can take, and the scope every data page
- * starts in.
- *
- * Fetched once per session, like the card art index: sets, countries and event
- * types are facts about what has been imported, not a list anyone maintains, so
- * the filter bar has to ask the API what exists before it can offer it.
- *
- * The default scope is the newest set, Premier only. A meta table averaged over
- * every set that ever existed describes no format anyone is playing - but it is
- * a default, not a rule, so it arrives as two ordinary filter chips the reader
- * can take off.
- */
-// Re-exported rather than spelled again: the backend already says which
-// format "the meta" means, and the weekly report defaults to the same word.
+// Filter values are fetched once per session: sets, countries and event types
+// are whatever has been imported, not a maintained list.
 export { DEFAULT_FORMAT } from '$shared/tournaments';
 import { DEFAULT_FORMAT } from '$shared/tournaments';
 
@@ -76,8 +63,7 @@ function createFacetsState() {
 			.request('tournaments.tournaments.facets', {})
 			.safe()
 			.then(([result, error]) => {
-				// An empty set of facets simply means every filter offers nothing,
-				// which is the same as a database with no tournaments in it yet.
+				// On error every filter offers nothing, as with an empty database.
 				facets = error ? EMPTY : (result.data as Facets);
 			});
 		return inFlight;
@@ -88,7 +74,7 @@ function createFacetsState() {
 
 	return {
 		load,
-		/** Until this is true a page cannot know what to ask for; see scoped(). */
+		/** Pages must not fetch before this; see createScopedListQuery. */
 		get ready() {
 			return facets !== null;
 		},
@@ -115,12 +101,8 @@ function createFacetsState() {
 			}));
 		},
 		/**
-		 * The sets played in one format, in release order.
-		 *
-		 * Read off the periods rather than off the flat set list, because the
-		 * periods are the only thing that knows which format a set was played in:
-		 * Eternal did not exist for the first year, and offering its sets under it
-		 * would offer a filter that can only return nothing.
+		 * Read off the periods, the only data that knows which format a set was
+		 * played in (Eternal did not exist for the first year).
 		 */
 		setsFor(format: string): FilterOption[] {
 			if (!format) return options(facets?.sets ?? []);
@@ -131,20 +113,9 @@ function createFacetsState() {
 			return options(order.filter((set) => own.has(set)));
 		},
 		/**
-		 * The segments one set was cut into, for one format.
-		 *
-		 * Empty until both are chosen, and empty again when the set was never cut:
-		 * a single segment is the set itself, and offering it would be offering the
-		 * filter that is already applied.
-		 */
-		/**
-		 * The stretch before the one these dates name, across sets if need be.
-		 *
-		 * A period that has just opened - the week after a ban - has no tournaments
-		 * in it until the first weekend, and a page that answers that with an empty
-		 * table has lost the reader for a reason that is not their fault. Walking
-		 * back needs the whole format's periods in order, not one set's, because
-		 * the first period of a set is preceded by the last of the one before.
+		 * The stretch before the one these dates name, for a period that has just
+		 * opened and holds no tournaments yet. Walks the whole format, not one set,
+		 * because a set's first period follows the previous set's last.
 		 */
 		previousPeriod(format: string, from: string, to: string): PeriodOption | null {
 			if (!format || !from || !to) return null;
@@ -163,15 +134,8 @@ function createFacetsState() {
 		},
 
 		/**
-		 * Every stretch from one change to the end of the set, beside the
-		 * stretches between two changes.
-		 *
-		 * A set cut twice - Homeworlds by the November suspensions and then by
-		 * Icons - is three periods, and "since the ban" is two of them: the
-		 * question somebody asks after a change is what the format has been
-		 * since, not what it was until the next one. Not offered for the first
-		 * stretch, which reaches the end of the set and is the set itself, nor for
-		 * the last, which is already its own "since".
+		 * "From this change to the end of the set". Skipped for the first stretch
+		 * (that is the whole set) and the last (already its own "since").
 		 */
 		cumulativePeriodsFor(format: string, set: string): PeriodOption[] {
 			if (!format || !set) return [];
@@ -199,6 +163,10 @@ function createFacetsState() {
 			}));
 		},
 
+		/**
+		 * Empty until format and set are chosen, and when the set was never cut:
+		 * a single segment is the set filter already applied.
+		 */
 		periodsFor(format: string, set: string): PeriodOption[] {
 			if (!format || !set) return [];
 			const own = (facets?.periods ?? []).filter(
@@ -208,12 +176,7 @@ function createFacetsState() {
 			return own.map((period) => ({
 				value: period.id,
 				open: period.open,
-				/*
-				 * Written here rather than by the API, which sent the two ISO dates
-				 * glued together: a date has to be written the way the rest of the
-				 * interface writes one, and `2025-07-13` in a filter full of
-				 * `13/07/2025` reads as a value that escaped rather than a label.
-				 */
+				// Formatted here, not by the API, so dates read like the rest of the UI.
 				label: period.open
 					? period.openedBy
 						? m.filter_period_since_after({
@@ -241,32 +204,18 @@ function createFacetsState() {
 export const facetsState = createFacetsState();
 
 /**
- * The tournament filters, as one array rather than four copies of it.
- *
- * Every data page narrows by the same five things and has to spell them the way
- * the backend's TOURNAMENT_SCOPE_FIELDS does; a page that wrote `country` where
- * another wrote `tournamentCountry` would filter nothing and say so nowhere.
- *
- * A function, not a constant: the labels are Paraglide calls, so they have to be
- * read where the locale is reactive - the caller wraps this in `$derived`.
- *
- * All single-valued. Two sets or two formats averaged together describe a meta
- * nobody played, and the same goes for two countries: the answer is a blend of
- * two answers, and a reader cannot tell from the number which one they got.
+ * Field names must match the backend's TOURNAMENT_SCOPE_FIELDS: a mismatch
+ * filters nothing, silently. A function so the Paraglide labels follow the
+ * locale (wrap it in `$derived`). All single-valued: two sets, formats or
+ * countries averaged together describe a meta nobody played.
  */
 export function tournamentFilters(query?: ListQueryState): FilterDescriptor[] {
 	const valueOf = (field: string) => String(query?.valueOf(field) ?? '');
 	const format = valueOf('format');
 	const set = valueOf('set');
 
-	/*
-	 * Format first, then set, then the stretch inside the set.
-	 *
-	 * Each one narrows what the next can offer, and changing one clears the ones
-	 * below it: a set belongs to a format and a period belongs to a set, so a
-	 * leftover choice from the previous format is a filter that returns nothing
-	 * while looking like it returns something.
-	 */
+	// Format, set, period: each narrows the next, and changing one clears those
+	// below, or a leftover choice would silently return nothing.
 	return [
 		{
 			field: 'format',
@@ -287,8 +236,7 @@ export function tournamentFilters(query?: ListQueryState): FilterDescriptor[] {
 			field: 'date',
 			label: m.filter_period(),
 			type: 'period',
-			// Each "since" right after the stretch it starts with, so the list reads
-			// in the order the set was played.
+			// Each "since" right after the stretch it starts with, in play order.
 			options: [
 				...facetsState.periodsFor(format, set),
 				...facetsState.cumulativePeriodsFor(format, set)
@@ -305,29 +253,19 @@ export function tournamentFilters(query?: ListQueryState): FilterDescriptor[] {
 			options: facetsState.countries
 		},
 		{ field: 'type', label: m.filter_type(), type: 'autocomplete', options: facetsState.types },
-		// "This tier and above": one value, the floor, rather than a list of
-		// types to tick - which is the question a reader actually asks.
+		// One value, the floor ("this tier and above"), not a list of types to tick.
 		{ field: 'level', label: m.filter_level(), type: 'autocomplete', options: facetsState.levels },
 		{ field: 'date', label: m.filter_date(), type: 'dateRange' }
 	];
 }
 
 /**
- * ...plus the cut, for the pages whose rows are decks rather than events.
- *
- * Only meta and matchups get this one: it narrows to the entries that placed,
- * which is a question a tournament list or a player list cannot answer.
- *
- * Single-valued like the rest, and for its own reason too: a cut is cumulative -
- * 16 already contains 8 - so picking several would only ever mean the widest.
+ * The tournament filters plus the placement cut, for pages whose rows are
+ * decks. Single-valued: a cut is cumulative (16 contains 8).
  */
 export function deckFilters(
 	query?: ListQueryState,
-	/**
-	 * The standings page draws the placement as an axis of its own - every deck,
-	 * the cut, the winners - rather than as a chip in the bar, and offering both
-	 * would be two controls for one setting that could disagree on screen.
-	 */
+	/** False where the page draws placement as its own control, so two cannot disagree. */
 	options?: { placement?: boolean }
 ): FilterDescriptor[] {
 	const bar = tournamentFilters(query);
@@ -348,31 +286,19 @@ export function deckFilters(
 }
 
 /**
- * A list query already narrowed to the reader's scope, for the pages whose
- * numbers only mean something inside one.
- *
- * The seeding waits for the facets and the stored scope rather than guessing a
- * set name, so a page must not fetch before `ready` - firing early would show
- * the whole archive for a moment and then replace it, which reads as the
- * numbers changing on their own.
- *
- * Three sources, in this order: the link the page was opened with, the scope
- * the reader last left, then the defaults. A link has to win, or sending
- * someone a view would show them their own.
+ * A list query seeded from, in order: the opening link, the reader's stored
+ * scope, then the default (newest set, Premier). Do not fetch before `ready`,
+ * or the whole archive flashes before the scope applies.
  */
 export function createScopedListQuery() {
 	const query = createListQuery();
 	let ready = $state(false);
 
-	// A view arrived by link belongs to whoever sent it, so it seeds the page
-	// without becoming this reader's stored scope. The first write is skipped
-	// for exactly that reason; anything they change afterwards is theirs.
+	// A linked view belongs to its sender: it seeds the page but is not stored,
+	// so the first write is skipped.
 	let fromLink = false;
 
-	// Called during a component's setup, so an effect belongs to that component
-	// and stops with it. The seeding runs once: after it, the chips are ordinary
-	// filters the reader owns, and re-applying them would put back whichever one
-	// they had just taken off.
+	// Seeds once: re-applying would put back a chip the reader just removed.
 	$effect(() => {
 		facetsState.load();
 		scopeState.load();
@@ -386,9 +312,8 @@ export function createScopedListQuery() {
 			for (const filter of linked.filters) query.set(filter.field, filter.operator, filter.value);
 			query.setSort(linked.sort);
 		} else if (stored === null) {
-			// `eq`, the operator the bar itself writes for a single-valued filter:
-			// seeding a different one would leave the chip looking empty while the
-			// filter was on.
+			// `eq` is what the bar writes for a single-valued filter; any other
+			// operator leaves the chip looking empty while the filter is on.
 			if (facetsState.latestSet) query.set('set', 'eq', facetsState.latestSet);
 			query.set('format', 'eq', DEFAULT_FORMAT);
 		} else {
@@ -397,9 +322,8 @@ export function createScopedListQuery() {
 		ready = true;
 	});
 
-	// Written back on every change rather than on leaving the page: there is no
-	// event for closing a tab that can be relied on, and the write is one small
-	// request that the state itself drops when the scope has not moved.
+	// Saved on every change: no tab-close event is reliable, and scopeState drops
+	// writes when the scope has not moved.
 	$effect(() => {
 		const filters = query.filters;
 		if (!ready) return;
@@ -422,17 +346,9 @@ export function createScopedListQuery() {
 }
 
 /**
- * A list query with no scope at all, for the pages that must never be narrowed
- * behind the reader's back.
- *
- * The player pages use this. A player's record is a career: hiding the events
- * outside the current set is not a smaller answer, it is a different question,
- * and it made the row in the table disagree with the page it opened. Filters
- * are still offered - they just belong to this page and are never written back
- * to the stored scope.
- *
- * Seeded synchronously rather than in an effect, so a page opened from a link
- * fetches the linked view once instead of fetching everything and replacing it.
+ * A list query with no stored scope, for player pages: a record is a career,
+ * and scoping it made the table row disagree with the page it opened. Seeded
+ * synchronously so a linked view is fetched once.
  */
 export function createCareerListQuery() {
 	const query = createListQuery(urlListQuery() ?? {});

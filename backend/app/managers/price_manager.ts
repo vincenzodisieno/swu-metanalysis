@@ -25,12 +25,8 @@ import {
 } from '#constants/price_sets'
 import { cardKey } from '#constants/cards'
 
-/**
- * tcgcsv republishes TCGplayer's own API as a public, unauthenticated daily
- * dump. TCGplayer's API itself needs an approved key that is not granted for a
- * project like this, and Cardmarket stopped taking applications entirely, so
- * this is the one price feed the app can actually reach.
- */
+// tcgcsv is a public daily dump of TCGplayer's API: the one price feed reachable
+// without an approved API key (Cardmarket takes no new applications).
 const TCGCSV_ROOT = 'https://tcgcsv.com'
 const TCGCSV = `${TCGCSV_ROOT}/tcgplayer`
 
@@ -40,7 +36,7 @@ const SWU_CATEGORY = 79
 type TcgGroup = { groupId: number; abbreviation: string | null; name: string }
 type TcgProduct = {
   productId: number
-  /** The printing's full name, `Card - Subtitle (Finish)`. */
+  /** `Card - Subtitle (Finish)`. */
   name: string
   extendedData?: { name: string; value: string }[]
 }
@@ -55,29 +51,18 @@ type TcgPrice = {
 
 const run = promisify(execFile)
 
-/**
- * Past days, one 7z per day, same JSON inside as the live endpoints.
- *
- * The live feed only ever serves today's build, so without this the price
- * history could only ever start on the day the feature shipped and grow by one
- * point a day. The archive reaches back past the game's release.
- */
+// One 7z per past day. The live feed only serves today's build, so this is what
+// lets the price history reach back before the import existed.
 const ARCHIVE = `${TCGCSV_ROOT}/archive/tcgplayer`
 
-/** One set of the catalog, paired with the tcgcsv group that prices it. */
 export type PriceTarget = { set: string; groupId: number; groupCode: string }
 
 /**
- * Which card each priced product is, worked out once for a whole backfill.
- *
- * The archive holds prices and nothing else, so the meaning of a product id has
- * to come from the live catalog. Ids are stable over time, which is what makes
- * reading an old day through today's product list correct; a card printed since
- * simply does not appear in the older files.
+ * groupId -> productId -> card, built once per backfill from the live catalog:
+ * archived days hold prices only, and product ids are stable over time.
  */
 export type PriceIndex = Map<number, Map<number, PricedProduct>>
 
-/** A product the archive can be read through: which card, and which printing. */
 export type PricedProduct = PrintingKind & { cardId: number }
 
 /** A product placed on a card, and whether it is that card's own printing. */
@@ -93,44 +78,24 @@ export type BackfillDayResult = {
 
 export type PriceImportResult = {
   set: string
-  /** Price rows written: one per card per finish, so a set with foils has two. */
+  /** One row per card per finish. */
   imported: number
-  /** Distinct cards that got at least one price. Compare against the set size. */
   cards: number
   /**
-   * Feed rows that are not a single card of this set at all - sealed product,
-   * and the alternate printings (hyperspace, showcase, promo) that carry their
-   * own collector numbers.
-   *
-   * Routinely about half a set's listing and never worth acting on, which is
-   * why it is kept apart from `unmatched`: lumped together, the one number that
-   * does mean something was invisible inside the one that never does.
+   * Feed rows that are not a card of this set (sealed product, alternate printings).
+   * Kept apart from `unmatched` so the number that needs action is not buried.
    */
   otherPrintings: number
-  /**
-   * A card of this set, numbered normally, that the catalog has no row for.
-   *
-   * The only figure here that asks for action: it means the card import has
-   * not run since the set changed.
-   */
+  /** A normally numbered card of this set with no catalog row: the card import is stale. */
   unmatched: number
 }
 
-/**
- * tcgcsv answers 401 to Node's default agent string - undici sends a bare
- * `node`, and the host rejects it. Any descriptive value is accepted, and
- * naming the app is the polite half of the deal for a free feed.
- */
+// tcgcsv answers 401 to undici's default `node` user agent.
 const USER_AGENT = 'metanalysis/1.0 (Star Wars Unlimited meta analysis; price import)'
 
 /**
- * When the dump being served was built.
- *
- * The reading has to be stamped with the day the market was measured, not the
- * day we happened to fetch it. tcgcsv publishes once a day at around 20:00 UTC,
- * so an import at 06:00 always carries the *previous* day's numbers - stamped
- * with today's date they would sit one day to the right of the truth, and a
- * chart of them would be wrong by a day forever.
+ * Readings are stamped with the build time, not the fetch time: tcgcsv builds
+ * around 20:00 UTC, so a 06:00 import carries the previous day's market.
  */
 async function fetchPublishedAt(): Promise<DateTime> {
   const response = await fetch(`${TCGCSV_ROOT}/last-updated.txt`, {
@@ -158,18 +123,9 @@ async function fetchJson<T>(url: string): Promise<T[]> {
 }
 
 /**
- * The collector number, and the set size it counts against where one is given.
- *
- * Two forms are accepted and no others. `94/264` is what the expansions and the
- * earlier promo sets use; a bare `10` is what the promo groups from Jump to
- * Lightspeed onwards switched to, and rejecting those left five whole sets
- * unpriced with nothing on screen to say why.
- *
- * Anything else is refused on purpose. TCGplayer sells bases bundled with a
- * token, written `19/264 // T02`, and three such bundles share one collector
- * number - a looser parse makes the join ambiguous and prices a card off
- * whichever bundle happened to sort first. Those are paired by name instead,
- * where all three can point at the one base: see ProductRef.bundled.
+ * Accepts `94/264` (expansions, early promos) and bare `10` (promo groups from
+ * JTL on), nothing else. Base + token bundles (`19/264 // T02`) share one number
+ * three ways, so they are refused here and paired by name instead.
  */
 function collectorNumber(product: TcgProduct): { number: string; of: string } | null {
   const raw = product.extendedData?.find((field) => field.name === 'Number')?.value?.trim()
@@ -179,20 +135,14 @@ function collectorNumber(product: TcgProduct): { number: string; of: string } | 
   const numbered = /^(\d+)\/(\d+)$/.exec(raw)
   if (numbered) return { number: numbered[1].padStart(3, '0'), of: numbered[2] }
 
-  // No denominator to group by, so they all share one bucket - which is right:
-  // a group that numbers this way numbers every card in it this way.
   const bare = /^(\d+)$/.exec(raw)
   return bare ? { number: bare[1].padStart(3, '0'), of: '' } : null
 }
 
 /**
- * The collector number of each product, keyed by product id, for one set only.
- *
- * A tcgcsv group is not always one set: Twin Suns carries six products
- * numbered against a 64-card set alongside the 84 that are its own, and two of
- * those reuse a number the set already has. Keeping only the size the group
- * mostly counts against drops the strangers, which is right - they are priced
- * under their own group too.
+ * Collector numbers by product id, for the set the group mostly counts against.
+ * A group can carry strangers from another set (Twin Suns), some reusing a
+ * number; they are dropped here and priced under their own group.
  */
 function numbersInSet(products: TcgProduct[]): Map<number, string> {
   const all = products.flatMap((product) => {
@@ -200,16 +150,8 @@ function numbersInSet(products: TcgProduct[]): Map<number, string> {
     return collector ? [{ productId: product.productId, ...collector }] : []
   })
 
-  /*
-   * The bare form is a fallback for whole groups, never a second citizen
-   * alongside `n/total` inside one.
-   *
-   * In an expansion the numbered cards are the set and the bare ones are its
-   * hyperspace and showcase reprints, which outnumber them - so treating both
-   * as equals handed the set to the reprints and left two thirds of the cards
-   * unpriced. Where a group numbers its cards `10` it does so for all of them,
-   * and there is nothing to choose between.
-   */
+  // Bare numbers only count when the whole group uses them: in an expansion they
+  // are the hyperspace/showcase reprints, which outnumber the set itself.
   const numbered = all.filter((entry) => entry.of !== '')
   const parsed = numbered.length > 0 ? numbered : all
 
@@ -220,8 +162,7 @@ function numbersInSet(products: TcgProduct[]): Map<number, string> {
   const numbers = new Map<number, string>()
   const seen = new Set<string>()
   for (const entry of parsed) {
-    // Belt and braces: a repeat inside one set would otherwise reach the
-    // upsert as two rows on one key and fail the whole set's transaction.
+    // A repeated number would reach the upsert as two rows on one key and fail the set.
     if (!own || entry.of !== own[0] || seen.has(entry.number)) continue
     seen.add(entry.number)
     numbers.set(entry.productId, entry.number)
@@ -231,18 +172,11 @@ function numbersInSet(products: TcgProduct[]): Map<number, string> {
 }
 
 /**
- * A printing reduced to the four things either side can be recognised by.
- *
- * TCGplayer writes one product name and hangs everything else off the end of
- * it in brackets: `Mace Windu - Party Crasher (Top 8)`, `Armor of Fortune
- * (Foil)`, `Black One - Straight At Them (167)`. The bracket is a finish, a
- * printing tier, or a collector number depending on what is in it, and taking
- * it apart is what makes a promo group matchable - left whole, four tiers of
- * one card are four spellings of the same string; thrown away, they are one
- * key with four claimants.
+ * TCGplayer packs finish, tier or collector number into trailing brackets
+ * (`Mace Windu - Party Crasher (Top 8)`, `Black One (167)`); split apart so the
+ * printings of one name do not all collide on the same key.
  */
 type PrintingRef = {
-  /** Normalised the way the catalog is: see cardKey. */
   name: string
   foil: boolean
   tier: string
@@ -250,7 +184,6 @@ type PrintingRef = {
   number: string
 }
 
-/** One row of `card_prices` as it is built, before it is written. */
 type PriceRow = {
   cardId: number
   source: 'tcgplayer'
@@ -267,19 +200,14 @@ type PriceRow = {
 type ProductRef = PrintingRef & {
   productId: number
   /**
-   * Sold as a base plus a token, `Daimyo's Palace // Credit`.
-   *
-   * From Legends of the Force on, every base is printed back-to-back with one
-   * of three tokens and TCGplayer sells the three as three products, while the
-   * catalog knows one base. They are the same card to a deck builder, so they
-   * are allowed to share it - see pairPrintings.
+   * `Daimyo's Palace // Credit`: from LOF on, each base is sold as three products,
+   * one per token on its back, all of which are the one catalog base.
    */
   bundled: boolean
 }
 
 type CardRef = PrintingRef & {
   id: number
-  /** The catalog's number, padded, for the collector-number pass. */
   padded: string
   /** The name without its subtitle, which is how TCGplayer writes bases. */
   shortName: string
@@ -292,12 +220,8 @@ function alias(part: string): string {
 }
 
 /**
- * The printing tier a catalog row is, from wherever its set records it.
- *
- * Most write it at the end of `variant_type` behind the programme that awarded
- * it - `PQ Champion`, `Store Showdown Top 4`, and the programme is not
- * something TCGplayer records, so only the tail is read. Store Showdown instead
- * hangs it off the collector number as `2-C`.
+ * Most sets end `variant_type` with the tier after a programme TCGplayer does not
+ * record (`PQ Champion`); Store Showdown suffixes the number instead (`2-C`).
  */
 function cardTier(variantType: string, number: string): string {
   const label = variantType.trim().toLowerCase()
@@ -309,22 +233,14 @@ function cardTier(variantType: string, number: string): string {
   return (suffix && TIER_NUMBER_SUFFIXES[suffix]) || ''
 }
 
-/** The leading run of digits, unpadded, or '' where there is none. */
 function digits(raw: string | null | undefined): string {
   const found = /\d+/.exec(raw ?? '')
   return found ? String(Number(found[0])) : ''
 }
 
 function productRef(product: TcgProduct): ProductRef {
-  /*
-   * Every trailing bracket, not just the last one.
-   *
-   * Secrets of Power writes its gold run `Senator Chuchi - Voice for the
-   * Voiceless (Serialized) (Gold)`. Reading one bracket left `(Serialized)`
-   * stuck to the name, so it matched no card and the printing was dropped by
-   * accident rather than on purpose - and `Serialized Gold` is not a printing
-   * we quote, so now it is dropped on purpose.
-   */
+  // Every trailing bracket, not just the last: SEC writes `... (Serialized) (Gold)`,
+  // and one bracket left `(Serialized)` stuck to the name.
   let bare = product.name
   const brackets: string[] = []
   for (;;) {
@@ -345,22 +261,14 @@ function productRef(product: TcgProduct): ProductRef {
     name: cardKey(card),
     bundled: token !== undefined,
     foil,
-    // A numeric bracket is TCGplayer disambiguating two printings of one name,
-    // not a tier - it repeats the collector number.
+    // A numeric bracket only disambiguates two printings of one name: it repeats
+    // the collector number.
     tier: numeric ? '' : tier,
     number: digits(numeric ? tier : product.extendedData?.find((f) => f.name === 'Number')?.value),
   }
 }
 
-/**
- * Whether this product is a printing of the card or a different card entirely.
- *
- * The shop hangs six or seven printings off one name - hyperspace, prestige,
- * showcase, serialized - and only the first two are the same card to a reader
- * here. Prestige and serialized are chase printings whose price says nothing
- * about what the card costs, and letting them in would put a four-figure
- * serialized quote on a common. They stay out.
- */
+/** Only printings listed in PRINTINGS attach to a card as alternates; other tiers stay out. */
 function isPrinting(product: ProductRef): boolean {
   return printingOf(product.tier) !== undefined
 }
@@ -372,37 +280,24 @@ function printingOf(tier: string) {
 }
 
 /**
- * Which of a card's prices this product carries.
- *
- * Two eras to read, which is why the finish is taken from the product *and*
- * from the quote. Through Twilight the shop listed one product and quoted
- * `Normal` and `Foil` against it; from Jump to Lightspeed the foil is its own
- * product and the plain one carries no foil quote. Both end up at the same
- * four names.
+ * Finish is read from the product and the quote: through Twilight one product
+ * quoted `Normal` and `Foil`; from JTL the foil is its own product.
  */
 function printingVariant(printing: PrintingKind, finish: string): PriceVariant {
   const foil = printing.foil || finish === 'Foil'
 
-  /*
-   * The anchor is the card's own printing, whatever the shop calls it.
-   *
-   * Read absolutely this comes out wrong for the promo sets: the eight
-   * hyperspace promos of Spark of Rebellion are the card - the catalog has no
-   * plain twin for them - and labelling their only quote `Hyperspace` left
-   * them looking unpriced. A printing is alternate only when the card already
-   * has one of its own.
-   */
+  // The card's own printing is Standard whatever the shop calls it: SOR's
+  // hyperspace promos have no plain twin, and labelling them `Hyperspace` left
+  // them looking unpriced.
   if (printing.anchor) return foil ? 'Standard Foil' : DEFAULT_VARIANT
 
   const named = printingOf(printing.printing)
   if (!named) return DEFAULT_VARIANT
 
-  // Only where the shop sells the printing in two finishes; a showcase is
-  // always foil, and a separate foil name for it would say nothing.
+  // Showcase is always foil, so it has no separate foil name.
   return (named.foils && foil ? (named.foil ?? named.plain) : named.plain) as PriceVariant
 }
 
-/** What a product is a printing of, kept once so the backfill can reuse it. */
 export type PrintingKind = { printing: string; foils: boolean; foil: boolean; anchor: boolean }
 
 const printingKind = (ref: PrintingRef, anchor: boolean): PrintingKind => {
@@ -416,14 +311,9 @@ const printingKind = (ref: PrintingRef, anchor: boolean): PrintingKind => {
 }
 
 /**
- * Which product is which card, decided by the most specific agreement first.
- *
- * Three keys, tried in order, each requiring the name to agree as well: the
- * collector number, the printing tier, then the bare name. A claim is only
- * made when exactly one unclaimed product and exactly one unclaimed card share
- * the key - an ambiguous key leaves both alone rather than pairing them off in
- * whatever order the feed happened to arrive in, which is the difference
- * between a card with no price and a card with the wrong one.
+ * Pairs on collector number, then tier, then bare name (the name must agree in
+ * each). A pair is made only when exactly one product and one card share a key:
+ * an ambiguous key leaves both unpriced rather than wrongly priced.
  */
 function pairPrintings(
   products: ProductRef[],
@@ -463,23 +353,15 @@ function pairPrintings(
         const productsHere = byKey.get(handle)
         if (cardsHere.length !== 1 || productsHere === undefined) continue
 
-        // The one exception to one-for-one: a base and its three token pairings
-        // are one card, so all three products point at it and the cheapest is
-        // taken later.
+        // A base's token bundles all point at the one card; the cheapest wins later.
         if (productsHere.length > 1 && productsHere.every((product) => product.bundled)) {
           for (const product of productsHere) paired.set(product.productId, cardsHere[0].id)
           takenCard.add(cardsHere[0].id)
           continue
         }
 
-        /*
-         * Otherwise the plain printing anchors the card and the foil is left
-         * for the pass that attaches printings. A weekly-play group lists
-         * `Armor of Fortune` and `Armor of Fortune (Foil)` under one name with
-         * no number to tell them apart; treated as rivals they cancel out and
-         * the whole set goes unpriced, which is how forty cards of Secrets of
-         * Power lost their price.
-         */
+        // The plain product anchors the card and the foil waits for the printings
+        // pass; as rivals, `X` and `X (Foil)` cancel out and leave the set unpriced.
         const plain = productsHere.filter((product) => !product.foil)
         const chosen = productsHere.length === 1 ? productsHere[0] : plain.length === 1 && plain[0]
         if (!chosen) continue
@@ -493,17 +375,12 @@ function pairPrintings(
   return paired
 }
 
-/** The two finishes the feed quotes against a product. */
 const isFinish = (name: string): boolean => name === 'Normal' || name === 'Foil'
 
 /**
- * The 7z on PATH, whichever of its names this machine ships.
- *
- * The archive uses PPMd, which no JavaScript 7z implementation handles, so the
- * decoding is shelled out. The name is not settled across distributions: the
- * production image installs Alpine's `p7zip`, which gives `7z`, while a modern
- * Arch or Debian box may only have `7zz` from the `7zip` package. All of them
- * take the same arguments, so the first one that answers wins.
+ * The archive is PPMd, which no JavaScript 7z decoder handles, so it is shelled
+ * out. The binary is `7z` (Alpine p7zip, used in production) or `7zz` (Arch,
+ * Debian 7zip) depending on the distribution; all take the same arguments.
  */
 async function sevenZip(): Promise<string> {
   for (const candidate of ['7z', '7zz', '7za', '7zr']) {
@@ -519,7 +396,6 @@ async function sevenZip(): Promise<string> {
   throw new Error('No 7z binary on PATH: install p7zip (Alpine, Debian) or 7zip (Arch)')
 }
 
-/** The prices of one archived day, by group, straight off the 7z. */
 async function readArchivedDay(day: string, groupIds: number[]): Promise<Map<number, TcgPrice[]>> {
   const binary = await sevenZip()
   const workspace = await mkdtemp(join(tmpdir(), 'swu-prices-'))
@@ -535,8 +411,7 @@ async function readArchivedDay(day: string, groupIds: number[]): Promise<Map<num
     const archive = join(workspace, 'day.7z')
     await writeFile(archive, Buffer.from(await response.arrayBuffer()))
 
-    // Only this game's groups are unpacked: a day holds every game TCGplayer
-    // sells, some four thousand files, and we want thirty of them.
+    // A day holds every game TCGplayer sells; unpack only this one.
     await run(binary, ['x', '-y', `-o${workspace}`, archive, `${day}/${SWU_CATEGORY}/*`])
 
     const root = join(workspace, day, String(SWU_CATEGORY))
@@ -557,13 +432,8 @@ async function readArchivedDay(day: string, groupIds: number[]): Promise<Map<num
 
 export default class PriceManager {
   /**
-   * The sets worth asking for prices on: the ones the catalog actually holds.
-   *
-   * Driven from our own sets rather than from TCGplayer's groups, because the
-   * two only agree on the expansions. Every promo set is filed under a
-   * different code on each side - `SOROP` here is `SOR-WPP` there - so the
-   * pairing is the table in #constants/price_sets, and a set with no certain
-   * pair is left unpriced rather than guessed at.
+   * Driven from our sets, not TCGplayer's groups: promo codes differ on each side
+   * (`SOROP` vs `SOR-WPP`), so the pairing is the table in #constants/price_sets.
    */
   async targets(sets?: string[]): Promise<PriceTarget[]> {
     const groups = await fetchJson<TcgGroup>(`${TCGCSV}/${SWU_CATEGORY}/groups`)
@@ -577,9 +447,8 @@ export default class PriceManager {
     return known.flatMap((set) => {
       if (wanted?.length && !wanted.includes(set)) return []
 
-      // A set with no certain group stays unpriced; the groups that cannot be
-      // matched by number are still imported, by name instead. A set can point
-      // at several groups, and then it is imported once against each.
+      // A set with no certain group stays unpriced rather than guessed at; one
+      // mapped to several groups is imported once against each.
       return priceGroupCodes(set).flatMap((code) => {
         const groupId = groupIds.get(code)
         return groupId === undefined ? [] : [{ set, groupId, groupCode: code }]
@@ -615,13 +484,8 @@ export default class PriceManager {
       const placed = cardOf.get(price.productId)
       const ref = refOf.get(price.productId)
       if (placed === undefined || ref === undefined || !isFinish(price.subTypeName)) {
-        /*
-         * Only a product numbered against this set can say "the catalog is
-         * missing a card". Everything else that failed to pair is a reprint, a
-         * sealed box, or - in the groups TCGplayer builds by merging several of
-         * swu-db's sets - a sibling set's card, and counting those would raise
-         * an alarm on every run about nothing.
-         */
+        // Only a product numbered against this set means a missing catalog card;
+        // reprints, sealed boxes and sibling sets' cards would alarm on every run.
         if (numberedHere.has(price.productId) && isFinish(price.subTypeName)) unmatched += 1
         else otherPrintings += 1
         continue
@@ -642,14 +506,8 @@ export default class PriceManager {
         fetchedAt,
       }
 
-      /*
-       * One card can be reached through several products - a base sold with
-       * each of its three tokens - and they would arrive at the upsert on one
-       * key and fail the whole set. The cheapest wins rather than the first:
-       * they are the same card to own, so the honest quote is what it takes to
-       * get one, and first-wins would otherwise report whichever the feed
-       * happened to list first.
-       */
+      // Several products can reach one card (a base with three tokens) and would
+      // collide in the upsert. The cheapest wins: it is what one copy costs.
       const slot = `${cardId}|${variant}`
       const held = bySlot.get(slot)
       if (held) {
@@ -666,13 +524,8 @@ export default class PriceManager {
       const trx = transactionService.getTransaction()
       await CardPrice.updateOrCreateMany(['cardId', 'source', 'variant'], rows, { client: trx })
 
-      /*
-       * The same readings, kept by day, so a price can be plotted.
-       *
-       * Only the two figures a chart is drawn from: the whole row would be a
-       * copy of the table above for no reader's benefit, and this one grows by
-       * every priced printing every day.
-       */
+      // Daily history for the price chart: only the two figures it plots, since
+      // this table grows by every priced printing every day.
       const day = fetchedAt.startOf('day')
       await CardPricePoint.updateOrCreateMany(
         ['cardId', 'source', 'variant', 'day'],
@@ -697,10 +550,6 @@ export default class PriceManager {
     }
   }
 
-  /**
-   * productId to cardId, for every target set. Built once per backfill: it
-   * costs one request per set and is the same answer for every archived day.
-   */
   async buildIndex(targets: PriceTarget[]): Promise<PriceIndex> {
     const index: PriceIndex = new Map()
 
@@ -708,8 +557,7 @@ export default class PriceManager {
       const products = await fetchJson<TcgProduct>(
         `${TCGCSV}/${SWU_CATEGORY}/${target.groupId}/products`
       )
-      // Merged rather than set: several of our sets can share one group, and
-      // assigning would leave the group holding only the last set's cards.
+      // Merged, not replaced: several of our sets can share one group.
       const forGroup = index.get(target.groupId) ?? new Map<number, PricedProduct>()
       const refs = new Map(products.map((p) => [p.productId, productRef(p)]))
       for (const [productId, placed] of await this.pairGroup(target, products)) {
@@ -735,24 +583,15 @@ export default class PriceManager {
   }
 
   /**
-   * One archived day, written to the history only.
-   *
-   * Never to `card_prices`: that table answers "what does this cost today", and
-   * a backfill walking forward through last month would leave it holding a
-   * price from whenever the loop happened to end.
+   * Writes the history only, never `card_prices`: that holds today's price, and a
+   * backfill would leave it at whichever day the loop ended on.
    */
   async importArchivedDay(day: string, index: PriceIndex): Promise<BackfillDayResult> {
     const byGroup = await readArchivedDay(day, [...index.keys()])
     const stamp = DateTime.fromISO(day)
 
-    /*
-     * One row per card, printing and day, and the cheapest product wins.
-     *
-     * The same rule the live import follows, and for the same reason: a base is
-     * sold bundled with each of its three tokens, so three products carry the
-     * one card's plain price. Written straight out they collide on the history
-     * table's own key and the whole backfill fails on the first base it meets.
-     */
+    // Cheapest product wins per card, printing and day, as in importSet: a base's
+    // three token bundles would otherwise collide on the history key.
     const bySlot = new Map<
       string,
       { market: number | null; low: number | null; cardId: number; variant: PriceVariant }
@@ -810,13 +649,9 @@ export default class PriceManager {
   }
 
   /**
-   * Which product is which card, for one set inside one group.
-   *
-   * The collector-number pass runs first and only where the group's numbering
-   * can be trusted; whatever it leaves unpaired falls through to the tier and
-   * the name. That order is why a numbered group still gets the stragglers -
-   * the three cards whose number TCGplayer files differently from swu-db were
-   * unpriced for no better reason than that nothing looked at them twice.
+   * Collector numbers first, only where the group's numbering is trusted; what
+   * that leaves unpaired falls through to tier and name, so cards TCGplayer
+   * numbers differently from swu-db still get a price.
    */
   private async pairGroup(
     target: PriceTarget,
@@ -850,19 +685,9 @@ export default class PriceManager {
       anchor(productId, cardId)
     }
 
-    /*
-     * The card's other printings, once it is known which card it is.
-     *
-     * The hyperspace art and - since Jump to Lightspeed - the foil are their
-     * own products with their own collector numbers, so nothing above reaches
-     * them; they are the same card, and a reader wants all four prices next to
-     * each other. They are found by the name the placed product already
-     * carries, which is why this runs last: it needs an anchor, not a guess.
-     *
-     * A name that placed two different cards anchors nothing - four prize
-     * tiers of one promo look alike here - so it is dropped rather than
-     * guessed at, same rule as everywhere else.
-     */
+    // Hyperspace and (since JTL) foil printings are separate products with their
+    // own numbers, so they attach by the anchored product's name; this needs the
+    // anchors, hence last. A name anchored to two different cards attaches nothing.
     const anchored = new Map<string, number | null>()
     for (const ref of refs) {
       const cardId = paired.get(ref.productId)?.cardId
@@ -881,27 +706,9 @@ export default class PriceManager {
   }
 
   /**
-   * The catalog's side of the pairing.
-   *
-   * The judge filter is the one place a group is allowed to reject a card
-   * outright, and it earns that: `Takedown` is one card of Store Showdown and
-   * one of its judge sheet, numbered 1 on both, and the two groups list it at
-   * the same number too. Nothing but the judgeness tells them apart, and
-   * getting it wrong prices a judge promo off a prize card. It only applies
-   * where a set is spread over several groups - a set with one group has
-   * nowhere else its cards could go.
-   */
-  /**
-   * Card names this group cannot settle on the name alone, because more than
-   * one of our sets keeps a card by that name in it.
-   *
-   * Event Exclusive Promos holds one `Darth Vader - Dark Lord of the Sith`;
-   * both the event set and the 2025 promos have a card of that name, and each
-   * is imported against the group on its own, so a bare name hands the same
-   * product to both - and the showcase promo, worth three figures, took the
-   * event card's price. Where a name is contested like this the number or the
-   * tier has to agree; where it is not, the name is the only thing left and it
-   * is what prices the last few cards of the small groups.
+   * Names another of our sets also uses in this group, so the name alone cannot
+   * settle them and number or tier must agree; otherwise one product priced both
+   * an event card and a three-figure showcase promo of the same name.
    */
   private async contestedNames(target: PriceTarget): Promise<Set<string>> {
     const rivals = [...(await this.knownSets())].filter(
@@ -926,6 +733,10 @@ export default class PriceManager {
     return names
   }
 
+  /**
+   * Where a set spans several groups, judge promos pair only with the judge
+   * group: `Takedown` is number 1 in both Store Showdown and its judge sheet.
+   */
   private async cardRefs(set: string, groupCode: string): Promise<CardRef[]> {
     const trx = transactionService.getTransaction()
     const result = await trx.rawQuery(
