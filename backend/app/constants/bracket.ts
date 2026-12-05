@@ -5,6 +5,54 @@
 export type Pairing<K> = { players: [K | null, K | null]; winner: K | null }
 
 /**
+ * How many players went through an event's first cut, or null when it had none.
+ *
+ * The first cut is the one that decided who was still playing for something:
+ * day 2 at an event played over two days, the top cut everywhere else. Both are
+ * read off the rounds rather than the declared structure, which has named the
+ * wrong number of day-1 rounds: the declared top cut stands in only where the
+ * rounds show no cut at all, as when its pairings were never published.
+ */
+export function firstCut<K>(rounds: Pairing<K>[][], structure: string): number | null {
+  const bracket = bracketStart(rounds)
+  const halved = firstHalvingRound(rounds)
+
+  // At a small event the bracket comes first: twelve players into a top 8 is no
+  // halving, and the first round that halves is the semifinal.
+  if (bracket !== null && (halved === null || bracket <= halved)) return rounds[bracket].length * 2
+  if (halved !== null) return playersIn(rounds[halved])
+
+  return declaredTop(structure)
+}
+
+/**
+ * The first round that paired at most half of the players the round before it
+ * did. Swiss rounds lose players a few at a time, to drops; only a cut halves
+ * the room, and day 2 looks like any other swiss round in every other respect.
+ */
+function firstHalvingRound<K>(rounds: Pairing<K>[][]): number | null {
+  for (let i = 1; i < rounds.length; i++) {
+    if (playersIn(rounds[i]) * 2 <= playersIn(rounds[i - 1])) return i
+  }
+  return null
+}
+
+function playersIn<K>(round: Pairing<K>[]): number {
+  const players = new Set<K>()
+  for (const pairing of round) {
+    for (const player of pairing.players) {
+      if (player !== null) players.add(player)
+    }
+  }
+  return players.size
+}
+
+function declaredTop(structure: string): number | null {
+  const match = /Top\s*(\d+)/i.exec(structure)
+  return match ? Number(match[1]) : null
+}
+
+/**
  * Where the single-elimination top cut begins, or null when an event has none.
  *
  * Read off the shape of the rounds rather than their names: melee calls most
@@ -86,4 +134,19 @@ export function bracketRanks<K>(
   const finished = players.sort((a, b) => out.get(a)! - out.get(b)! || rank.get(a)! - rank.get(b)!)
 
   return new Map(finished.map((player, i) => [player, pool[i]]))
+}
+
+/** A match as stored, one row per real match (`original`), read back as a pairing. */
+export type StoredMatch = {
+  entry_id: number | null
+  opponent_entry_id: number | null
+  winner: string
+}
+
+export function storedPairing(row: StoredMatch): Pairing<number> {
+  let winner: number | null = null
+  if (row.winner === 'player') winner = row.entry_id
+  if (row.winner === 'opponent') winner = row.opponent_entry_id
+
+  return { players: [row.entry_id, row.opponent_entry_id], winner }
 }

@@ -155,15 +155,19 @@ una per lato. La vittoria di un mazzo è la sconfitta di un altro, quindi la
 media di tutto il campo è il 50% per costruzione. Tirare verso il 50% non è
 un'assunzione, è un fatto.
 
-Per il **Top 8** questa simmetria non esiste: la media del campo è più o meno
-`8 / dimensione media dei tornei`, che è molto lontana dal 50%. Tirare verso il
-50% avrebbe promosso ogni mazzo che non ha mai tagliato. Quindi ha un campo
-tutto suo, calcolato sulle conversioni vere.
+Per il **Taglio %** questa simmetria non esiste, e non esiste nemmeno un'unica
+media del campo: un mazzo portato soprattutto in tornei piccoli, dove il taglio
+è largo, ha per forza una quota più alta di uno portato ai Regional. Tirare verso
+il 50% avrebbe promosso ogni mazzo che non ha mai tagliato, e tirare verso la
+media del campo avrebbe premiato chi gioca nei tornei piccoli. Quindi ogni mazzo
+è tirato verso **il proprio atteso**, cioè quanto avrebbe passato il taglio un
+mazzo qualsiasi negli stessi tornei; la forza la dà, come sempre, quanto i mazzi
+si discostano davvero dal proprio atteso.
 
 ### Dove lo vedi
 
 - **Vittorie %** nella classifica (sotto c'è sempre la grezza).
-- **Top 8 %** nella classifica.
+- **Taglio %** nella classifica, nei giocatori e in *Meta nel tempo*.
 - **Percentuale di vittorie** in *Meta nel tempo*, settimana per settimana.
 - **Partite vinte senza** in *Utilizzo carta*, archetipo per archetipo.
 - Le due liste di carte nella dashboard.
@@ -330,30 +334,49 @@ di partenza restano quelli dell'ambito: cambia solo quanto pesa ogni avversario.
 
 ### Cosa non entra
 
-Il **Top 8 %** è informativo e ordinabile, ma non entra in nessuna delle due:
+Il **Taglio %** è informativo e ordinabile, ma non entra in nessuna delle due:
 dipende troppo da quali eventi un mazzo è stato portato, ed è la colonna che il
 filtro *Piazzamento* rende priva di senso.
 
 ---
 
-## Il Top 8 %
+## Il Taglio %
 
-Delle iscrizioni di quel mazzo a eventi **abbastanza grandi da avere un vero
-taglio**, quante hanno chiuso nei primi otto.
+Delle iscrizioni di quel mazzo, quante hanno **passato il primo taglio** del loro
+torneo. Il taglio è quello che ogni torneo ha avuto davvero, letto dai suoi turni:
 
-Gli eventi piccoli sono esclusi perché in una sala da poche persone il top 8 lo
-fa metà dei presenti: contarli direbbe a quali eventi un mazzo è stato portato,
-non quanto è buono. La soglia è la dimensione minima sotto cui il taglio non è
-una selezione ma la presenza.
+- **il day 2** nei tornei di due giorni: il primo turno in cui i giocatori
+  accoppiati si riducono almeno della metà rispetto al turno prima. I turni
+  svizzeri perdono giocatori pochi alla volta, per i ritiri; solo un taglio
+  dimezza la sala. Il numero di turni del day 1 dichiarato nella struttura non
+  si usa, perché a volte è sbagliato;
+- **la top cut** negli altri: il tabellone a eliminazione riconosciuto dalla sua
+  forma (una partita, poi due, poi quattro, ognuna fra vincitori della
+  precedente), perché melee spesso chiama quei turni come quelli svizzeri. Se il
+  tabellone comincia prima del primo dimezzamento, come in un torneo da 12
+  persone con top 8, vale il tabellone;
+- **la top dichiarata** nella struttura, solo se nei turni non c'è nessun taglio,
+  come quando gli abbinamenti della fase finale non sono stati pubblicati.
 
-**Il metro non è né il 50% né il 100%: è la media del campo**, che vale circa
-`8 / dimensione media dei tornei`. Con tornei da qualche centinaio di persone
-è un numero a una cifra. Letto in assoluto sembra sempre misero; letto sul metro
-giusto dice molto — il doppio della media è un mazzo che converte, la metà è un
-mazzo che riempie gli swiss.
+Chi l'ha passato si riconosce dalla classifica finale, che mette tutti quelli
+del taglio sopra tutti gli altri. Il taglio si misura all'import e si salva col
+torneo.
 
-Il numero grande è la stima smussata (col suo campo, non col 50%: vedi sopra);
-sotto ci sono la grezza e il numero di iscrizioni su cui poggia.
+Contano solo i tornei finiti, con un taglio che lascia fuori almeno metà della
+sala, e le iscrizioni con una posizione in classifica. In un torneo da 12 persone
+con top 8 passare il taglio è la norma, e contarlo direbbe a quali eventi è stato
+portato il mazzo, non quanto è buono.
+
+**Il metro non è né il 50% né il 100%: è l'atteso.** Per ogni iscrizione è
+`posti nel taglio / iscritti`, la probabilità di passarlo per un mazzo scelto a
+caso; sommato sulle iscrizioni del mazzo dà quante ne sarebbero dovute passare.
+Sul campo intero l'atteso e la quota vera coincidono per costruzione, perché in
+ogni torneo passano esattamente i posti del taglio.
+
+Il numero grande è la stima smussata verso il proprio atteso (vedi sopra); sotto
+ci sono l'atteso, la grezza e il numero di iscrizioni su cui poggia. La colonna
+si ordina per **quota smussata diviso atteso**: a parità di quota, vale di più
+quella ottenuta nei tornei dove il taglio era più stretto.
 
 > Col filtro **Piazzamento** attivo questa colonna perde significato: quel
 > filtro tiene solo le iscrizioni che hanno tagliato, quindi numeratore e

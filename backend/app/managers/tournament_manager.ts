@@ -9,7 +9,7 @@ import { equals } from '#managers/filters'
 import type { ModifierMap } from '#managers/modifiers'
 import type { ListSort } from '#constants/list_query'
 import { FORMATS } from '#constants/tournaments'
-import { bracketRanks } from '#constants/bracket'
+import { bracketRanks, firstCut, type Pairing } from '#constants/bracket'
 import {
   SET_IN_ORDER,
   aspectSql,
@@ -319,6 +319,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
         meleeLink: data.tournament.meleeLink,
         format: data.tournament.format,
         finished: data.tournament.finished ?? true,
+        cutSize: firstCut(pairingsOf(data), data.tournament.structure ?? ''),
         date: DateTime.fromFormat(data.tournament.date, 'yyyy-MM-dd'),
         ...(organizer ? { organizerId: organizer.id } : {}),
       },
@@ -415,21 +416,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
       }
     }
 
-    const seat = (name: string) => (name && name !== 'BYE' ? name : null)
-    const finished = bracketRanks(
-      data.rounds.map((round) =>
-        round.matches.map((match) => ({
-          players: [seat(match.player1.name), seat(match.player2.name)] as [
-            string | null,
-            string | null,
-          ],
-          winner: [match.player1.name, match.player2.name].includes(match.winner)
-            ? match.winner
-            : null,
-        }))
-      ),
-      (name) => drafts.get(name)?.rank ?? null
-    )
+    const finished = bracketRanks(pairingsOf(data), (name) => drafts.get(name)?.rank ?? null)
     for (const [name, rank] of finished ?? []) drafts.get(name)!.rank = rank
 
     return drafts
@@ -628,4 +615,16 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
       ]
     })
   }
+}
+
+/** The rounds as pairings of player names; a bye's empty seat is null. */
+function pairingsOf(data: ScrapedTournamentData): Pairing<string>[][] {
+  const seat = (name: string) => (name && name !== 'BYE' ? name : null)
+
+  return data.rounds.map((round) =>
+    round.matches.map((match) => ({
+      players: [seat(match.player1.name), seat(match.player2.name)],
+      winner: [match.player1.name, match.player2.name].includes(match.winner) ? match.winner : null,
+    }))
+  )
 }

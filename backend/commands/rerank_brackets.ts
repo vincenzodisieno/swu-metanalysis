@@ -1,15 +1,10 @@
 import { BaseCommand, flags } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
 import db from '@adonisjs/lucid/services/db'
-import { bracketRanks, type Pairing } from '#constants/bracket'
+import { bracketRanks, storedPairing, type StoredMatch } from '#constants/bracket'
 
 type RoundCount = { tournament_id: number; round_id: number; matches: number }
-type MatchRow = {
-  round_id: number
-  entry_id: number | null
-  opponent_entry_id: number | null
-  winner: 'player' | 'opponent' | 'draw'
-}
+type MatchRow = StoredMatch & { round_id: number }
 
 /**
  * Applies to the archive what the import now does on the way in: the top cut
@@ -79,17 +74,7 @@ export default class RerankBrackets extends BaseCommand {
       const changes: { id: number; rank: number }[] = []
       let events = 0
       for (const [tournamentId, tail] of tails) {
-        const rounds: Pairing<number>[][] = tail.map((roundId) =>
-          (matchesByRound.get(roundId) ?? []).map((row) => ({
-            players: [row.entry_id, row.opponent_entry_id],
-            winner:
-              row.winner === 'player'
-                ? row.entry_id
-                : row.winner === 'opponent'
-                  ? row.opponent_entry_id
-                  : null,
-          }))
-        )
+        const rounds = tail.map((roundId) => (matchesByRound.get(roundId) ?? []).map(storedPairing))
 
         const finished = bracketRanks(rounds, (id) => rankOf.get(id) ?? null)
         const moved = [...(finished ?? [])].filter(([id, rank]) => rankOf.get(id) !== rank)

@@ -292,11 +292,14 @@
 			bucket: point.bucket,
 			matches: point.matches,
 			metric,
-			value: metric === 'share' ? point.metaPercentage : point.winPercentage,
+			value: seriesOf(deck, metric)[hovered.index] ?? null,
 			// The plotted win rate is shrunk toward the field, so the record it was
 			// computed from is worth having next to it - the same pairing the meta
 			// table draws under its own win column.
-			raw: metric === 'win' ? point.rawWinPercentage : null
+			raw: metric === 'win' ? point.rawWinPercentage : null,
+			// A week with a two-day event in it has a far lower cut rate for everyone;
+			// what the deck's events made likely is the only way to read the point.
+			expected: metric === 'conversion' ? point.expectedConversionPercentage : null
 		};
 	}
 
@@ -583,11 +586,14 @@
 										{periodLabel(point.bucket)} ·
 										{METRICS.find((entry) => entry.id === point.metric)?.label() ?? ''}
 										{m.trend_point_detail({
-											value: point.value === null ? '—' : format(point.value),
+											value: point.value === null ? '—' : formatOf(point.metric)(point.value),
 											matches: point.matches
 										})}
 										{#if point.raw !== null}
 											· {m.trend_point_raw({ value: format(point.raw) })}
+										{/if}
+										{#if point.expected !== null}
+											· {m.meta_conversion_expected({ expected: point.expected.toFixed(1) })}
 										{/if}
 									</span>
 								{:else}

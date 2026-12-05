@@ -164,9 +164,13 @@
 		win: (deck) => deck.winPercentage,
 		metaWin: (deck) => deck.metaWinPercentage,
 		meta: (deck) => deck.metaPercentage,
-		// The shrunk rate, not the raw one: a deck taken to a single event and cut
-		// once is a 100% converter on the raw number and would head the table.
-		conversion: (deck) => deck.conversionPercentage ?? -1,
+		// How far the shrunk rate clears what the deck's own events made likely: the
+		// rate alone puts whatever was played at small events first, and the raw one
+		// makes a deck taken to a single event and cut once a 100% converter.
+		conversion: (deck) =>
+			deck.conversionPercentage === null || !deck.expectedConversionPercentage
+				? -1
+				: deck.conversionPercentage / deck.expectedConversionPercentage,
 		relevance: (deck) => deck.metaRelevance
 	};
 
@@ -376,6 +380,7 @@
 		{ label: m.csv_games_win(), value: (deck) => deck.gameWinPercentage },
 		{ label: m.csv_meta(), value: (deck) => deck.metaPercentage },
 		{ label: m.csv_conversion(), value: (deck) => deck.conversionPercentage },
+		{ label: m.csv_conversion_expected(), value: (deck) => deck.expectedConversionPercentage },
 		{ label: m.csv_relevance(), value: (deck) => deck.metaRelevance }
 	];
 
@@ -571,8 +576,9 @@
 
 {#snippet conversionCell(deck: DeckScore)}
 	<!-- Grey where it rests on a handful of entries: a deck taken to two big
-		 events and cut once is not a 50% converter. The entry count is shown
-		 rather than hidden, because that is the whole of the caveat. -->
+		 events and cut once is not a 50% converter. The expected rate sits under
+		 it because it is what the rate is read against, and the entry count
+		 because that is the whole of the caveat. -->
 	{#if deck.conversionPercentage === null}
 		<span class="text-muted-foreground">—</span>
 	{:else}
@@ -580,7 +586,12 @@
 			<span class="tabular-nums {weakClass(deck.conversionEntries, minConversionEntries)}">
 				{deck.conversionPercentage.toFixed(1)}%
 			</span>
-			<span class="text-sm text-muted-foreground tabular-nums">
+			<span class="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+				{m.meta_conversion_expected({
+					expected: (deck.expectedConversionPercentage ?? 0).toFixed(1)
+				})}
+			</span>
+			<span class="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
 				{m.meta_conversion_detail({
 					raw: (deck.rawConversionPercentage ?? 0).toFixed(1),
 					entries: deck.conversionEntries
@@ -697,6 +708,11 @@
 					value={deck.conversionPercentage === null
 						? '—'
 						: `${deck.conversionPercentage.toFixed(1)}%`}
+					sample={deck.expectedConversionPercentage === null
+						? undefined
+						: m.meta_conversion_expected({
+								expected: deck.expectedConversionPercentage.toFixed(1)
+							})}
 					valueClass={deck.conversionPercentage === null
 						? ''
 						: weakClass(deck.conversionEntries, minConversionEntries)}

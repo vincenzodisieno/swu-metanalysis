@@ -12,6 +12,29 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.28.0] - 2026-12-05
+
+### Cambiato
+
+- **Il Top 8 % diventa Taglio %.** Arrivare fra i primi otto riesce a metà della
+  sala in un torneo da 16 persone e a uno su cento in uno da 800, quindi la
+  vecchia colonna metteva insieme cose che non si possono confrontare. Ora conta
+  quante iscrizioni passano il **primo taglio vero** del loro torneo: la top cut,
+  che sia una top 4, una top 8 o una top 16, e il **day 2** nei tornei di due
+  giorni. Sotto il numero c'è l'**atteso**, cioè quanto spesso passerebbe il
+  taglio un mazzo qualsiasi negli stessi tornei, ed è contro quello che si legge:
+  un 20% con un atteso del 13% è ottimo. Ordinando la colonna va in cima chi
+  supera di più il proprio atteso.
+- Lo stesso vale per la colonna dei **giocatori**, per *Passa il taglio* nella
+  pagina della **carta** e per il grafico di **Meta nel tempo**, dove passando su
+  un punto si legge l'atteso di quella settimana. Il palmarès dei piloti resta
+  fatto di Top 8 e titoli.
+
+### Corretto
+
+- **Meta nel tempo**: passando su un punto del grafico del taglio o del numero di
+  mazzi compariva la percentuale di vittorie invece del valore di quel grafico.
+
 ## [1.27.2] - 2026-12-02
 
 ### Corretto

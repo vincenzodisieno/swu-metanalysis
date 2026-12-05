@@ -774,12 +774,14 @@ export class SignInSchema extends BaseModel {
 }
 
 export class TournamentSchema extends BaseModel {
-  static $columns = ['country', 'createdAt', 'date', 'finished', 'format', 'id', 'location', 'meleeLink', 'organizerId', 'players', 'set', 'structure', 'type', 'updatedAt'] as const
+  static $columns = ['country', 'createdAt', 'cutSize', 'date', 'finished', 'format', 'id', 'location', 'meleeLink', 'organizerId', 'players', 'set', 'structure', 'type', 'updatedAt'] as const
   $columns = TournamentSchema.$columns
   @column()
   declare country: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare cutSize: number | null
   @column.date()
   declare date: DateTime
   @column()

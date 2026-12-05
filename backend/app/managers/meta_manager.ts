@@ -170,7 +170,7 @@ export type ArchetypePilot = {
   wins: number
   losses: number
   draws: number
-  /** Top 8 finishes and titles, at events big enough to have a cut; see CUT_FIELD. */
+  /** Top 8 finishes and titles, from 16 players up; see PALMARES_EVENT. */
   top8: number
   titles: number
   /** Best finish at a finished event, whatever its size. Null where none finished. */
@@ -220,13 +220,13 @@ export type CardMetaSummary = {
   /** The same measure over the decks that left the card out; see cardSummary. */
   withoutWinPercentage: number | null
   delta: number | null
-  /** Entries at events big enough to have a cut, and the ones that made it. */
+  /** Entries of decks running the card at events with a cut (AT_CUT), and the ones through. */
   conversionEntries: number
   conversionMade: number
   rawConversionPercentage: number | null
   conversionPercentage: number | null
-  /** The field's rate over those same events, the baseline the above is read against. */
-  fieldConversionPercentage: number | null
+  /** What a deck nobody chose would have converted at the same events: the baseline. */
+  expectedConversionPercentage: number | null
 }
 
 export type CardTrend = {
@@ -398,10 +398,12 @@ export type TrendPoint = {
   winPercentage: number | null
   rawWinPercentage: number | null
   /**
-   * Entries that made the cut, shrunk like the win rate; only events big enough to have
-   * one (CUT_FIELD). Null where the archetype was at no such event that period.
+   * Entries that went through their event's cut, shrunk toward the expected rate below;
+   * see AT_CUT. Null where the archetype was at no such event that period.
    */
   conversionPercentage: number | null
+  rawConversionPercentage: number | null
+  expectedConversionPercentage: number | null
   conversionEntries: number
 }
 
@@ -464,11 +466,14 @@ export type DeckScore = {
   /** The label the meta win rate reads as; see bandOf. */
   band: Band
   /**
-   * Top-8 entries over entries at events big enough for a cut, shrunk toward the field's
-   * rate. Null where only small events: not the same as "never converted".
+   * Entries that went through their event's first cut, over entries at events with one
+   * (AT_CUT), shrunk toward the expected rate below. Null where the archetype was at no
+   * such event: not the same as "never converted".
    */
   conversionPercentage: number | null
   rawConversionPercentage: number | null
+  /** What a deck nobody chose would have converted at the same events; see CUT_ODDS. */
+  expectedConversionPercentage: number | null
   conversionEntries: number
 }
 
@@ -536,6 +541,9 @@ const shift = (interval: [number, number], by: number): [number, number] => [
 /** The separator cannot occur in a card name, so two pairs never share a key. */
 export const archetypeKey = (leader: string, base: string) => `${leader}||${base}`
 
+/** archetypeKey over any number of columns, so a period can lead the key. */
+const groupKey = (values: string[]) => values.join('||')
+
 const UNKNOWN_LABEL = 'Unknown'
 
 function gameRecord(row: Record<string, unknown>): GameRecord {
@@ -554,14 +562,41 @@ function gameRecord(row: Record<string, unknown>): GameRecord {
 }
 
 /**
- * A top 8 is a cut only from 16 players up: at a 12-player store event half the room
- * makes it, which says more about the event than the deck.
+ * An entry counts toward the cut rate at a finished event whose first cut left at least
+ * half of the room out (see firstCut): where most of the room goes through, passing says
+ * nothing about the deck, and eighth after round three is not a cut. Without a rank an
+ * entry cannot be placed either side of it.
  */
-const CONVERSION_CUT = 8
-export const CONVERSION_MIN_PLAYERS = 16
+export const AT_CUT = `(t.finished and t.cut_size is not null and t.cut_size * 2 <= t.players
+  and e.rank is not null)`
 
-/** Unfinished events are left out: eighth after round three is not a cut. */
-const CUT_FIELD = `t.players >= ${CONVERSION_MIN_PLAYERS} and t.finished`
+/** The standings rank everyone who went through the cut above everyone who did not. */
+export const MADE_CUT = `(e.rank <= t.cut_size)`
+
+/**
+ * The chance a deck nobody chose has of going through: places over players. Summed over
+ * a deck's entries it is how many would have gone through at the same events, which is
+ * what a deck's cut rate is read against - the cut each event really had, not a top 8
+ * for all, which is half of sixteen players and one in a hundred of eight hundred.
+ */
+export const CUT_ODDS = `(t.cut_size::float8 / nullif(t.players, 0))`
+
+const NO_CUT: CutRecord = { entries: 0, made: 0, expected: 0 }
+
+/** A row's conversion figures, as the reports return them. */
+function conversionFields(record: CutRecord, strength: number) {
+  const rates = cutRates(record, strength)
+  return {
+    conversionEntries: record.entries,
+    conversionPercentage: rates ? round2(rates.rate * 100) : null,
+    rawConversionPercentage: rates ? round2(rates.raw * 100) : null,
+    expectedConversionPercentage: rates ? round2(rates.expected * 100) : null,
+  }
+}
+
+/** Palmares are top 8s and titles as such, counted from 16 players up. */
+const TOP_EIGHT = 8
+const PALMARES_EVENT = `t.players >= 16 and t.finished`
 
 const PILOT_LIMIT = 10
 
@@ -649,6 +684,48 @@ export const shrink = (
   trials: number,
   prior: { mean: number; strength: number }
 ) => (successes + prior.strength * prior.mean) / (trials + prior.strength)
+
+/** Entries at events with a cut, those that went through, and how many were expected to. */
+export type CutRecord = { entries: number; made: number; expected: number }
+
+export type CutRates = {
+  /** Shrunk toward `expected`, so three entries cannot read as a deck that always converts. */
+  rate: number
+  raw: number
+  /** The rate a deck nobody chose would have had at the same events. */
+  expected: number
+}
+
+/**
+ * How hard cut rates are pulled, read off the field like a win rate's. Each record is
+ * read against its own expected rate rather than the field's: decks are taken to unlike
+ * events, and against the field's rate a deck played mostly at small events would look
+ * like it converts by default.
+ */
+export function cutStrength(records: CutRecord[]): number {
+  const samples: Sample[] = []
+  for (const record of records) {
+    if (record.entries === 0) continue
+    samples.push({
+      successes: record.made,
+      trials: record.entries,
+      expected: record.expected / record.entries,
+    })
+  }
+  return shrinkage(samples).strength
+}
+
+/** Null with no entry at an event with a cut: not the same as never going through. */
+export function cutRates(record: CutRecord, strength: number): CutRates | null {
+  if (record.entries === 0) return null
+
+  const expected = record.expected / record.entries
+  return {
+    rate: shrink(record.made, record.entries, { mean: expected, strength }),
+    raw: record.made / record.entries,
+    expected,
+  }
+}
 
 /** One archetype against one opponent archetype, both keyed by archetypeKey. */
 export type PairRecord = {
@@ -857,16 +934,13 @@ export default class MetaManager {
               coalesce(sum(m.losses) filter (where m.opponent_entry_id is not null), 0)::int
                 as "gameLosses",
               coalesce(sum(m.draws) filter (where m.opponent_entry_id is not null), 0)::int
-                as "gameDraws",
-              count(distinct e.id) filter (where ${CUT_FIELD})::int as "conversionEntries",
-              count(distinct e.id) filter (
-                where ${CUT_FIELD} and e.rank is not null and e.rank <= ${CONVERSION_CUT}
-              )::int as "conversionMade"
+                as "gameDraws"
        ${FROM_PLAYER}
        where ${KNOWN}${scope.sql}
        group by 1, 2, 3`,
       scope.bindings
     )
+    const cuts = await this.cutRecords(scope, [group.leader, group.base])
 
     const stats = (result.rows as Record<string, unknown>[]).map((row) => {
       const gameWins = Number(row.gameWins ?? 0)
@@ -882,22 +956,16 @@ export default class MetaManager {
         gameWins,
         gameDraws,
         games: gameWins + Number(row.gameLosses ?? 0) + gameDraws,
-        conversionEntries: Number(row.conversionEntries ?? 0),
-        conversionMade: Number(row.conversionMade ?? 0),
+        cut: cuts.get(archetypeKey(String(row.leader), String(row.base))) ?? NO_CUT,
       }
     })
 
     const totalOccurrences = stats.reduce((sum, s) => sum + s.playCount, 0) || 1
 
-    // Two priors. The win-rate mean is 50% by construction (each match is stored from both
-    // sides); conversion's is about cut over field size, and shrinking it toward 50% would
-    // promote every deck nobody cut with.
     const winPrior = shrinkage(
       stats.map((s) => ({ successes: s.matchWins + s.matchDraws / 2, trials: s.matches }))
     )
-    const conversionPrior = shrinkage(
-      stats.map((s) => ({ successes: s.conversionMade, trials: s.conversionEntries }))
-    )
+    const cutPull = cutStrength(stats.map((s) => s.cut))
 
     const rated = stats.map((s) => ({
       ...s,
@@ -960,17 +1028,49 @@ export default class MetaManager {
         metaWinInterval: shift(s.winInterval, metaWinOf(s) - s.smoothedWin),
         band: bandOf(shift(s.winInterval, metaWinOf(s) - s.smoothedWin), s.matches, readingBar),
         rawMetaWinPercentage: against && against.raw !== null ? round2(against.raw * 100) : null,
-        conversionEntries: s.conversionEntries,
-        rawConversionPercentage:
-          s.conversionEntries > 0 ? round2((s.conversionMade / s.conversionEntries) * 100) : null,
-        conversionPercentage:
-          s.conversionEntries > 0
-            ? round2(shrink(s.conversionMade, s.conversionEntries, conversionPrior) * 100)
-            : null,
+        ...conversionFields(s.cut, cutPull),
       }
     })
 
     return { scores, model, ownRate }
+  }
+
+  /**
+   * Each group's cut record, keyed by groupKey over the group's columns. One row per
+   * entry before summing: over match rows, an entry's odds would count once for every
+   * match it played.
+   */
+  private async cutRecords(scope: SqlScope, columns: string[]): Promise<Map<string, CutRecord>> {
+    const trx = transactionService.getTransaction()
+    const named = columns.map((column, i) => `${column} as g${i}`).join(', ')
+    const names = columns.map((_, i) => `g${i}`).join(', ')
+
+    const result = await trx.rawQuery(
+      `with lists as (
+         select ${named}, ${MADE_CUT} as made, ${CUT_ODDS} as odds
+         ${FROM_PLAYER}
+         where ${KNOWN} and ${AT_CUT}${scope.sql}
+         group by e.id, t.id, lc.id, bc.id
+       )
+       select ${names},
+              count(*)::int as entries,
+              count(*) filter (where made)::int as made,
+              sum(odds)::float8 as expected
+       from lists
+       group by ${names}`,
+      scope.bindings
+    )
+
+    const records = new Map<string, CutRecord>()
+    for (const row of result.rows as Record<string, unknown>[]) {
+      const key = groupKey(columns.map((_, i) => String(row[`g${i}`])))
+      records.set(key, {
+        entries: Number(row.entries ?? 0),
+        made: Number(row.made ?? 0),
+        expected: Number(row.expected ?? 0),
+      })
+    }
+    return records
   }
 
   /**
@@ -1127,8 +1227,9 @@ export default class MetaManager {
          select e.id as entry_id,
                 ${GROUP_SQL[cut]} as grp,
                 max(e."rank") as rank,
-                max(t.players) as players,
                 bool_and(t.finished) as finished,
+                bool_and(${AT_CUT}) as at_cut,
+                bool_and(${MADE_CUT}) as made_cut,
                 count(*) filter (where m.opponent_entry_id is not null)::int as matches,
                 count(*) filter (
                   where m.opponent_entry_id is not null and m.winner = 'player'
@@ -1142,13 +1243,8 @@ export default class MetaManager {
        )
        select grp,
               count(*)::int as entries,
-              count(*) filter (
-                where players >= ${CONVERSION_MIN_PLAYERS} and finished
-              )::int as "cutEntries",
-              count(*) filter (
-                where players >= ${CONVERSION_MIN_PLAYERS} and finished
-                  and rank is not null and rank <= ${CONVERSION_CUT}
-              )::int as "cutMade",
+              count(*) filter (where at_cut)::int as "cutEntries",
+              count(*) filter (where at_cut and made_cut)::int as "cutMade",
               count(*) filter (where rank = 1 and finished)::int as winners,
               coalesce(sum(matches), 0)::int as matches,
               coalesce(sum(wins), 0)::int as wins,
@@ -1212,8 +1308,9 @@ export default class MetaManager {
     const unit = TREND_BUCKETS.includes(bucket) ? bucket : 'week'
 
     // The period in progress is left out: half-imported, it reads as a collapse on every chart.
+    const periodSql = `to_char(date_trunc('${unit}', t."date"), 'YYYY-MM-DD')`
     const result = await trx.rawQuery(
-      `select to_char(date_trunc('${unit}', t."date"), 'YYYY-MM-DD') as bucket,
+      `select ${periodSql} as bucket,
               ${LEADER} as leader,
               ${BASE} as base,
               ${ASPECT} as aspect,
@@ -1224,17 +1321,14 @@ export default class MetaManager {
               )::int as wins,
               count(*) filter (
                 where m.opponent_entry_id is not null and m.winner = 'draw'
-              )::int as draws,
-              count(distinct e.id) filter (where ${CUT_FIELD})::int as "cutEntries",
-              count(distinct e.id) filter (
-                where ${CUT_FIELD} and e.rank is not null and e.rank <= ${CONVERSION_CUT}
-              )::int as "cutMade"
+              )::int as draws
        ${FROM_PLAYER}
        where ${KNOWN} and t."date" is not null
          and t."date" < date_trunc('${unit}', current_date)${scope.sql}
        group by 1, 2, 3, 4`,
       scope.bindings
     )
+    const cuts = await this.cutRecords(scope, [periodSql, LEADER, BASE])
 
     type Row = {
       bucket: string
@@ -1242,8 +1336,7 @@ export default class MetaManager {
       wins: number
       draws: number
       matches: number
-      cutEntries: number
-      cutMade: number
+      cut: CutRecord
     }
     const byArchetype = new Map<string, Map<string, Row>>()
     const bucketTotals = new Map<string, number>()
@@ -1264,8 +1357,7 @@ export default class MetaManager {
         wins: Number(raw.wins ?? 0),
         draws: Number(raw.draws ?? 0),
         matches: Number(raw.matches ?? 0),
-        cutEntries: Number(raw.cutEntries ?? 0),
-        cutMade: Number(raw.cutMade ?? 0),
+        cut: cuts.get(groupKey([period, String(raw.leader), String(raw.base)])) ?? NO_CUT,
       })
       byArchetype.set(key, periods)
     }
@@ -1279,14 +1371,10 @@ export default class MetaManager {
           .map((row) => ({ successes: row.wins + row.draws / 2, trials: row.matches }))
       )
     )
-    // A prior of its own: conversion rests on far fewer samples than win rate, and one
+    // A pull of its own: conversion rests on far fewer samples than win rate, and one
     // prior would over-smooth one and under-smooth the other.
-    const conversionPrior = shrinkage(
-      [...byArchetype.values()].flatMap((periods) =>
-        [...periods.values()]
-          .filter((row) => row.cutEntries > 0)
-          .map((row) => ({ successes: row.cutMade, trials: row.cutEntries }))
-      )
+    const cutPull = cutStrength(
+      [...byArchetype.values()].flatMap((periods) => [...periods.values()].map((row) => row.cut))
     )
     const scores = await this.getDeckScores(filters)
     const ranked = limit === null ? scores : scores.slice(0, Math.max(1, Math.trunc(limit)))
@@ -1312,11 +1400,7 @@ export default class MetaManager {
                 : null,
             rawWinPercentage:
               row && row.matches > 0 ? round2(rate(row.wins, row.draws, row.matches) * 100) : null,
-            conversionEntries: row?.cutEntries ?? 0,
-            conversionPercentage:
-              row && row.cutEntries > 0
-                ? round2(shrink(row.cutMade, row.cutEntries, conversionPrior) * 100)
-                : null,
+            ...conversionFields(row?.cut ?? NO_CUT, cutPull),
           }
         }),
       }
@@ -1464,7 +1548,7 @@ export default class MetaManager {
 
     const lists = `with lists as (
          select e.id, e.player_id, e."rank", t.finished,
-                (${CUT_FIELD}) as cut,
+                (${PALMARES_EVENT}) as cut,
                 count(m.id) filter (where m.opponent_entry_id is not null)::int as matches,
                 count(m.id) filter (
                   where m.opponent_entry_id is not null and m.winner = 'player'
@@ -1489,7 +1573,7 @@ export default class MetaManager {
                 coalesce(sum(l.matches), 0)::int as matches,
                 coalesce(sum(l.wins), 0)::int as wins,
                 coalesce(sum(l.draws), 0)::int as draws,
-                count(*) filter (where l.cut and l."rank" <= ${CONVERSION_CUT})::int as top8,
+                count(*) filter (where l.cut and l."rank" <= ${TOP_EIGHT})::int as top8,
                 count(*) filter (where l.cut and l."rank" = 1)::int as titles,
                 min(l."rank") filter (where l.finished) as "bestRank"
          from lists l
@@ -1501,7 +1585,7 @@ export default class MetaManager {
       ),
       await trx.rawQuery(
         `${lists}
-         select count(*) filter (where cut and "rank" <= ${CONVERSION_CUT})::int as top8,
+         select count(*) filter (where cut and "rank" <= ${TOP_EIGHT})::int as top8,
                 count(*) filter (where cut and "rank" = 1)::int as titles
          from lists`,
         { leader, base, ...scope.bindings }
@@ -1978,9 +2062,9 @@ export default class MetaManager {
                 ${LEADER} as leader,
                 ${BASE} as base,
                 ${ASPECT} as aspect,
-                max(e.rank) as rank,
-                max(t.players) as players,
-                bool_and(t.finished) as finished,
+                bool_and(${AT_CUT}) as at_cut,
+                bool_and(${MADE_CUT}) as made_cut,
+                max(${CUT_ODDS}) as odds,
                 count(*) filter (where m.opponent_entry_id is not null)::int as matches,
                 coalesce(sum(m.wins), 0)::int as wins,
                 coalesce(sum(m.wins + m.losses + m.draws), 0)::int as games
@@ -2006,21 +2090,16 @@ export default class MetaManager {
               coalesce(sum(s.wins) filter (where r.entry_id is not null), 0)::int as wins,
               coalesce(sum(s.games) filter (where r.entry_id is null), 0)::int as "gamesWithout",
               coalesce(sum(s.wins) filter (where r.entry_id is null), 0)::int as "winsWithout",
+              count(*) filter (where s.at_cut)::int as "cutEntries",
+              count(*) filter (where s.at_cut and s.made_cut)::int as "cutMade",
+              coalesce(sum(s.odds) filter (where s.at_cut), 0)::float8 as "cutExpected",
+              count(*) filter (where r.entry_id is not null and s.at_cut)::int as "cutEntriesWith",
               count(*) filter (
-                where s.players >= ${CONVERSION_MIN_PLAYERS} and s.finished
-              )::int as "cutEntries",
-              count(*) filter (
-                where s.players >= ${CONVERSION_MIN_PLAYERS} and s.finished
-                  and s.rank is not null and s.rank <= ${CONVERSION_CUT}
-              )::int as "cutMade",
-              count(*) filter (
-                where r.entry_id is not null and s.players >= ${CONVERSION_MIN_PLAYERS}
-                  and s.finished
-              )::int as "cutEntriesWith",
-              count(*) filter (
-                where r.entry_id is not null and s.players >= ${CONVERSION_MIN_PLAYERS}
-                  and s.finished and s.rank is not null and s.rank <= ${CONVERSION_CUT}
-              )::int as "cutMadeWith"
+                where r.entry_id is not null and s.at_cut and s.made_cut
+              )::int as "cutMadeWith",
+              coalesce(
+                sum(s.odds) filter (where r.entry_id is not null and s.at_cut), 0
+              )::float8 as "cutExpectedWith"
        from entry_stats s
        left join running r on r.entry_id = s.entry_id
        group by 1, 2, 3`,
@@ -2789,13 +2868,19 @@ function cardSummary(
         100
       : null
 
-  const cutEntries = total('cutEntriesWith')
-  const cutMade = total('cutMadeWith')
-  const fieldEntries = total('cutEntries')
-  const fieldMade = total('cutMade')
-  const conversionPrior = shrinkage(
-    rows.map((row) => ({ successes: num(row, 'cutMade'), trials: num(row, 'cutEntries') }))
+  // The pull is read off every archetype's decks, the card's or not, which is the field.
+  const cutPull = cutStrength(
+    rows.map((row) => ({
+      entries: num(row, 'cutEntries'),
+      made: num(row, 'cutMade'),
+      expected: num(row, 'cutExpected'),
+    }))
   )
+  const running: CutRecord = {
+    entries: total('cutEntriesWith'),
+    made: total('cutMadeWith'),
+    expected: total('cutExpectedWith'),
+  }
 
   return {
     archetypes: archetypes.length,
@@ -2806,11 +2891,7 @@ function cardSummary(
     winPercentage: round2(winPercentage),
     withoutWinPercentage: withoutWinPercentage === null ? null : round2(withoutWinPercentage),
     delta: withoutWinPercentage === null ? null : round2(winPercentage - withoutWinPercentage),
-    conversionEntries: cutEntries,
-    conversionMade: cutMade,
-    rawConversionPercentage: cutEntries > 0 ? round2((cutMade / cutEntries) * 100) : null,
-    conversionPercentage:
-      cutEntries > 0 ? round2(shrink(cutMade, cutEntries, conversionPrior) * 100) : null,
-    fieldConversionPercentage: fieldEntries > 0 ? round2((fieldMade / fieldEntries) * 100) : null,
+    conversionMade: running.made,
+    ...conversionFields(running, cutPull),
   }
 }
