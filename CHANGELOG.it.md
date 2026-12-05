@@ -12,6 +12,24 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.28.1] - 2026-12-05
+
+### Corretto
+
+- **Il Taglio mostra il numero per cui si ordina.** Ordinando la colonna i mazzi
+  andavano in fila per quanto superavano il proprio atteso, ma in grande c'era la
+  percentuale, e la colonna sembrava in disordine. Ora in grande c'è **quante
+  volte l'atteso** il mazzo passa il taglio: 1× è quanto un mazzo qualsiasi negli
+  stessi tornei, 1,5× una volta e mezza. Sotto restano la percentuale con il suo
+  atteso, la grezza e le iscrizioni, e la colonna si chiama semplicemente
+  **Taglio**.
+- Lo stesso numero compare nella pagina dell'**archetipo**, nella colonna dei
+  **giocatori**, in *Passa il taglio* nella pagina della **carta** e nel grafico
+  di **Meta nel tempo**, che ha una riga di riferimento a 1× come quella al 50%
+  delle vittorie.
+- **Meta nel tempo**: la variazione del numero di mazzi compariva come una
+  percentuale.
+
 ## [1.28.0] - 2026-12-05
 
 ### Cambiato

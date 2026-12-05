@@ -102,11 +102,19 @@
 	const WIN_FLOOR = 47;
 	const WIN_CEILING = 60;
 
+	/**
+	 * The same pair for the cut lift, around its own even line at 1x. A week's
+	 * lift is shrunk hard and sits within a few hundredths of one, so an axis
+	 * from zero drew every deck as one flat line along the top.
+	 */
+	const LIFT_FLOOR = 0.8;
+	const LIFT_CEILING = 1.4;
+
 	function seriesOf(deck: Deck, metric: Metric): (number | null)[] {
 		return deck.points.map((point) => {
 			if (metric === 'share') return point.metaPercentage;
 			if (metric === 'win') return point.winPercentage;
-			if (metric === 'conversion') return point.conversionPercentage;
+			if (metric === 'conversion') return point.conversionLift;
 			// A count, not a rate: absent is genuinely zero decks that week, and
 			// drawing it as a gap would hide the week the deck disappeared.
 			return point.decks;
@@ -125,6 +133,7 @@
 	 * points of even, so a symmetric trim collapsed the axis to about 47-52 and
 	 * clipped the thing anyone opens this page for: the deck actually winning at
 	 * sixty. The floor still comes from the data, the ceiling is guaranteed.
+	 * The cut lift clusters around one the same way and is trimmed alike.
 	 *
 	 * Meta share keeps its floor at zero - a share is read against nothing, not
 	 * against the quietest deck in the grid - and is barely trimmed at the top.
@@ -138,10 +147,12 @@
 		);
 		if (metric === 'share') return trimmedDomain(values, 0, 0.98, [0, META_SHARE_CEILING]);
 		if (metric === 'win') return trimmedDomain(values, 0.1, 0.995, [WIN_FLOOR, WIN_CEILING]);
-		// The two added metrics are read against zero: a conversion rate and a
-		// count both start there, and trimming their floor would draw a deck that
-		// converts nothing as if it sat just below the others. Only zero is
-		// guaranteed - a ceiling written here would be a cap on a count.
+		if (metric === 'conversion') {
+			return trimmedDomain(values, 0.1, 0.995, [LIFT_FLOOR, LIFT_CEILING]);
+		}
+		// A count starts at zero, and trimming its floor would draw a week with few
+		// decks as if it sat just below the others. Only zero is guaranteed - a
+		// ceiling written here would be a cap on a count.
 		return trimmedDomain(values, 0, 0.98, [0]);
 	}
 
@@ -154,19 +165,33 @@
 	const domainOf = (metric: Metric) => domains[metric];
 
 	const format = (value: number) => `${value.toFixed(1)}%`;
+	const formatLift = (value: number) => m.meta_conversion_lift({ lift: value.toFixed(2) });
+	const formatCount = (value: number) => String(Math.round(value));
 
-	/** A count is a count; only the three rates carry a percent sign. */
-	const formatOf = (metric: Metric) =>
-		metric === 'decks' ? (value: number) => String(Math.round(value)) : format;
+	/** A count is a count and a lift a multiple; only the two rates carry a percent sign. */
+	function formatOf(metric: Metric): (value: number) => string {
+		if (metric === 'decks') return formatCount;
+		if (metric === 'conversion') return formatLift;
+		return format;
+	}
+
+	/** The line a reading is judged against: even on a win rate, as expected on a lift. */
+	function referenceOf(metric: Metric): number | null {
+		if (metric === 'win') return 50;
+		if (metric === 'conversion') return 1;
+		return null;
+	}
 
 	/**
-	 * The ends of the scale, plus the even-50% rule on a win-rate plot - without
-	 * a tick on it the reader has no way to tell that rule from a gridline, and
-	 * "is this deck above even" is the whole question.
+	 * The ends of the scale, plus the reference rule - without a tick on it the
+	 * reader has no way to tell that rule from a gridline, and "is this deck
+	 * above even" is the whole question.
 	 */
 	function axisTicks(metric: Metric): number[] {
 		const [low, high] = domainOf(metric);
-		return metric === 'win' && low < 50 && high > 50 ? [high, 50, low] : [high, low];
+		const reference = referenceOf(metric);
+		if (reference === null || low >= reference || high <= reference) return [high, low];
+		return [high, reference, low];
 	}
 
 	/** The short form, for an axis tick, where there is room for one date. */
@@ -250,7 +275,7 @@
 		const change = delta(deck, metric);
 		if (change === null) return m.trend_delta_new();
 		if (Math.abs(change) < 0.05) return m.trend_delta_flat();
-		const size = format(Math.abs(change));
+		const size = formatOf(metric)(Math.abs(change));
 		return change > 0 ? m.trend_delta_up({ delta: size }) : m.trend_delta_down({ delta: size });
 	}
 
@@ -262,8 +287,9 @@
 	function deltaText(deck: Deck, metric: Metric): string {
 		const change = delta(deck, metric);
 		if (change === null) return '—';
-		if (Math.abs(change) < 0.05) return format(0);
-		return `${change > 0 ? '+' : '-'}${format(Math.abs(change))}`;
+		const show = formatOf(metric);
+		if (Math.abs(change) < 0.05) return show(0);
+		return `${change > 0 ? '+' : '-'}${show(Math.abs(change))}`;
 	}
 
 	function deltaClass(deck: Deck, metric: Metric): string {
@@ -297,9 +323,14 @@
 			// computed from is worth having next to it - the same pairing the meta
 			// table draws under its own win column.
 			raw: metric === 'win' ? point.rawWinPercentage : null,
-			// A week with a two-day event in it has a far lower cut rate for everyone;
-			// what the deck's events made likely is the only way to read the point.
-			expected: metric === 'conversion' ? point.expectedConversionPercentage : null
+			// The lift is a ratio; the rate and the expectation it divides go beside
+			// it, as they do under the meta table's column.
+			rates:
+				metric === 'conversion' &&
+				point.conversionPercentage !== null &&
+				point.expectedConversionPercentage !== null
+					? { rate: point.conversionPercentage, expected: point.expectedConversionPercentage }
+					: null
 		};
 	}
 
@@ -388,8 +419,7 @@
 		<div class="relative pl-11">
 			{#each axisTicks(metric) as tick (tick)}
 				<span
-					class="absolute left-0 -translate-y-1/2 text-xs tabular-nums {tick === 50 &&
-					metric === 'win'
+					class="absolute left-0 -translate-y-1/2 text-xs tabular-nums {tick === referenceOf(metric)
 						? 'font-medium text-foreground'
 						: 'text-muted-foreground'}"
 					style="top: {topPercent(tick, domain)}%"
@@ -403,7 +433,7 @@
 				format={show}
 				labels={(report?.buckets ?? []).map(weekLabel)}
 				colorClass={aspectText(deck.aspect)}
-				reference={metric === 'win' ? 50 : null}
+				reference={referenceOf(metric)}
 				activeIndex={hovered?.deck === deckKey(deck) ? hovered.index : null}
 				onhover={(index) =>
 					(hovered = index === null ? null : { deck: deckKey(deck), index, metric })}
@@ -592,8 +622,11 @@
 										{#if point.raw !== null}
 											· {m.trend_point_raw({ value: format(point.raw) })}
 										{/if}
-										{#if point.expected !== null}
-											· {m.meta_conversion_expected({ expected: point.expected.toFixed(1) })}
+										{#if point.rates !== null}
+											· {m.meta_conversion_rates({
+												rate: point.rates.rate.toFixed(1),
+												expected: point.rates.expected.toFixed(1)
+											})}
 										{/if}
 									</span>
 								{:else}

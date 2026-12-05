@@ -234,9 +234,12 @@
 						)}
 						{@render figure(
 							m.card_meta_stat_conversion(),
-							optionalPct(summary.conversionPercentage),
+							summary.conversionLift === null
+								? '—'
+								: m.meta_conversion_lift({ lift: summary.conversionLift.toFixed(2) }),
 							summary.conversionEntries > 0
 								? m.card_meta_stat_conversion_detail({
+										rate: (summary.conversionPercentage ?? 0).toFixed(1),
 										expected: (summary.expectedConversionPercentage ?? 0).toFixed(1),
 										made: summary.conversionMade,
 										entries: summary.conversionEntries

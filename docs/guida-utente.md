@@ -251,12 +251,12 @@ chiama **Metodo**, sta nel menu in alto e anche fra i collegamenti in fondo. Den
 c'è ogni regola del sito con il motivo per cui è quella: le tre convenzioni che
 valgono ovunque, perché le percentuali sono smussate e di quanto, da dove esce
 la soglia sotto cui un numero diventa grigio, come nascono la rilevanza che
-ordina la classifica e le vittorie sul meta, cosa entra nel Taglio %, come si
+ordina la classifica e le vittorie sul meta, cosa entra nel Taglio, come si
 leggono le carte con e senza, e
 cosa non facciamo di proposito.
 
 Non serve andarci per forza. Sopra ogni tabella c'è una riga di collegamenti —
-*Come si calcolano: Vittorie, Meta %, Taglio %, Rilevanza, Numeri grigi* — e
+*Come si calcolano: Vittorie, Meta %, Taglio, Rilevanza, Numeri grigi* — e
 ognuno porta direttamente alla spiegazione di quella colonna. Dove una sezione
 ha una sua nota, il punto interrogativo accanto al titolo la apre lì, senza
 lasciare la pagina.
@@ -391,7 +391,7 @@ quindi si manda a qualcuno e resta valida.
 ### Cosa c'è dentro
 
 **In alto, come va.** Posizione in classifica, percentuale di vittoria smussata
-e grezza, vittorie sul meta, Taglio % con il suo atteso, quota di meta e match
+e grezza, vittorie sul meta, Taglio con la percentuale e l'atteso da cui viene, quota di meta e match
 giocati.
 Ogni numero porta sotto di sé il campione su cui è calcolato. Le vittorie sul
 meta stanno accanto alle vittorie perché si leggono una contro l'altra: vedi
@@ -815,7 +815,7 @@ rilevanza, vittorie sul meta, conversione.
 vincitori. Era un filtro sepolto nella barra e quasi nessuno lo trovava, ed è
 invece una delle domande che si fanno più spesso. Scegliendo qualcosa di diverso
 da *tutti* compare l'avviso di sempre: guardare solo chi ha vinto significa
-guardare i mazzi dopo aver saputo com'è andata, e il Taglio % perde senso perché
+guardare i mazzi dopo aver saputo com'è andata, e il Taglio perde senso perché
 numeratore e denominatore coincidono.
 
 **Le colonne** — sopra la tabella, da computer, ci sono i nomi delle colonne
@@ -856,7 +856,7 @@ sarebbe una nuvola in fondo che la tabella elenca già.
 | **Match** | Match giocati dai mazzi di quell'archetipo, bye esclusi |
 | **Vittorie %** | Match vinti, pareggio = mezza vittoria. Sotto la grezza. Verde o rosso solo se l'intervallo al 95% sta tutto da una parte del 50% |
 | **Vittorie sul meta %** | Le vittorie contro il campo pesato per rilevanza: vedi sotto. Sotto l'intervallo al 95%, e il colore è la fascia |
-| **Taglio %** | Quante iscrizioni passano il primo taglio del loro torneo, con sotto l'atteso: vedi sotto |
+| **Taglio** | Quante volte l'atteso il mazzo passa il primo taglio del torneo. Sotto la percentuale con l'atteso, la grezza e le iscrizioni: vedi sotto |
 | **Meta %** | Quota di iscrizioni sul totale. La barra è piena al 15% |
 
 Sopra la tabella una riga dice cosa contano davvero le tre percentuali: due sono
@@ -938,9 +938,9 @@ Con un filtro su *Su quali mazzi* il campo che pesa è quello filtrato: guardand
 solo il Top 8, le vittorie sul meta pesano gli avversari con la rilevanza che
 hanno fra i mazzi del Top 8.
 
-**Il Taglio % non entra in nessuna delle due.** È informativo e ordinabile.
+**Il Taglio non entra in nessuna delle due.** È informativo e ordinabile.
 
-### Come leggere il Taglio %
+### Come leggere il Taglio
 
 Delle iscrizioni di quel mazzo, quante hanno **passato il primo taglio** del loro
 torneo. Il taglio è quello che il torneo ha avuto davvero, non un Top 8 uguale
@@ -963,7 +963,7 @@ Non contano i tornei giocati solo a turni svizzeri, quelli ancora in corso e
 quelli in cui il taglio prende più di metà della sala: lì passarlo non dice niente
 del mazzo.
 
-**Il metro non è 50% né 100%: è l'atteso, scritto sotto il numero.** Per ogni
+**Il metro non è 50% né 100%: è l'atteso.** Per ogni
 iscrizione l'atteso è posti nel taglio diviso iscritti, cioè quanto spesso
 passerebbe il taglio un mazzo qualsiasi in quel torneo: 8 posti su 60 iscritti
 fanno il 13%, 64 posti di day 2 su 860 il 7%. La media sulle iscrizioni del mazzo
@@ -972,12 +972,21 @@ con un atteso del 13% è ottimo; lo stesso 20% con un atteso del 30% è sotto,
 perché vuol dire che il mazzo è stato portato soprattutto in tornei piccoli e lì
 ha fatto meno di chiunque altro.
 
-Il numero in grande è smussato **verso il proprio atteso**: con poche iscrizioni
-resta vicino a quello che ci si aspettava, e se ne stacca man mano che le prove
-si accumulano. Sotto ci sono l'atteso, la grezza e il numero di iscrizioni su cui
-poggia. Ordinando la colonna conta **di quanto il mazzo supera il suo atteso**, non
-il numero in sé: così un mazzo portato solo in tornei piccoli non sale in cima
-solo perché lì il taglio è largo.
+**Il numero in grande è quante volte l'atteso.** È la percentuale di tagli
+passati divisa per l'atteso: **1×** vuol dire che il mazzo passa il taglio quanto
+un mazzo qualsiasi negli stessi tornei, sopra fa meglio, sotto fa peggio. I due
+esempi di prima fanno 1,5× e 0,7×. È l'unico numero che si legge allo stesso modo
+in un torneo da 16 persone e in uno da 800, ed è quello per cui la colonna si
+ordina: così un mazzo portato solo in tornei piccoli non sale in cima solo perché
+lì il taglio è largo, e l'ordine si vede a colpo d'occhio.
+
+Sotto c'è da dove viene: la percentuale di tagli passati con il suo atteso, poi la
+grezza e il numero di iscrizioni su cui poggia. La percentuale è smussata **verso
+il proprio atteso**, con lo stesso metodo delle vittorie: con poche iscrizioni
+resta vicina a quello che ci si aspettava, quindi il numero in grande resta
+vicino a 1×, e se ne stacca man mano che le prove si accumulano. Un mazzo con una
+o due iscrizioni può comunque finire in alto se le ha passate in tornei grandi:
+il grigio e il numero di iscrizioni dicono quanto poco c'è dietro.
 
 > **Attenzione**: con *Su quali mazzi* diverso da **tutti** questa colonna perde
 > senso. Restano solo le iscrizioni che hanno fatto il taglio, quindi numeratore
@@ -1108,7 +1117,7 @@ Le stesse voci della classifica, tagliate per settimana o per mese, per vedere
 chi sta salendo e chi sta scendendo. La classifica dice cos'è forte; questa dice
 cosa si sta muovendo.
 
-**Quattro metriche** — quota di meta, percentuale di vittorie, Taglio % e numero
+**Quattro metriche** — quota di meta, percentuale di vittorie, Taglio e numero
 di mazzi — di cui due disegnate salvo diverso ordine; si spuntano
 e si tolgono, e la scala di ciascuna è condivisa fra tutti i mazzi, così le forme
 dei grafici si confrontano davvero. La quota è
@@ -1142,9 +1151,12 @@ La percentuale di vittorie è **smussata**, come nella classifica. Una settimana
 una frazione dei dati dell'intervallo intero, quindi quasi tutte starebbero sotto
 qualunque soglia onesta per una percentuale grezza: lasciandole fuori i grafici
 restavano quasi vuoti e la cifra in cima rimaneva ferma a settimane indietro.
-Passando sopra a un punto si legge anche la grezza, e sul Taglio % l'atteso di
-quella settimana: una settimana con un torneo di due giorni ha un taglio più
-stretto per tutti, e senza l'atteso il punto sembrerebbe un crollo del mazzo.
+Il Taglio è disegnato come nella classifica, in volte l'atteso, con la riga a 1×
+come riferimento: una settimana con un torneo di due giorni ha un taglio più
+stretto per tutti, e in percentuale sembrerebbe un crollo del mazzo. Anche quello
+di una settimana è smussato, quindi resta vicino a 1× finché le prove sono
+poche. Passando sopra a un punto si legge anche la grezza delle vittorie, e sul
+Taglio la percentuale e l'atteso di quella settimana.
 L'ordine dei mazzi è quello della classifica.
 
 **Un buco nella linea è un'assenza, non uno zero**: la linea si interrompe invece
@@ -1191,11 +1203,11 @@ denominatori.
   il campo si misurerebbero gli archetipi, non la carta.
 - **Scarto fra le due** — vittorie con la carta meno vittorie senza, in punti
   percentuali.
-- **Passa il taglio** — la quota di iscrizioni con quella carta che passano il
-  primo taglio del loro torneo. Accanto c'è l'atteso: quanto spesso lo passerebbe
-  un mazzo qualsiasi negli stessi tornei, ed è il metro con cui si legge. Vedi
-  *Come leggere il Taglio %*: le regole su quali tornei contano valgono anche
-  qui.
+- **Passa il taglio** — quante volte l'atteso passano il primo taglio del loro
+  torneo le iscrizioni con quella carta: 1× è quanto un mazzo qualsiasi negli
+  stessi tornei. Accanto ci sono le iscrizioni che l'hanno passato, la
+  percentuale e l'atteso. Vedi *Come leggere il Taglio*: le regole su quali
+  tornei contano valgono anche qui.
 
 **Lo scarto è quasi sempre positivo, e non è un segnale.** Dentro un archetipo,
 chi gioca una carta diffusa è anche chi ha la lista più rifinita, quindi il
@@ -1714,12 +1726,13 @@ chi ne ha tante, con lo stesso metodo usato per gli archetipi. Sotto trovi la
 grezza e quanti match la reggono: chi ha 152 match passa da 83,9% a 79,3%, chi ne
 ha 319 passa da 76,6% a 74,8%. Più prove, meno correzione.
 
-**Taglio %** è quante volte ha passato il primo taglio del torneo — la top cut, o
-il day 2 nei tornei di due giorni — contata solo sui tornei che ne hanno avuto
-uno vero, e smussata verso il suo atteso. Sotto c'è il conto vero con l'atteso,
-per esempio *24 su 52 · atteso 14%*: l'atteso è quanto spesso lo passerebbe
-chiunque negli stessi tornei, e il numero si legge contro quello. Ordinando conta
-di quanto lo supera, come nella classifica.
+**Taglio** è quante volte l'atteso ha passato il primo taglio del torneo — la top
+cut, o il day 2 nei tornei di due giorni — contato solo sui tornei che ne hanno
+avuto uno vero: l'atteso è quanto spesso lo passerebbe chiunque negli stessi
+tornei, quindi 1× è nella norma e 2× è il doppio. Sotto ci sono la percentuale,
+smussata verso l'atteso come nella classifica, l'atteso stesso e il conto vero:
+quanti tagli ha passato su quanti tornei con un taglio. La colonna si ordina per
+il numero in grande.
 
 **Eventi in positivo** è in quanti tornei ha vinto più match di quanti ne ha
 persi, con sotto il conto. Distingue chi vince un torneo e poi sparisce da chi

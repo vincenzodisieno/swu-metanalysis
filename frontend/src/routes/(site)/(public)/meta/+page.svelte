@@ -164,13 +164,7 @@
 		win: (deck) => deck.winPercentage,
 		metaWin: (deck) => deck.metaWinPercentage,
 		meta: (deck) => deck.metaPercentage,
-		// How far the shrunk rate clears what the deck's own events made likely: the
-		// rate alone puts whatever was played at small events first, and the raw one
-		// makes a deck taken to a single event and cut once a 100% converter.
-		conversion: (deck) =>
-			deck.conversionPercentage === null || !deck.expectedConversionPercentage
-				? -1
-				: deck.conversionPercentage / deck.expectedConversionPercentage,
+		conversion: (deck) => deck.conversionLift ?? -1,
 		relevance: (deck) => deck.metaRelevance
 	};
 
@@ -379,6 +373,7 @@
 		{ label: m.csv_band(), value: (deck) => BAND_LABEL[deck.band]() },
 		{ label: m.csv_games_win(), value: (deck) => deck.gameWinPercentage },
 		{ label: m.csv_meta(), value: (deck) => deck.metaPercentage },
+		{ label: m.csv_conversion_lift(), value: (deck) => deck.conversionLift },
 		{ label: m.csv_conversion(), value: (deck) => deck.conversionPercentage },
 		{ label: m.csv_conversion_expected(), value: (deck) => deck.expectedConversionPercentage },
 		{ label: m.csv_relevance(), value: (deck) => deck.metaRelevance }
@@ -575,19 +570,20 @@
 {/snippet}
 
 {#snippet conversionCell(deck: DeckScore)}
-	<!-- Grey where it rests on a handful of entries: a deck taken to two big
-		 events and cut once is not a 50% converter. The expected rate sits under
-		 it because it is what the rate is read against, and the entry count
-		 because that is the whole of the caveat. -->
-	{#if deck.conversionPercentage === null}
+	<!-- The lift on top because it is what the column sorts by; a percentage
+		 there read as unsorted, since a cut is far easier to make at a small
+		 event. Grey where it rests on a handful of entries, and the entry count
+		 under it because that is the whole of the caveat. -->
+	{#if deck.conversionPercentage === null || deck.conversionLift === null}
 		<span class="text-muted-foreground">—</span>
 	{:else}
 		<div class="flex flex-col">
 			<span class="tabular-nums {weakClass(deck.conversionEntries, minConversionEntries)}">
-				{deck.conversionPercentage.toFixed(1)}%
+				{m.meta_conversion_lift({ lift: deck.conversionLift.toFixed(2) })}
 			</span>
 			<span class="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
-				{m.meta_conversion_expected({
+				{m.meta_conversion_rates({
+					rate: deck.conversionPercentage.toFixed(1),
 					expected: (deck.expectedConversionPercentage ?? 0).toFixed(1)
 				})}
 			</span>
@@ -705,15 +701,15 @@
 			<div class="col-span-4">
 				<Stat
 					label={m.meta_conversion()}
-					value={deck.conversionPercentage === null
+					value={deck.conversionLift === null
 						? '—'
-						: `${deck.conversionPercentage.toFixed(1)}%`}
+						: m.meta_conversion_lift({ lift: deck.conversionLift.toFixed(2) })}
 					sample={deck.expectedConversionPercentage === null
 						? undefined
 						: m.meta_conversion_expected({
 								expected: deck.expectedConversionPercentage.toFixed(1)
 							})}
-					valueClass={deck.conversionPercentage === null
+					valueClass={deck.conversionLift === null
 						? ''
 						: weakClass(deck.conversionEntries, minConversionEntries)}
 				/>

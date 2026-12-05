@@ -155,7 +155,7 @@ una per lato. La vittoria di un mazzo è la sconfitta di un altro, quindi la
 media di tutto il campo è il 50% per costruzione. Tirare verso il 50% non è
 un'assunzione, è un fatto.
 
-Per il **Taglio %** questa simmetria non esiste, e non esiste nemmeno un'unica
+Per il **Taglio** questa simmetria non esiste, e non esiste nemmeno un'unica
 media del campo: un mazzo portato soprattutto in tornei piccoli, dove il taglio
 è largo, ha per forza una quota più alta di uno portato ai Regional. Tirare verso
 il 50% avrebbe promosso ogni mazzo che non ha mai tagliato, e tirare verso la
@@ -167,7 +167,7 @@ si discostano davvero dal proprio atteso.
 ### Dove lo vedi
 
 - **Vittorie %** nella classifica (sotto c'è sempre la grezza).
-- **Taglio %** nella classifica, nei giocatori e in *Meta nel tempo*.
+- **Taglio** nella classifica, nei giocatori, nella pagina della carta e in *Meta nel tempo*.
 - **Percentuale di vittorie** in *Meta nel tempo*, settimana per settimana.
 - **Partite vinte senza** in *Utilizzo carta*, archetipo per archetipo.
 - Le due liste di carte nella dashboard.
@@ -334,13 +334,13 @@ di partenza restano quelli dell'ambito: cambia solo quanto pesa ogni avversario.
 
 ### Cosa non entra
 
-Il **Taglio %** è informativo e ordinabile, ma non entra in nessuna delle due:
+Il **Taglio** è informativo e ordinabile, ma non entra in nessuna delle due:
 dipende troppo da quali eventi un mazzo è stato portato, ed è la colonna che il
 filtro *Piazzamento* rende priva di senso.
 
 ---
 
-## Il Taglio %
+## Il Taglio
 
 Delle iscrizioni di quel mazzo, quante hanno **passato il primo taglio** del loro
 torneo. Il taglio è quello che ogni torneo ha avuto davvero, letto dai suoi turni:
@@ -373,10 +373,14 @@ caso; sommato sulle iscrizioni del mazzo dà quante ne sarebbero dovute passare.
 Sul campo intero l'atteso e la quota vera coincidono per costruzione, perché in
 ogni torneo passano esattamente i posti del taglio.
 
-Il numero grande è la stima smussata verso il proprio atteso (vedi sopra); sotto
-ci sono l'atteso, la grezza e il numero di iscrizioni su cui poggia. La colonna
-si ordina per **quota smussata diviso atteso**: a parità di quota, vale di più
-quella ottenuta nei tornei dove il taglio era più stretto.
+La quota è smussata verso il proprio atteso (vedi sopra). Il numero grande è
+**quota smussata diviso atteso**, scritto come `1,5×`: 1× è quello che farebbe un
+mazzo qualsiasi negli stessi tornei, e a parità di quota vale di più quella
+ottenuta nei tornei dove il taglio era più stretto. È anche il numero per cui la
+colonna si ordina: fino alla 1.28.0 il numero grande era la quota e l'ordine
+seguiva il rapporto, che non si vedeva, e la colonna ordinata sembrava in
+disordine. Sotto ci sono la quota con l'atteso, la grezza e il numero di
+iscrizioni su cui poggia.
 
 > Col filtro **Piazzamento** attivo questa colonna perde significato: quel
 > filtro tiene solo le iscrizioni che hanno tagliato, quindi numeratore e

@@ -6,6 +6,22 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.28.1] - 2026-12-05
+
+### Fixed
+
+- **Cut shows the figure it sorts by.** Sorting the column lined decks up by how
+  far they cleared their expectation, but the figure on top was the rate, and the
+  column looked out of order. The figure on top is now **how many times the
+  expected rate** the deck makes the cut: 1× is what any deck would do at the
+  same events, 1.5× half as often again. The rate with its expectation, the raw
+  rate and the entries stay underneath, and the column is now simply **Cut**.
+- The same figure shows on the **archetype** page, in the **players** column, in
+  *Makes the cut* on the **card** page and on the **Meta over time** chart, which
+  has a reference line at 1× like the one at 50% on win rates.
+- **Meta over time**: the change in the number of decks was shown as a
+  percentage.
+
 ## [1.28.0] - 2026-12-05
 
 ### Changed
