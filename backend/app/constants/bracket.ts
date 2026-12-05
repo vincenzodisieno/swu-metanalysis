@@ -14,13 +14,17 @@ export type Pairing<K> = { players: [K | null, K | null]; winner: K | null }
  * rounds show no cut at all, as when its pairings were never published.
  */
 export function firstCut<K>(rounds: Pairing<K>[][], structure: string): number | null {
-  const bracket = bracketStart(rounds)
-  const halved = firstHalvingRound(rounds)
+  // Melee lists every round of an event before it is played. A round with
+  // nobody in it yet would look like the room halving down to zero.
+  const played = rounds.filter((round) => playersIn(round) > 0)
+
+  const bracket = bracketStart(played)
+  const halved = firstHalvingRound(played)
 
   // At a small event the bracket comes first: twelve players into a top 8 is no
   // halving, and the first round that halves is the semifinal.
-  if (bracket !== null && (halved === null || bracket <= halved)) return rounds[bracket].length * 2
-  if (halved !== null) return playersIn(rounds[halved])
+  if (bracket !== null && (halved === null || bracket <= halved)) return played[bracket].length * 2
+  if (halved !== null) return playersIn(played[halved])
 
   return declaredTop(structure)
 }

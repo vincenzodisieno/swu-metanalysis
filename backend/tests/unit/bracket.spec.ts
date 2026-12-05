@@ -140,6 +140,12 @@ test.group('First cut', () => {
     assert.equal(firstCut([swiss(30), swiss(28)], '2 Rounds Swiss + Top4'), 4)
   })
 
+  test('a round listed but not played yet is no cut', ({ assert }) => {
+    const rounds = [swiss(30), swiss(28), [], [], []]
+
+    assert.equal(firstCut(rounds, '3 Rounds Swiss + Top8'), 8)
+  })
+
   test('an event played in swiss alone has no cut', ({ assert }) => {
     assert.isNull(firstCut([swiss(30), swiss(28), swiss(27)], '3 Rounds Swiss'))
   })
