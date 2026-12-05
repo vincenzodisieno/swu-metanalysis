@@ -6,7 +6,14 @@ import type { ModifierMap } from '#managers/modifiers'
 import { EMPTY_SCOPE, tournamentScope, type SqlScope } from '#managers/sql_scope'
 import transactionService from '#services/transaction_service'
 import { aspectSql, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
-import { CONVERSION_MIN_PLAYERS, shrinkage, type Sample } from '#managers/meta_manager'
+import {
+  AT_CUT,
+  CUT_ODDS,
+  MADE_CUT,
+  cutStrength,
+  shrinkage,
+  type Sample,
+} from '#managers/meta_manager'
 import {
   decodeListQuery,
   LIST_QUERY_PARAM,
@@ -59,7 +66,9 @@ export default class PlayerManager extends ReadManager<typeof Player> {
     gameWinPercentage: { column: 'gameWinPercentage', operators: [], sortable: true },
     lastSeen: { column: 'lastSeen', operators: [], sortable: true },
     rating: { column: 'rating', operators: [], sortable: true, nullsLast: true },
-    conversion: { column: 'conversion', operators: [], sortable: true, nullsLast: true },
+    // Sorted by how far the rate clears what was expected of the player's events, as the
+    // meta table is: a rate alone ranks whoever played only small events first.
+    conversion: { column: 'conversionLift', operators: [], sortable: true, nullsLast: true },
     consistency: { column: 'consistency', operators: [], sortable: true, nullsLast: true },
   }
 
@@ -78,22 +87,24 @@ export default class PlayerManager extends ReadManager<typeof Player> {
   private scope: SqlScope = EMPTY_SCOPE
 
   /**
-   * How hard each of the three rates is pulled toward the field.
+   * How hard each of the three rates is pulled: win rate and consistency toward
+   * the field, the cut rate toward what the player's own events made likely.
    *
    * No smoothing at all until they are computed: `get()` answers for one player
    * and has no field to read, and a strength of zero leaves the raw rate, which
    * is what that page already showed.
    */
-  private priors: Record<'win' | 'conversion' | 'consistency', { mean: number; strength: number }> =
-    {
-      win: { mean: 0.5, strength: 0 },
-      conversion: { mean: 0, strength: 0 },
-      consistency: { mean: 0.5, strength: 0 },
-    }
+  private priors: Record<'win' | 'consistency', { mean: number; strength: number }> = {
+    win: { mean: 0.5, strength: 0 },
+    consistency: { mean: 0.5, strength: 0 },
+  }
+  private cutPull = 0
 
   async list(params: Parameters<ReadManager<typeof Player>['list']>[0] = {}) {
     this.scope = tournamentScope(decodeListQuery(params?.[LIST_QUERY_PARAM]).filters)
-    this.priors = await this.readPriors()
+    const { cutPull, ...priors } = await this.readPriors()
+    this.priors = priors
+    this.cutPull = cutPull
     return super.list(params)
   }
 
@@ -117,11 +128,9 @@ export default class PlayerManager extends ReadManager<typeof Player> {
        select player_id,
               sum(matches)::int as matches,
               sum(match_wins)::float8 + sum(match_draws)::float8 / 2 as wins,
-              count(*) filter (where players >= ${CONVERSION_MIN_PLAYERS} and finished)::int as cut,
-              count(*) filter (
-                where players >= ${CONVERSION_MIN_PLAYERS} and finished
-                  and rank is not null and rank <= 8
-              )::int as top8,
+              count(*) filter (where at_cut)::int as cut_entries,
+              count(*) filter (where at_cut and made_cut)::int as cut_made,
+              coalesce(sum(odds) filter (where at_cut), 0)::float8 as cut_expected,
               count(*) filter (where matches > 0)::int as played,
               count(*) filter (where matches > 0 and match_wins > match_losses)::int as won
        from per_entry
@@ -135,8 +144,14 @@ export default class PlayerManager extends ReadManager<typeof Player> {
 
     return {
       win: shrinkage(samples((row) => Number(row.wins ?? 0), 'matches')),
-      conversion: shrinkage(samples((row) => Number(row.top8 ?? 0), 'cut')),
       consistency: shrinkage(samples((row) => Number(row.won ?? 0), 'played')),
+      cutPull: cutStrength(
+        rows.map((row) => ({
+          entries: Number(row.cut_entries ?? 0),
+          made: Number(row.cut_made ?? 0),
+          expected: Number(row.cut_expected ?? 0),
+        }))
+      ),
     }
   }
 
@@ -150,7 +165,10 @@ export default class PlayerManager extends ReadManager<typeof Player> {
    */
   private entryStatsSql(scope: string): string {
     return `per_entry as (
-         select e.id, e.player_id, e.rank, t.players, t.date, t.finished,
+         select e.id, e.player_id, e.rank, t.date,
+                ${AT_CUT} as at_cut,
+                ${MADE_CUT} as made_cut,
+                ${CUT_ODDS} as odds,
                 count(m.id) as matches,
                 count(*) filter (where m.winner = 'player') as match_wins,
                 count(*) filter (where m.winner = 'draw') as match_draws,
@@ -162,7 +180,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
          left join matches m
            on m.entry_id = e.id and m.opponent_entry_id is not null
          where true${scope}
-         group by e.id, e.player_id, e.rank, t.players, t.date, t.finished
+         group by e.id, t.id
        )`
   }
 
@@ -211,15 +229,9 @@ export default class PlayerManager extends ReadManager<typeof Player> {
                   sum(games) as "gamePlayed",
                   sum(match_wins) as "matchWins",
                   sum(match_draws) as "matchDraws",
-                  /* Only the events with a cut to convert into, and over; see
-                     CONVERSION_MIN_PLAYERS. */
-                  count(*) filter (
-                    where players >= ${CONVERSION_MIN_PLAYERS} and finished
-                  ) as "cutEntries",
-                  count(*) filter (
-                    where players >= ${CONVERSION_MIN_PLAYERS} and finished
-                      and rank is not null and rank <= 8
-                  ) as "top8",
+                  count(*) filter (where at_cut) as "cutEntries",
+                  count(*) filter (where at_cut and made_cut) as "cutMade",
+                  coalesce(sum(odds) filter (where at_cut), 0) as "cutExpected",
                   count(*) filter (where matches > 0) as "playedEvents",
                   count(*) filter (where matches > 0 and match_wins > match_losses)
                     as "winningEvents",
@@ -244,7 +256,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
            coalesce(stats."gamePlayed", 0) as "gamePlayed",
            coalesce(stats."matchWins", 0) as "matchWins",
            coalesce(stats."cutEntries", 0) as "cutEntries",
-           coalesce(stats."top8", 0) as "top8",
+           coalesce(stats."cutMade", 0) as "cutMade",
            coalesce(stats."playedEvents", 0) as "playedEvents",
            coalesce(stats."winningEvents", 0) as "winningEvents",
            coalesce(stats."matchWinPercentage", 0) as "matchWinPercentage",
@@ -267,9 +279,17 @@ export default class PlayerManager extends ReadManager<typeof Player> {
            end as "rating",
            case when coalesce(stats."cutEntries", 0) = 0 then null
                 else round(
-                  ((stats."top8" + :conversionStrength::float8 * :conversionMean::float8)
-                   / (stats."cutEntries" + :conversionStrength::float8) * 100)::numeric, 1)
+                  ((stats."cutMade" + :cutPull::float8 * stats."cutExpected" / stats."cutEntries")
+                   / (stats."cutEntries" + :cutPull::float8) * 100)::numeric, 1)
            end as "conversion",
+           case when coalesce(stats."cutEntries", 0) = 0 then null
+                else round((stats."cutExpected" / stats."cutEntries" * 100)::numeric, 1)
+           end as "expectedConversion",
+           case when coalesce(stats."cutExpected", 0) = 0 then null
+                else ((stats."cutMade" + :cutPull::float8 * stats."cutExpected" / stats."cutEntries")
+                      / (stats."cutEntries" + :cutPull::float8))
+                     / (stats."cutExpected" / stats."cutEntries")
+           end as "conversionLift",
            case when coalesce(stats."playedEvents", 0) = 0 then null
                 else round(
                   ((stats."winningEvents" + :consistencyStrength::float8 * :consistencyMean::float8)
@@ -278,8 +298,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
           {
             winMean: this.priors.win.mean,
             winStrength: this.priors.win.strength,
-            conversionMean: this.priors.conversion.mean,
-            conversionStrength: this.priors.conversion.strength,
+            cutPull: this.cutPull,
             consistencyMean: this.priors.consistency.mean,
             consistencyStrength: this.priors.consistency.strength,
           }

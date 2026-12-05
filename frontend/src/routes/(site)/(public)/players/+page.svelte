@@ -163,7 +163,11 @@
 		<div class="flex flex-col">
 			<span class="tabular-nums">{p.conversion.toFixed(1)}%</span>
 			<span class="text-sm text-muted-foreground tabular-nums">
-				{m.players_conversion_detail({ top8: p.top8, events: p.cutEntries })}
+				{m.players_conversion_detail({
+					expected: (p.expectedConversion ?? 0).toFixed(1),
+					made: p.cutMade,
+					events: p.cutEntries
+				})}
 			</span>
 		</div>
 	{/if}

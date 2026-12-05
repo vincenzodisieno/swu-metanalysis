@@ -6,6 +6,28 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.28.0] - 2026-12-05
+
+### Changed
+
+- **Top 8 % becomes Cut %.** Finishing in the top eight happens to half the room
+  at a 16-player event and to one player in a hundred at an 800-player one, so
+  the old column lumped together things that cannot be compared. It now counts
+  how many entries make it through their event's **real first cut**: the top
+  cut, whether a top 4, a top 8 or a top 16, and **day 2** at two-day events.
+  Under the figure sits the **expected** rate, how often any deck would make the
+  cut at the same events, and that is what it is read against: 20% against an
+  expected 13% is excellent. Sorting the column puts first whoever clears their
+  expectation by the most.
+- The same goes for the **players** column, for *Makes the cut* on the **card**
+  page and for the **Meta over time** chart, where hovering a point shows that
+  week's expected rate. Pilot palmarès are still top 8s and titles.
+
+### Fixed
+
+- **Meta over time**: hovering a point on the cut or deck-count chart showed the
+  win rate instead of that chart's value.
+
 ## [1.27.2] - 2026-12-02
 
 ### Fixed

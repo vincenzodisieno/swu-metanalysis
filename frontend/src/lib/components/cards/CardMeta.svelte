@@ -237,7 +237,7 @@
 							optionalPct(summary.conversionPercentage),
 							summary.conversionEntries > 0
 								? m.card_meta_stat_conversion_detail({
-										field: (summary.fieldConversionPercentage ?? 0).toFixed(1),
+										expected: (summary.expectedConversionPercentage ?? 0).toFixed(1),
 										made: summary.conversionMade,
 										entries: summary.conversionEntries
 									})

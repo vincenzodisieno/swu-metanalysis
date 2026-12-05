@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { bracketRanks, bracketStart, type Pairing } from '#constants/bracket'
+import { bracketRanks, bracketStart, firstCut, type Pairing } from '#constants/bracket'
 
 const match = (a: string, b: string, winner: string | null): Pairing<string> => ({
   players: [a, b],
@@ -101,5 +101,46 @@ test.group('Bracket start', () => {
 
   test('a lone final is not a cut', ({ assert }) => {
     assert.isNull(bracketStart([[match('A', 'B', 'A')]]))
+  })
+})
+
+/** A swiss round of `count` players, A to H first so they can go on to the top 8. */
+const swiss = (count: number) => {
+  const players = [...seeds, ...Array.from({ length: count }, (_, i) => `P${i}`)].slice(0, count)
+  const round: Pairing<string>[] = []
+  for (let i = 0; i + 1 < players.length; i += 2) {
+    round.push(match(players[i], players[i + 1], players[i]))
+  }
+  return round
+}
+
+test.group('First cut', () => {
+  test('day 2 is the first round that halves the room', ({ assert }) => {
+    // The structure names one round too few for day 1, as one Galactic Open's
+    // did: the rounds decide, not the declaration.
+    const rounds = [swiss(40), swiss(38), swiss(36), swiss(10), swiss(10), ...topEight('A')]
+
+    assert.equal(firstCut(rounds, 'Day 1 : 2 Rounds Swiss / Day 2 : 2 Rounds Swiss + Top8'), 10)
+  })
+
+  test('a one-day event is cut at its top cut', ({ assert }) => {
+    const rounds = [swiss(30), swiss(28), swiss(26), ...topEight('A')]
+
+    assert.equal(firstCut(rounds, '3 Rounds Swiss + Top8'), 8)
+  })
+
+  test('at a small event the bracket comes before any halving', ({ assert }) => {
+    // Twelve players into a top 8 halve nothing; the semifinal would.
+    const rounds = [swiss(12), swiss(12), swiss(12), ...topEight('A')]
+
+    assert.equal(firstCut(rounds, '3 Rounds Swiss + Top8'), 8)
+  })
+
+  test('the declared top cut stands in when its pairings are missing', ({ assert }) => {
+    assert.equal(firstCut([swiss(30), swiss(28)], '2 Rounds Swiss + Top4'), 4)
+  })
+
+  test('an event played in swiss alone has no cut', ({ assert }) => {
+    assert.isNull(firstCut([swiss(30), swiss(28), swiss(27)], '3 Rounds Swiss'))
   })
 })

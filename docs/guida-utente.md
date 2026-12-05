@@ -251,12 +251,12 @@ chiama **Metodo**, sta nel menu in alto e anche fra i collegamenti in fondo. Den
 c'è ogni regola del sito con il motivo per cui è quella: le tre convenzioni che
 valgono ovunque, perché le percentuali sono smussate e di quanto, da dove esce
 la soglia sotto cui un numero diventa grigio, come nascono la rilevanza che
-ordina la classifica e le vittorie sul meta, cosa entra nel Top 8 %, come si
+ordina la classifica e le vittorie sul meta, cosa entra nel Taglio %, come si
 leggono le carte con e senza, e
 cosa non facciamo di proposito.
 
 Non serve andarci per forza. Sopra ogni tabella c'è una riga di collegamenti —
-*Come si calcolano: Vittorie, Meta %, Top 8 %, Rilevanza, Numeri grigi* — e
+*Come si calcolano: Vittorie, Meta %, Taglio %, Rilevanza, Numeri grigi* — e
 ognuno porta direttamente alla spiegazione di quella colonna. Dove una sezione
 ha una sua nota, il punto interrogativo accanto al titolo la apre lì, senza
 lasciare la pagina.
@@ -391,7 +391,8 @@ quindi si manda a qualcuno e resta valida.
 ### Cosa c'è dentro
 
 **In alto, come va.** Posizione in classifica, percentuale di vittoria smussata
-e grezza, vittorie sul meta, Top 8, conversione, quota di meta e match giocati.
+e grezza, vittorie sul meta, Taglio % con il suo atteso, quota di meta e match
+giocati.
 Ogni numero porta sotto di sé il campione su cui è calcolato. Le vittorie sul
 meta stanno accanto alle vittorie perché si leggono una contro l'altra: vedi
 *Rilevanza e vittorie sul meta* nella sezione Meta.
@@ -604,9 +605,10 @@ Accanto c'è **Chi lo gioca meglio**: i piloti con più titoli e più Top 8 su q
 mazzo nell'ambito scelto, ognuno con il suo record e collegato alla sua scheda.
 Sopra l'elenco c'è il palmarès dell'archetipo intero, cioè quanti Top 8 e
 quanti titoli ha fatto, e quanti di quei Top 8 sono diventati un titolo. Top 8 e
-titoli contano solo i tornei conclusi da 16 giocatori in su, la stessa regola
-del Top 8 %: in un torneo da dieci persone il primo posto è un piazzamento, non
-un taglio superato. Il metro per leggere *dal Top 8 al titolo* è uno su otto,
+titoli contano solo i tornei conclusi da 16 giocatori in su: in un torneo da
+dieci persone il primo posto è un piazzamento, non un taglio superato. Qui il
+Top 8 resta un Top 8 anche nei tornei di due giorni, perché è un risultato da
+palmarès e non una percentuale da confrontare. Il metro per leggere *dal Top 8 al titolo* è uno su otto,
 cioè il 12,5%, la quota che spetterebbe a un mazzo qualunque fra gli otto.
 
 Le liste vere possono essere **meno delle iscrizioni** che compaiono sotto la
@@ -813,7 +815,7 @@ rilevanza, vittorie sul meta, conversione.
 vincitori. Era un filtro sepolto nella barra e quasi nessuno lo trovava, ed è
 invece una delle domande che si fanno più spesso. Scegliendo qualcosa di diverso
 da *tutti* compare l'avviso di sempre: guardare solo chi ha vinto significa
-guardare i mazzi dopo aver saputo com'è andata, e il Top 8 % perde senso perché
+guardare i mazzi dopo aver saputo com'è andata, e il Taglio % perde senso perché
 numeratore e denominatore coincidono.
 
 **Le colonne** — sopra la tabella, da computer, ci sono i nomi delle colonne
@@ -854,13 +856,13 @@ sarebbe una nuvola in fondo che la tabella elenca già.
 | **Match** | Match giocati dai mazzi di quell'archetipo, bye esclusi |
 | **Vittorie %** | Match vinti, pareggio = mezza vittoria. Sotto la grezza. Verde o rosso solo se l'intervallo al 95% sta tutto da una parte del 50% |
 | **Vittorie sul meta %** | Le vittorie contro il campo pesato per rilevanza: vedi sotto. Sotto l'intervallo al 95%, e il colore è la fascia |
-| **Top 8 %** | Quota di conversione: vedi sotto |
+| **Taglio %** | Quante iscrizioni passano il primo taglio del loro torneo, con sotto l'atteso: vedi sotto |
 | **Meta %** | Quota di iscrizioni sul totale. La barra è piena al 15% |
 
 Sopra la tabella una riga dice cosa contano davvero le tre percentuali: due sono
 smussate e una è misurata solo su una parte del campo, e un'intestazione di
-colonna non ha spazio per dirlo — è così che *Top 8 %* finiva letto come "quanti
-dei suoi tornei ha vinto".
+colonna non ha spazio per dirlo — è così che la vecchia colonna sui Top 8 finiva
+letta come "quanti dei suoi tornei ha vinto".
 
 Da telefono la tabella diventa una scheda per mazzo con ogni numero etichettato,
 e i pulsanti in alto scelgono l'ordinamento. L'elenco **si allunga scorrendo**:
@@ -936,23 +938,46 @@ Con un filtro su *Su quali mazzi* il campo che pesa è quello filtrato: guardand
 solo il Top 8, le vittorie sul meta pesano gli avversari con la rilevanza che
 hanno fra i mazzi del Top 8.
 
-**Il Top 8 % non entra in nessuna delle due.** È informativo e ordinabile.
+**Il Taglio % non entra in nessuna delle due.** È informativo e ordinabile.
 
-### Come leggere il Top 8 %
+### Come leggere il Taglio %
 
-Delle iscrizioni di quel mazzo a eventi da **16 giocatori in su**, quante hanno
-chiuso nei primi 8. Gli eventi più piccoli sono esclusi: in un torneo da 12
-persone il top 8 lo fa metà della sala, e conteggiarlo direbbe a quali eventi è
-stato portato il mazzo, non quanto è buono.
+Delle iscrizioni di quel mazzo, quante hanno **passato il primo taglio** del loro
+torneo. Il taglio è quello che il torneo ha avuto davvero, non un Top 8 uguale
+per tutti: arrivare fra i primi otto riesce a metà della sala in un torneo da 16
+persone e a uno su cento in uno da 800, e messi insieme i due numeri non dicevano
+niente.
 
-**Il metro non è 50% né 100%: è la media del campo**, che vale circa
-`8 / dimensione media dei tornei` — con tornei da qualche centinaio di persone
-sta intorno al 3%. Quindi un 5.6% è quasi il doppio della media, e un 1.6% è la
-metà. Letto in assoluto sembra un numero misero; letto sul metro giusto dice
-molto.
+- Nei tornei di un giorno è la **top cut**, che sia una top 4, una top 8 o una
+  top 16. La si riconosce dai turni a eliminazione, anche quando melee li chiama
+  «Round 6», «Round 7» come quelli svizzeri.
+- Nei tornei di due giorni è il **day 2**: chi gioca il primo turno dopo il day 1
+  l'ha passato. Lo si riconosce dal primo turno in cui i giocatori accoppiati si
+  riducono almeno della metà, perché i turni svizzeri ne perdono pochi alla volta
+  e solo un taglio dimezza la sala. Non ci si fida del numero di turni dichiarato
+  per il day 1, che a volte è sbagliato.
+- Se mancano gli abbinamenti della fase finale, vale la top dichiarata nella
+  struttura del torneo.
 
-Sopra c'è la stima smussata (quella su cui ordina la colonna), sotto la grezza e
-il numero di iscrizioni su cui poggia.
+Non contano i tornei giocati solo a turni svizzeri, quelli ancora in corso e
+quelli in cui il taglio prende più di metà della sala: lì passarlo non dice niente
+del mazzo.
+
+**Il metro non è 50% né 100%: è l'atteso, scritto sotto il numero.** Per ogni
+iscrizione l'atteso è posti nel taglio diviso iscritti, cioè quanto spesso
+passerebbe il taglio un mazzo qualsiasi in quel torneo: 8 posti su 60 iscritti
+fanno il 13%, 64 posti di day 2 su 860 il 7%. La media sulle iscrizioni del mazzo
+dice quanto doveva passarne lui, nei tornei in cui è stato portato davvero. Un 20%
+con un atteso del 13% è ottimo; lo stesso 20% con un atteso del 30% è sotto,
+perché vuol dire che il mazzo è stato portato soprattutto in tornei piccoli e lì
+ha fatto meno di chiunque altro.
+
+Il numero in grande è smussato **verso il proprio atteso**: con poche iscrizioni
+resta vicino a quello che ci si aspettava, e se ne stacca man mano che le prove
+si accumulano. Sotto ci sono l'atteso, la grezza e il numero di iscrizioni su cui
+poggia. Ordinando la colonna conta **di quanto il mazzo supera il suo atteso**, non
+il numero in sé: così un mazzo portato solo in tornei piccoli non sale in cima
+solo perché lì il taglio è largo.
 
 > **Attenzione**: con *Su quali mazzi* diverso da **tutti** questa colonna perde
 > senso. Restano solo le iscrizioni che hanno fatto il taglio, quindi numeratore
@@ -1083,8 +1108,8 @@ Le stesse voci della classifica, tagliate per settimana o per mese, per vedere
 chi sta salendo e chi sta scendendo. La classifica dice cos'è forte; questa dice
 cosa si sta muovendo.
 
-**Quattro metriche** — quota di meta, percentuale di vittorie, conversione al
-Top 8 e numero di mazzi — di cui due disegnate salvo diverso ordine; si spuntano
+**Quattro metriche** — quota di meta, percentuale di vittorie, Taglio % e numero
+di mazzi — di cui due disegnate salvo diverso ordine; si spuntano
 e si tolgono, e la scala di ciascuna è condivisa fra tutti i mazzi, così le forme
 dei grafici si confrontano davvero. La quota è
 calcolata sul periodo (denominatore: le iscrizioni di quella settimana), non
@@ -1117,8 +1142,10 @@ La percentuale di vittorie è **smussata**, come nella classifica. Una settimana
 una frazione dei dati dell'intervallo intero, quindi quasi tutte starebbero sotto
 qualunque soglia onesta per una percentuale grezza: lasciandole fuori i grafici
 restavano quasi vuoti e la cifra in cima rimaneva ferma a settimane indietro.
-Passando sopra a un punto si legge anche la grezza. L'ordine dei mazzi è quello
-della classifica.
+Passando sopra a un punto si legge anche la grezza, e sul Taglio % l'atteso di
+quella settimana: una settimana con un torneo di due giorni ha un taglio più
+stretto per tutti, e senza l'atteso il punto sembrerebbe un crollo del mazzo.
+L'ordine dei mazzi è quello della classifica.
 
 **Un buco nella linea è un'assenza, non uno zero**: la linea si interrompe invece
 di tuffarsi sul fondo e risalire, che racconterebbe un crollo mai avvenuto. Una
@@ -1164,11 +1191,11 @@ denominatori.
   il campo si misurerebbero gli archetipi, non la carta.
 - **Scarto fra le due** — vittorie con la carta meno vittorie senza, in punti
   percentuali.
-- **Arriva in Top 8** — la quota di iscrizioni con quella carta che finiscono nel
-  taglio. Accanto, `tutti i mazzi` è la stessa quota calcolata su ogni iscrizione
-  dell'ambito: è il metro con cui si legge, perché in assoluto un 7% sembra poco
-  e rispetto a un 4.9% è quasi il doppio. Vedi *Come leggere il Top 8 %*: la
-  soglia sotto cui un evento non ha un vero taglio vale anche qui.
+- **Passa il taglio** — la quota di iscrizioni con quella carta che passano il
+  primo taglio del loro torneo. Accanto c'è l'atteso: quanto spesso lo passerebbe
+  un mazzo qualsiasi negli stessi tornei, ed è il metro con cui si legge. Vedi
+  *Come leggere il Taglio %*: le regole su quali tornei contano valgono anche
+  qui.
 
 **Lo scarto è quasi sempre positivo, e non è un segnale.** Dentro un archetipo,
 chi gioca una carta diffusa è anche chi ha la lista più rifinita, quindi il
@@ -1687,10 +1714,12 @@ chi ne ha tante, con lo stesso metodo usato per gli archetipi. Sotto trovi la
 grezza e quanti match la reggono: chi ha 152 match passa da 83,9% a 79,3%, chi ne
 ha 319 passa da 76,6% a 74,8%. Più prove, meno correzione.
 
-**Top 8 %** è quante volte è arrivato nei primi otto, contata solo sugli eventi
-abbastanza grandi da avere un taglio — in un torneo da dieci persone arrivare
-ottavi non vuol dire niente — e smussata allo stesso modo. Sotto c'è il conto
-vero, per esempio *24 su 52 con taglio*.
+**Taglio %** è quante volte ha passato il primo taglio del torneo — la top cut, o
+il day 2 nei tornei di due giorni — contata solo sui tornei che ne hanno avuto
+uno vero, e smussata verso il suo atteso. Sotto c'è il conto vero con l'atteso,
+per esempio *24 su 52 · atteso 14%*: l'atteso è quanto spesso lo passerebbe
+chiunque negli stessi tornei, e il numero si legge contro quello. Ordinando conta
+di quanto lo supera, come nella classifica.
 
 **Eventi in positivo** è in quanti tornei ha vinto più match di quanti ne ha
 persi, con sotto il conto. Distingue chi vince un torneo e poi sparisce da chi

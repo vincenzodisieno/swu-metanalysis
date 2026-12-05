@@ -660,7 +660,12 @@
 					{@render figure(
 						m.meta_conversion(),
 						deck.conversionPercentage === null ? '—' : `${deck.conversionPercentage.toFixed(1)}%`,
-						m.meta_conversion_entries({ entries: deck.conversionEntries })
+						deck.expectedConversionPercentage === null
+							? m.meta_conversion_entries({ entries: deck.conversionEntries })
+							: m.meta_conversion_expected_entries({
+									expected: deck.expectedConversionPercentage.toFixed(1),
+									entries: deck.conversionEntries
+								})
 					)}
 					<div class="flex min-w-0 flex-col">
 						<span class="truncate text-xs text-muted-foreground">{m.meta_share()}</span>

@@ -84,4 +84,18 @@ test.group('Top cut on import', () => {
       await trx.rollback()
     }
   })
+
+  test('the import records how many went through the first cut', async ({ assert }) => {
+    const trx = await db.transaction()
+
+    try {
+      const tournament = await transactionService.runWithTrx(trx, () =>
+        new TournamentManager().import(scraped())
+      )
+
+      assert.equal(tournament.cutSize, 4)
+    } finally {
+      await trx.rollback()
+    }
+  })
 })

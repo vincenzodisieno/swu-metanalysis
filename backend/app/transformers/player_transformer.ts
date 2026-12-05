@@ -35,13 +35,18 @@ export default class PlayerTransformer extends BaseTransformer<Player> {
         extras.conversion === null || extras.conversion === undefined
           ? null
           : Number(extras.conversion),
+      /** What the player's events made likely; the baseline `conversion` is read on. */
+      expectedConversion:
+        extras.expectedConversion === null || extras.expectedConversion === undefined
+          ? null
+          : Number(extras.expectedConversion),
       consistency:
         extras.consistency === null || extras.consistency === undefined
           ? null
           : Number(extras.consistency),
       /** The denominators, so a corrected rate can be read against its evidence. */
       cutEntries: Number(extras.cutEntries ?? 0),
-      top8: Number(extras.top8 ?? 0),
+      cutMade: Number(extras.cutMade ?? 0),
       playedEvents: Number(extras.playedEvents ?? 0),
       winningEvents: Number(extras.winningEvents ?? 0),
       latestArchetype: (extras.latestArchetype as string | null) ?? null,
