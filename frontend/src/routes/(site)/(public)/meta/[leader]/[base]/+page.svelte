@@ -659,10 +659,13 @@
 					)}
 					{@render figure(
 						m.meta_conversion(),
-						deck.conversionPercentage === null ? '—' : `${deck.conversionPercentage.toFixed(1)}%`,
-						deck.expectedConversionPercentage === null
+						deck.conversionLift === null
+							? '—'
+							: m.meta_conversion_lift({ lift: deck.conversionLift.toFixed(2) }),
+						deck.conversionPercentage === null || deck.expectedConversionPercentage === null
 							? m.meta_conversion_entries({ entries: deck.conversionEntries })
-							: m.meta_conversion_expected_entries({
+							: m.meta_conversion_rates_entries({
+									rate: deck.conversionPercentage.toFixed(1),
 									expected: deck.expectedConversionPercentage.toFixed(1),
 									entries: deck.conversionEntries
 								})

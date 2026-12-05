@@ -17,6 +17,7 @@ type Row = {
   conversionPercentage: number | null
   rawConversionPercentage: number | null
   expectedConversionPercentage: number | null
+  conversionLift: number | null
 }
 
 /**
@@ -113,6 +114,7 @@ test.group('Cut rate', () => {
     assert.equal(store.rawConversionPercentage, 50)
     assert.equal(store.expectedConversionPercentage, 50)
     assert.equal(store.conversionPercentage, 50, 'a rate at its expectation stays put')
+    assert.equal(store.conversionLift, 1, 'and reads as what any deck would have done')
 
     const open = rowOf(rows, OPEN_DECK)
     assert.equal(open.conversionEntries, 5, 'an unranked entry cannot be placed')
@@ -120,5 +122,31 @@ test.group('Cut rate', () => {
     assert.equal(open.expectedConversionPercentage, 20)
     assert.isAbove(open.conversionPercentage!, 20)
     assert.isAtMost(open.conversionPercentage!, 40)
+    assert.closeTo(open.conversionLift!, open.conversionPercentage! / 20, 0.01)
+
+    const byLift = [...rows].sort((a, b) => (b.conversionLift ?? -1) - (a.conversionLift ?? -1))
+    assert.equal(byLift[0].leader, OPEN_DECK.leader, 'the store rate is higher, the lift is not')
+  })
+
+  test('players are sorted by the lift they show', async ({ client, assert }) => {
+    await seed()
+
+    const response = await client.get('/api/v1/players').qs({
+      q: JSON.stringify({
+        filters: [{ field: 'name', operator: 'contains', value: 'Cut ' }],
+        sort: [{ field: 'conversion', direction: 'desc' }],
+      }),
+    })
+    response.assertStatus(200)
+
+    const lifts: number[] = []
+    for (const player of response.body().data as { conversionLift: number | null }[]) {
+      if (player.conversionLift !== null) lifts.push(player.conversionLift)
+    }
+    assert.isAbove(lifts.length, 1)
+    assert.deepEqual(
+      lifts,
+      [...lifts].sort((a, b) => b - a)
+    )
   })
 })

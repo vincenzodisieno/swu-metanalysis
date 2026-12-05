@@ -222,14 +222,17 @@ opponent never met counts at that rate (`matchupModel` + `weighMatchups`;
 costs one extra player × opponent query per call. There is no hand-weighted
 score any more.
 
-The cut rate (`conversionPercentage`, "Taglio %") is read against each event's
-real first cut, not a top 8 for all: `firstCut()` in `app/constants/bracket.ts`
-takes day 2 (the first round that halves the room) or the top cut (the bracket,
-found by shape), the import stores it as `tournaments.cut_size`, and a deck's
-rate is shrunk toward - and sorted against - its own expected rate, the sum of
-`cut_size / players` over its entries. `AT_CUT`, `MADE_CUT` and `CUT_ODDS` in
-`meta_manager.ts` are the one spelling of it; player stats reuse them. Pilot
-palmarès are the exception and stay top 8s and titles from 16 players up.
+The cut rate ("Taglio") is read against each event's real first cut, not a top
+8 for all: `firstCut()` in `app/constants/bracket.ts` takes day 2 (the first
+round that halves the room) or the top cut (the bracket, found by shape), the
+import stores it as `tournaments.cut_size`, and a deck's rate
+(`conversionPercentage`) is shrunk toward its own expected rate, the sum of
+`cut_size / players` over its entries. What every page shows and sorts by is
+`conversionLift`, the shrunk rate over the expected one, written `1.50×`: until
+1.28.1 the column showed the rate and sorted by the lift, and read as unsorted.
+`AT_CUT`, `MADE_CUT` and `CUT_ODDS` in `meta_manager.ts` are the one spelling of
+it; player stats reuse them. Pilot palmarès are the exception and stay top 8s
+and titles from 16 players up.
 
 `/meta/prepare` reuses that model with a field the reader chooses:
 `FieldManager` (`app/managers/field_manager.ts`) takes the scope's matchups and

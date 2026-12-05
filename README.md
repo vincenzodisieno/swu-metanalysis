@@ -13,9 +13,8 @@ Unofficial fan project, not affiliated with Lucasfilm or Fantasy Flight Games.
 ## What it does
 
 - **Meta table**: every archetype (leader + base) ranked by meta share and by a
-  win rate weighted against the field, with confidence intervals, and how often
-  it makes each event's real cut (top cut, or day 2) against how often any deck
-  would.
+  win rate weighted against the field, with confidence intervals, and how many
+  times as often as any deck it makes each event's real cut (top cut, or day 2).
 - **Archetype pages**: matchups, results over time, cut rate, and a
   suggested decklist: the cards nearly every list runs, then the ones whose
   lists measurably do better.

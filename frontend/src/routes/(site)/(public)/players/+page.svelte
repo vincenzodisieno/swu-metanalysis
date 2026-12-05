@@ -157,13 +157,17 @@
 {/snippet}
 
 {#snippet conversionCell(p: Player)}
-	{#if p.conversion === null}
+	<!-- The lift on top, as on the meta table: it is what the column sorts by. -->
+	{#if p.conversion === null || p.conversionLift === null}
 		<span class="text-muted-foreground">{m.players_metric_none()}</span>
 	{:else}
 		<div class="flex flex-col">
-			<span class="tabular-nums">{p.conversion.toFixed(1)}%</span>
+			<span class="tabular-nums"
+				>{m.meta_conversion_lift({ lift: p.conversionLift.toFixed(2) })}</span
+			>
 			<span class="text-sm text-muted-foreground tabular-nums">
 				{m.players_conversion_detail({
+					rate: p.conversion.toFixed(1),
 					expected: (p.expectedConversion ?? 0).toFixed(1),
 					made: p.cutMade,
 					events: p.cutEntries

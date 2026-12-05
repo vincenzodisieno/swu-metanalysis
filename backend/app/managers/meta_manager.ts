@@ -227,6 +227,8 @@ export type CardMetaSummary = {
   conversionPercentage: number | null
   /** What a deck nobody chose would have converted at the same events: the baseline. */
   expectedConversionPercentage: number | null
+  /** The figure shown; see CutRates.lift. */
+  conversionLift: number | null
 }
 
 export type CardTrend = {
@@ -404,6 +406,8 @@ export type TrendPoint = {
   conversionPercentage: number | null
   rawConversionPercentage: number | null
   expectedConversionPercentage: number | null
+  /** What the trend plots; see CutRates.lift. */
+  conversionLift: number | null
   conversionEntries: number
 }
 
@@ -474,6 +478,8 @@ export type DeckScore = {
   rawConversionPercentage: number | null
   /** What a deck nobody chose would have converted at the same events; see CUT_ODDS. */
   expectedConversionPercentage: number | null
+  /** What the column shows and sorts by; see CutRates.lift. */
+  conversionLift: number | null
   conversionEntries: number
 }
 
@@ -586,11 +592,13 @@ const NO_CUT: CutRecord = { entries: 0, made: 0, expected: 0 }
 /** A row's conversion figures, as the reports return them. */
 function conversionFields(record: CutRecord, strength: number) {
   const rates = cutRates(record, strength)
+  const lift = rates?.lift ?? null
   return {
     conversionEntries: record.entries,
     conversionPercentage: rates ? round2(rates.rate * 100) : null,
     rawConversionPercentage: rates ? round2(rates.raw * 100) : null,
     expectedConversionPercentage: rates ? round2(rates.expected * 100) : null,
+    conversionLift: lift === null ? null : round2(lift),
   }
 }
 
@@ -694,6 +702,13 @@ export type CutRates = {
   raw: number
   /** The rate a deck nobody chose would have had at the same events. */
   expected: number
+  /**
+   * How many times the expected rate the shrunk one is, 1 being what any deck would have
+   * done at the same events. It is the one figure that reads alike at a sixteen-player
+   * store and at a Galactic Open, so it is the one shown and sorted by: a table sorted by
+   * a number it does not show looks unsorted.
+   */
+  lift: number | null
 }
 
 /**
@@ -720,10 +735,12 @@ export function cutRates(record: CutRecord, strength: number): CutRates | null {
   if (record.entries === 0) return null
 
   const expected = record.expected / record.entries
+  const shrunk = shrink(record.made, record.entries, { mean: expected, strength })
   return {
-    rate: shrink(record.made, record.entries, { mean: expected, strength }),
+    rate: shrunk,
     raw: record.made / record.entries,
     expected,
+    lift: expected > 0 ? shrunk / expected : null,
   }
 }
 

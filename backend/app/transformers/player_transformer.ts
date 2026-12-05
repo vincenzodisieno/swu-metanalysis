@@ -40,6 +40,11 @@ export default class PlayerTransformer extends BaseTransformer<Player> {
         extras.expectedConversion === null || extras.expectedConversion === undefined
           ? null
           : Number(extras.expectedConversion),
+      /** The figure shown and sorted by, as on the meta table: `conversion` over its baseline. */
+      conversionLift:
+        extras.conversionLift === null || extras.conversionLift === undefined
+          ? null
+          : Number(Number(extras.conversionLift).toFixed(2)),
       consistency:
         extras.consistency === null || extras.consistency === undefined
           ? null
