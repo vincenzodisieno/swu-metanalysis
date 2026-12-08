@@ -1,6 +1,9 @@
+import { Exception } from '@adonisjs/core/exceptions'
 import MetaManager from '#managers/meta_manager'
 import DeckSuggestionManager from '#managers/deck_suggestion_manager'
 import FieldManager from '#managers/field_manager'
+import PracticeManager from '#managers/practice_manager'
+import { parseKarabastStats } from '#constants/karabast'
 import {
   cardHighlightsValidator,
   cardMetaValidator,
@@ -10,6 +13,7 @@ import {
   deckScoresValidator,
   fieldDeckValidator,
   fieldValidator,
+  practiceValidator,
   deckSuggestionValidator,
   deckTrendValidator,
   matchupsValidator,
@@ -78,6 +82,33 @@ export default class MetaController {
     const spec = await manager.parse(params.field)
 
     return { data: await manager.report(filters, spec, params.fieldCountry ?? null) }
+  }
+
+  async practice({ request }: HttpContext) {
+    const params = await request.validateUsing(practiceValidator)
+    const parsed = parseKarabastStats(params.csv)
+    if (!parsed.ok) {
+      throw new Exception(
+        parsed.reason === 'empty' ? 'The export is empty' : 'The export could not be read',
+        {
+          status: 422,
+          code: parsed.reason === 'empty' ? 'E_PRACTICE_EMPTY' : 'E_PRACTICE_UNREADABLE',
+        }
+      )
+    }
+    const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
+    const spec = await new FieldManager().parse(params.field)
+    const deck = params.leader && params.base ? { leader: params.leader, base: params.base } : null
+
+    return {
+      data: await new PracticeManager().report(
+        filters,
+        spec,
+        params.fieldCountry ?? null,
+        parsed.records,
+        deck
+      ),
+    }
   }
 
   async fieldDeck({ request }: HttpContext) {

@@ -69,7 +69,10 @@ permission).
 2. **`backend/.adonisjs/`** holds the generated controller registry
    (`#generated/controllers`, used by `start/routes.ts`) and the Tuyau client
    registry the frontend imports as `$api-registry`. Both only regenerate on
-   commands that fully boot the app — `node ace serve` or `node ace test`. So:
+   commands that fully boot the app — `node ace serve` or `node ace test` —
+   and only `serve` reliably fills in the request types a new route's
+   validator gives: after adding a validated route, run `pnpm dev` once before
+   trusting the frontend's `body` types. So:
    after adding a controller or route, run `pnpm dev` or
    `pnpm --filter backend test` **before** running one-off ace commands
    (`migration:run` etc.), which otherwise crash on a route referencing an
@@ -245,6 +248,16 @@ from off one country's events (`countryScope`: the same filters, the country
 swapped) and nothing else: matchups, rates and the candidate list stay the whole
 scope's, because a country's own matches are too few to rate a matchup on and a
 deck nobody brings there may be the one to bring.
+
+The Karabast report at the bottom of the same page (`POST /meta/practice`,
+`PracticeManager`) reads a deck's opponent-stats export, parsed by
+`app/constants/karabast.ts`, against `readField` - the one reading of the field
+the page's three calls share. Karabast has no API for other sites (its deck
+stats sit behind the user's session cookie) and keeps only per-opponent totals,
+so the uploaded CSV is the whole interface and nothing is stored. Each game is
+measured against an average deck's chance against that opponent - one minus the
+opponent's smoothed rate, turned from best-of-three matches into single games
+by `gameRateFor` - because Karabast pairs whoever is online, not the field.
 
 ### Deck tools
 

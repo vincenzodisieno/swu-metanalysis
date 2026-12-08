@@ -3,6 +3,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import Upload from '@lucide/svelte/icons/upload';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$lib/paths';
@@ -21,9 +22,11 @@
 	import MethodLinks from '$lib/components/common/MethodLinks.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
+	import Stat from '$lib/components/common/Stat.svelte';
 	import Table, { type Column } from '$lib/components/common/Table.svelte';
 	import TimeWindows from '$lib/components/common/TimeWindows.svelte';
 	import { createScopedListQuery, deckFilters, facetsState } from '$lib/facets.svelte';
+	import { errorOf } from '$lib/collection.svelte';
 	import type { FilterOption } from '$lib/list-query.svelte';
 	import type { Registry } from '$api-registry/schema';
 
@@ -32,6 +35,9 @@
 	type FieldDeck = Report['field'][number];
 	type DeckReport = NonNullable<Registry['meta.meta.field_deck']['types']['response']['data']>;
 	type Matchup = DeckReport['matchups'][number];
+	type Practice = Registry['meta.meta.practice']['types']['response']['data'];
+	type PracticeOpponent = Practice['opponents'][number];
+	type PracticeGap = Practice['practice'][number];
 	type Deck = { leader: string; base: string };
 	type Spec = { decks: (Deck & { weight: number })[]; rest: boolean };
 
@@ -165,6 +171,90 @@
 		});
 	});
 
+	/**
+	 * The reader's own games, from Karabast's export of one deck. Held by the page
+	 * only: the export is a running total, so the next one replaces it, and it is
+	 * far too long to ride in the address with the rest.
+	 */
+	let practiceCsv = $state<string | null>(null);
+	let practiceFile = $state('');
+	let practice = $state<Practice | null>(null);
+	let practiceLoading = $state(false);
+	let practiceFailure = $state<string | null>(null);
+
+	async function readExport(event: Event & { currentTarget: HTMLInputElement }) {
+		const input = event.currentTarget;
+		const file = input.files?.[0];
+		if (!file) return;
+		practiceFile = file.name;
+		practiceCsv = await file.text();
+		// Picking the same file again, once Karabast has more games in it, must read it again.
+		input.value = '';
+	}
+
+	function clearPractice() {
+		practiceCsv = null;
+		practiceFile = '';
+		practiceFailure = null;
+	}
+
+	$effect(() => {
+		const q = query.param;
+		const field = specParam;
+		const country = fieldCountry;
+		const deck = selected;
+		const csv = practiceCsv;
+		if (!ready || !csv) {
+			practice = null;
+			return;
+		}
+
+		untrack(async () => {
+			practiceLoading = true;
+			const [result, error] = await api
+				.request('meta.meta.practice', {
+					body: {
+						q,
+						field: field || undefined,
+						fieldCountry: country ?? undefined,
+						leader: deck?.leader,
+						base: deck?.base,
+						csv
+					}
+				})
+				.safe();
+			practiceLoading = false;
+			if (error) {
+				practice = null;
+				practiceFailure = errorOf(error) ? m.practice_unreadable() : m.common_error_generic();
+				return;
+			}
+			practiceFailure = null;
+			practice = result.data;
+		});
+	});
+
+	/** Karabast records hardly ever hold a draw, and a column of "0P" is noise. */
+	const recordOf = (record: { wins: number; losses: number; draws: number }) =>
+		record.draws > 0 ? m.matchups_record(record) : m.matchups_record_no_draws(record);
+
+	/** The verdict on the margin, read off its interval rather than the point. */
+	function marginReading(report: Practice): string {
+		if (!report.rated) return '';
+		const [low, high] = report.rated.marginInterval;
+		if (low > 0) return m.practice_ahead();
+		if (high < 0) return m.practice_behind();
+		return m.practice_even();
+	}
+
+	const OPPONENT_ROWS = 15;
+	let showAllOpponents = $state(false);
+	const shownOpponents = $derived(
+		showAllOpponents
+			? (practice?.opponents ?? [])
+			: (practice?.opponents ?? []).slice(0, OPPONENT_ROWS)
+	);
+
 	const keyOf = (deck: Deck) => `${deck.leader}||${deck.base}`;
 	const round1 = (value: number) => Math.round(value * 10) / 10;
 
@@ -227,6 +317,21 @@
 	async function searchCountries(search: string): Promise<FilterOption[]> {
 		const word = search.trim().toLowerCase();
 		return facetsState.countries.filter((country) => country.label.toLowerCase().includes(word));
+	}
+
+	/**
+	 * A country in the filter bar narrows the matchups too, which is the one
+	 * reading this box exists to avoid - and the natural place to look for a
+	 * country, so it is the mistake people make.
+	 */
+	const scopeCountry = $derived(String(query.valueOf('country') ?? ''));
+
+	function worldMatchups() {
+		if (!fieldCountry) {
+			fieldCountry = scopeCountry;
+			spec = null;
+		}
+		query.clear('country');
 	}
 
 	/**
@@ -453,6 +558,147 @@
 	{/if}
 {/snippet}
 
+{#snippet practiceReport(report: Practice)}
+	<div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+		<Stat label={m.practice_games()} value={String(report.games)} sample={recordOf(report)} />
+		<Stat label={m.practice_your_rate()} value={`${report.winPercentage.toFixed(1)}%`} />
+		{#if report.rated}
+			<Stat
+				label={m.practice_average()}
+				value={`${report.rated.averagePercentage.toFixed(1)}%`}
+				sample={m.practice_average_sample()}
+			/>
+			<Stat
+				label={m.practice_margin()}
+				value={signed(report.rated.margin)}
+				valueClass={signedClass(report.rated.margin)}
+				sample={m.practice_margin_sample({
+					low: signed(report.rated.marginInterval[0]),
+					high: signed(report.rated.marginInterval[1])
+				})}
+			/>
+		{/if}
+		<Stat
+			label={m.practice_coverage()}
+			value={`${report.coverage.toFixed(0)}%`}
+			sample={m.practice_coverage_sample()}
+		/>
+	</div>
+
+	<div class="flex max-w-prose flex-col gap-1.5 text-sm">
+		{#if report.rated}
+			<p>{marginReading(report)}</p>
+		{/if}
+		<p class="text-muted-foreground">{m.practice_caveat()}</p>
+		{#if report.unratedGames > 0}
+			<p class="text-muted-foreground">{m.practice_unrated({ games: report.unratedGames })}</p>
+		{/if}
+		{#if report.deck}
+			<p class="text-muted-foreground">
+				{m.practice_deck_tournament({
+					deck: report.deck.label,
+					matches: report.deck.matches,
+					expected: report.deck.expectedPercentage.toFixed(1),
+					usual: report.deck.winPercentage.toFixed(1)
+				})}
+			</p>
+		{:else if selected}
+			<p class="text-muted-foreground">
+				{m.practice_deck_none({ deck: `${selected.leader} · ${selected.base}` })}
+			</p>
+		{/if}
+	</div>
+
+	<section class="flex flex-col gap-2">
+		<div class="flex flex-col gap-1">
+			<h3 class="text-sm font-semibold">{m.practice_gaps_title()}</h3>
+			<p class="max-w-prose text-xs text-muted-foreground">{m.practice_gaps_hint()}</p>
+		</div>
+		{#if report.practice.length === 0}
+			<p class="text-sm text-muted-foreground">{m.practice_no_gaps()}</p>
+		{:else}
+			<ul class="flex flex-col divide-y divide-border/60">
+				{#each report.practice as gap (keyOf(gap))}
+					{@render gapRow(gap)}
+				{/each}
+			</ul>
+		{/if}
+	</section>
+
+	<section class="flex flex-col gap-2">
+		<div class="flex flex-col gap-1">
+			<h3 class="text-sm font-semibold">{m.practice_opponents_title()}</h3>
+			<p class="max-w-prose text-xs text-muted-foreground">{m.practice_opponents_hint()}</p>
+		</div>
+		<ul class="flex flex-col divide-y divide-border/60">
+			{#each shownOpponents as row (keyOf(row))}
+				{@render opponentRow(row)}
+			{/each}
+		</ul>
+		{#if !showAllOpponents && report.opponents.length > OPPONENT_ROWS}
+			<div>
+				<Button variant="outline" size="sm" onclick={() => (showAllOpponents = true)}>
+					{m.prepare_show_all({ count: report.opponents.length })}
+				</Button>
+			</div>
+		{/if}
+	</section>
+{/snippet}
+
+{#snippet gapRow(gap: PracticeGap)}
+	<li class="flex items-center justify-between gap-3 py-2">
+		<span class="flex min-w-0 flex-col gap-0.5">
+			{@render deckName(gap)}
+			<span class="text-xs text-muted-foreground tabular-nums">
+				{m.practice_gap_line({
+					weight: gap.weight.toFixed(1),
+					expected: gap.expectedGames.toFixed(1),
+					games: gap.games
+				})}
+			</span>
+		</span>
+		{#if gap.averagePercentage !== null}
+			<span class="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+				{m.practice_average_short({ average: gap.averagePercentage.toFixed(0) })}
+			</span>
+		{/if}
+	</li>
+{/snippet}
+
+{#snippet opponentRow(row: PracticeOpponent)}
+	<li class="flex items-center justify-between gap-3 py-2">
+		<span class="flex min-w-0 flex-col gap-0.5">
+			{@render deckName(row)}
+			<span class="text-xs text-muted-foreground tabular-nums">
+				{row.averagePercentage === null
+					? m.practice_opponent_unrated()
+					: m.practice_opponent_line({
+							weight: row.weight.toFixed(1),
+							average: row.averagePercentage.toFixed(0)
+						})}
+				{#if row.tournament}
+					· {m.practice_tournament({ record: recordOf(row.tournament) })}
+				{/if}
+			</span>
+		</span>
+		<span class="flex shrink-0 flex-col items-end gap-0.5">
+			<span class="font-medium tabular-nums">
+				{recordOf(row)}
+			</span>
+			{#if row.edge !== null}
+				<span
+					class="text-xs tabular-nums {row.behind ? 'text-destructive' : signedClass(row.edge)}"
+				>
+					{m.practice_edge({ edge: signed(row.edge) })}
+				</span>
+			{/if}
+			{#if row.behind}
+				<span class="text-xs text-destructive">{m.practice_behind_badge()}</span>
+			{/if}
+		</span>
+	</li>
+{/snippet}
+
 <div class="flex flex-col gap-6">
 	<PageTitle
 		title={m.prepare_title()}
@@ -508,7 +754,14 @@
 					onchange={chooseCountry}
 				/>
 			</div>
-			{#if report && fieldCountry}
+			{#if scopeCountry}
+				<div class="flex max-w-prose flex-col items-start gap-2 text-xs text-warning">
+					<p>{m.prepare_field_country_scoped({ country: scopeCountry })}</p>
+					<Button variant="outline" size="sm" onclick={worldMatchups}>
+						{m.prepare_field_country_world()}
+					</Button>
+				</div>
+			{:else if report && fieldCountry}
 				<p class="max-w-prose text-xs text-muted-foreground">
 					{report.source.entries === 0
 						? m.prepare_field_country_empty({ country: fieldCountry })
@@ -739,6 +992,52 @@
 						{signed(deckReport.rest.effect)}
 					</span>
 				</p>
+			{/if}
+		</div>
+	</Card>
+
+	<Card>
+		{#snippet header()}
+			<div class="flex flex-col gap-1">
+				<h2 class="text-base font-semibold">{m.practice_title()}</h2>
+				<p class="max-w-prose text-xs text-muted-foreground">{m.practice_hint()}</p>
+			</div>
+		{/snippet}
+
+		<div class="flex flex-col gap-4">
+			<div class="flex flex-wrap items-center gap-2">
+				<label
+					class="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-md border border-border px-3 text-sm font-medium focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:bg-muted"
+				>
+					<Upload class="size-4" aria-hidden="true" />
+					{practiceCsv ? m.practice_replace() : m.practice_upload()}
+					<input type="file" accept=".csv,text/csv" class="sr-only" onchange={readExport} />
+				</label>
+				{#if practiceCsv}
+					<span class="max-w-48 truncate text-xs text-muted-foreground" title={practiceFile}>
+						{practiceFile}
+					</span>
+					<Button variant="ghost" size="sm" onclick={clearPractice}>
+						{#snippet leadingIcon()}
+							<X class="size-4" aria-hidden="true" />
+						{/snippet}
+						{m.practice_clear()}
+					</Button>
+				{/if}
+			</div>
+
+			<p class="max-w-prose text-xs text-muted-foreground">
+				{selected
+					? m.practice_deck_chosen({ deck: `${selected.leader} · ${selected.base}` })
+					: m.practice_deck_hint()}
+			</p>
+
+			{#if practiceFailure}
+				<p class="text-sm text-destructive">{practiceFailure}</p>
+			{:else if practiceLoading && practice === null}
+				<Skeleton class="h-40 w-full" rounded="md" />
+			{:else if practice}
+				{@render practiceReport(practice)}
 			{/if}
 		</div>
 	</Card>

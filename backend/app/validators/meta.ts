@@ -122,6 +122,17 @@ export const fieldValidator = vine.create({
   fieldCountry: vine.string().trim().minLength(1).maxLength(100).optional(),
 })
 
+/** A Karabast deck's opponent-stats export, read against the field; see PracticeManager. */
+export const practiceValidator = vine.create({
+  ...listQueryFields,
+  field: vine.string().trim().maxLength(8000).optional(),
+  fieldCountry: vine.string().trim().minLength(1).maxLength(100).optional(),
+  /** The reader's deck, for its own figures at the scope's events; the games need none. */
+  leader: vine.string().trim().minLength(1).optional(),
+  base: vine.string().trim().minLength(1).optional(),
+  csv: vine.string().maxLength(200_000),
+})
+
 export const fieldDeckValidator = vine.create({
   ...listQueryFields,
   field: vine.string().trim().maxLength(8000).optional(),

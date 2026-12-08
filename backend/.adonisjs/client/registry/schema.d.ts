@@ -763,6 +763,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['fieldDeck']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'meta.meta.practice': {
+    methods: ["POST"]
+    pattern: '/api/v1/meta/practice'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/meta').practiceValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/meta').practiceValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['practice']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/meta_controller').default['practice']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'meta.meta.card_meta': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/meta/card-meta'

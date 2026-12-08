@@ -123,6 +123,7 @@ export interface ApiDefinition {
       deckPilots: typeof routes['meta.meta.deck_pilots']
       field: typeof routes['meta.meta.field']
       fieldDeck: typeof routes['meta.meta.field_deck']
+      practice: typeof routes['meta.meta.practice']
       cardMeta: typeof routes['meta.meta.card_meta']
       compare: typeof routes['meta.meta.compare']
       split: typeof routes['meta.meta.split']

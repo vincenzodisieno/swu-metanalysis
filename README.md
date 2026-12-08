@@ -20,7 +20,9 @@ Unofficial fan project, not affiliated with Lucasfilm or Fantasy Flight Games.
   lists measurably do better.
 - **Matchup matrix, trends and comparisons** across sets and format changes.
 - **Event preparation**: pick the field you expect, or read it off one country's
-  events, and see how each deck fares against it on matchups from everywhere.
+  events, and see how each deck fares against it on matchups from everywhere;
+  upload a deck's Karabast games to see how you do against an average deck and
+  which decks of that field you have not tested enough.
 - **Card catalog** with full-text search in every language and a filter panel;
   personal **collection, loans and wishlist**, and a decklist import that checks
   a pasted list against what you own.
