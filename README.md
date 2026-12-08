@@ -19,8 +19,8 @@ Unofficial fan project, not affiliated with Lucasfilm or Fantasy Flight Games.
   suggested decklist: the cards nearly every list runs, then the ones whose
   lists measurably do better.
 - **Matchup matrix, trends and comparisons** across sets and format changes.
-- **Event preparation**: pick the field you expect and see how each deck fares
-  against it.
+- **Event preparation**: pick the field you expect, or read it off one country's
+  events, and see how each deck fares against it on matchups from everywhere.
 - **Card catalog** with full-text search in every language and a filter panel;
   personal **collection, loans and wishlist**, and a decklist import that checks
   a pasted list against what you own.

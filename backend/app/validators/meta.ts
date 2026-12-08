@@ -118,11 +118,14 @@ export const fieldValidator = vine.create({
   ...listQueryFields,
   /** A FieldSpec as JSON; absent, the field is the scope's own. */
   field: vine.string().trim().maxLength(8000).optional(),
+  /** Reads the field from this country's events instead; see countryScope. */
+  fieldCountry: vine.string().trim().minLength(1).maxLength(100).optional(),
 })
 
 export const fieldDeckValidator = vine.create({
   ...listQueryFields,
   field: vine.string().trim().maxLength(8000).optional(),
+  fieldCountry: vine.string().trim().minLength(1).maxLength(100).optional(),
   leader: vine.string().trim().minLength(1),
   base: vine.string().trim().minLength(1),
 })

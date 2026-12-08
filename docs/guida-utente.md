@@ -1085,6 +1085,27 @@ del campo* restano solo i mazzi nominati; se le loro quote non arrivano a cento,
 o la superano, vengono riscalate e accanto si legge quanto conta davvero
 ciascuno. *Torna al campo del meta* annulla tutto.
 
+**Il campo di un paese.** Il meta di un paese può essere diverso da quello del
+mondo: un mazzo che altrove è fra i più giocati lì magari non lo porta nessuno.
+Nella casella *Campo di un paese* si sceglie un paese, e le quote del campo si
+leggono soltanto dai suoi tornei, con gli altri filtri dell'ambito (set,
+formato, periodo, livello), pesate per rilevanza come sopra. Il resto della
+pagina non cambia fonte: i matchup, la Vittorie % di ogni mazzo e l'elenco dei
+mazzi nella tabella vengono ancora da tutto l'ambito. È voluto. I tornei di un
+solo paese sono troppo pochi per dire come va un matchup, e un mazzo che lì non
+gioca nessuno non avrebbe nessun record, eppure potrebbe essere proprio quello
+da portare. Per leggere il campo italiano con i matchup di tutto il mondo,
+quindi, si sceglie Italia in questa casella e **nessun paese nella barra dei
+filtri**: un paese scelto lì restringe anche i matchup.
+
+Sotto la casella si legge da quante iscrizioni e quanti mazzi viene il campo.
+Con poche iscrizioni le quote sono indicative — un mazzo portato da un paio di
+persone pesa già parecchio — e conviene correggerle a mano con quello che si sa
+della propria zona. Se nell'ambito non c'è nessun torneo in quel paese il
+campo resta vuoto e ogni mazzo vale la sua Vittorie %: si allarga l'ambito o si
+aggiungono i mazzi a mano. Cambiando paese, le quote scritte a mano ripartono
+dal meta del nuovo paese.
+
 **Cosa rende contro questo campo.** Per ogni mazzo dell'ambito, **Contro il campo
 %** è la percentuale di vittorie attesa contro il campo scelto: i suoi matchup,
 ognuno pesato per la quota dell'avversario nel campo. È la stessa formula delle
@@ -1108,7 +1129,8 @@ peggio, si legge che fa quello che fa di solito. *Carte contro* apre la pagina
 del mazzo già filtrata sulle partite contro quell'avversario, con le carte che
 rendono di più in quel matchup.
 
-Tutto quello che si sceglie — ambito, campo, mazzo — sta nell'indirizzo:
+Tutto quello che si sceglie — ambito, paese del campo, campo, mazzo — sta
+nell'indirizzo:
 una preparazione si manda a un compagno di squadra e si apre identica.
 
 ## Meta nel tempo

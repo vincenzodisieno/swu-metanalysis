@@ -240,7 +240,11 @@ rates from `MetaManager.scoreDecks` and swaps the weights for the ones
 `resolveField` builds from the `field` parameter (named decks as percentages of
 the field, the rest filling what is left by relevance). Keep the two on the same
 `weighMatchups` call, or "vs field" and "meta win %" stop agreeing when the field
-is the scope's own.
+is the scope's own. `fieldCountry` reads the relevance those weights start
+from off one country's events (`countryScope`: the same filters, the country
+swapped) and nothing else: matchups, rates and the candidate list stay the whole
+scope's, because a country's own matches are too few to rate a matchup on and a
+deck nobody brings there may be the one to bring.
 
 ### Deck tools
 
