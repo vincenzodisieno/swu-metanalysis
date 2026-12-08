@@ -67,6 +67,7 @@ export type ScannedRoutes = {
     'meta.meta.deck_pilots': { paramsTuple?: []; params?: {} }
     'meta.meta.field': { paramsTuple?: []; params?: {} }
     'meta.meta.field_deck': { paramsTuple?: []; params?: {} }
+    'meta.meta.practice': { paramsTuple?: []; params?: {} }
     'meta.meta.card_meta': { paramsTuple?: []; params?: {} }
     'meta.meta.compare': { paramsTuple?: []; params?: {} }
     'meta.meta.split': { paramsTuple?: []; params?: {} }
@@ -358,6 +359,7 @@ export type ScannedRoutes = {
     'organizers_contact.organizers.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizers_contact.organizers.outcome': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'emailId': ParamValue} }
     'format_changes.format_changes.store': { paramsTuple?: []; params?: {} }
+    'meta.meta.practice': { paramsTuple?: []; params?: {} }
     'cards.cards.alias': { paramsTuple?: []; params?: {} }
     'collection.collection.coverage': { paramsTuple?: []; params?: {} }
     'collection.collection.store': { paramsTuple?: []; params?: {} }

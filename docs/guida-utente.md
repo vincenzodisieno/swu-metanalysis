@@ -1096,7 +1096,9 @@ solo paese sono troppo pochi per dire come va un matchup, e un mazzo che lì non
 gioca nessuno non avrebbe nessun record, eppure potrebbe essere proprio quello
 da portare. Per leggere il campo italiano con i matchup di tutto il mondo,
 quindi, si sceglie Italia in questa casella e **nessun paese nella barra dei
-filtri**: un paese scelto lì restringe anche i matchup.
+filtri**: un paese scelto lì restringe anche i matchup. Quando nella barra c'è un
+paese, sotto la casella compare un avviso con il pulsante *Usa i matchup di tutto
+il mondo*, che toglie il paese dalla barra e lo mette nella casella.
 
 Sotto la casella si legge da quante iscrizioni e quanti mazzi viene il campo.
 Con poche iscrizioni le quote sono indicative — un mazzo portato da un paio di
@@ -1117,6 +1119,21 @@ davvero giocato: dove è bassa, la percentuale attesa poggia soprattutto sul suo
 rendimento generale. I mazzi con pochi match sono nascosti all'inizio — la soglia
 è la stessa dei numeri grigi — e si mostrano con un clic.
 
+**Perché spesso la classifica somiglia a quella delle Vittorie %.** Un matchup
+sposta la previsione solo in proporzione a quanto pesa l'avversario nel campo, e
+ogni matchup conta solo per quanto è provato: finché due mazzi si sono
+incontrati poche volte, lo scarto osservato viene quasi tutto attribuito al
+caso. In un meta vario, dove ogni mazzo è una piccola fetta della sala, lo
+Scarto resta quindi piccolo e in testa restano i mazzi che vincono di più in
+generale. Non è un difetto: vuol dire che nessun mazzo ha matchup abbastanza
+netti, e abbastanza provati, da recuperare una percentuale generale più bassa.
+Lo Scarto si allarga, e la classifica cambia davvero, quando il campo è
+concentrato — uno o due mazzi che fanno una grossa parte della sala, come nelle
+prime settimane di un set o in un negozio dove tutti giocano la stessa cosa — e
+quando il set è in giro da abbastanza tempo perché i matchup abbiano tante
+partite alle spalle. Anche dove la classifica non cambia, il pannello del tuo
+mazzo dice contro chi perdi punti, che è quello su cui prepararsi.
+
 **Il tuo mazzo contro il campo.** Scegliendo un mazzo, dalla casella o cliccando
 il nome nella tabella, compare un matchup per ogni avversario nominato: la sua
 quota, il record, la percentuale grezza, quella **attesa** e l'**Effetto**, cioè
@@ -1129,8 +1146,51 @@ peggio, si legge che fa quello che fa di solito. *Carte contro* apre la pagina
 del mazzo già filtrata sulle partite contro quell'avversario, con le carte che
 rendono di più in quel matchup.
 
+**Le tue partite su Karabast.** In fondo alla pagina si carica l'export delle
+partite di un tuo mazzo su Karabast: nella pagina del mazzo su Karabast, il
+pulsante di download sopra la tabella degli avversari scarica un CSV con le
+vittorie e le sconfitte contro ogni leader e base incontrati. Karabast non
+conserva altro — né date, né chi ha iniziato, né le singole partite — e somma
+tutte le partite giocate con quel mazzo, anche se nel frattempo la lista è
+cambiata. Il file resta nella pagina e non viene salvato: quando hai giocato
+ancora, lo scarichi e lo carichi di nuovo.
+
+Ogni partita è letta contro l'avversario che avevi davanti. **Un mazzo medio** è
+quanto vincerebbe un mazzo qualsiasi dei tornei contro gli stessi avversari,
+nello stesso numero di partite: contro un avversario vince quello che
+l'avversario perde nei tornei dell'ambito. I tornei si giocano al meglio di tre,
+mentre Karabast conta partite singole, che stanno più vicine al pari; per questo
+la percentuale dell'avversario viene riportata a partite singole prima del
+confronto. Il **Margine** è la differenza fra le tue vittorie e quelle di un
+mazzo medio, con l'intervallo in cui può cadere per caso con quel numero di
+partite. Se tutto l'intervallo sta sopra lo zero, nelle tue mani il mazzo batte
+questi avversari più di un mazzo medio; se comprende lo zero, le partite sono
+ancora troppo poche per dirlo. Va letto così, e non contro il 50%, perché su
+Karabast gli avversari capitano: aver trovato soprattutto mazzi deboli gonfia la
+percentuale grezza, e il mazzo medio ne tiene conto. Le partite contro mazzi che
+nell'ambito non hanno match restano fuori dal confronto, e la pagina dice quante
+sono.
+
+Il margine misura te con quel mazzo contro chi è online su Karabast, non contro i
+giocatori di un PQ: dice che il mazzo funziona nelle tue mani, non che farebbe
+meglio di un altro mazzo nelle stesse mani. Per quella domanda c'è la tabella
+*Cosa rende contro questo campo*. Se scegli il tuo mazzo nel pannello sopra, il
+report aggiunge i suoi numeri nei tornei, quando ne ha: la percentuale contro il
+campo e il record contro ogni avversario che hai incontrato.
+
+**Da provare** elenca i mazzi del campo che hai incontrato meno della metà delle
+volte che la loro quota farebbe aspettare: un mazzo che fa un decimo del campo,
+su cinquanta partite, l'avresti dovuto trovare cinque volte. Restano fuori i
+mazzi che in quelle partite ti aspetteresti di incontrare meno di due volte,
+perché non averli trovati è normale. **Campo incontrato** è la parte del campo
+che hai affrontato almeno una volta. Nelle **partite per avversario**, lo
+**scarto** è quante partite hai vinto in più o in meno di un mazzo medio contro
+quell'avversario, e *da allenare* segna quelli contro cui sei indietro di almeno
+una partita intera: con poche partite per avversario è un indizio, non una
+prova.
+
 Tutto quello che si sceglie — ambito, paese del campo, campo, mazzo — sta
-nell'indirizzo:
+nell'indirizzo, tranne le partite di Karabast, che restano solo nella pagina:
 una preparazione si manda a un compagno di squadra e si apre identica.
 
 ## Meta nel tempo

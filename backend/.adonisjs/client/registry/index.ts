@@ -384,6 +384,12 @@ const routes = {
     tokens: [{"old":"/api/v1/meta/field-deck","type":0,"val":"api","end":""},{"old":"/api/v1/meta/field-deck","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/field-deck","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/field-deck","type":0,"val":"field-deck","end":""}],
     types: placeholder as Registry['meta.meta.field_deck']['types'],
   },
+  'meta.meta.practice': {
+    methods: ["POST"],
+    pattern: '/api/v1/meta/practice',
+    tokens: [{"old":"/api/v1/meta/practice","type":0,"val":"api","end":""},{"old":"/api/v1/meta/practice","type":0,"val":"v1","end":""},{"old":"/api/v1/meta/practice","type":0,"val":"meta","end":""},{"old":"/api/v1/meta/practice","type":0,"val":"practice","end":""}],
+    types: placeholder as Registry['meta.meta.practice']['types'],
+  },
   'meta.meta.card_meta': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/meta/card-meta',

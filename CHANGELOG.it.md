@@ -12,6 +12,28 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.30.0] - 2026-12-08
+
+### Aggiunto
+
+- **Prepara un torneo: le tue partite su Karabast.** In fondo alla pagina si
+  carica l'export delle partite di un tuo mazzo su Karabast (il CSV degli
+  avversari, dalla pagina del mazzo) e si ottiene un report: quante partite hai
+  vinto rispetto a un mazzo medio contro gli stessi avversari, con il margine e
+  quanto è sicuro; quali mazzi del campo hai incontrato troppo poco; e, per ogni
+  avversario, se sei avanti o indietro. Scegliendo il tuo mazzo nel pannello sopra
+  si vedono anche i suoi numeri nei tornei. Il file non viene salvato.
+
+### Cambiato
+
+- **Prepara un torneo: avviso sul paese nei filtri.** Con un paese nella barra
+  dei filtri anche i matchup vengono solo dai suoi tornei, che sono pochi: un
+  mazzo con una dozzina di partite poteva finire primo. Ora sotto la casella
+  *Campo di un paese* compare un avviso, con il pulsante *Usa i matchup di tutto
+  il mondo* che sposta il paese dalla barra alla casella.
+- La guida spiega perché, in un meta vario, la classifica contro il campo somiglia
+  molto a quella delle Vittorie %, e quando invece cambia.
+
 ## [1.29.0] - 2026-12-08
 
 ### Aggiunto

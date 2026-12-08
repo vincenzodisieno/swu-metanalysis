@@ -6,6 +6,28 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.30.0] - 2026-12-08
+
+### Added
+
+- **Prepare for an event: your games on Karabast.** At the bottom of the page you
+  can upload the export of one of your decks' games on Karabast (the opponents
+  CSV, from the deck's page) and get a report: how many games you won compared
+  with an average deck against the same opponents, with the margin and how sure
+  it is; which field decks you have met too seldom; and, for each opponent,
+  whether you are ahead or behind. With your deck picked in the panel above you
+  also see its tournament figures. The file is not saved.
+
+### Changed
+
+- **Prepare for an event: a warning on the country filter.** With a country in
+  the filter bar the matchups come from its events alone too, and they are few: a
+  deck with a dozen matches could end up first. A warning now shows under the
+  *One country's field* box, with a *Use matchups from everywhere* button that
+  moves the country from the bar to the box.
+- The guide explains why, in a varied meta, the ranking against the field looks
+  much like the Win % one, and when it changes.
+
 ## [1.29.0] - 2026-12-08
 
 ### Added

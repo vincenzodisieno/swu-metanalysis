@@ -273,6 +273,8 @@ router
         router.get('deck-pilots', [controllers.Meta, 'deckPilots'])
         router.get('field', [controllers.Meta, 'field'])
         router.get('field-deck', [controllers.Meta, 'fieldDeck'])
+        // A POST because the export rides in the body; nothing is stored.
+        router.post('practice', [controllers.Meta, 'practice'])
         router.get('card-meta', [controllers.Meta, 'cardMeta'])
         router.get('compare', [controllers.Meta, 'compare'])
         router.get('split', [controllers.Meta, 'split'])

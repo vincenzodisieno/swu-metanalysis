@@ -361,7 +361,7 @@ export function bandOf(interval: [number, number], matches: number, bar: number)
 }
 
 /** z for a two-sided 95% interval. */
-const Z95 = 1.96
+export const Z95 = 1.96
 
 /**
  * 95% interval from the same Beta as the shrunk point (prior as pseudo-counts), so a
