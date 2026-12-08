@@ -12,6 +12,20 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.29.0] - 2026-12-08
+
+### Aggiunto
+
+- **Prepara un torneo: il campo di un paese.** Nella nuova casella *Campo di un
+  paese* si sceglie un paese, e le quote del campo si leggono soltanto dai suoi
+  tornei; matchup e percentuali di vittoria restano invece quelli di tutto
+  l'ambito. È la risposta a «cosa porto questo weekend in Italia»: il campo è
+  quello che si gioca in Italia, ma ogni matchup è letto sulle partite di tutto il
+  mondo, e un mazzo che in Italia non porta nessuno resta fra i candidati con il
+  suo record. Sotto la casella si legge da quante iscrizioni viene il campo, per
+  sapere quanto fidarsi delle quote. Per i matchup mondiali, nella barra dei
+  filtri non va scelto nessun paese.
+
 ## [1.28.1] - 2026-12-05
 
 ### Corretto

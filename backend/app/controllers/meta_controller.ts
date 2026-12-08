@@ -75,7 +75,9 @@ export default class MetaController {
     const manager = new FieldManager()
     const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
 
-    return { data: await manager.report(filters, await manager.parse(params.field)) }
+    const spec = await manager.parse(params.field)
+
+    return { data: await manager.report(filters, spec, params.fieldCountry ?? null) }
   }
 
   async fieldDeck({ request }: HttpContext) {
@@ -84,7 +86,15 @@ export default class MetaController {
     const filters = decodeListQuery(params[LIST_QUERY_PARAM]).filters
     const spec = await manager.parse(params.field)
 
-    return { data: await manager.deck(filters, spec, params.leader, params.base) }
+    return {
+      data: await manager.deck(
+        filters,
+        spec,
+        params.leader,
+        params.base,
+        params.fieldCountry ?? null
+      ),
+    }
   }
 
   async cardMeta({ request }: HttpContext) {

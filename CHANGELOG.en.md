@@ -6,6 +6,19 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.29.0] - 2026-12-08
+
+### Added
+
+- **Prepare for an event: one country's field.** The new *One country's field*
+  box picks a country, and the field's shares are read from its events alone;
+  matchups and win rates stay those of the whole scope. It answers "what do I
+  bring to an event in Italy this weekend": the field is the one played in Italy,
+  but every matchup is read on the matches played everywhere, and a deck nobody
+  brings in Italy stays among the candidates with its record. Under the box you
+  can read how many entries the field comes from, to know how far to trust the
+  shares. For worldwide matchups, leave the country empty in the filter bar.
+
 ## [1.28.1] - 2026-12-05
 
 ### Fixed

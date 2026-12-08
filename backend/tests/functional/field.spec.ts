@@ -7,6 +7,7 @@ import Entry from '#models/entry'
 import Match from '#models/match'
 
 const COUNTRY = 'Fieldland'
+const HOME = 'Homefieldland'
 
 const A = { leader: 'Han Solo', base: 'Vigilance' }
 const B = { leader: 'Boba Fett', base: 'Data Vault' }
@@ -75,6 +76,55 @@ async function seed() {
 
 const scope = JSON.stringify({
   filters: [{ field: 'country', operator: 'eq', value: COUNTRY }],
+  sort: [],
+})
+
+/** At home only B is played: two entries and the mirror between them. */
+async function seedHome() {
+  const tournament = await Tournament.create({
+    type: 'Planetary Qualifier',
+    players: 2,
+    set: 'ASH',
+    date: DateTime.fromISO('2026-06-08'),
+    location: 'Home',
+    structure: '1 Round Swiss',
+    meleeLink: `https://melee.gg/Tournament/View/home-${Date.now()}`,
+    country: HOME,
+    format: 'Premier',
+  })
+  const round = await Round.create({ tournamentId: tournament.id, name: 'Round 1' })
+  const seats: Entry[] = []
+  for (let seat = 0; seat < 2; seat++) {
+    const player = await Player.create({ name: `Home ${tournament.id}-${seat}` })
+    seats.push(
+      await Entry.create({
+        tournamentId: tournament.id,
+        playerId: player.id,
+        leaderName: B.leader,
+        baseName: B.base,
+      })
+    )
+  }
+  const [winner, loser] = seats
+  for (const [entry, opponent, won] of [
+    [winner, loser, true],
+    [loser, winner, false],
+  ] as const) {
+    await Match.create({
+      roundId: round.id,
+      entryId: entry.id,
+      opponentEntryId: opponent.id,
+      winner: won ? 'player' : 'opponent',
+      wins: won ? 2 : 0,
+      losses: won ? 0 : 2,
+      draws: 0,
+      original: won,
+    })
+  }
+}
+
+const world = JSON.stringify({
+  filters: [{ field: 'country', operator: 'in', value: [COUNTRY, HOME] }],
   sort: [],
 })
 
@@ -158,6 +208,61 @@ test.group('Preparing for a field', () => {
     )
     assert.isAbove(report.matchups[0].effect, 0)
     assert.isBelow(report.matchups[1].effect, 0)
+  })
+
+  test('a field read from one country is weighed on matchups from everywhere', async ({
+    client,
+    assert,
+  }) => {
+    await seed()
+    await seedHome()
+
+    const plain = await client.get('/api/v1/meta/field').qs({ q: world })
+    const home = await client.get('/api/v1/meta/field').qs({ q: world, fieldCountry: HOME })
+    home.assertStatus(200)
+
+    const report = home.body().data
+    assert.deepEqual(report.source, { country: HOME, decks: 1, entries: 2 })
+    assert.deepEqual(
+      report.field.map((deck: { leader: string; weight: number }) => [deck.leader, deck.weight]),
+      [[B.leader, 100]]
+    )
+    assert.equal(report.rest.weight, 0)
+
+    // The deck that beats the only one played at home is the one to bring.
+    assert.equal(report.candidates[0].leader, A.leader)
+    // A deck nobody brings at home is still a candidate, rated on its matches abroad.
+    const abroad = candidateOf(report.candidates, C)
+    assert.equal(abroad.winPercentage, candidateOf(plain.body().data.candidates, C).winPercentage)
+    assert.isBelow(abroad.expectedPercentage, abroad.winPercentage)
+
+    const deck = await client
+      .get('/api/v1/meta/field-deck')
+      .qs({ q: world, fieldCountry: HOME, ...C })
+    deck.assertStatus(200)
+    const matchups = deck.body().data?.matchups
+    if (!matchups) throw new Error('the deck has no report in this scope')
+    assert.deepEqual(
+      matchups.map((row: { leader: string }) => row.leader),
+      [B.leader]
+    )
+    assert.isBelow(matchups[0].effect, 0)
+  })
+
+  test('a country with no event in the scope leaves an empty field', async ({ client, assert }) => {
+    await seed()
+
+    const response = await client
+      .get('/api/v1/meta/field')
+      .qs({ q: scope, fieldCountry: 'Nowhereland' })
+    response.assertStatus(200)
+
+    const report = response.body().data
+    assert.deepEqual(report.source, { country: 'Nowhereland', decks: 0, entries: 0 })
+    assert.lengthOf(report.field, 0)
+    for (const candidate of report.candidates as Candidate[]) {
+      assert.equal(candidate.expectedPercentage, candidate.winPercentage)
+    }
   })
 
   test('a field that is not one answers 422', async ({ client }) => {

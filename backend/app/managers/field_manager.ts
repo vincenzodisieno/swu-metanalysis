@@ -25,7 +25,7 @@ export type FieldDeck = {
   label: string
   /** Its share of the expected field, the named decks and the rest summing to 100. */
   weight: number
-  /** What the scope itself gives it, so a reader sees how far the guess moved it. */
+  /** What the field's own scope gives it, so a reader sees how far the guess moved it. */
   relevance: number
   /** False for a deck the scope never saw: there is nothing to weigh it with. */
   known: boolean
@@ -56,7 +56,16 @@ export type FieldCandidate = {
   coverage: number
 }
 
+/** Where the field's weights were read from, and how much there was to read. */
+export type FieldSource = {
+  /** Null when the field is the scope's own; see countryScope. */
+  country: string | null
+  decks: number
+  entries: number
+}
+
 export type FieldReport = {
+  source: FieldSource
   field: FieldDeck[]
   rest: FieldRest
   candidates: FieldCandidate[]
@@ -148,6 +157,19 @@ export function resolveField(
 }
 
 /**
+ * The scope the field is read from: the same events, in one country.
+ *
+ * Only the weights come from it. A country's own matches are too few to rate a
+ * matchup on, and a deck nobody brings there would have no record at all - yet
+ * it may be the one to bring - so the matchups and every deck's rate stay those
+ * of the whole scope.
+ */
+export function countryScope(filters: ListFilter[], country: string): ListFilter[] {
+  const others = filters.filter((filter) => filter.field !== 'country')
+  return [...others, { field: 'country', operator: 'eq', value: country }]
+}
+
+/**
  * The tournament a reader expects, and what does well against it.
  *
  * The matchups and each deck's usual rate come from the scope, exactly as the
@@ -171,17 +193,26 @@ export default class FieldManager {
     return fieldSpecValidator.validate(parsed)
   }
 
-  async report(filters: ListFilter[], spec: FieldSpec | null): Promise<FieldReport> {
-    const { scores, model, ownRate } = await new MetaManager().scoreDecks(filters)
-    const { weights, named, rest } = resolveField(relevanceOf(scores), spec)
-    const byKey = new Map(scores.map((deck) => [archetypeKey(deck.leader, deck.base), deck]))
+  async report(
+    filters: ListFilter[],
+    spec: FieldSpec | null,
+    country: string | null = null
+  ): Promise<FieldReport> {
+    const meta = new MetaManager()
+    const { scores, model, ownRate } = await meta.scoreDecks(filters)
+    const fieldScores = country ? await meta.getDeckScores(countryScope(filters, country)) : scores
+
+    const { weights, named, rest } = resolveField(relevanceOf(fieldScores), spec)
+    const byKey = keyed(scores)
+    const fieldByKey = keyed(fieldScores)
 
     const candidates = this.candidates(scores, model, ownRate, weights).sort(
       (a, b) => b.expectedPercentage - a.expectedPercentage || b.entries - a.entries
     )
 
     return {
-      field: named.map((key) => fieldDeck(key, weights, byKey)),
+      source: sourceOf(country, fieldScores),
+      field: named.map((key) => fieldDeck(key, weights, byKey, fieldByKey)),
       rest: { ...rest, weight: round2(rest.weight) },
       candidates,
     }
@@ -191,15 +222,19 @@ export default class FieldManager {
     filters: ListFilter[],
     spec: FieldSpec | null,
     leader: string,
-    base: string
+    base: string,
+    country: string | null = null
   ): Promise<FieldDeckReport | null> {
-    const { scores, model, ownRate } = await new MetaManager().scoreDecks(filters)
+    const meta = new MetaManager()
+    const { scores, model, ownRate } = await meta.scoreDecks(filters)
     const key = archetypeKey(leader, base)
     const own = ownRate.get(key)
     if (own === undefined) return null
 
-    const { weights, named, rest } = resolveField(relevanceOf(scores), spec)
-    const byKey = new Map(scores.map((deck) => [archetypeKey(deck.leader, deck.base), deck]))
+    const fieldScores = country ? await meta.getDeckScores(countryScope(filters, country)) : scores
+    const { weights, named, rest } = resolveField(relevanceOf(fieldScores), spec)
+    const byKey = keyed(scores)
+    const fieldByKey = keyed(fieldScores)
     const candidate = this.candidates(
       scores.filter((deck) => archetypeKey(deck.leader, deck.base) === key),
       model,
@@ -225,7 +260,7 @@ export default class FieldManager {
       deck: candidate,
       matchups: named.map((opponent) => {
         const { pair, expected, effect } = effectOf(opponent)
-        const shown = fieldDeck(opponent, weights, byKey)
+        const shown = fieldDeck(opponent, weights, byKey, fieldByKey)
         const wins = pair?.wins ?? 0
         const draws = pair?.draws ?? 0
         const matches = pair?.matches ?? 0
@@ -281,20 +316,37 @@ function relevanceOf(scores: DeckScore[]): Map<string, number> {
   return new Map(scores.map((deck) => [archetypeKey(deck.leader, deck.base), deck.metaRelevance]))
 }
 
+function keyed(scores: DeckScore[]): Map<string, DeckScore> {
+  return new Map(scores.map((deck) => [archetypeKey(deck.leader, deck.base), deck]))
+}
+
+function sourceOf(country: string | null, fieldScores: DeckScore[]): FieldSource {
+  let entries = 0
+  for (const deck of fieldScores) entries += deck.entries
+  return { country, decks: fieldScores.length, entries }
+}
+
+/**
+ * A deck of the field as shown: named and labelled by the scope its matchups come
+ * from, weighed by the one the field was read from. `known` stays about the first,
+ * because a deck with no matchups is one nothing can be weighed against.
+ */
 function fieldDeck(
   key: string,
   weights: Map<string, number>,
-  byKey: Map<string, DeckScore>
+  byKey: Map<string, DeckScore>,
+  fieldByKey: Map<string, DeckScore>
 ): FieldDeck {
   const known = byKey.get(key)
+  const seen = known ?? fieldByKey.get(key)
   const [leader, base] = key.split('||')
   return {
-    leader: known?.leader ?? leader,
-    base: known?.base ?? base,
-    aspect: known?.aspect ?? '',
-    label: known?.label ?? labelOf(leader, base),
+    leader: seen?.leader ?? leader,
+    base: seen?.base ?? base,
+    aspect: seen?.aspect ?? '',
+    label: seen?.label ?? labelOf(leader, base),
     weight: round2(weights.get(key) ?? 0),
-    relevance: known?.metaRelevance ?? 0,
+    relevance: fieldByKey.get(key)?.metaRelevance ?? 0,
     known: Boolean(known),
   }
 }

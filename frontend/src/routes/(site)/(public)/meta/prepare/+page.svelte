@@ -23,7 +23,8 @@
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import Table, { type Column } from '$lib/components/common/Table.svelte';
 	import TimeWindows from '$lib/components/common/TimeWindows.svelte';
-	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
+	import { createScopedListQuery, deckFilters, facetsState } from '$lib/facets.svelte';
+	import type { FilterOption } from '$lib/list-query.svelte';
 	import type { Registry } from '$api-registry/schema';
 
 	type Report = Registry['meta.meta.field']['types']['response']['data'];
@@ -63,8 +64,11 @@
 		return leader && base ? { leader, base } : null;
 	}
 
+	const readFieldCountry = () => page.url.searchParams.get('fieldCountry');
+
 	let spec = $state<Spec | null>(untrack(readSpec));
 	let selected = $state<Deck | null>(untrack(readDeck));
+	let fieldCountry = $state<string | null>(untrack(readFieldCountry));
 
 	const specParam = $derived(spec ? JSON.stringify(spec) : '');
 
@@ -92,6 +96,11 @@
 	});
 
 	$effect(() => {
+		const country = fieldCountry ?? '';
+		if (country !== (readFieldCountry() ?? '')) setParams({ fieldCountry: country });
+	});
+
+	$effect(() => {
 		const deck = selected;
 		const leader = deck?.leader ?? '';
 		const base = deck?.base ?? '';
@@ -106,13 +115,16 @@
 	$effect(() => {
 		const q = query.param;
 		const field = specParam;
+		const country = fieldCountry;
 		cardArtState.load();
 		if (!ready) return;
 
 		untrack(async () => {
 			loading = true;
 			const [result, error] = await api
-				.request('meta.meta.field', { query: { q, field: field || undefined } })
+				.request('meta.meta.field', {
+					query: { q, field: field || undefined, fieldCountry: country ?? undefined }
+				})
 				.safe();
 			loading = false;
 			if (error) {
@@ -127,6 +139,7 @@
 	$effect(() => {
 		const q = query.param;
 		const field = specParam;
+		const country = fieldCountry;
 		const deck = selected;
 		if (!ready || !deck) {
 			deckReport = null;
@@ -137,7 +150,13 @@
 			deckLoading = true;
 			const [result, error] = await api
 				.request('meta.meta.field_deck', {
-					query: { q, field: field || undefined, leader: deck.leader, base: deck.base }
+					query: {
+						q,
+						field: field || undefined,
+						fieldCountry: country ?? undefined,
+						leader: deck.leader,
+						base: deck.base
+					}
 				})
 				.safe();
 			deckLoading = false;
@@ -200,6 +219,26 @@
 	);
 
 	const candidates = $derived(report?.candidates ?? []);
+
+	const countryPicked = $derived(
+		fieldCountry ? [{ value: fieldCountry, label: fieldCountry }] : []
+	);
+
+	async function searchCountries(search: string): Promise<FilterOption[]> {
+		const word = search.trim().toLowerCase();
+		return facetsState.countries.filter((country) => country.label.toLowerCase().includes(word));
+	}
+
+	/**
+	 * Shares typed for one country's field mean nothing in another's, so a new
+	 * country starts again from its own meta.
+	 */
+	function chooseCountry(chosen: FilterOption[]) {
+		const country = chosen[0]?.value ?? null;
+		if (country === fieldCountry) return;
+		fieldCountry = country;
+		spec = null;
+	}
 
 	/** Read off the scope rather than fixed: see confidenceFloor. */
 	const floor = $derived(
@@ -455,6 +494,32 @@
 				{/if}
 			</div>
 		{/snippet}
+
+		<div class="mb-3 flex flex-col gap-1">
+			<div class="w-full max-w-sm">
+				<Autocomplete
+					single
+					selected={countryPicked}
+					fetcher={searchCountries}
+					getId={(country) => country.value}
+					getLabel={(country) => country.label}
+					label={m.prepare_field_country()}
+					placeholder={fieldCountry ? undefined : m.prepare_field_country_placeholder()}
+					onchange={chooseCountry}
+				/>
+			</div>
+			{#if report && fieldCountry}
+				<p class="max-w-prose text-xs text-muted-foreground">
+					{report.source.entries === 0
+						? m.prepare_field_country_empty({ country: fieldCountry })
+						: m.prepare_field_country_source({
+								country: fieldCountry,
+								entries: report.source.entries,
+								decks: report.source.decks
+							})}
+				</p>
+			{/if}
+		</div>
 
 		{#if loading && report === null}
 			<div class="flex flex-col gap-2">
