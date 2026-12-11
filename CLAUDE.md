@@ -139,6 +139,20 @@ error or `>= 400` response. `transaction_service` stashes it in an
 `getTransaction()` throws unless you wrap the call yourself:
 `transactionService.runWithTrx(await db.transaction(), () => manager.import(...))`.
 
+**Response cache**: `public_cache_middleware` serves the public GET routes from
+`response_cache_service`, an in-process cache keyed by URL and locale, and by
+reader unless the group is declared `publicCache({ shared: true })`. Every
+public group is shared except `cards`, whose list counts the reader's own
+copies: a route that reads the session belongs in an unshared group, or one
+reader's answer is served to everyone. It is emptied by a committed write from a signed-in request
+(`transaction_middleware`), by any job that ends (`job_events_service`, which
+hears `BaseJob`'s events) and when the job listener reconnects; otherwise an
+answer lives 15 minutes. Anything else that changes public data - an ace
+command, a seeder, a fix in psql - shows up only after that, unless it calls
+`responseCache.clear()`. The cache is off under tests (`app.inTest`);
+`tests/functional/response_cache.spec.ts` turns it on for itself. An
+`x-response-cache: hit|miss` header says which path answered.
+
 **Auth** is access-token based, but the browser never handles a bearer header:
 `cookie_auth_middleware` promotes an `access_token` cookie into an
 `Authorization` header before the auth guard runs. Gate routes with

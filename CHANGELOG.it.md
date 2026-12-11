@@ -12,6 +12,18 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.30.2] - 2026-12-11
+
+### Cambiato
+
+- **Pagine più veloci.** Le statistiche (la classifica dei mazzi, i matchup, la
+  preparazione di un torneo e le altre) venivano ricalcolate da capo a ogni
+  visita, e le più pesanti richiedevano decine di secondi. Ora il risultato di
+  un calcolo viene riusato da tutti finché i dati non cambiano: una pagina che
+  qualcun altro ha già aperto arriva subito. Quando finisce un import o qualcuno
+  salva una modifica, i numeri si aggiornano subito; la prima visita dopo un
+  aggiornamento richiede il tempo di prima.
+
 ## [1.30.1] - 2026-12-11
 
 ### Corretto

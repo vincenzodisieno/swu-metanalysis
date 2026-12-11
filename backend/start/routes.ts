@@ -156,7 +156,7 @@ router
       })
       .prefix('tournaments')
       .as('tournaments')
-      .use(middleware.publicCache())
+      .use(middleware.publicCache({ shared: true }))
 
     /*
      * Its own prefix rather than another verb on `cards/aliases`: the registry
@@ -196,7 +196,7 @@ router
       })
       .prefix('players')
       .as('players')
-      .use(middleware.publicCache())
+      .use(middleware.publicCache({ shared: true }))
 
     /*
      * Split down the middle, which is what this prefix always needed.
@@ -214,7 +214,7 @@ router
       })
       .prefix('organizers')
       .as('organizers')
-      .use(middleware.publicCache())
+      .use(middleware.publicCache({ shared: true }))
 
     router
       .group(() => {
@@ -261,7 +261,7 @@ router
       })
       .prefix('format-changes')
       .as('format_changes')
-      .use(middleware.publicCache())
+      .use(middleware.publicCache({ shared: true }))
 
     router
       .group(() => {
@@ -285,7 +285,7 @@ router
       })
       .prefix('meta')
       .as('meta')
-      .use(middleware.publicCache())
+      .use(middleware.publicCache({ shared: true }))
 
     router
       .group(() => {
@@ -296,7 +296,7 @@ router
       })
       .prefix('weeks')
       .as('weeks')
-      .use(middleware.publicCache())
+      .use(middleware.publicCache({ shared: true }))
 
     router
       .group(() => {
@@ -330,6 +330,8 @@ router
       })
       .prefix('cards')
       .as('cards')
+      // Not shared, unlike the other public groups: the list and the index count
+      // the signed-in reader's own copies and loans.
       .use(middleware.publicCache())
 
     // Two columns per row for every row there is, so the frontend can write a
@@ -344,7 +346,7 @@ router
       })
       .prefix('sitemap')
       .as('sitemap')
-      .use(middleware.publicCache())
+      .use(middleware.publicCache({ shared: true }))
 
     // The publisher's own announcements, republished. Nothing here says
     // anything about anyone's data, so there is nothing to gate.
@@ -354,7 +356,7 @@ router
       })
       .prefix('articles')
       .as('articles')
-      .use(middleware.publicCache())
+      .use(middleware.publicCache({ shared: true }))
 
     router
       .group(() => {
@@ -366,7 +368,7 @@ router
       })
       .prefix('entries')
       .as('entries')
-      .use(middleware.publicCache())
+      .use(middleware.publicCache({ shared: true }))
 
     // No permission of its own, and no session either: what changed in the app
     // is for whoever uses it, and there is nobody who should be shown a
@@ -378,7 +380,7 @@ router
       })
       .prefix('releases')
       .as('releases')
-      .use(middleware.publicCache())
+      .use(middleware.publicCache({ shared: true }))
 
     // About the app, so administrative by the rule above, and public anyway:
     // an uptime monitor has no account to sign in with. What it answers is

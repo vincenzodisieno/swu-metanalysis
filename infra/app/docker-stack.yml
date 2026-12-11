@@ -297,6 +297,13 @@ services:
 
   postgres:
     image: postgres:18.1
+    # The meta queries sort and hash every match in the archive, and at the
+    # default 4 MB per sort those spill to disk. 16 MB keeps them in memory and
+    # cuts about a third of their time; past that they gained nothing. It is a
+    # budget per sort or hash in each process, so one parallel query can take a
+    # few times this: the API's response cache is what keeps several of them
+    # from running at once.
+    command: ["postgres", "-c", "work_mem=16MB"]
     # Published in host mode, which binds it on the one node the volume below pins
     # this service to. The Hetzner firewall is cloud-level rather than a rule on
     # the machine, so Docker's iptables cannot punch a hole through it the way they
