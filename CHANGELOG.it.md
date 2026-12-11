@@ -12,6 +12,15 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [1.30.1] - 2026-12-11
+
+### Corretto
+
+- **Pagine che a volte non si caricavano.** Quando più statistiche venivano
+  calcolate nello stesso momento, per esempio aprendo la classifica dei mazzi
+  mentre altri la stavano consultando, alcune richieste fallivano e parte della
+  pagina non arrivava. Succedeva con qualsiasi formato.
+
 ## [1.30.0] - 2026-12-08
 
 ### Aggiunto
