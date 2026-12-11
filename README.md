@@ -57,6 +57,11 @@ VineJS validation, Japa tests.
   shared field list per model.
 - One database transaction per request, opened by middleware and carried in
   `AsyncLocalStorage`, so managers never thread a `trx` argument.
+- Public reads are answered from a cache in the web process, keyed by address
+  and language (and by reader where the answer depends on who reads it), and
+  emptied when an import ends or a signed-in user saves something. The pages are rendered server-side, so no browser or proxy
+  cache sits between them and the API, and the statistics read every match in
+  the archive.
 - Background jobs on a database-backed queue, in two queues so the Chromium
   scraper never blocks catalog and price imports. Progress goes
   `pg_notify` → web process → Server-Sent Events → a live toast in the browser.

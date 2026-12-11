@@ -6,6 +6,17 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.30.2] - 2026-12-11
+
+### Changed
+
+- **Faster pages.** The statistics (the deck ranking, the matchups, preparing for
+  an event and the rest) were computed from scratch on every visit, and the
+  heaviest took tens of seconds. A result is now reused by everyone until the
+  data changes: a page someone else has already opened arrives at once. When an
+  import finishes or someone saves an edit, the numbers update straight away;
+  the first visit after an update takes as long as before.
+
 ## [1.30.1] - 2026-12-11
 
 ### Fixed
