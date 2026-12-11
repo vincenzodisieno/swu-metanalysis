@@ -6,6 +6,15 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [1.30.1] - 2026-12-11
+
+### Fixed
+
+- **Pages that sometimes failed to load.** When several statistics were being
+  computed at the same time, for example opening the deck ranking while others
+  were browsing it, some requests failed and part of the page never arrived. It
+  happened with every format.
+
 ## [1.30.0] - 2026-12-08
 
 ### Added

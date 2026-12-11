@@ -320,6 +320,15 @@ services:
       # on whichever node created it, dies with that node's disk, and is invisible
       # to a backup running anywhere else.
       - /mnt/${APP_NAME:?APP_NAME is required}/postgres:/var/lib/postgresql
+      # Parallel queries share their hash tables through /dev/shm, which Docker
+      # caps at 64 MB. The meta page runs several of them at once, and past that
+      # cap they fail with "could not resize shared memory segment". Swarm
+      # services have no shm-size option, so the bigger /dev/shm is a tmpfs; what
+      # it holds counts toward the memory limit below.
+      - type: tmpfs
+        target: /dev/shm
+        tmpfs:
+          size: 268435456
     env_file:
       - postgres.env
     environment:
