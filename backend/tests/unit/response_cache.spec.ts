@@ -123,4 +123,30 @@ test.group('ResponseCache', () => {
     assert.isNull(cache.get('k2', 0))
     assert.isNotNull(cache.get('k9', 0))
   })
+
+  test('what several answers are built from is computed once', async ({ assert }) => {
+    const cache = new ResponseCache()
+    cache.enabled = true
+    let computed = 0
+    const rank = () => cache.remember('scores', async () => (computed += 1), 0)
+
+    const together = await Promise.all([rank(), rank()])
+    cache.clear()
+    const afterImport = await rank()
+
+    assert.deepEqual(together, [1, 1])
+    assert.equal(afterImport, 2, 'an import makes it old')
+  })
+
+  test('a failed computation is not remembered', async ({ assert }) => {
+    const cache = new ResponseCache()
+    cache.enabled = true
+    await assert.rejects(() =>
+      cache.remember('scores', async () => {
+        throw new Error('connection lost')
+      })
+    )
+
+    assert.equal(await cache.remember('scores', async () => 1), 1)
+  })
 })

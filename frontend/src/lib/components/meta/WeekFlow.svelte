@@ -2,7 +2,8 @@
 	import { aspectDot } from '$lib/aspects';
 	import { archetypePath } from '$lib/archetype';
 	import { m } from '$lib/paraglide/messages';
-	import CardImage from '$lib/components/common/CardImage.svelte';
+	import DeckName from '$lib/components/common/DeckName.svelte';
+	import { percent, signed } from '$lib/figures';
 
 	/**
 	 * Where the week's share went, one track per archetype.
@@ -57,98 +58,67 @@
 		)
 	);
 
-	const percent = (value: number) => `${(value / scale) * 100}%`;
+	const along = (value: number) => `${(value / scale) * 100}%`;
 
 	const from = (row: Row) => row.previousMetaPercentage ?? 0;
 
-	const signed = (value: number) => `${value >= 0 ? '+' : ''}${value.toFixed(1)}`;
+	const toneOf = (delta: number) =>
+		delta > 0 ? 'text-success' : delta < 0 ? 'text-destructive' : 'text-muted-foreground';
 </script>
 
 {#if rows.length > 0}
-	<ul class="flex flex-col divide-y divide-border">
+	<ul class="divide-y divide-border/60 overflow-hidden rounded-lg border border-border bg-card">
 		{#each rows as row (row.leader + row.base)}
 			{@const now = row.metaPercentage}
 			{@const before = from(row)}
-			{@const grew = now >= before}
 			{@const arrived = row.isNew || row.metaDelta === null}
 			<li>
-				<!-- eslint-disable svelte/no-navigation-without-resolve -- archetypePath resolves the route and appends the pair -->
 				<a
 					href={archetypePath(row.leader, row.base)}
-					class="flex min-h-11 flex-col gap-1 py-2 hover:bg-accent/40 sm:flex-row sm:items-center sm:gap-3"
+					class="flex items-center gap-3 px-3 py-1.5 hover:bg-accent/40"
 				>
-					<span class="flex min-w-0 items-center gap-2 sm:w-56 sm:shrink-0">
-						<CardImage
-							name={row.leader}
-							type="Leader"
-							class="h-9 w-14 shrink-0 rounded bg-muted"
-							preview={false}
-						/>
-						<span class="flex min-w-0 flex-col text-sm leading-tight">
-							<span class="flex min-w-0 items-center gap-1.5">
-								<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(row.aspect)}"></span>
-								<span class="truncate" title={row.leader}>{row.leader}</span>
-							</span>
-							<span class="truncate text-xs text-muted-foreground" title={row.base}>{row.base}</span
-							>
-						</span>
-					</span>
-
-					<span class="flex min-w-0 flex-1 items-center gap-3">
-						<!-- The track is decoration over numbers that are already in the
-							 row, so it is hidden from the reading order rather than
-							 described twice. -->
+					<DeckName
+						leader={row.leader}
+						base={row.base}
+						aspect={row.aspect}
+						subtitle={false}
+						class="w-40 shrink-0 sm:w-56"
+					/>
+					<!-- The track repeats figures already in the row, so it is left out of the
+						 reading order. -->
+					<span
+						class="relative h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
+						aria-hidden="true"
+					>
+						<!-- Where the deck stood a week ago, kept faint so the move reads against the
+							 size of the deck. -->
 						<span
-							class="relative h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
-							aria-hidden="true"
-						>
-							<!-- Where the deck stood a week ago, kept as a faint fill so the
-								 move reads against the size of the deck rather than in the
-								 abstract. -->
-							<!-- aspectDot is the aspect's background class; the same token
-								 the row's own dot carries, so the fill and the dot cannot
-								 disagree about which deck this is. -->
+							class="absolute inset-y-0 left-0 rounded-full {aspectDot(row.aspect)} opacity-35"
+							style="width: {along(arrived ? now : before)}"
+						></span>
+						<!-- A deck nobody registered last week did not move from zero: painting its
+							 whole share as growth made a first appearance the largest rise of every
+							 new set. -->
+						{#if !arrived}
 							<span
-								class="absolute inset-y-0 left-0 rounded-full {aspectDot(row.aspect)} opacity-25"
-								style="width: {percent(arrived ? now : before)}"
+								class="absolute inset-y-0 rounded-full {now >= before
+									? 'bg-success'
+									: 'bg-destructive'}"
+								style="left: {along(Math.min(before, now))}; width: {along(Math.abs(now - before))}"
 							></span>
-							<!-- A deck nobody registered last week did not move from zero: it
-								 has no previous week, and painting its whole share as growth
-								 makes a first appearance the largest rise on the page every
-								 time a set opens. -->
-							{#if !arrived}
-								<span
-									class="absolute inset-y-0 rounded-full {grew ? 'bg-success' : 'bg-destructive'}"
-									style="left: {percent(Math.min(before, now))}; width: {percent(
-										Math.abs(now - before)
-									)}"
-								></span>
-							{/if}
-							<span class="absolute inset-y-0 w-0.5 bg-foreground" style="left: {percent(now)}"
-							></span>
-						</span>
-
-						<span class="flex shrink-0 flex-col items-end text-sm leading-tight tabular-nums">
-							<span class="whitespace-nowrap">{now.toFixed(1)}%</span>
-							<span class="text-xs">
-								{#if arrived || row.metaDelta === null}
-									<span class="text-muted-foreground">{m.weekly_first_time()}</span>
-								{:else}
-									<span
-										class={row.metaDelta > 0
-											? 'text-success'
-											: row.metaDelta < 0
-												? 'text-destructive'
-												: 'text-muted-foreground'}
-									>
-										{signed(row.metaDelta)}
-									</span>
-								{/if}
-							</span>
-						</span>
+						{/if}
+					</span>
+					<span class="w-12 shrink-0 text-right text-sm font-semibold tabular-nums">
+						{percent(now)}
+					</span>
+					<span
+						class="w-12 shrink-0 text-right text-sm tabular-nums {toneOf(
+							arrived ? 0 : (row.metaDelta ?? 0)
+						)}"
+					>
+						{arrived ? m.weekly_first_time() : signed(row.metaDelta ?? 0)}
 					</span>
 				</a>
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			</li>
 		{/each}
 	</ul>

@@ -54,8 +54,8 @@ vince vincendo match, e un mazzo che vince 2-0 e perde 1-2 non è più forte del
 suo record. Le partite restano disponibili dove servono a capire *quanto sono
 stati combattuti* quei match.
 
-Fa eccezione tutto ciò che riguarda le **carte** (le pagine *Rendimento delle
-carte* e *Utilizzo carta*): lì si contano le partite. Una carta agisce dentro
+Fa eccezione tutto ciò che riguarda le **carte** (la vista *Carte* di un mazzo e
+la pagina di una carta): lì si contano le partite. Una carta agisce dentro
 la singola partita, e i match sono un campione troppo grossolano per
 distinguere due scelte di costruzione.
 
@@ -167,10 +167,12 @@ si discostano davvero dal proprio atteso.
 ### Dove lo vedi
 
 - **Vittorie %** nella classifica (sotto c'è sempre la grezza).
-- **Taglio** nella classifica, nei giocatori, nella pagina della carta e in *Meta nel tempo*.
-- **Percentuale di vittorie** in *Meta nel tempo*, settimana per settimana.
-- **Partite vinte senza** in *Utilizzo carta*, archetipo per archetipo.
-- Le due liste di carte nella dashboard.
+- **Taglio** nella classifica, nei giocatori, nella pagina della carta, in *Andamento* e in *Esplora i dati*.
+- **Percentuale di vittorie** in *Andamento*, settimana per settimana.
+- **Vittorie %** in *Esplora i dati*, riga per riga e casella per casella.
+- **Attesa** negli *Scontri*.
+- **Vittorie senza** nella pagina di una carta, archetipo per archetipo.
+- Le due liste di carte in *Panoramica*.
 
 ---
 
@@ -206,7 +208,7 @@ era questo mazzo", e la parte del campo si misura in persone che l'hanno
 portato. Contarlo in match darebbe più peso a chi è arrivato in fondo, cioè
 risponderebbe a un'altra domanda.
 
-In *Meta nel tempo* il denominatore è **quello del periodo**, non
+In *Andamento* il denominatore è **quello del periodo**, non
 dell'intervallo intero: altrimenti, mentre la partecipazione ai tornei cresce,
 la quota di ogni mazzo sembrerebbe salire senza che sia cambiato niente.
 
@@ -284,7 +286,7 @@ entrerebbe come 100% con il peso più grande della somma. Quindi:
 - Il **mirror** è un matchup come gli altri, ed è al 50% per costruzione: è un
   avversario che si incontra davvero.
 
-La versione **grezza**, sotto, è la formula senza smussamento e solo sugli
+La versione **grezza**, che si legge passando sopra al numero, è la formula senza smussamento e solo sugli
 avversari incontrati: `Σ Rilevanza(B) × matchup grezzo / Σ Rilevanza(B)`. Su un
 mazzo con pochi match si allontana molto dalla smussata, ed è il motivo per cui
 non la si usa per leggere la classifica.
@@ -403,22 +405,68 @@ Da qui la proprietà che rende la matrice controllabile a occhio: **le due metà
 si rispecchiano**. Se A batte B al 60%, la cella di B contro A dice 40%. Se non
 tornano, è la cella a essere sospetta, non il lettore.
 
-Le celle sono **match vinti**, non partite, perché un matchup si vince o si
-perde. La soglia del grigio è **unica per tutta la griglia**: una soglia per
-riga avrebbe colorato la stessa coppia da un lato e lasciata grigia dall'altro.
+La casella mostra di partenza l'**attesa**, che è lo stesso `matchup(A contro B)`
+delle vittorie sul meta: il rendimento smussato del mazzo in riga più lo scarto
+dello scontro diretto, ridotto in proporzione ai match su cui si regge. Un 2-0
+sposta quindi l'attesa di poco, e un avversario mai incontrato la lascia al
+rendimento solito del mazzo. I match vinti e le partite vinte così come sono
+registrati si scelgono sopra la tabella.
 
-Nella pagina di un archetipo la stessa informazione compare come **elenco**,
-ordinato dal matchup migliore al peggiore, con quelli troppo scarni in fondo
-invece che in cima. Ordinando puramente per percentuale, un 2-0 contro un mazzo
-di frontiera starebbe sopra ogni matchup su cui si può davvero decidere
-qualcosa.
+Il **colore si legge sempre sull'attesa**, qualunque numero sia scritto nella
+casella. Colorando la percentuale registrata, le caselle più accese della matrice
+erano quelle con due match; così invece una casella è accesa solo quando lo scontro
+è netto *e* provato, e non serve una soglia che la spenga.
+
+Nella vista *Un mazzo* e nella scheda di un mazzo la stessa informazione compare come
+**elenco**, e anche i migliori e i peggiori sono ordinati per attesa: ordinando per
+percentuale registrata, un 2-0 contro un mazzo di frontiera starebbe sopra ogni
+matchup su cui si può davvero decidere qualcosa.
+
+---
+
+## Esplora i dati
+
+Ogni casella raccoglie le liste che hanno tutte e due le cose scelte per righe e
+colonne, e ci calcola le stesse misure del resto del sito. Due scelte non sono ovvie.
+
+**Verso cosa si smussa.** Una riga si avvicina alla media del campo, come nella
+classifica. Una casella invece si avvicina **alla sua riga**: la domanda di una
+tabella incrociata è se un leader rende diversamente *qui*, quindi finché non ci sono
+prove una casella ripete il totale della sua riga, e quando se ne allontana vuol dire
+qualcosa. Avvicinandola al 50%, un mazzo forte sembrerebbe andare male ovunque sia
+stato giocato poco.
+
+**Di cosa è quota la quota.** Senza colonne è la fetta di liste su tutto l'ambito. Con
+le colonne è la fetta **dentro la colonna**: sotto un paese, le liste di quel paese.
+Altrimenti ogni numero racconterebbe quanto è grande il paese, non cosa ci si gioca.
+
+---
+
+## Il controllo di una lista
+
+*Controlla una lista* non dà un voto alla lista: non esistono abbastanza partite
+giocate con quelle esatte sessanta carte per darne uno. Mette insieme quattro letture
+che si possono verificare.
+
+- **Contro il campo** e **posizione** sono dell'archetipo: le vittorie sul meta con il
+  loro intervallo. La frase in cima segue l'intervallo, non il numero: *è un buon
+  momento per portarlo* solo se sta tutto sopra il 50%.
+- **I pilastri presenti** dicono quanto quei risultati parlano di questa lista: più ne
+  mancano, meno il rendimento dell'archetipo è il suo.
+- **Le liste quasi uguali** hanno almeno nove carte su dieci in comune con quella
+  incollata, e la loro percentuale è grezza, perché è il risultato di quelle liste e
+  non una stima.
+- **I cambi** sono tanti dentro quanti fuori. Entrano prima i pilastri che mancano,
+  poi le carte il cui vantaggio resta positivo **anche tolta la sua incertezza**; esce
+  quello che rende meno. Quando nessuna carta passa questa regola la pagina dice che
+  non c'è niente da cambiare, invece di riempire l'elenco.
 
 ---
 
 ## Le carte
 
-Due pagine speculari. *Rendimento delle carte* parte dal mazzo e chiede quali
-carte meritano lo slot; *Utilizzo carta* parte dalla carta e chiede chi la
+Due pagine speculari. La vista *Carte* di un mazzo parte dal mazzo e chiede quali
+carte meritano lo slot; la pagina di una carta parte dalla carta e chiede chi la
 gioca. La matematica sotto è la stessa.
 
 ### Con e senza
@@ -436,7 +484,7 @@ alcun gruppo di controllo.
 
 ### Perché le percentuali sono pesate, e prima smussate
 
-Nel riepilogo di *Utilizzo carta* la percentuale "senza" non è la media delle
+Nel riepilogo della pagina di una carta la percentuale "senza" non è la media delle
 percentuali dei singoli archetipi. Sono due correzioni sovrapposte, e sono state
 trovate a forza di sbagliare:
 
@@ -457,7 +505,7 @@ rifinita. Il confronto non parte da zero: lo zero non è il punto neutro. Va
 letta **quanto è grande rispetto alle altre carte dello stesso archetipo**, non
 per il fatto che ci sia. Per questo il numero in cima alla pagina non è colorato.
 
-Nella dashboard, per lo stesso motivo, la lista *Quelle che rendono di più*
+In *Panoramica*, per lo stesso motivo, la lista delle carte che rendono di più
 ordina per differenza ma richiede prima un numero minimo di liste — soglia
 ricavata dai dati a schermo, come tutte le altre.
 
@@ -473,7 +521,7 @@ mediare le due cose darebbe un numero di copie che nessuna lista contiene.
 
 ---
 
-## Meta nel tempo
+## Andamento
 
 Le stesse voci della classifica, tagliate in periodi.
 
@@ -488,8 +536,7 @@ sopra).
 La **percentuale di vittorie è smussata**, come nella classifica. Un periodo è
 una frazione dei dati che l'intervallo intero contiene, quindi quasi ogni
 settimana starebbe sotto qualunque soglia onesta per leggere una percentuale
-grezza: lasciando fuori quelle, i grafici restavano quasi vuoti e la cifra in
-cima alla scheda rimaneva ferma a settimane indietro. La popolazione verso cui
+grezza: lasciando fuori quelle, i grafici restavano quasi vuoti. La popolazione verso cui
 si tira è **l'insieme di tutte le coppie archetipo-settimana** del report, la cui
 media è ancora il 50% per la stessa simmetria di prima. La grezza compare
 passando sopra al punto.
@@ -498,14 +545,12 @@ passando sopra al punto.
 invece di tuffarsi sul fondo e risalire, che racconterebbe un crollo mai
 avvenuto. Una settimana isolata fra due assenze si disegna come un punto solo.
 
-Le scale sono **condivise fra tutti i grafici**, così una salita ripida
-significa un movimento grande e non un asse stretto: scalare ogni grafico su se
-stesso è il modo più veloce per far mentire una griglia di grafici piccoli. Le
-code vengono tagliate ai bordi per lo stesso motivo — una settimana sottile in
-cui un mazzo ha fatto 3-0 schiaccerebbe da sola tutti gli altri grafici sulla
-riga del 50%.
+Nel grafico grande i mazzi stanno **sulla stessa scala**, così una salita ripida
+significa un movimento grande e non un asse stretto. Le linee piccole dell'elenco
+hanno invece ciascuna la propria, perché servono a riconoscere la forma: la
+grandezza del movimento è il numero accanto, lo **Scarto** in punti.
 
-### Chi si muove (dashboard)
+### Chi si muove (Panoramica)
 
 Confronta la **media delle ultime due settimane concluse** con quella delle due
 precedenti.
@@ -541,7 +586,7 @@ Lo storico **parte dal primo import**, non dall'uscita della carta: prima non
 veniva registrato nulla, e disegnare quel pezzo di linea sarebbe inventare
 prezzi.
 
-### Prezzi in movimento (dashboard)
+### Prezzi in movimento (Panoramica)
 
 Confronta la prima e l'ultima rilevazione dentro una finestra di due settimane,
 e mostra le variazioni più grandi in entrambe le direzioni. Tre filtri, tutti

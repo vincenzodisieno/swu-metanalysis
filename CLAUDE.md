@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A Star Wars: Unlimited competitive **meta analysis** app: it scrapes tournament
 results from swu-competitivehub.com / melee.gg, persists tournaments → entries
 (one player's deck at one event) → rounds → matches, resolves every card name
-against an imported swu-db catalog, and ranks deck archetypes (leader + base) by
+against the publisher's own card catalog, and ranks deck archetypes (leader + base) by
 a combined meta-share / win-rate score.
 
 `README.md` is the project's front page for whoever opens the public copy (see
@@ -180,10 +180,29 @@ A job is only dispatchable from the UI if it is listed in
 `fields`, and the generic jobs UI renders that form. Adding a job means adding a
 registry entry, not a new page.
 
+## Usage and errors
+
+The site watches itself, with no outside service. The browser sends page views and the
+features used (`frontend/src/lib/usage.ts`) and its uncaught errors; the server-side
+render and the API report theirs (`hooks.server.ts`, `app/exceptions/handler.ts`), and
+`slow_request_middleware` keeps the answers a reader had to wait for. They land in
+`usage_events` and `error_reports`, the admin page `/usage` (`usage.view`) reads them,
+and `SendSiteReport` posts new errors to `DISCORD_ADMIN_WEBHOOK_URL` every morning and
+the week's visits on Mondays; a quiet morning posts nothing.
+
+- **No cookie and no identifier.** A visitor is a hash of the day, so nothing links one
+  day to the next; do not add anything that would. Do Not Track is honoured.
+- **An address that carries a token is a key, not a page**: every path written down goes
+  through `recordablePath`, on both sides.
+- **Recording never costs anybody their page**: it runs on its own connection, outside
+  the request's transaction, and swallows its own failures.
+- An error is one row per fingerprint with a count. Resolving it hides it, and it comes
+  back by itself if it happens again.
+
 ## The domain pipeline
 
 `ImportMeleeTournaments` drives the tournament side; `ImportSwuCards` fills the
-`cards` catalog from swu-db, which everything else resolves names against.
+`cards` catalog from the publisher's feed, which everything else resolves names against.
 
 1. `ScraperManager.getTournamentsByDate` — paginate swu-competitivehub's
    DataTable for a day's tournament URLs.
@@ -273,6 +292,18 @@ measured against an average deck's chance against that opponent - one minus the
 opponent's smoothed rate, turned from best-of-three matches into single games
 by `gameRateFor` - because Karabast pairs whoever is online, not the field.
 
+### The explorer
+
+`/explore` (`GET /explore`, `ExploreManager`) is the page for questions no other page
+asks: any two of the `EXPLORE_DIMENSIONS` in `app/constants/explore.ts` against any
+measure (`card` only on the rows: a list holds dozens). A dimension is a SQL expression
+in the manager plus the joins it needs; a new one is an entry there, never a second
+endpoint. Three rules keep it agreeing with
+the rest of the site: archetypes come from `baseArchetypeSql()`/`leaderLabelSql()`, a
+list whose only round was a bye is counted as the standings count it (`PLAYED`), and
+rates go through the same `shrinkage` - rows toward the field, a cell toward **its own
+row**, or every strong deck's thin weeks would be dragged down to fifty.
+
 ### Deck tools
 
 The suggested list on an archetype page is `suggestDeck()` in
@@ -281,7 +312,11 @@ The suggested list on an archetype page is `suggestDeck()` in
 without the card); `evaluateCards()` there is the per-card reading the import
 page reuses, so both pages agree. A pasted list is parsed by
 `app/constants/decklist.ts` (swudb JSON, sectioned text, bare lines) and read by
-`DeckImportManager`; `CollectionManager.coverage` holds any list against the
+`DeckImportManager`, whose answer carries the verdict of `DeckVerdictManager`: the
+archetype's rate against the field with its interval, the pillars held, the published
+lists sharing nine cards in ten with it, and as many cards in as out. The sentence on top
+follows the interval, not the figure, and says so when nothing is worth changing.
+`CollectionManager.coverage` holds any list against the
 reader's collection, loans included. swudb ids are `SET_NNN`, from the resolved
 card's own set and number. The main deck size is not always 50: `mainDeckSize()`
 in `app/constants/star_wars.ts` reads "minimum deck size is increased/decreased
@@ -330,6 +365,30 @@ Reactive state lives in `.svelte.ts` files exporting a singleton built by a
 `toast.svelte.ts`, `theme.svelte.ts`); form state sits next to its component as
 `<name>-form.svelte.ts`. Shared UI is in `$lib/components/common`.
 
+What every data page is made of, so that a new one looks like the others:
+
+- `PageTitle` with a `help` prop: explanations live behind the question mark beside the
+  title, not in paragraphs above the numbers.
+- `FilterBar`, sticky, with the scope's sample size in its `aside` (`CoverageNote`).
+  It publishes its height as `--page-bar` and sits under `--app-top-inset`, which is
+  what a sticky table header must offset by. `inline` is for two scopes side by side
+  (`/meta/compare`) and publishes nothing.
+- `Select`, `Segmented` and `Popover` for the choices above a table; no tab strips.
+- `DeckName` for an archetype anywhere: the leader's face with its aspect bar, the name,
+  the base. Sections are an `h2` and one bordered list; no cards inside cards.
+- `$lib/figures.ts` for every number: `percent`, `signed`, `decimal`, `money`, next to
+  `formatCount`. Never `toFixed` in a page: it writes a point, which groups thousands in
+  Italian.
+- The colour of a rate comes from its interval (`$lib/bands.ts`) or from the shrunk
+  expectation (`$lib/heat.ts`), never from the raw percentage.
+- The nav, the phone menu and the footer all read `navGroups()`; the sitemap's
+  `STATIC_PATHS` is the one other place a new public page is written.
+
+Card art goes through `$lib/art.ts` and the `/art` route, which resizes it. The
+publisher's Italian card strips only answer with the double slash their CDN paths carry:
+do not normalise it away. The trend report lists only the weeks a deck was played;
+`seriesOf` in `$lib/trend.ts` puts the gaps back.
+
 Relation pickers always use the type-to-search `Autocomplete` component
 (`$lib/components/common/Autocomplete.svelte`), fetching options from the API
 as the user types — never a native `<select>` that loads all rows up front,
@@ -374,6 +433,7 @@ backend strings that reach the browser, and not as a typographic stand-in
 font-dependent character that renders differently per platform, cannot inherit
 `currentColor`, and is unstyleable; an icon is none of those things.
 
+The faces are Barlow for text and Barlow Semi Condensed (`font-display`) for headings.
 `--font-sans` deliberately omits the emoji font families, so an emoji that
 slips in has no font to render with, and `frontend/eslint.config.js` fails the
 build on emoji in source literals. Both are enforcement, not decoration — do
@@ -463,8 +523,8 @@ What happens on its own from there: a push to `master` that touches a changelog
 rebuilds the backend image (`changes.yml` lists them), the container entrypoint
 runs `node ace release:sync`, and that upserts one `releases` row per version and
 posts the new ones to Discord through `DISCORD_RELEASE_WEBHOOK_URL`. The frontend
-shows the newest one in a dialog the first time a browser sees a version it has
-not seen, and lists them all at `/releases`.
+shows a one-line notice the first time a browser sees a version it has not seen,
+and lists them all at `/releases`.
 
 `announced_at` means "this version's moment has passed", not "a message exists":
 it is claimed before the post so three containers booting together post once, and

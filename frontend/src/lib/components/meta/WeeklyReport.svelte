@@ -1,343 +1,292 @@
 <script lang="ts">
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-	import ArrowRight from '@lucide/svelte/icons/arrow-right';
-	import Trophy from '@lucide/svelte/icons/trophy';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { resolve } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
-	import { aspectDot } from '$lib/aspects';
-	import { archetypePath } from '$lib/archetype';
+	import { archetypePath, leaderParts } from '$lib/archetype';
 	import { cardArtState } from '$lib/cards.svelte';
-	import { deckLabel, formatDate } from '$lib/utils';
-	import Card from '$lib/components/common/Card.svelte';
-	import CardImage from '$lib/components/common/CardImage.svelte';
-	import CardName from '$lib/components/common/CardName.svelte';
-	import WeekFlow from '$lib/components/meta/WeekFlow.svelte';
+	import { heatStyle } from '$lib/heat';
+	import { formatCount, formatDate } from '$lib/utils';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
-	import Explain from '$lib/components/common/Explain.svelte';
+	import DeckName from '$lib/components/common/DeckName.svelte';
+	import CardRows, { type CardFigure } from '$lib/components/home/CardRows.svelte';
+	import WeekFlow from '$lib/components/meta/WeekFlow.svelte';
 	import type { WeeklyReport } from '$lib/server/weekly';
+	import { decimal, percent, signed } from '$lib/figures';
 
 	/**
-	 * One weekend of tournaments, read as what changed rather than as a table.
-	 *
-	 * The standings answer "what is the meta"; this answers "what happened since
-	 * you last looked", which is a different question and the only one worth
-	 * coming back on a Monday for. Everything here is a difference against the
-	 * week before, or something that had never happened until this week.
+	 * One weekend of tournaments, read as what changed rather than as a table: every
+	 * figure here is a difference against the week before, or something that had never
+	 * happened until this week.
 	 */
-	interface Props {
-		report: WeeklyReport;
-	}
+	let { report }: { report: WeeklyReport } = $props();
 
-	let { report }: Props = $props();
+	type Archetype = WeeklyReport['archetypes'][number];
+	type Shift = WeeklyReport['matchupShifts'][number];
 
-	// Fetched once per session; without it every leader here draws as its own
-	// name in a box.
 	$effect(() => {
 		cardArtState.load();
 	});
 
 	const weekHref = (week: string) => resolve('/(site)/(public)/weekly/[week]', { week });
 
-	/** A signed number, because the whole page is about direction. */
-	const signed = (value: number, digits = 1) => `${value >= 0 ? '+' : ''}${value.toFixed(digits)}`;
+	const ROWS = 4;
+	const moved = $derived(report.archetypes.filter((deck) => (deck.metaDelta ?? 0) !== 0));
+	const groups = $derived([
+		{
+			title: m.weekly_up(),
+			tone: 'text-success',
+			decks: moved
+				.filter((deck) => (deck.metaDelta ?? 0) > 0)
+				.sort((a, b) => (b.metaDelta ?? 0) - (a.metaDelta ?? 0))
+				.slice(0, ROWS)
+		},
+		{
+			title: m.weekly_down(),
+			tone: 'text-destructive',
+			decks: moved
+				.filter((deck) => (deck.metaDelta ?? 0) < 0)
+				.sort((a, b) => (a.metaDelta ?? 0) - (b.metaDelta ?? 0))
+				.slice(0, ROWS)
+		},
+		{
+			title: m.weekly_new(),
+			tone: 'text-muted-foreground',
+			decks: report.archetypes.filter((deck) => deck.isNew).slice(0, 2)
+		}
+	]);
 
-	const deltaClass = (value: number) =>
-		value > 0 ? 'text-success' : value < 0 ? 'text-destructive' : 'text-muted-foreground';
+	/** The shifts name their decks without a colour; the report's own list has it. */
+	const aspects = $derived(
+		Object.fromEntries(
+			report.archetypes.map((deck) => [`${deck.leader}|${deck.base}`, deck.aspect])
+		)
+	);
+	const aspectFor = (leader: string, base: string) => aspects[`${leader}|${base}`];
 
-	const risers = $derived(
-		report.archetypes
-			.filter((deck) => deck.metaDelta !== null && deck.metaDelta > 0)
-			.sort((a, b) => (b.metaDelta ?? 0) - (a.metaDelta ?? 0))
-			.slice(0, 3)
+	/** A handful of matches moves a rate a lot and says little: the tint waits for them. */
+	const TINT_PULL = 8;
+	const tintOf = (shift: Shift) =>
+		heatStyle((shift.winPercentage * shift.matches + 50 * TINT_PULL) / (shift.matches + TINT_PULL));
+
+	const newCards = $derived(
+		report.newCards.map((card): CardFigure => ({
+			id: null,
+			name: card.name,
+			detail: card.decks === 1 ? m.weekly_in_one_deck() : m.weekly_in_decks({ decks: card.decks }),
+			figure: ''
+		}))
 	);
 
-	const fallers = $derived(
-		report.archetypes
-			.filter((deck) => deck.metaDelta !== null && deck.metaDelta < 0)
-			.sort((a, b) => (a.metaDelta ?? 0) - (b.metaDelta ?? 0))
-			.slice(0, 3)
-	);
-
-	const newcomers = $derived(report.archetypes.filter((deck) => deck.isNew).slice(0, 3));
-
-	const eventDelta = $derived(report.totals.tournaments - report.previousTotals.tournaments);
-	const entryDelta = $derived(report.totals.entries - report.previousTotals.entries);
+	/** Next to a total only where there is a week before to compare it with. */
+	const against = (now: number, before: number) =>
+		before > 0 ? m.weekly_versus_last({ delta: signed(now - before, 0) }) : '';
 </script>
 
-{#snippet figure(label: string, value: string, hint: string)}
+{#snippet figure(label: string, value: number, detail = '')}
 	<div class="flex min-w-0 flex-col">
-		<span class="truncate text-xs text-muted-foreground">{label}</span>
-		<span class="text-lg font-semibold tabular-nums">{value}</span>
-		<span class="truncate text-xs text-muted-foreground">{hint}</span>
+		<dt class="text-[0.8125rem] text-muted-foreground">{label}</dt>
+		<dd class="font-display text-2xl leading-7 font-semibold tabular-nums">
+			{formatCount(value)}
+		</dd>
+		{#if detail}<dd class="text-xs text-muted-foreground tabular-nums">{detail}</dd>{/if}
 	</div>
 {/snippet}
 
-<!-- Leader over base rather than "leader · base" on one line: at 390px the one
-	 line truncated at the dot, so every row named a leader and hid the half that
-	 says which deck it is. -->
-{#snippet side(leader: string, base: string, opposing: boolean)}
-	<span class="flex min-w-0 items-center gap-2">
-		<CardImage name={leader} type="Leader" class="h-8 w-12 shrink-0 rounded bg-muted" />
-		<span class="flex min-w-0 flex-col leading-tight">
-			<span class="truncate {opposing ? 'text-muted-foreground' : 'font-medium'}" title={leader}>
-				{opposing ? m.weekly_against({ deck: leader }) : leader}
-			</span>
-			<span class="truncate text-xs text-muted-foreground" title={base}>{base}</span>
-		</span>
-	</span>
-{/snippet}
-
-{#snippet movers(title: string, decks: typeof report.archetypes)}
-	<div class="flex min-w-0 flex-col gap-2">
-		<h3 class="text-sm font-semibold">{title}</h3>
-		{#if decks.length === 0}
-			<p class="text-sm text-muted-foreground">{m.weekly_nothing()}</p>
-		{:else}
-			<ul class="flex flex-col gap-1.5">
-				{#each decks as deck (deck.leader + deck.base)}
-					<!-- The figures under the name, not beside it: these three columns are
-						 a third of a card wide each, and a name and a number competing for
-						 that space left both of them truncated. -->
-					<li class="text-sm">
-						<!-- eslint-disable svelte/no-navigation-without-resolve -- archetypePath resolves the route and appends the pair -->
-						<a
-							href={archetypePath(deck.leader, deck.base)}
-							class="flex min-h-8 min-w-0 items-center gap-2 py-0.5 hover:underline"
-						>
-							<CardImage
-								name={deck.leader}
-								type="Leader"
-								class="h-10 w-15 shrink-0 rounded bg-muted"
-							/>
-							<span class="flex min-w-0 flex-col leading-tight">
-								<span class="flex min-w-0 items-center gap-1.5">
-									<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
-									<span class="truncate">{deckLabel(deck.leader, deck.base)}</span>
-								</span>
-								<span class="tabular-nums">
-									{#if deck.metaDelta === null}
-										<span class="text-xs text-muted-foreground">{m.weekly_first_time()}</span>
-									{:else}
-										<span class={deltaClass(deck.metaDelta)}>{signed(deck.metaDelta)}</span>
-									{/if}
-									<span class="text-xs text-muted-foreground">
-										{m.weekly_share_now({ share: deck.metaPercentage.toFixed(1) })}
-									</span>
-								</span>
-							</span>
-						</a>
-						<!-- eslint-enable svelte/no-navigation-without-resolve -->
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</div>
-{/snippet}
-
-<div class="flex flex-col gap-5">
-	<!-- The week is a place you can walk along: last week is one click, and the
-		 address of each is its own. -->
-	<nav class="flex flex-wrap items-center gap-2" aria-label={m.weekly_navigation()}>
-		<a
-			class="inline-flex min-h-8 items-center gap-1.5 text-sm text-primary hover:underline"
-			href={weekHref(report.week.previous)}
-		>
-			<ArrowLeft class="size-4 shrink-0" aria-hidden="true" />
-			{m.weekly_previous()}
+{#snippet winnerRow(winner: WeeklyReport['winners'][number])}
+	<li class="flex items-center gap-3 px-3 py-1.5 hover:bg-accent/40">
+		<a href={archetypePath(winner.leader, winner.base)} class="flex min-w-0 flex-1 hover:underline">
+			<DeckName leader={winner.leader} base={winner.base} aspect={winner.aspect} />
 		</a>
+		<span class="flex max-w-[50%] min-w-0 flex-col items-end leading-tight">
+			<a
+				class="max-w-full truncate text-sm font-medium hover:underline"
+				href={resolve('/(site)/(public)/players/[id]', { id: String(winner.playerId) })}
+			>
+				{winner.playerName}
+			</a>
+			<a
+				class="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums hover:underline"
+				href={resolve('/(site)/(public)/tournaments/[id]', { id: String(winner.tournamentId) })}
+			>
+				<CountryFlag country={winner.country} class="h-3 w-4" />
+				{m.weekly_players({ players: winner.players })}
+			</a>
+		</span>
+	</li>
+{/snippet}
+
+{#snippet moverRow(deck: Archetype, tone: string)}
+	<li>
+		<a
+			href={archetypePath(deck.leader, deck.base)}
+			class="flex items-center gap-3 px-3 py-1.5 hover:bg-accent/40"
+		>
+			<DeckName
+				leader={deck.leader}
+				base={deck.base}
+				aspect={deck.aspect}
+				subtitle={false}
+				class="flex-1"
+			/>
+			<span class="w-12 shrink-0 text-right text-sm text-muted-foreground tabular-nums">
+				{percent(deck.metaPercentage)}
+			</span>
+			<span class="w-12 shrink-0 text-right font-semibold tabular-nums {tone}">
+				{deck.metaDelta === null || deck.isNew ? '' : signed(deck.metaDelta)}
+			</span>
+		</a>
+	</li>
+{/snippet}
+
+{#snippet shiftRow(shift: Shift)}
+	<li class="flex items-stretch gap-3 pl-3">
+		<span class="flex min-w-0 flex-1 flex-col gap-1 py-2 sm:flex-row sm:items-center">
+			<DeckName
+				leader={shift.leader}
+				base={shift.base}
+				aspect={aspectFor(shift.leader, shift.base)}
+				subtitle={false}
+				size="sm"
+				class="sm:flex-1"
+			/>
+			<span class="text-xs text-muted-foreground sm:px-1">{m.weekly_versus()}</span>
+			<DeckName
+				leader={shift.oppLeader}
+				base={shift.oppBase}
+				aspect={aspectFor(shift.oppLeader, shift.oppBase)}
+				subtitle={false}
+				size="sm"
+				class="sm:flex-1"
+			/>
+		</span>
+		<span
+			class="flex shrink-0 flex-col items-end justify-center text-xs text-muted-foreground tabular-nums"
+		>
+			{m.weekly_shift_before({ win: decimal(shift.beforeWinPercentage, 0) })}
+			<span>{m.weekly_over_matches({ matches: shift.matches })}</span>
+		</span>
+		<span
+			class="flex w-14 shrink-0 items-center justify-center font-semibold tabular-nums"
+			style={tintOf(shift)}
+			title="{leaderParts(shift.leader).character}: {percent(shift.winPercentage)}"
+		>
+			{percent(shift.winPercentage, 0)}
+		</span>
+	</li>
+{/snippet}
+
+<div class="flex flex-col gap-6">
+	<!-- The week is a place one can walk along, and each has an address of its own. -->
+	<nav
+		class="flex items-center gap-1 self-start rounded-md border border-border bg-card p-0.5"
+		aria-label={m.weekly_navigation()}
+	>
+		<a
+			class="flex size-9 items-center justify-center rounded-[5px] text-muted-foreground hover:bg-accent hover:text-foreground"
+			href={weekHref(report.week.previous)}
+			aria-label={m.weekly_previous()}
+			title={m.weekly_previous()}
+		>
+			<ChevronLeft class="size-4" aria-hidden="true" />
+		</a>
+		<span class="px-2 text-sm font-medium tabular-nums">
+			{formatDate(report.week.start)} – {formatDate(report.week.end)}
+		</span>
 		{#if report.week.next}
 			<a
-				class="inline-flex min-h-8 items-center gap-1.5 text-sm text-primary hover:underline"
+				class="flex size-9 items-center justify-center rounded-[5px] text-muted-foreground hover:bg-accent hover:text-foreground"
 				href={weekHref(report.week.next)}
+				aria-label={m.weekly_next()}
+				title={m.weekly_next()}
 			>
-				{m.weekly_next()}
-				<ArrowRight class="size-4 shrink-0" aria-hidden="true" />
+				<ChevronRight class="size-4" aria-hidden="true" />
 			</a>
+		{:else}
+			<span class="flex size-9 items-center justify-center opacity-30">
+				<ChevronRight class="size-4" aria-hidden="true" />
+			</span>
 		{/if}
 	</nav>
 
-	<Card>
-		<div class="flex flex-col gap-4">
-			<div class="flex flex-wrap items-baseline justify-between gap-2">
-				<h2 class="text-lg font-semibold">
-					{m.weekly_week_of({ weekend: formatDate(report.week.weekend) })}
-				</h2>
-				<span class="text-xs text-muted-foreground">
-					{formatDate(report.week.start)} – {formatDate(report.week.end)}
-				</span>
-			</div>
+	<dl class="grid grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-12">
+		{@render figure(
+			m.weekly_events(),
+			report.totals.tournaments,
+			against(report.totals.tournaments, report.previousTotals.tournaments)
+		)}
+		{@render figure(
+			m.weekly_entries(),
+			report.totals.entries,
+			against(report.totals.entries, report.previousTotals.entries)
+		)}
+		{@render figure(m.meta_matches(), report.totals.matches)}
+		{@render figure(m.weekly_archetypes(), report.totals.archetypes)}
+	</dl>
 
-			<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-				{@render figure(
-					m.weekly_events(),
-					String(report.totals.tournaments),
-					report.previousTotals.tournaments > 0
-						? m.weekly_versus_last({ delta: signed(eventDelta, 0) })
-						: m.weekly_no_last_week()
-				)}
-				{@render figure(
-					m.weekly_entries(),
-					String(report.totals.entries),
-					report.previousTotals.entries > 0
-						? m.weekly_versus_last({ delta: signed(entryDelta, 0) })
-						: m.weekly_no_last_week()
-				)}
-				{@render figure(m.meta_matches(), String(report.totals.matches), m.weekly_matches_hint())}
-				{@render figure(
-					m.weekly_archetypes(),
-					String(report.totals.archetypes),
-					m.weekly_archetypes_hint({ shown: report.archetypes.length })
-				)}
-			</div>
-		</div>
-	</Card>
-
-	{#if report.winners.length > 0}
-		<Card>
-			<div class="flex flex-col gap-3">
-				<h2 class="flex items-center gap-2 text-base font-semibold">
-					<Trophy class="size-4 shrink-0" aria-hidden="true" />
-					{m.weekly_winners()}
-				</h2>
-				<ul class="flex flex-col divide-y divide-border">
-					{#each report.winners as winner (winner.tournamentId)}
-						<li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
-							<CardImage
-								name={winner.leader}
-								type="Leader"
-								class="h-10 w-15 shrink-0 rounded bg-muted"
-							/>
-							<!-- Each of the three is its own destination, so each is its own
-								 target: stacked at the height of their text they were three
-								 16px rows a thumb had to choose between. -->
-							<div class="flex min-w-0 flex-1 flex-col">
-								<a
-									class="inline-flex min-h-8 items-center truncate font-medium hover:underline"
-									href={resolve('/(site)/(public)/players/[id]', {
-										id: String(winner.playerId)
-									})}
-								>
-									{winner.playerName}
-								</a>
-								<!-- eslint-disable svelte/no-navigation-without-resolve -- archetypePath resolves the route and appends the pair -->
-								<a
-									class="inline-flex min-h-8 min-w-0 items-center gap-1.5 text-xs text-muted-foreground hover:underline"
-									href={archetypePath(winner.leader, winner.base)}
-								>
-									<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(winner.aspect)}"></span>
-									<span class="truncate">{deckLabel(winner.leader, winner.base)}</span>
-								</a>
-								<!-- eslint-enable svelte/no-navigation-without-resolve -->
-							</div>
-							<a
-								class="inline-flex min-h-8 shrink-0 items-center gap-2 text-xs text-muted-foreground hover:underline"
-								href={resolve('/(site)/(public)/tournaments/[id]', {
-									id: String(winner.tournamentId)
-								})}
-							>
-								<CountryFlag country={winner.country} />
-								<span class="tabular-nums">{m.weekly_players({ players: winner.players })}</span>
-							</a>
-						</li>
-					{/each}
+	<div class="grid items-start gap-6 lg:grid-cols-2">
+		{#if report.winners.length > 0}
+			<section class="flex min-w-0 flex-col gap-2">
+				<h2 class="font-display text-lg font-semibold">{m.weekly_winners()}</h2>
+				<ul class="divide-y divide-border/60 rounded-lg border border-border bg-card">
+					{#each report.winners as winner (winner.tournamentId)}{@render winnerRow(winner)}{/each}
 				</ul>
-			</div>
-		</Card>
-	{/if}
+			</section>
+		{/if}
 
-	<Card>
-		<div class="flex flex-col gap-4">
-			<div class="flex flex-wrap items-baseline justify-between gap-2">
-				<h2 class="text-base font-semibold">{m.weekly_movers()}</h2>
-				<Explain topic="share" label={m.meta_share()} note={m.method_share_p1()} />
+		<section class="flex min-w-0 flex-col gap-2">
+			<h2 class="font-display text-lg font-semibold">{m.weekly_movers()}</h2>
+			<div class="overflow-hidden rounded-lg border border-border bg-card">
+				{#each groups as group (group.title)}
+					{#if group.decks.length > 0}
+						<div class="bg-muted px-3 py-1.5 text-[0.8125rem] font-medium text-muted-foreground">
+							{group.title}
+						</div>
+						<ul class="divide-y divide-border/60">
+							{#each group.decks as deck (`${deck.leader}|${deck.base}`)}
+								{@render moverRow(deck, group.tone)}
+							{/each}
+						</ul>
+					{/if}
+				{/each}
+				{#if groups.every((group) => group.decks.length === 0)}
+					<p class="px-3 py-6 text-sm text-muted-foreground">{m.weekly_nothing()}</p>
+				{/if}
 			</div>
-			<p class="text-xs text-muted-foreground">{m.weekly_movers_hint()}</p>
-			<div class="grid gap-5 sm:grid-cols-3">
-				{@render movers(m.weekly_up(), risers)}
-				{@render movers(m.weekly_down(), fallers)}
-				{@render movers(m.weekly_new(), newcomers)}
-			</div>
-		</div>
-	</Card>
+		</section>
+	</div>
 
-	<!-- The whole week under the headline: the movers panel names three each way,
-		 which is a headline and not an answer to "did anything move". -->
-	<Card>
-		<div class="flex flex-col gap-3">
-			<div class="flex flex-wrap items-baseline justify-between gap-2">
-				<h2 class="text-base font-semibold">{m.weekly_flow()}</h2>
-				<Explain topic="share" label={m.meta_share()} note={m.method_share_p1()} />
-			</div>
-			<p class="text-xs text-muted-foreground">{m.weekly_flow_hint()}</p>
-			<WeekFlow archetypes={report.archetypes} />
-		</div>
-	</Card>
+	<!-- The whole week under its headlines: the largest moves exist every week, and only
+		 the full list can say whether it moved at all. -->
+	<section class="flex flex-col gap-2">
+		<h2 class="font-display text-lg font-semibold">{m.weekly_flow()}</h2>
+		<WeekFlow archetypes={report.archetypes} />
+	</section>
 
-	{#if report.matchupShifts.length > 0}
-		<Card>
-			<div class="flex flex-col gap-3">
-				<div class="flex flex-wrap items-baseline justify-between gap-2">
-					<h2 class="text-base font-semibold">{m.weekly_shifts()}</h2>
-					<Explain
-						topic="matchups"
-						label={m.method_topic_matchups()}
-						note={m.method_matchups_p1()}
-					/>
+	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+		{#if report.matchupShifts.length > 0}
+			<section class="flex min-w-0 flex-col gap-2">
+				<div>
+					<h2 class="font-display text-lg font-semibold">{m.weekly_shifts()}</h2>
+					<p class="text-sm text-pretty text-muted-foreground">{m.weekly_shifts_hint()}</p>
 				</div>
-				<p class="text-xs text-muted-foreground">{m.weekly_shifts_hint()}</p>
-				<ul class="flex flex-col divide-y divide-border">
+				<ul
+					class="divide-y divide-border/60 overflow-hidden rounded-lg border border-border bg-card"
+				>
 					{#each report.matchupShifts as shift (shift.leader + shift.base + shift.oppLeader + shift.oppBase)}
-						<!-- The two decks stack, the figures never do: written as one wrapping
-							 line, a long pair of names pushed "47% -> 92%" onto a line of its
-							 own and the reader had to find which row it belonged to. -->
-						<li class="flex items-center justify-between gap-3 py-2 text-sm">
-							<span class="flex min-w-0 flex-col gap-1">
-								{@render side(shift.leader, shift.base, false)}
-								{@render side(shift.oppLeader, shift.oppBase, true)}
-							</span>
-							<span class="flex shrink-0 flex-col items-end leading-tight tabular-nums">
-								<span class="whitespace-nowrap">
-									<span class="text-muted-foreground">
-										{shift.beforeWinPercentage.toFixed(0)}%
-									</span>
-									<span class={deltaClass(shift.delta)}>
-										&rarr; {shift.winPercentage.toFixed(0)}%
-									</span>
-								</span>
-								<span class="text-xs whitespace-nowrap text-muted-foreground">
-									{m.weekly_over_matches({ matches: shift.matches })}
-								</span>
-							</span>
-						</li>
+						{@render shiftRow(shift)}
 					{/each}
 				</ul>
-			</div>
-		</Card>
-	{/if}
-
-	{#if report.newCards.length > 0}
-		<Card>
-			<div class="flex flex-col gap-3">
-				<h2 class="text-base font-semibold">{m.weekly_new_cards()}</h2>
-				<p class="text-xs text-muted-foreground">{m.weekly_new_cards_hint()}</p>
-				<!-- A grid, not a wrapping row: the tiles are as wide as the card names
-					 inside them, so wrapped they packed four on one line and three on the
-					 next, and nothing lined up with anything. Fixed columns give the list
-					 the shape a list of names should have. -->
-				<ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-					{#each report.newCards as card (card.name)}
-						<li class="flex min-w-0 items-center gap-2 text-sm">
-							<CardImage name={card.name} class="h-20 w-15 shrink-0 rounded bg-muted" />
-							<span class="flex min-w-0 flex-col leading-tight">
-								<CardName name={card.name} />
-								<span class="text-xs text-muted-foreground tabular-nums">
-									{m.weekly_in_decks({ decks: card.decks })}
-								</span>
-							</span>
-						</li>
-					{/each}
-				</ul>
-			</div>
-		</Card>
-	{/if}
+			</section>
+		{/if}
+		{#if newCards.length > 0}
+			<section class="flex min-w-0 flex-col gap-2">
+				<div>
+					<h2 class="font-display text-lg font-semibold">{m.weekly_new_cards()}</h2>
+					<p class="text-sm text-pretty text-muted-foreground">{m.weekly_new_cards_hint()}</p>
+				</div>
+				<CardRows groups={[{ title: '', cards: newCards }]} />
+			</section>
+		{/if}
+	</div>
 </div>

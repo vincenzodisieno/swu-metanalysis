@@ -42,6 +42,15 @@ type Common = {
 	 * than hard-coded in the bar, which knows nothing about what a set is.
 	 */
 	clears?: string[];
+	/**
+	 * Always on the bar, set or not, because no figure on the page can be read
+	 * without knowing it. The rest wait behind one button until they are used.
+	 */
+	pinned?: boolean;
+	/** What the bar says while the filter is off: "All formats". */
+	anyLabel?: string;
+	/** What the bar says while it is on, where the value alone would not: "Without Vanquish". */
+	chip?: (value: string) => string;
 };
 
 /** A stretch of time in which the legal pool did not move; see FormatPeriod. */
@@ -143,6 +152,21 @@ export function createListQuery(initial: Partial<ListQuery> = {}) {
 			sort = next === null ? [] : [{ field, direction: next }];
 		}
 	};
+}
+
+/**
+ * The two ends of a date filter, whichever operator it was stored under: one end
+ * alone is a `gte` or an `lte` with a bare string.
+ */
+export function dateBounds(query: ListQueryState, field: string): { from?: string; to?: string } {
+	const filter = query.filters.find((candidate) => candidate.field === field);
+	if (!filter) return {};
+	if (Array.isArray(filter.value)) {
+		return { from: String(filter.value[0]), to: String(filter.value[1]) };
+	}
+	if (filter.operator === 'gte') return { from: String(filter.value) };
+	if (filter.operator === 'lte') return { to: String(filter.value) };
+	return {};
 }
 
 /**

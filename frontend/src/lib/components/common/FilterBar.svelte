@@ -1,408 +1,320 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import FilterIcon from '@lucide/svelte/icons/filter';
+	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+	import Search from '@lucide/svelte/icons/search';
 	import X from '@lucide/svelte/icons/x';
-	import Autocomplete from './Autocomplete.svelte';
-	import Button from './Button.svelte';
-	import DateRangePicker from './DateRangePicker.svelte';
-	import Input from './Input.svelte';
+	import OptionList from './OptionList.svelte';
+	import Popover from './Popover.svelte';
+	import WhenPicker from './WhenPicker.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { track } from '$lib/usage';
 	import { formatDate } from '$lib/utils';
-	import type {
-		FilterDescriptor,
-		PeriodOption,
-		FilterOption,
-		ListQueryState
+	import {
+		dateBounds,
+		type FilterDescriptor,
+		type FilterOption,
+		type ListQueryState,
+		type PeriodOption
 	} from '$lib/list-query.svelte';
 
 	/**
-	 * A list page's filters, rendered from what the page declares.
+	 * What the page is looking at, on one line that stays in reach.
 	 *
-	 * The page owns the descriptors and the state; this only knows how to draw a
-	 * control per kind and write the result back. Adding a filter to a page is a
-	 * line in its descriptor array - there is nothing to add here unless the kind
-	 * of control is new.
+	 * Every figure in the app depends on a format, a set and a stretch of time, so
+	 * those three are always written out and each is one tap from being changed. It
+	 * used to be a box with a "Filters (2)" button: the scope of the numbers was
+	 * behind a click, and changing it meant scrolling back to the top of the page.
+	 *
+	 * The page owns the descriptors and the state; this only draws a control per kind
+	 * and writes the answer back.
 	 */
 	interface Props {
 		filters: FilterDescriptor[];
 		query: ListQueryState;
+		/** Whether the periods should say how many decks they hold; off outside the meta. */
+		windows?: boolean;
+		/** What the scope amounts to - a sample size, a coverage note. */
+		aside?: Snippet;
+		/** Inside a panel instead of along the top of the page: two scopes side by side. */
+		inline?: boolean;
 	}
 
-	let { filters, query }: Props = $props();
+	let { filters, query, windows = false, aside, inline = false }: Props = $props();
 
-	/**
-	 * Counted over the descriptors, not over the whole query: a page can hold
-	 * filters it does not draw - the player list narrows by the stored set and
-	 * format while showing only a name box - and counting those said "Filters (4)"
-	 * above a bar with one control in it.
-	 */
-	const applied = $derived(
-		new Set(
-			filters
-				.filter((descriptor) => query.valueOf(descriptor.field) !== undefined)
-				.map((descriptor) => descriptor.field)
-		).size
+	type Choice = FilterDescriptor & { type: 'autocomplete' };
+	type Text = FilterDescriptor & { type: 'text' };
+
+	const isChoice = (descriptor: FilterDescriptor): descriptor is Choice =>
+		descriptor.type === 'autocomplete';
+
+	const texts = $derived(
+		filters.filter((descriptor): descriptor is Text => descriptor.type === 'text')
 	);
 
-	/**
-	 * Collapsed until the reader asks for it: a filter bar is a control panel,
-	 * not content, and on a phone an open one is a screenful of inputs between
-	 * the heading and the table that was the point of the page. Opening it is
-	 * one tap; the count on the toggle says whether anything is applied without
-	 * unfolding it.
-	 *
-	 * Once opened it stays open, including while a control is being used - the
-	 * bar cannot fold away under the hand that is filtering with it.
-	 */
-	let open = $state(false);
-	let barEl = $state<HTMLElement>();
-
-	/**
-	 * Folding the bar back up puts the reader at the top of it - but only when
-	 * folding it would otherwise leave them below it.
-	 *
-	 * Open, the panel is most of a phone screen: on the decklist page it pushed
-	 * the results a full viewport down, so closing it again left the reader
-	 * scrolled to whatever happened to be under their thumb rather than to the
-	 * rows they had just filtered for.
-	 *
-	 * Scrolling unconditionally solved that and created another: on a screen
-	 * where the whole bar is already visible - a desktop dashboard, where
-	 * opening the panel moves nothing off screen - every open and close jumped
-	 * the page for no reason the reader could see.
-	 */
-	function collapse() {
-		const above = (barEl?.getBoundingClientRect().top ?? 0) < 0;
-		open = false;
-		if (above) barEl?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-	}
-
-	/** Autocomplete works in objects; the query holds the plain values. */
-	function selectedOf(descriptor: FilterDescriptor & { type: 'autocomplete' }): FilterOption[] {
-		const value = query.valueOf(descriptor.field);
-		if (value === undefined) return [];
-		const values = Array.isArray(value) ? value.map(String) : [String(value)];
-		return values.map(
-			(item) =>
-				descriptor.options?.find((option) => option.value === item) ?? { value: item, label: item }
+	/** Two descriptors write a date - the periods and the free range - and are one control. */
+	const when = $derived.by(() => {
+		const dated = filters.filter(
+			(descriptor) => descriptor.type === 'period' || descriptor.type === 'dateRange'
 		);
-	}
-
-	/** Everything the changed filter invalidates; see `clears`. */
-	function cascade(descriptor: FilterDescriptor) {
-		for (const field of descriptor.clears ?? []) query.clear(field);
-	}
-
-	function commitAutocomplete(
-		descriptor: FilterDescriptor & { type: 'autocomplete' },
-		selected: FilterOption[]
-	) {
-		cascade(descriptor);
-		if (descriptor.multiple) {
-			query.set(
-				descriptor.field,
-				'in',
-				selected.map((option) => option.value)
-			);
-			return;
-		}
-		query.set(descriptor.field, 'eq', selected[0]?.value ?? null);
-	}
-
-	/** Local when the page handed over the whole list, remote when it did not. */
-	function fetcher(descriptor: FilterDescriptor & { type: 'autocomplete' }) {
-		return async (search: string) => {
-			if (descriptor.fetch) return descriptor.fetch(search);
-			const needle = search.trim().toLowerCase();
-			const options = descriptor.options ?? [];
-			return needle === ''
-				? options
-				: options.filter((option) => option.label.toLowerCase().includes(needle));
+		if (dated.length === 0) return null;
+		const periods = dated.find((descriptor) => descriptor.type === 'period');
+		return {
+			field: dated[0].field,
+			label: dated[0].label,
+			periods: (periods?.options ?? []) as PeriodOption[]
 		};
-	}
-
-	/** Same reason as `applied`: clearing the bar cannot drop a filter it hides. */
-	function clearShown() {
-		for (const descriptor of filters) query.clear(descriptor.field);
-	}
-
-	const keyOf = (descriptor: FilterDescriptor) => descriptor.key ?? descriptor.field;
-
-	/**
-	 * The period whose bounds are exactly what the date filter holds.
-	 *
-	 * Matched on the dates rather than remembered, so a range typed by hand shows
-	 * as a range and the same range picked from the list shows as the period. The
-	 * stored scope keeps dates either way, which is what makes an old saved scope
-	 * still mean the same days after a change's date is corrected.
-	 */
-	function periodOf(descriptor: FilterDescriptor & { type: 'period' }): PeriodOption[] {
-		const from = dateBound(descriptor.field, 0);
-		const to = dateBound(descriptor.field, 1);
-		if (!from) return [];
-
-		/*
-		 * A running period is stored as a lower bound alone, so there is no upper
-		 * one to match it on - which is the whole point: an upper bound written
-		 * down today is a wrong answer next weekend. Matched on where it starts,
-		 * because two periods of one format cannot start on the same day.
-		 */
-		if (!to) {
-			const running = descriptor.options.find((option) => option.open && option.from === from);
-			return running ? [running] : [];
-		}
-
-		const match = descriptor.options.find(
-			(option) => !option.open && option.from === from && option.to === to
-		);
-		return match ? [match] : [];
-	}
-
-	function commitPeriod(descriptor: FilterDescriptor & { type: 'period' }, chosen: PeriodOption[]) {
-		cascade(descriptor);
-		const one = chosen.at(-1);
-		if (!one) return query.clear(descriptor.field);
-
-		/*
-		 * The current period has no end, so it is stored without one.
-		 *
-		 * Written as a closed range it froze on the day it was chosen: the upper
-		 * bound was the last event then on record, the scope is remembered between
-		 * visits, and a week later the reader was still being shown the fortnight
-		 * they had picked - missing every tournament played since, with nothing on
-		 * screen to say so.
-		 */
-		if (one.open) return query.set(descriptor.field, 'gte', one.from);
-		query.set(descriptor.field, 'between', [one.from, one.to]);
-	}
-
-	/**
-	 * What each applied filter is set to, spelled out on the folded bar.
-	 *
-	 * "Filters (2)" says that something is narrowing the numbers without saying
-	 * what, and on a phone the bar is folded by default - so the reader of a
-	 * meta table has no way of knowing it covers one set and one format unless
-	 * they open the panel and read every control. Every page starts with that
-	 * scope applied, which makes it the case that matters rather than the edge
-	 * one.
-	 */
-	function describe(descriptor: FilterDescriptor): string | null {
-		const value = query.valueOf(descriptor.field);
-		if (value === undefined) return null;
-
-		if (descriptor.type === 'period') {
-			return periodOf(descriptor)[0]?.label ?? null;
-		}
-
-		if (descriptor.type === 'dateRange') {
-			const from = dateBound(descriptor.field, 0);
-			const to = dateBound(descriptor.field, 1);
-			if (from && to) return `${formatDate(from)} - ${formatDate(to)}`;
-			if (from) return m.filters_chip_from({ date: formatDate(from) });
-			if (to) return m.filters_chip_to({ date: formatDate(to) });
-			return null;
-		}
-
-		const values = (Array.isArray(value) ? value : [value]).map(String);
-		if (descriptor.type === 'text') return values.join(', ');
-
-		return values
-			.map((item) => descriptor.options?.find((option) => option.value === item)?.label ?? item)
-			.join(', ');
-	}
-
-	/**
-	 * A period picker with nothing to offer is not shown at all.
-	 *
-	 * Until a format and a set are chosen there are no segments to pick between,
-	 * and a set nobody banned anything inside has exactly one - which is the set
-	 * itself, and offering it would be offering the filter already applied.
-	 */
-	const shown = $derived(
-		filters.filter((descriptor) => descriptor.type !== 'period' || descriptor.options.length > 0)
-	);
-
-	/**
-	 * One chip per field, not per control.
-	 *
-	 * The period picker and the date range write the same `date` filter, so a
-	 * period picked from the list described itself twice - and the two chips
-	 * carried the same key, which is a hard error in a keyed block: the render
-	 * threw and the page stopped responding to anything. The first descriptor
-	 * that can describe the value wins, which is the period, and the range only
-	 * speaks for a span no period matches.
-	 */
-	const chips = $derived.by(() => {
-		const out: { descriptor: FilterDescriptor; text: string }[] = [];
-		for (const descriptor of filters) {
-			if (out.some((chip) => chip.descriptor.field === descriptor.field)) continue;
-			const text = describe(descriptor);
-			if (text === null) continue;
-			out.push({ descriptor, text });
-		}
-		return out;
 	});
 
-	/**
-	 * A one-sided range is stored as gte or lte with a bare string, so reading
-	 * only the two-element array left the picker looking empty while the filter
-	 * was applied - and the next edit then wrote a range the reader had not asked
-	 * for, because the bound that was already there had not been read back.
-	 */
-	function dateBound(field: string, index: 0 | 1): string | undefined {
-		const filter = query.filters.find((candidate) => candidate.field === field);
-		if (!filter) return undefined;
-		if (Array.isArray(filter.value)) return filter.value[index] as string | undefined;
-		if (filter.operator === 'gte') return index === 0 ? String(filter.value) : undefined;
-		if (filter.operator === 'lte') return index === 1 ? String(filter.value) : undefined;
-		return undefined;
+	const applied = (descriptor: FilterDescriptor) => query.valueOf(descriptor.field) !== undefined;
+
+	const choices = $derived(filters.filter(isChoice));
+	/** A short bar has nothing to gain from hiding two of its three controls. */
+	const FEW = 3;
+	const shown = $derived(
+		choices.length <= FEW
+			? choices
+			: choices.filter((descriptor) => descriptor.pinned || applied(descriptor))
+	);
+	const waiting = $derived(choices.filter((descriptor) => !shown.includes(descriptor)));
+
+	function valuesOf(descriptor: Choice): string[] {
+		const value = query.valueOf(descriptor.field);
+		if (value === undefined) return [];
+		return (Array.isArray(value) ? value : [value]).map(String);
 	}
 
-	function commitDate(field: string, from?: string, to?: string) {
-		// Half a range is still a bound worth applying, so an open end becomes a
-		// one-sided comparison rather than being thrown away until both are set.
-		if (from && to) query.set(field, 'between', [from, to]);
-		else if (from) query.set(field, 'gte', from);
-		else if (to) query.set(field, 'lte', to);
-		else query.clear(field);
+	/** Labels of options that came from a search, which the descriptor does not hold. */
+	let picked = $state<Record<string, string>>({});
+
+	function describe(descriptor: Choice): string {
+		const labels = valuesOf(descriptor).map(
+			(value) =>
+				descriptor.options?.find((option) => option.value === value)?.label ??
+				picked[`${descriptor.field}:${value}`] ??
+				value
+		);
+		if (labels.length === 0) return descriptor.anyLabel ?? descriptor.label;
+		return descriptor.chip ? descriptor.chip(labels.join(' + ')) : labels.join(', ');
 	}
+
+	function choose(descriptor: Choice, values: string[], option?: FilterOption) {
+		track('filter', { detail: descriptor.field });
+		// Changing the format leaves a set that may not exist under it.
+		for (const field of descriptor.clears ?? []) query.clear(field);
+		if (option) picked[`${descriptor.field}:${option.value}`] = option.label;
+		if (descriptor.multiple) query.set(descriptor.field, 'in', values);
+		else query.set(descriptor.field, 'eq', values[0] ?? null);
+	}
+
+	const whenLabel = $derived.by(() => {
+		if (!when) return '';
+		const { from, to } = dateBounds(query, when.field);
+		if (!from && !to) return m.when_everything();
+
+		const period = when.periods.find(
+			(option) => option.from === from && (option.open ? !to : option.to === to)
+		);
+		if (period) return period.label;
+		if (from && to) return `${formatDate(from)} – ${formatDate(to)}`;
+		return from
+			? m.filters_chip_from({ date: formatDate(from) })
+			: m.filters_chip_to({ date: formatDate(to) });
+	});
+
+	/** Which waiting filter the "more" panel is showing the options of. */
+	let choosing = $state<string | null>(null);
+	const choosingFilter = $derived(waiting.find((descriptor) => descriptor.field === choosing));
+
+	/*
+	 * How much of the window the bar covers while it is stuck, so that a table told
+	 * to fill what is left of the screen does not end up under it.
+	 */
+	let barHeight = $state(0);
+	$effect(() => {
+		if (inline) return;
+		document.documentElement.style.setProperty('--page-bar', `${barHeight}px`);
+		return () => document.documentElement.style.removeProperty('--page-bar');
+	});
+
+	const PILL =
+		'inline-flex h-10 max-w-[17rem] shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium whitespace-nowrap transition-colors hover:border-muted-foreground/50 sm:h-9';
 </script>
 
-<div
-	bind:this={barEl}
-	class="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:p-4"
->
-	<!-- Toggle, chips and the clear button on one line, wrapping only when they
-		 genuinely do not fit: folded - which is how every page opens - the bar is
-		 chrome, and two half-empty rows of it above the content is a band of
-		 nothing across the top of every page in the app. -->
-	<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-		<!-- min-h-11: the row of text this used to be measured 20px, under half
-			 of what a thumb can reliably hit, and it is the control that stands
-			 between a phone reader and every filter on the page. -->
-		<button
-			type="button"
-			class="flex min-h-11 items-center gap-2 rounded text-sm font-medium text-muted-foreground hover:text-foreground"
-			aria-expanded={open}
-			aria-controls="filter-bar-controls"
-			onclick={() => (open ? collapse() : (open = true))}
-		>
-			<FilterIcon class="size-4 shrink-0" aria-hidden="true" />
-			{m.filters_title()}
-			{#if applied > 0}
-				<span class="tabular-nums">({applied})</span>
-			{/if}
-			{#if open}
-				<ChevronDown class="size-4 shrink-0" aria-hidden="true" />
-			{:else}
-				<ChevronRight class="size-4 shrink-0" aria-hidden="true" />
-			{/if}
-		</button>
-		<!-- Only while the panel is folded: open, every one of these is visible as
-			 the control it came from, and printing both says the same thing twice. -->
-		{#if !open && chips.length > 0}
-			{#each chips as chip (chip.descriptor.field)}
+{#snippet textBox(descriptor: Text)}
+	{@const value = query.valueOf(descriptor.field)}
+	<label class="relative block w-full sm:w-64">
+		<Search
+			class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+			aria-hidden="true"
+		/>
+		<input
+			type="search"
+			class="h-10 w-full rounded-md border border-border bg-card pr-3 pl-9 text-base outline-none placeholder:text-muted-foreground focus:border-ring sm:h-9 sm:text-sm"
+			placeholder={descriptor.label}
+			aria-label={descriptor.label}
+			value={value === undefined ? '' : String(value)}
+			oninput={(event) => query.set(descriptor.field, 'contains', event.currentTarget.value)}
+			autocomplete="off"
+			data-1p-ignore
+			data-lpignore="true"
+		/>
+	</label>
+{/snippet}
+
+{#snippet choicePill(descriptor: Choice)}
+	{@const on = applied(descriptor)}
+	<span class="inline-flex shrink-0 items-center">
+		<Popover title={descriptor.label}>
+			{#snippet trigger({ open, toggle })}
 				<button
 					type="button"
-					class="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
-					aria-label={m.filters_remove({ filter: chip.descriptor.label })}
-					onclick={() => query.clear(chip.descriptor.field)}
+					class="{PILL} {on ? '' : 'text-muted-foreground'} {on && !descriptor.pinned
+						? 'rounded-r-none border-r-0 pr-2'
+						: ''}"
+					aria-expanded={open}
+					aria-label="{descriptor.label}: {describe(descriptor)}"
+					onclick={toggle}
 				>
-					<span class="font-medium text-foreground">{chip.descriptor.label}</span>
-					<span class="truncate">{chip.text}</span>
-					<X class="size-3.5 shrink-0" aria-hidden="true" />
+					<span class="truncate">{describe(descriptor)}</span>
+					<ChevronDown class="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
 				</button>
-			{/each}
+			{/snippet}
+			{#snippet children({ close })}
+				<OptionList
+					options={descriptor.options}
+					fetch={descriptor.fetch}
+					multiple={descriptor.multiple}
+					selected={valuesOf(descriptor)}
+					anyLabel={descriptor.anyLabel ?? m.filter_any()}
+					onpick={(values, option) => {
+						choose(descriptor, values, option);
+						if (!descriptor.multiple) close();
+					}}
+				/>
+			{/snippet}
+		</Popover>
+		{#if on && !descriptor.pinned}
+			<button
+				type="button"
+				class="flex h-10 w-9 items-center justify-center rounded-r-md border border-l-0 border-border bg-card text-muted-foreground hover:text-foreground sm:h-9 sm:w-8"
+				aria-label={m.filters_remove({ filter: descriptor.label })}
+				onclick={() => query.clear(descriptor.field)}
+			>
+				<X class="size-3.5" aria-hidden="true" />
+			</button>
 		{/if}
+	</span>
+{/snippet}
 
-		{#if applied > 0}
-			<div class="ml-auto">
-				<Button variant="ghost" size="sm" onclick={clearShown}>
-					{#snippet leadingIcon()}
-						<X class="size-4" aria-hidden="true" />
-					{/snippet}
-					{m.filters_clear()}
-				</Button>
-			</div>
-		{/if}
-	</div>
+<div
+	bind:offsetHeight={barHeight}
+	class="flex min-w-0 flex-col gap-2 {inline
+		? ''
+		: 'sticky top-[var(--app-top-inset)] z-20 -mx-4 border-b border-border bg-background px-4 py-2 sm:-mx-6 sm:px-6 lg:flex-row lg:items-center lg:justify-between'}"
+>
+	<div class="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+		{#each texts as descriptor (descriptor.key ?? descriptor.field)}
+			{@render textBox(descriptor)}
+		{/each}
 
-	<!-- One column on a phone, and never a fixed width: a filter control that
-		 outgrows a 390px viewport is what puts a horizontal scrollbar on a page
-		 that has no wide content of its own. -->
-	<div
-		id="filter-bar-controls"
-		class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
-		class:hidden={!open}
-	>
-		{#each shown as descriptor (keyOf(descriptor))}
-			<div class="flex min-w-0 flex-col gap-1">
-				{#if descriptor.type === 'autocomplete'}
-					{@const selected = selectedOf(descriptor)}
-					<Autocomplete
-						label={descriptor.label}
-						placeholder={m.filters_search()}
-						single={!descriptor.multiple}
-						{selected}
-						fetcher={fetcher(descriptor)}
-						getId={(option: FilterOption) => option.value}
-						getLabel={(option: FilterOption) => option.label}
-						onchange={(next: FilterOption[]) => commitAutocomplete(descriptor, next)}
-					/>
-				{:else if descriptor.type === 'period'}
-					<!-- The same control as any other picker: the list is short but it
-						 grows with every set and every ban, and reading a period out of a
-						 flat list of them is already work. -->
-					<Autocomplete
-						label={descriptor.label}
-						placeholder={m.filters_search()}
-						single
-						selected={periodOf(descriptor)}
-						fetcher={async (search: string) => {
-							const needle = search.trim().toLowerCase();
-							return needle === ''
-								? descriptor.options
-								: descriptor.options.filter((option) =>
-										option.label.toLowerCase().includes(needle)
-									);
-						}}
-						getId={(option: PeriodOption) => option.value}
-						getLabel={(option: PeriodOption) => option.label}
-						onchange={(next: PeriodOption[]) => commitPeriod(descriptor, next)}
-					/>
-				{:else if descriptor.type === 'dateRange'}
-					<DateRangePicker
-						label={descriptor.label}
-						from={dateBound(descriptor.field, 0)}
-						to={dateBound(descriptor.field, 1)}
-						onchange={(from?: string, to?: string) => commitDate(descriptor.field, from, to)}
-					/>
-				{:else}
-					{@const value = query.valueOf(descriptor.field)}
-					<Input
-						label={descriptor.label}
-						value={value === undefined ? '' : String(value)}
-						placeholder={m.filters_search()}
-						oninput={(event: Event) =>
-							query.set(
-								descriptor.field,
-								'contains',
-								(event.currentTarget as HTMLInputElement).value
-							)}
-					/>
+		{#if choices.length > 0 || when}
+			<!-- One line that scrolls rather than three that wrap: the bar is chrome, and
+				 on a phone it stays on screen for as long as the page does. -->
+			<div
+				class="flex min-w-0 [scrollbar-width:none] items-center gap-2 overflow-x-auto sm:flex-wrap [&::-webkit-scrollbar]:hidden {inline
+					? ''
+					: '-mx-4 px-4 sm:mx-0 sm:px-0'}"
+			>
+				{#each shown.filter((descriptor) => descriptor.pinned) as descriptor (descriptor.field)}
+					{@render choicePill(descriptor)}
+				{/each}
+
+				{#if when}
+					<Popover title={when.label} class="w-88">
+						{#snippet trigger({ open, toggle })}
+							<button
+								type="button"
+								class={PILL}
+								aria-expanded={open}
+								aria-label="{when.label}: {whenLabel}"
+								onclick={toggle}
+							>
+								<CalendarDays class="size-4 shrink-0 opacity-60" aria-hidden="true" />
+								<span class="truncate">{whenLabel}</span>
+								<ChevronDown class="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
+							</button>
+						{/snippet}
+						{#snippet children({ close })}
+							<WhenPicker
+								{query}
+								field={when.field}
+								periods={when.periods}
+								{windows}
+								onpick={close}
+							/>
+						{/snippet}
+					</Popover>
+				{/if}
+
+				{#each shown.filter((descriptor) => !descriptor.pinned) as descriptor (descriptor.field)}
+					{@render choicePill(descriptor)}
+				{/each}
+
+				{#if waiting.length > 0}
+					<Popover title={m.filters_title()} onclose={() => (choosing = null)}>
+						{#snippet trigger({ open, toggle })}
+							<button
+								type="button"
+								class="{PILL} border-dashed bg-transparent text-muted-foreground"
+								aria-expanded={open}
+								onclick={toggle}
+							>
+								<SlidersHorizontal class="size-4 shrink-0" aria-hidden="true" />
+								{m.filters_more()}
+							</button>
+						{/snippet}
+						{#snippet children({ close })}
+							{#if choosingFilter}
+								{@const descriptor = choosingFilter}
+								<p class="px-2.5 pt-1 pb-2 text-sm font-semibold">{descriptor.label}</p>
+								<OptionList
+									options={descriptor.options}
+									fetch={descriptor.fetch}
+									multiple={descriptor.multiple}
+									selected={valuesOf(descriptor)}
+									onpick={(values, option) => {
+										close();
+										choose(descriptor, values, option);
+									}}
+								/>
+							{:else}
+								{#each waiting as descriptor (descriptor.field)}
+									<button
+										type="button"
+										class="flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-2.5 text-left text-[0.95rem] hover:bg-accent sm:min-h-9 sm:text-sm"
+										onclick={() => (choosing = descriptor.field)}
+									>
+										{descriptor.label}
+										<ChevronRight
+											class="size-4 shrink-0 text-muted-foreground"
+											aria-hidden="true"
+										/>
+									</button>
+								{/each}
+							{/if}
+						{/snippet}
+					</Popover>
 				{/if}
 			</div>
-		{/each}
+		{/if}
 	</div>
 
-	<!-- Phones only, and only while the panel is open. The filters apply as they
-		 are set, so this commits nothing - it is the way back to the rows, which
-		 an open panel has pushed off the bottom of the screen. A mouse has the
-		 scroll wheel for that; a thumb has a full viewport to travel. -->
-	{#if open}
-		<div class="sm:hidden">
-			<Button variant="outline" fullWidth onclick={collapse}>{m.filters_show_results()}</Button>
+	{#if aside}
+		<div class="flex shrink-0 items-center gap-3 text-sm text-muted-foreground">
+			{@render aside()}
 		</div>
 	{/if}
 </div>

@@ -32,6 +32,7 @@ export const TOURNAMENT_READ_FIELDS = [
   'country',
   'format',
   'finished',
+  'cutSize',
   'createdAt',
   'updatedAt',
 ] as const

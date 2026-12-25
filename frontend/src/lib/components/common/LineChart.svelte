@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CHART_BOX, createScale, linePath, presentPoints } from '$lib/chart';
+	import { CHART_BOX, createScale, linePath, presentPoints, type ChartBox } from '$lib/chart';
 	import { cn } from '$lib/utils';
 
 	/**
@@ -30,6 +30,8 @@
 		format: (value: number) => string;
 		activeIndex?: number | null;
 		onhover?: (index: number | null) => void;
+		/** The drawing's own units; a caller that measured its column passes pixels. */
+		box?: ChartBox;
 		class?: string;
 	}
 
@@ -42,12 +44,11 @@
 		format,
 		activeIndex = null,
 		onhover,
+		box = CHART_BOX,
 		class: className
 	}: Props = $props();
 
-	const BOX = CHART_BOX;
-
-	const scale = $derived(createScale(BOX, values.length, domain[0], domain[1]));
+	const scale = $derived(createScale(box, values.length, domain[0], domain[1]));
 	const path = $derived(linePath(values, scale));
 	const dots = $derived(presentPoints(values, scale));
 	const last = $derived(dots.at(-1) ?? null);
@@ -68,8 +69,8 @@
 		if (values.length === 1) return onhover?.(0);
 
 		const fraction = (event.clientX - bounds.left) / bounds.width;
-		const inner = (BOX.width - BOX.padX * 2) / BOX.width;
-		const offset = BOX.padX / BOX.width;
+		const inner = (box.width - box.padX * 2) / box.width;
+		const offset = box.padX / box.width;
 		const position = ((fraction - offset) / inner) * (values.length - 1);
 		onhover?.(Math.min(values.length - 1, Math.max(0, Math.round(position))));
 	}
@@ -104,7 +105,7 @@
 		colorClass,
 		className
 	)}
-	viewBox="0 0 {BOX.width} {BOX.height}"
+	viewBox="0 0 {box.width} {box.height}"
 	role="img"
 	aria-label={labels
 		.map((label, index) => `${label}: ${values[index] === null ? '—' : format(values[index]!)}`)
@@ -118,8 +119,8 @@
 		 clear, which is not what a gridline says. -->
 	{#each gridlines as value (value)}
 		<line
-			x1={BOX.padX}
-			x2={BOX.width - BOX.padX}
+			x1={box.padX}
+			x2={box.width - box.padX}
 			y1={scale.y(value)}
 			y2={scale.y(value)}
 			class="stroke-border"
@@ -129,8 +130,8 @@
 
 	{#if referenceY !== null}
 		<line
-			x1={BOX.padX}
-			x2={BOX.width - BOX.padX}
+			x1={box.padX}
+			x2={box.width - box.padX}
 			y1={referenceY}
 			y2={referenceY}
 			class="stroke-muted-foreground"
@@ -142,8 +143,8 @@
 		<line
 			x1={activeDot.x}
 			x2={activeDot.x}
-			y1={BOX.padY}
-			y2={BOX.height - BOX.padY}
+			y1={box.padY}
+			y2={box.height - box.padY}
 			class="stroke-muted-foreground"
 			stroke-width="1"
 		/>

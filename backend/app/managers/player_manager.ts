@@ -10,6 +10,7 @@ import {
   AT_CUT,
   CUT_ODDS,
   MADE_CUT,
+  PALMARES_EVENT,
   cutStrength,
   shrinkage,
   type Sample,
@@ -70,6 +71,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
     // meta table is: a rate alone ranks whoever played only small events first.
     conversion: { column: 'conversionLift', operators: [], sortable: true, nullsLast: true },
     consistency: { column: 'consistency', operators: [], sortable: true, nullsLast: true },
+    top8: { column: 'top8', operators: [], sortable: true },
   }
 
   /** The busiest players first, which is what a scouting table is read for. */
@@ -169,6 +171,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
                 ${AT_CUT} as at_cut,
                 ${MADE_CUT} as made_cut,
                 ${CUT_ODDS} as odds,
+                (${PALMARES_EVENT}) as counts,
                 count(m.id) as matches,
                 count(*) filter (where m.winner = 'player') as match_wins,
                 count(*) filter (where m.winner = 'draw') as match_draws,
@@ -235,6 +238,8 @@ export default class PlayerManager extends ReadManager<typeof Player> {
                   count(*) filter (where matches > 0) as "playedEvents",
                   count(*) filter (where matches > 0 and match_wins > match_losses)
                     as "winningEvents",
+                  count(*) filter (where counts and rank = 1) as "titles",
+                  count(*) filter (where counts and rank <= 8) as "top8",
                   case when sum(matches) = 0 then 0
                        else round(
                          (sum(match_wins) + sum(match_draws) / 2.0) * 100.0 / sum(matches), 1)
@@ -259,6 +264,8 @@ export default class PlayerManager extends ReadManager<typeof Player> {
            coalesce(stats."cutMade", 0) as "cutMade",
            coalesce(stats."playedEvents", 0) as "playedEvents",
            coalesce(stats."winningEvents", 0) as "winningEvents",
+           coalesce(stats."titles", 0) as "titles",
+           coalesce(stats."top8", 0) as "top8",
            coalesce(stats."matchWinPercentage", 0) as "matchWinPercentage",
            coalesce(stats."gameWinPercentage", 0) as "gameWinPercentage",
            stats."lastSeen" as "lastSeen"`
@@ -317,12 +324,12 @@ export default class PlayerManager extends ReadManager<typeof Player> {
          * ever evaluated for the twenty rows a page actually returns.
          */
         db.raw(
-          `(select ${LEADER} || ' / ' || ${BASE}
+          `(select json_build_object('leader', ${LEADER}, 'base', ${BASE}, 'aspect', ${ASPECT})
             from entries e ${ARCHETYPE_JOIN}
             join tournaments t on t.id = e.tournament_id
             where e.player_id = players.id and ${LEADER} <> 'Unknown'${scope}
             order by t.date desc, e.id desc
-            limit 1) as "latestArchetype"`,
+            limit 1) as "latestDeck"`,
           bindings
         )
       )

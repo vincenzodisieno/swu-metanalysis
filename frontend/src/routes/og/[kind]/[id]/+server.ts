@@ -8,6 +8,7 @@ import { sameArchetype } from '$lib/archetype';
 import type { WeeklyReport } from '$lib/server/weekly';
 import type { Registry } from '$api-registry/schema';
 import type { RequestHandler } from './$types';
+import { percent } from '$lib/figures';
 
 type Tournament = Registry['tournaments.tournaments.show']['types']['response']['data'];
 type Entry = Registry['entries.entries.show']['types']['response']['data'];
@@ -111,8 +112,8 @@ export const GET: RequestHandler = async (event) => {
 				title: deckLabel(deck.leader, deck.base),
 				subtitle: null,
 				stats: [
-					{ label: m.meta_win_rate(), value: `${deck.winPercentage.toFixed(1)}%` },
-					{ label: m.meta_share(), value: `${deck.metaPercentage.toFixed(1)}%` },
+					{ label: m.meta_win_rate(), value: percent(deck.winPercentage) },
+					{ label: m.meta_share(), value: percent(deck.metaPercentage) },
 					{ label: m.meta_matches(), value: String(deck.totalMatches) }
 				],
 				siteName

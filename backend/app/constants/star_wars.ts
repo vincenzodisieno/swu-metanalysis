@@ -64,6 +64,21 @@ export function baseArchetype(card: {
   return `${aspect}${COMMON_BASE_SUFFIX[card.set] ?? ''}`
 }
 
+const ASPECT_ARCHETYPES = new Set(
+  ASPECTS.flatMap((aspect) => [
+    aspect,
+    ...Object.values(COMMON_BASE_SUFFIX).map((suffix) => `${aspect}${suffix}`),
+  ])
+)
+
+/**
+ * Whether a base archetype names an aspect rather than a card. "Vigilance" is also an
+ * Event, so looking its art up by name would put the wrong picture beside a deck.
+ */
+export function isAspectArchetype(base: string): boolean {
+  return ASPECT_ARCHETYPES.has(base)
+}
+
 /** SQL twin of baseArchetype(); `fallback` is the raw scraped name, for an unresolved base. */
 export function baseArchetypeSql(alias: string, fallback: string): string {
   const suffix = Object.entries(COMMON_BASE_SUFFIX)

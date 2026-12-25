@@ -1,3 +1,4 @@
+import db from '@adonisjs/lucid/services/db'
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import { levelRankSql, thresholdSql } from '#constants/event_levels'
 import Entry from '#models/entry'
@@ -6,13 +7,9 @@ import type Card from '#models/card'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
 import { equals } from '#managers/filters'
 import type { ModifierMap } from '#managers/modifiers'
-import {
-  PLACEMENT_FIELD,
-  decodeListQuery,
-  type ListFilter,
-  type ListSort,
-} from '#constants/list_query'
+import { PLACEMENT_FIELD, decodeListQuery, type ListSort } from '#constants/list_query'
 import { applyListQuery } from '#managers/modifiers'
+import { wantedCards } from '#managers/card_scope'
 import { baseArchetype, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
 import {
   DEFAULT_VARIANT,
@@ -70,6 +67,8 @@ export type EntrySummary = {
   base: string
   aspect: string
   cardCount: number
+  /** Byes out. Null where the event published standings and no pairings. */
+  record: MatchRecord | null
   decklistUrl: string | null
   tournament: {
     id: number
@@ -140,6 +139,17 @@ const BASE_ARCHETYPE_EXPRESSION = baseArchetypeSql('base_cards', 'entries.base_n
  */
 const LEADER_LABEL_EXPRESSION = leaderLabelSql('leader_cards', 'entries.leader_name')
 
+/** Correlated, because it is only ever read for the page of lists in front of somebody. */
+const ENTRY_RECORD = `(
+  select case when count(*) = 0 then null else json_build_object(
+           'wins', count(*) filter (where m.winner = 'player'),
+           'losses', count(*) filter (where m.winner = 'opponent'),
+           'draws', count(*) filter (where m.winner = 'draw')
+         ) end
+  from matches m
+  where m.entry_id = entries.id and m.opponent_entry_id is not null
+) as "record"`
+
 export type EntriesSummary = {
   entries: number
   matches: number
@@ -148,18 +158,6 @@ export type EntriesSummary = {
   draws: number
   /** Raw, not smoothed: these are the lists themselves, not an estimate. */
   winPercentage: number | null
-}
-
-const PLAYS_CARD = `exists (
-  select 1 from deck_cards dc
-  join cards c on c.id = dc.card_id
-  where dc.entry_id = entries.id and dc.zone = 'main'
-    and c.name_key = (select name_key from cards where id = ?)
-)`
-
-function cardIdOf(filter: ListFilter): number | null {
-  const id = Number(Array.isArray(filter.value) ? filter.value[0] : filter.value)
-  return Number.isInteger(id) && id > 0 ? id : null
 }
 
 export default class EntryManager extends ReadManager<typeof Entry> {
@@ -188,9 +186,10 @@ export default class EntryManager extends ReadManager<typeof Entry> {
     date: { column: 'tournaments.date', operators: ['gte', 'lte', 'between'], sortable: true },
     // A ceiling (top 16 contains top 8), and only on finished events: a running
     // event's table is just its latest round.
+    // `eq` too: it is what the filter bar writes for any single choice.
     [PLACEMENT_FIELD]: {
       column: 'entries.rank',
-      operators: ['lte'],
+      operators: ['eq', 'lte'],
       where: (query, filter) => {
         const cut = Number(filter.value)
         if (!Number.isInteger(cut) || cut < 1) return
@@ -214,22 +213,19 @@ export default class EntryManager extends ReadManager<typeof Entry> {
     },
     playerId: { column: 'entries.player_id', operators: ['eq', 'in'] },
     playerName: { column: 'players.name', operators: ['contains'], sortable: true },
-    // Matched on name, not id: a reprint is another `cards` row, and a list that
-    // registered the other printing still plays the card.
+    // Every card named has to be in the list, and any printing of it will do.
     withCard: {
       column: 'entries.id',
-      operators: ['eq'],
+      operators: ['eq', 'in'],
       where: (query, filter) => {
-        const id = cardIdOf(filter)
-        if (id !== null) query.whereRaw(PLAYS_CARD, [id])
+        for (const card of wantedCards(filter)) query.whereRaw(card.plays, [card.binding])
       },
     },
     withoutCard: {
       column: 'entries.id',
-      operators: ['eq'],
+      operators: ['eq', 'in'],
       where: (query, filter) => {
-        const id = cardIdOf(filter)
-        if (id !== null) query.whereRaw(`not ${PLAYS_CARD}`, [id])
+        for (const card of wantedCards(filter)) query.whereRaw(`not ${card.plays}`, [card.binding])
       },
     },
   }
@@ -299,6 +295,7 @@ export default class EntryManager extends ReadManager<typeof Entry> {
         .preload('leaderCard')
         .preload('baseCard')
         .withCount('cards')
+        .select(db.raw(ENTRY_RECORD))
     }
 
     // Prices only on the detail: the list shows no cost.
@@ -353,6 +350,7 @@ export default class EntryManager extends ReadManager<typeof Entry> {
       base: baseLabel(entry),
       aspect: aspectOf(entry),
       cardCount: Number(entry.$extras.cards_count ?? 0),
+      record: (entry.$extras.record as MatchRecord | null) ?? null,
       decklistUrl: entry.decklistUrl,
       tournament: eventOf(entry),
     }

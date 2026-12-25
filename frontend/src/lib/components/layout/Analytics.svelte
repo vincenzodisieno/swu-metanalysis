@@ -1,24 +1,34 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
 	import { env } from '$env/dynamic/public';
+	import { deLocalizeUrl } from '$lib/paraglide/runtime';
+	import { plainRoute, recordablePath, track } from '$lib/usage';
 
 	/**
-	 * How many people read this, and how they found it.
-	 *
-	 * Nothing here identifies anybody: no cookie, no local storage, no
-	 * fingerprint, no third party. What it counts is the page and the referrer,
-	 * which is what "did opening the site work" is a question about - and it is
-	 * why there is no consent banner, because there is nothing to consent to.
-	 *
-	 * Off unless configured. The two variables are set for the deployed stack and
-	 * unset everywhere else, so a dev machine and the test suite count nothing and
-	 * nobody has to remember to turn it off.
-	 *
-	 * The script is served from our own domain rather than a vendor's: a
-	 * third-party counter is a third party watching our readers, which is the
-	 * thing being avoided.
+	 * How many people read this, and which pages. See usage.ts for what is sent and
+	 * docs/guida-utente.md for what the readers are told about it.
 	 */
-	const src = $derived(env.PUBLIC_ANALYTICS_URL);
-	const site = $derived(env.PUBLIC_ANALYTICS_SITE_ID);
+	let last = '';
+
+	afterNavigate(() => {
+		const path = deLocalizeUrl(page.url).pathname;
+		// A filter written in the address is a navigation too, and not another page.
+		if (path === last) return;
+		last = path;
+		if (page.status === 404) {
+			track('not_found', { path });
+			return;
+		}
+		const route = plainRoute(page.route.id);
+		track('view', { route, path: recordablePath(route, path) });
+	});
+
+	/** An unknown address draws the error page without a navigation of its own. */
+	onMount(() => {
+		if (page.status === 404 && last === '') track('not_found', { path: page.url.pathname });
+	});
 
 	/**
 	 * Proof to Google that this domain is ours, which is what unlocks the report
@@ -39,9 +49,6 @@
 </script>
 
 <svelte:head>
-	{#if src && site}
-		<script defer data-website-id={site} {src}></script>
-	{/if}
 	{#if searchConsole}
 		<meta name="google-site-verification" content={searchConsole} />
 	{/if}

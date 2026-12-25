@@ -9,7 +9,8 @@
 	import type { CardType } from '$lib/cards.svelte';
 	import { downloadCsv, toCsv, type CsvColumn } from '$lib/csv';
 	import { fileSlug } from '$lib/deck-export';
-	import { countingOf, goalTitle, money } from '$lib/wishlist';
+	import { money } from '$lib/figures';
+	import { countingOf, goalTitle } from '$lib/wishlist';
 	import Button from '$lib/components/common/Button.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';

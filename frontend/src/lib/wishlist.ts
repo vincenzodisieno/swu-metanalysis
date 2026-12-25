@@ -55,8 +55,3 @@ export function goalTitle(goal: Goal): string {
 export function countingOf(counting: WishCounting) {
 	return COUNTINGS.find((entry) => entry.counting === counting) ?? COUNTINGS[0];
 }
-
-export const money = (price: { amount: number; currency: string }) =>
-	new Intl.NumberFormat(undefined, { style: 'currency', currency: price.currency }).format(
-		price.amount
-	);

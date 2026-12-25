@@ -356,6 +356,37 @@ export class EntrySchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class ErrorReportSchema extends BaseModel {
+  static $columns = ['agent', 'announcedAt', 'fingerprint', 'firstSeenAt', 'id', 'lastSeenAt', 'message', 'occurrences', 'path', 'resolvedAt', 'route', 'source', 'stack'] as const
+  $columns = ErrorReportSchema.$columns
+  @column()
+  declare agent: string | null
+  @column.dateTime()
+  declare announcedAt: DateTime | null
+  @column()
+  declare fingerprint: string
+  @column.dateTime()
+  declare firstSeenAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime()
+  declare lastSeenAt: DateTime
+  @column()
+  declare message: string
+  @column()
+  declare occurrences: number
+  @column()
+  declare path: string | null
+  @column.dateTime()
+  declare resolvedAt: DateTime | null
+  @column()
+  declare route: string | null
+  @column()
+  declare source: string
+  @column()
+  declare stack: string | null
+}
+
 export class EventLevelSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'rank', 'type', 'updatedAt'] as const
   $columns = EventLevelSchema.$columns
@@ -835,6 +866,35 @@ export class UpcomingTournamentSchema extends BaseModel {
   declare sourceUrl: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class UsageEventSchema extends BaseModel {
+  static $columns = ['audience', 'createdAt', 'detail', 'device', 'id', 'locale', 'name', 'path', 'referrer', 'route', 'value', 'visitor'] as const
+  $columns = UsageEventSchema.$columns
+  @column()
+  declare audience: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare detail: string | null
+  @column()
+  declare device: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare locale: string
+  @column()
+  declare name: string
+  @column()
+  declare path: string | null
+  @column()
+  declare referrer: string | null
+  @column()
+  declare route: string | null
+  @column()
+  declare value: number | null
+  @column()
+  declare visitor: string
 }
 
 export class UserSchema extends BaseModel {

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
-	import MethodLinks from '$lib/components/common/MethodLinks.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import WeekArchive from '$lib/components/meta/WeekArchive.svelte';
@@ -12,21 +11,16 @@
 	let { data }: PageProps = $props();
 </script>
 
-<div class="mx-auto flex w-full max-w-4xl flex-col gap-5">
+<div class="flex flex-col gap-5">
 	<PageTitle
 		title={data.weekend
 			? m.weekly_week_of({ weekend: formatDate(data.weekend) })
 			: m.weekly_title()}
-		subtitle={m.weekly_subtitle()}
 		back={resolve('/(site)/(public)/weekly')}
 		backLabel={m.weekly_title()}
-	/>
-
-	<MethodLinks
-		topics={[
-			{ topic: 'share', label: m.meta_share() },
-			{ topic: 'win', label: m.meta_win_rate() },
-			{ topic: 'sample', label: m.method_topic_sample() }
+		help={[
+			{ label: m.weekly_movers(), note: m.weekly_movers_hint(), topic: 'share' },
+			{ label: m.weekly_flow(), note: m.weekly_flow_hint() }
 		]}
 	/>
 

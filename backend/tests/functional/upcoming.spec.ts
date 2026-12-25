@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import type { ApiClient } from '@japa/api-client'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import transactionService from '#services/transaction_service'
@@ -119,6 +120,62 @@ test.group('Announced events', () => {
     assert.isTrue(found?.imported)
   })
 
+  test('without a link, matches the event by its day and its town', async ({ client, assert }) => {
+    const day = thisWeek()
+    await Tournament.create({
+      type: 'Planetary Qualifier',
+      players: 10,
+      set: 'ASH',
+      date: DateTime.fromISO(day),
+      location: 'Some Shop, Linkless Town',
+      structure: '4 Rounds Swiss',
+      meleeLink: `https://melee.gg/Tournament/View/${970000 + seq++}`,
+      country: 'Nowhere',
+      format: 'Premier',
+    })
+    const played = `Played ${seq++}`
+    const nameless = `Nameless ${seq++}`
+    await seeded(() =>
+      new UpcomingManager().replace(
+        [
+          announcement(day, played, { city: 'Linkless Town' }),
+          announcement(day, nameless, { city: '' }),
+        ],
+        SOURCE
+      )
+    )
+
+    const events = await eventsOf(client)
+
+    assert.isTrue(events.find((event) => event.name === played)?.imported)
+    assert.isFalse(events.find((event) => event.name === nameless)?.imported)
+  })
+
+  test('reads the format off the end of the tier', async ({ client, assert }) => {
+    const day = thisWeek()
+    const premier = `Premier ${seq++}`
+    const limited = `Limited ${seq++}`
+    await seeded(() =>
+      new UpcomingManager().replace(
+        [
+          announcement(day, premier, { format: 'Planetary Qualifier' }),
+          announcement(day, limited, { format: 'Planetary Qualifier Limited' }),
+        ],
+        SOURCE
+      )
+    )
+
+    const forPremier = await eventsOf(client, 'Premier')
+    const forLimited = await eventsOf(client, 'Limited')
+
+    assert.include(forPremier.find((event) => event.name === premier) ?? {}, {
+      format: 'Premier',
+      tier: 'Planetary Qualifier',
+    })
+    assert.isUndefined(forPremier.find((event) => event.name === limited))
+    assert.equal(forLimited.find((event) => event.name === limited)?.tier, 'Planetary Qualifier')
+  })
+
   /**
    * The half that makes the calendar trustworthy: the source has no tombstones,
    * so an event that left the listing has to leave the table with it.
@@ -150,3 +207,14 @@ test.group('Announced events', () => {
     assert.isNotNull(await UpcomingTournament.findBy('name', outside))
   })
 })
+
+type Announced = { name: string; format: string; tier: string; imported: boolean }
+
+async function eventsOf(client: ApiClient, format?: string) {
+  const filters = format ? [{ field: 'format', operator: 'eq', value: format }] : []
+  const response = await client
+    .get('/api/v1/tournaments/upcoming')
+    .qs({ q: JSON.stringify({ filters, sort: [] }) })
+  response.assertStatus(200)
+  return (response.body().data as { events: Announced[] }[]).flatMap((week) => week.events)
+}

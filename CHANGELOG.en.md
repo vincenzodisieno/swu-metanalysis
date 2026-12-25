@@ -6,6 +6,79 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.0.0] - 2026-12-25
+
+The site has been redesigned from scratch, page by page: the answer first, then the
+numbers it comes from, and all of it readable on a phone.
+
+### Added
+
+- **Explore the data.** The page for the questions no other page asks: choose what
+  goes on the rows and on the columns (deck, leader, base, card, opponent, player,
+  week, country, organizer, event size and more) and which figure to read. Eight
+  questions are ready made, with a chart over time and a CSV.
+- **Check a list: a real verdict.** Paste a list and read how much that deck wins
+  against the field, how many pillars you have, how the lists almost identical to
+  yours did, who you are favoured against, and which cards to add and cut, each with
+  its reason. A published list can be checked too, with one tap.
+- **Overview: the format in six sentences.** The most played, the strongest, what
+  beats it, the hidden gem, the trap, what is growing. They appear only when the data
+  can back them. Beside them, the **map of the meta**: the most played on top, the
+  winners to the right.
+- **Search everything.** Decks, cards, players, events and pages from one box, also
+  with Ctrl K.
+- **Prepare an event: the day.** For your deck, how often it would finish on a
+  given record for the number of rounds. From the calendar, *Prepare* opens the page
+  already set for that event.
+- **Compare periods**: the most useful comparisons are ready made, and *Where people
+  play* compares a country with the rest of the world.
+- **Decklists by several cards at once**: the lists that play all of them.
+- **Players**: the format, set and period filters now work on a player's page too.
+
+### Changed
+
+- **The filters are always in view**, with how many decks and events they hold, on
+  every page. The period is picked from shortcuts, format changes or dates.
+- **The menu is split by what you came to do**: the meta, get ready, the archive. On
+  a phone there is a bar at the bottom with the most used pages.
+- **Matchups: the colour follows the expectation.** Cells with two matches are no
+  longer the brightest: the colour says how one-sided a matchup is *and* how well
+  proven. The recorded percentages are one tap away.
+- **Over time**: one chart for the decks you choose and, below it, every other deck
+  with its own line, sortable by growth.
+- **A deck's page has five views**: overview, cards, suggested list, matchups, lists
+  and pilots.
+- **An event's page has five views**, each with its own address: even a single round
+  can be sent to someone.
+- **Numbers follow the language**, decimals and thousands included.
+- **Explanations sit behind the question mark** next to the titles instead of in the
+  middle of the page.
+- **The notes of a new version no longer cover the page**: one line at the bottom of
+  the screen, to open when you like.
+- **Lighter pages**: they arrive compressed, and the trend of the whole archive weighs
+  a tenth of what it did.
+- **The site counts visits** and errors, without cookies and without knowing who you
+  are, to learn what to improve.
+
+### Fixed
+
+- **Decklists**: the placement filter removed nothing.
+- **Calendar**: it came up empty with *Premier* chosen in the filters.
+- **Cards sharing a name**: looking for lists with a card also returned lists with a
+  different card of the same name.
+- **Language**: on a first visit the news came in English, the sign-in page opened in
+  English even from the Italian site, and the date pickers followed the browser's
+  language.
+- **Signing in**: one person's failed attempts could lock everybody else out for a few
+  minutes.
+- **Site updates**: when the data did not answer for a moment, anybody who had been on
+  the site before got an error page everywhere.
+
+### Removed
+
+- **The strip about the weekend in progress** and the old home page's duplicate boxes:
+  what they said is in the sentences, in *Who won this weekend* and on the *Weekly* page.
+
 ## [1.30.2] - 2026-12-11
 
 ### Changed

@@ -3,9 +3,9 @@
 	import { startJobStream } from '$lib/jobs.svelte';
 	import AppFooter from '$lib/components/layout/AppFooter.svelte';
 	import GuestBanner from '$lib/components/layout/GuestBanner.svelte';
-	import BottomNav from '$lib/components/layout/BottomNav.svelte';
+	import SiteSearch from '$lib/components/layout/SiteSearch.svelte';
 	import CardPreviewLayer from '$lib/components/common/CardPreviewLayer.svelte';
-	import ReleaseDialog from '$lib/components/releases/ReleaseDialog.svelte';
+	import ReleaseNotice from '$lib/components/releases/ReleaseNotice.svelte';
 	import { releaseState } from '$lib/releases.svelte';
 	import type { LayoutProps } from './$types';
 
@@ -38,8 +38,7 @@
 	});
 </script>
 
-<!-- Room under the last thing on the page for the bar that floats over it. -->
-<div class="pb-20 sm:pb-0">
+<div>
 	<!-- Standing, not a toast: being unable to change anything is a property of
 		 the whole visit, and a message that fades leaves the reader guessing why
 		 the next button did nothing. -->
@@ -52,10 +51,10 @@
 	<AppFooter />
 </div>
 
-<BottomNav />
-
 <!-- One overlay for the whole app: every card thumbnail drives this same layer. -->
 <CardPreviewLayer />
 
+<SiteSearch />
+
 <!-- What changed since this browser last looked; see releases.svelte.ts. -->
-<ReleaseDialog />
+<ReleaseNotice />

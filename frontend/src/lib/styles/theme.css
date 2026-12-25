@@ -1,4 +1,13 @@
 @import 'tailwindcss';
+@import '@fontsource/barlow/400.css';
+@import '@fontsource/barlow/500.css';
+@import '@fontsource/barlow/600.css';
+@import '@fontsource/barlow/700.css';
+@import '@fontsource/barlow-semi-condensed/500.css';
+@import '@fontsource/barlow-semi-condensed/600.css';
+
+/* The side column folded to its icons; see lib/sidebar.svelte.ts. */
+@custom-variant folded (:root[data-sidebar='folded'] &);
 
 /*
  * Hue budget, so nothing competes for meaning:
@@ -17,9 +26,20 @@
  */
 
 :root {
-	--radius: 0.625rem;
+	--radius: 0.5rem;
 
-	--font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+	/* The room the chrome takes on each side. In CSS so that the server's document is
+	   already laid out: measured in script, the page jumped on every load. Plain
+	   pixels, because fitViewport reads them back to do arithmetic. */
+	--app-sidebar: 0px;
+	--app-top-inset: 52px;
+	--app-bottom-inset: 60px;
+
+	/* The lettering of the cards themselves: a narrow grotesque, which is also what
+	   lets a full deck name and seven figures share a row. The semi-condensed cut is
+	   for names and headings, never for running text. */
+	--font-sans: 'Barlow', ui-sans-serif, system-ui, -apple-system, sans-serif;
+	--font-display: 'Barlow Semi Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
 	--font-mono: ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, monospace;
 
 	/* Cards are pure white and the page is not, so elevation reads without
@@ -111,6 +131,18 @@
 	--aspect-neutral: oklch(0.6 0.012 220);
 }
 
+@media (min-width: 64rem) {
+	:root {
+		--app-sidebar: 232px;
+		--app-top-inset: 0px;
+		--app-bottom-inset: 0px;
+	}
+
+	:root[data-sidebar='folded'] {
+		--app-sidebar: 64px;
+	}
+}
+
 @theme inline {
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
@@ -153,6 +185,7 @@
 	--color-aspect-neutral: var(--aspect-neutral);
 
 	--font-sans: var(--font-sans);
+	--font-display: var(--font-display);
 	--font-mono: var(--font-mono);
 
 	--radius-sm: calc(var(--radius) - 4px);
@@ -185,6 +218,7 @@
 		background-color: var(--color-background);
 		color: var(--color-foreground);
 		font-family: var(--font-sans);
+		font-size: 0.9375rem;
 		/*
 		 * The page itself never scrolls horizontally: wide content (tables, tab
 		 * strips) scrolls inside its own overflow-x container instead, so a
@@ -193,6 +227,11 @@
 		 * scroll container and break the sticky header.
 		 */
 		overflow-x: clip;
+	}
+
+	/* Columns of figures line up only if every digit is as wide as the next. */
+	table {
+		font-variant-numeric: tabular-nums;
 	}
 
 	/*

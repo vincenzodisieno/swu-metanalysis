@@ -16,9 +16,8 @@ export default class UpcomingController {
 
     /*
      * Format and country carried over from the reader's scope, and nothing
-     * else. The listing spells both the way the archive stores them - "Premier",
-     * "Denmark" - so the two agree without a translation table. Set and date do
-     * not apply: an announced event has no set until it is played, and the dates
+     * else. The listing spells the country the way the archive does; the format
+     * it hides inside the event's tier, see EVENT_FORMAT. Set and date do not apply: an announced event has no set until it is played, and the dates
      * are what the calendar is.
      */
     const one = (field: string) => {

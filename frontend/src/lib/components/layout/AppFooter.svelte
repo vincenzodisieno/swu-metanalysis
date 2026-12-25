@@ -1,32 +1,22 @@
 <script lang="ts">
 	import { resolve } from '$lib/paths';
 	import { releaseState } from '$lib/releases.svelte';
+	import { navGroups } from '$lib/nav-groups.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import DiscordLink from './DiscordLink.svelte';
 
 	/**
-	 * Every public section, spelled out as plain links.
+	 * The public sections again, as plain links in every page's own markup.
 	 *
-	 * The header groups four of these behind a menu, which is right for a person
-	 * - the row would not otherwise fit - and wrong for anything that does not
-	 * click: the menu's contents are not in the document until it is opened, so
-	 * to a crawler the players page simply did not exist. Here they are markup on
-	 * every page, which is also how somebody at the bottom of a long list finds
-	 * the way on without scrolling back up.
+	 * On a phone the menu is not in the document until it is opened, so to a crawler
+	 * the players page simply did not exist. It is also how somebody at the bottom of
+	 * a long list finds the way on without scrolling back up.
 	 */
-	const sections = $derived([
-		{ href: resolve('/meta'), label: m.nav_meta_standings() },
-		{ href: resolve('/matchups'), label: m.nav_matchups() },
-		{ href: resolve('/weekly'), label: m.nav_weekly() },
-		{ href: resolve('/decklists'), label: m.nav_decklists() },
-		{ href: resolve('/tournaments'), label: m.nav_tournaments() },
-		{ href: resolve('/players'), label: m.nav_players() },
-		{ href: resolve('/cards'), label: m.nav_catalog() },
-		{ href: resolve('/changes'), label: m.nav_changes() },
-		{ href: resolve('/method'), label: m.nav_method() },
-		{ href: resolve('/news'), label: m.news_title() },
-		{ href: resolve('/releases'), label: m.releases_title() }
-	]);
+	const sections = $derived(
+		navGroups()
+			.filter((group) => group.key !== 'system')
+			.flatMap((group) => group.links)
+	);
 </script>
 
 <footer class="flex flex-col items-center gap-3 pt-10 text-xs text-muted-foreground">
@@ -34,6 +24,7 @@
 		<ul class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
 			{#each sections as section (section.href)}
 				<li>
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- every href in nav-groups is already a resolve() call; the rule cannot see through the array -->
 					<a class="hover:text-foreground hover:underline" href={section.href}>{section.label}</a>
 				</li>
 			{/each}

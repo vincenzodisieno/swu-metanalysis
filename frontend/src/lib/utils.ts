@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { getLocale } from '$lib/paraglide/runtime';
 
 export function cn(...inputs: ClassValue[]) {
 	return twMerge(clsx(inputs));
@@ -50,6 +51,19 @@ export function formatDateTime(value: string | Date | null | undefined, locale?:
 		hour: '2-digit',
 		minute: '2-digit'
 	});
+}
+
+/** Thousands separated the way the reader's language does it. */
+export function formatCount(value: number): string {
+	// `useGrouping: 'always'` because Italian leaves four-digit numbers bare otherwise.
+	return new Intl.NumberFormat(getLocale(), { useGrouping: 'always' }).format(value);
+}
+
+/** "sab", for a calendar day; read in UTC on both sides so that no zone moves it. */
+export function formatWeekday(iso: string): string {
+	return new Intl.DateTimeFormat(getLocale(), { weekday: 'short', timeZone: 'UTC' }).format(
+		new Date(`${iso.slice(0, 10)}T00:00:00Z`)
+	);
 }
 
 /**

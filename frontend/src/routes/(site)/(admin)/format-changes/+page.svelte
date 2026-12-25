@@ -1,30 +1,28 @@
 <script lang="ts">
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
-	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
+	import { formatChangeLabel } from '$lib/format-changes';
 	import { m } from '$lib/paraglide/messages';
+	import { formatDate } from '$lib/utils';
 	import { toastState } from '$lib/toast.svelte';
 	import { permissionsState } from '$lib/permissions.svelte';
 	import { PERMISSION_SLUGS } from '$shared/permissions';
-	import { FORMAT_CHANGE_KINDS } from '$shared/format_changes';
+	import { FORMAT_CHANGE_KINDS, type FormatChangeKind } from '$shared/format_changes';
 	import { FORMATS } from '$shared/tournaments';
-	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 	import DatePicker from '$lib/components/common/DatePicker.svelte';
 	import Input from '$lib/components/common/Input.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
-	import StateMessage from '$lib/components/common/StateMessage.svelte';
+	import Select from '$lib/components/common/Select.svelte';
 	import Table, { type Column } from '$lib/components/common/Table.svelte';
 	import type { Registry } from '$api-registry/schema';
 
 	type Change =
 		Registry['format_changes.format_changes.index']['types']['response']['data'][number];
-	type Option = { value: string; label: string };
 	type Format = (typeof FORMATS)[number];
-	type Kind = (typeof FORMAT_CHANGE_KINDS)[number];
 
 	const canManage = $derived(permissionsState.has(PERMISSION_SLUGS.FORMAT_CHANGES_MANAGE));
 
@@ -37,17 +35,17 @@
 	/** The row being edited, or null while the form is adding a new one. */
 	let editing = $state<Change | null>(null);
 	let format = $state<Format>(FORMATS[FORMATS.length - 1]);
-	let kind = $state<Kind>('suspension');
+	let kind = $state<FormatChangeKind>('suspension');
 	let effectiveOn = $state<string>('');
 	let cardName = $state('');
 	let sourceUrl = $state('');
 	let note = $state('');
 
-	const options = (values: readonly string[]): Option[] =>
-		values.map((value) => ({ value, label: value }));
-
-	const selected = (value: string): Option[] => (value ? [{ value, label: value }] : []);
-	const pick = (chosen: Option[]) => chosen.at(-1)?.value ?? '';
+	const formatOptions = FORMATS.map((value) => ({ value, label: value }));
+	const kindOptions = FORMAT_CHANGE_KINDS.map((value) => ({
+		value,
+		label: formatChangeLabel(value)
+	}));
 
 	/** The API caps a page at 100, so the whole list is read a page at a time. */
 	const PER_PAGE = 100;
@@ -166,7 +164,7 @@
 </script>
 
 {#snippet effectiveCell(row: Change)}
-	<span class="tabular-nums">{String(row.effectiveOn).slice(0, 10)}</span>
+	<span class="whitespace-nowrap tabular-nums">{formatDate(String(row.effectiveOn))}</span>
 {/snippet}
 
 {#snippet formatCell(row: Change)}
@@ -174,14 +172,14 @@
 {/snippet}
 
 {#snippet kindCell(row: Change)}
-	{row.kind}
+	{formatChangeLabel(row.kind)}
 {/snippet}
 
 {#snippet cardCell(row: Change)}
 	<div class="flex min-w-0 flex-col leading-tight">
-		<span class="truncate">{row.cardName}</span>
+		<span>{row.cardName}</span>
 		{#if row.note}
-			<span class="truncate text-xs text-muted-foreground" title={row.note}>{row.note}</span>
+			<span class="min-w-48 text-xs text-muted-foreground">{row.note}</span>
 		{/if}
 	</div>
 {/snippet}
@@ -201,10 +199,8 @@
 	{/if}
 {/snippet}
 
-<div class="flex flex-col gap-6">
-	<PageTitle title={m.format_changes_title()} back={resolve('/')} />
-
-	<p class="text-sm text-muted-foreground">{m.format_changes_intro()}</p>
+<div class="flex flex-col gap-5">
+	<PageTitle title={m.format_changes_title()} subtitle={m.format_changes_intro()} />
 
 	{#if canManage}
 		<Card>
@@ -216,24 +212,26 @@
 				<!-- One column by default: this is six controls, and three of them are
 					 pickers that open a list of their own. -->
 				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-					<Autocomplete
-						label={m.filter_format()}
-						single
-						selected={selected(format)}
-						fetcher={async () => options(FORMATS)}
-						getId={(option: Option) => option.value}
-						getLabel={(option: Option) => option.label}
-						onchange={(next: Option[]) => (format = pick(next) as Format)}
-					/>
-					<Autocomplete
-						label={m.format_changes_kind()}
-						single
-						selected={selected(kind)}
-						fetcher={async () => options(FORMAT_CHANGE_KINDS)}
-						getId={(option: Option) => option.value}
-						getLabel={(option: Option) => option.label}
-						onchange={(next: Option[]) => (kind = pick(next) as Kind)}
-					/>
+					<div class="flex flex-col items-start gap-1.5">
+						<span class="text-sm font-medium" aria-hidden="true">{m.filter_format()}</span>
+						<Select
+							label={m.filter_format()}
+							showLabel={false}
+							options={formatOptions}
+							value={format}
+							onchange={(value) => (format = value as Format)}
+						/>
+					</div>
+					<div class="flex flex-col items-start gap-1.5">
+						<span class="text-sm font-medium" aria-hidden="true">{m.format_changes_kind()}</span>
+						<Select
+							label={m.format_changes_kind()}
+							showLabel={false}
+							options={kindOptions}
+							value={kind}
+							onchange={(value) => (kind = value as FormatChangeKind)}
+						/>
+					</div>
 					<DatePicker
 						label={m.format_changes_effective_on()}
 						hint={m.format_changes_effective_hint()}
@@ -260,13 +258,7 @@
 		</Card>
 	{/if}
 
-	<Card>
-		{#if loadError}
-			<StateMessage state="error" />
-		{:else}
-			<Table {columns} {rows} rowKey={(row: Change) => row.id} {loading} />
-		{/if}
-	</Card>
+	<Table {columns} {rows} rowKey={(row: Change) => row.id} {loading} error={loadError} />
 </div>
 
 <ConfirmDialog

@@ -14,17 +14,6 @@ export function createCompact() {
 	return createBreakpoint('(max-width: 639px)');
 }
 
-/**
- * Whether the window is wide enough for the sidebar to stand beside the page.
- *
- * The same 1024px Tailwind calls `lg`, and the width below which the app goes
- * back to a top bar and a row of thumb-sized tabs: a column of navigation taking
- * a quarter of a tablet held in portrait is a quarter of the data gone.
- */
-export function createRoomy() {
-	return createBreakpoint('(min-width: 1024px)');
-}
-
 function createBreakpoint(media: string) {
 	let matches = $state(false);
 
@@ -96,7 +85,8 @@ interface FitOptions {
  * column beside the page, not a bar over it. So its height is published as
  * `--app-top-inset` by whichever chrome is on screen, the same way the bottom
  * bar publishes its own, rather than being a constant here that would be wrong
- * on half the screens.
+ * on half the screens. The scope bar sticks under it and publishes its own as
+ * `--page-bar`.
  *
  * `PAGE_PADDING` is the `py-8` that `<main>` carries, which is what the document
  * keeps below the box; the layout adds the bottom bar's height to it on a phone,
@@ -155,7 +145,9 @@ export function fitViewport(node: HTMLElement, options: FitOptions = {}) {
 		// than this importing a number that would then have to be kept in step.
 		const style = getComputedStyle(document.documentElement);
 		const inset = Number.parseFloat(style.getPropertyValue('--app-bottom-inset')) || 0;
-		const header = Number.parseFloat(style.getPropertyValue('--app-top-inset')) || 0;
+		const header =
+			(Number.parseFloat(style.getPropertyValue('--app-top-inset')) || 0) +
+			(Number.parseFloat(style.getPropertyValue('--page-bar')) || 0);
 		// A box that starts above the header - there is none today - would not
 		// have to pay for it, so the header is only ever subtracted once it is
 		// actually in the way.

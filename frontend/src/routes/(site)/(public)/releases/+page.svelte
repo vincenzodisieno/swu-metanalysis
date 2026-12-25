@@ -1,49 +1,66 @@
 <script lang="ts">
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { m } from '$lib/paraglide/messages';
-	import Card from '$lib/components/common/Card.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import ReleaseNotes from '$lib/components/releases/ReleaseNotes.svelte';
 	import { sectionsFor } from '$lib/releases.svelte';
-	import type { PageProps } from './$types';
 	import { formatDate } from '$lib/utils';
+	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	/*
-	 * Fetched by the server load. The notes do not change while they are being
-	 * read - a new version arrives with a deploy, which ends the session - so
-	 * there is nothing here to wait for and nothing to re-fetch.
-	 */
 	const releases = $derived(data.releases ?? []);
 	const loadError = $derived(data.releases === null);
+
+	/** Read in full; the rest are looked up, not read, and wait behind their number. */
+	const OPEN = 3;
+
+	/** What a closed version was about: the names its entries open with. */
+	function headlinesOf(release: (typeof releases)[number]): string {
+		const names: string[] = [];
+		for (const section of sectionsFor(release)) {
+			for (const item of section.items) {
+				const name = item.match(/^\*\*(.+?)\*\*/)?.[1];
+				if (name) names.push(name.replace(/[.:]$/, ''));
+			}
+		}
+		return names.join(' · ');
+	}
 </script>
 
-<div class="flex flex-col gap-6">
-	<PageTitle title={m.releases_title()} subtitle={m.releases_subtitle()} />
+<div class="flex max-w-3xl flex-col gap-5">
+	<PageTitle title={m.releases_title()} />
 
-	{#if loadError}
-		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
-	{:else if releases.length === 0}
-		<Card><p class="text-sm text-muted-foreground">{m.releases_empty()}</p></Card>
+	{#if loadError || releases.length === 0}
+		<p class="rounded-lg border border-border bg-card px-4 py-8 text-muted-foreground">
+			{loadError ? m.common_error_loading() : m.releases_empty()}
+		</p>
 	{:else}
-		<ul class="flex flex-col gap-3">
-			{#each releases as release (release.id)}
-				<li>
-					<Card>
-						<div class="flex flex-col gap-3">
-							<div class="flex flex-wrap items-baseline justify-between gap-2">
-								<h2 class="font-semibold">
-									{m.releases_version({ version: release.version })}
-								</h2>
+		<div class="divide-y divide-border/60 rounded-lg border border-border bg-card">
+			{#each releases as release, index (release.id)}
+				<details class="group px-4 py-3" open={index < OPEN}>
+					<summary
+						class="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden"
+					>
+						<span class="flex min-w-0 flex-1 flex-col leading-tight">
+							<span class="flex items-baseline gap-2">
+								<span class="font-display text-lg font-semibold">{release.version}</span>
 								<span class="text-xs text-muted-foreground tabular-nums">
 									{formatDate(release.releasedOn)}
 								</span>
-							</div>
-							<ReleaseNotes sections={sectionsFor(release)} />
-						</div>
-					</Card>
-				</li>
+							</span>
+							<span class="truncate text-sm text-muted-foreground group-open:hidden">
+								{headlinesOf(release)}
+							</span>
+						</span>
+						<ChevronDown
+							class="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+							aria-hidden="true"
+						/>
+					</summary>
+					<div class="pt-3 pb-1"><ReleaseNotes sections={sectionsFor(release)} /></div>
+				</details>
 			{/each}
-		</ul>
+		</div>
 	{/if}
 </div>

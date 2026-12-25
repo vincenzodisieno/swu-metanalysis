@@ -50,7 +50,7 @@ const NOT_MIRROR = `not (${LEADER} = ${OPP_LEADER} and ${BASE} = ${OPP_BASE})`
 const ARCHETYPE_LIMIT = 12
 
 /** The events named by name; the rest are in the count above them. */
-const WINNER_LIMIT = 6
+const WINNER_LIMIT = 8
 
 /** Cards nobody had registered before, most played first. */
 const NEW_CARD_LIMIT = 10

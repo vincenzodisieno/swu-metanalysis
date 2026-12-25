@@ -2,7 +2,7 @@ import { middleware } from '#start/kernel'
 import router from '@adonisjs/core/services/router'
 import { controllers } from '#generated/controllers'
 import { PERMISSION_SLUGS } from '#constants/permissions'
-import { throttleAuth, throttleRecovery } from '#start/limiter'
+import { throttleAuth, throttleRecovery, throttleUsage } from '#start/limiter'
 
 /**
  * Every group below is in exactly one of three tiers, and which one it is
@@ -300,6 +300,22 @@ router
 
     router
       .group(() => {
+        router.get('/', [controllers.Search, 'index'])
+      })
+      .prefix('search')
+      .as('search')
+      .use(middleware.publicCache({ shared: true }))
+
+    router
+      .group(() => {
+        router.get('/', [controllers.Explore, 'index'])
+      })
+      .prefix('explore')
+      .as('explore')
+      .use(middleware.publicCache({ shared: true }))
+
+    router
+      .group(() => {
         router.get('art', [controllers.Cards, 'art'])
         router.get('sets', [controllers.Cards, 'sets'])
         router.get('facets', [controllers.Cards, 'facets'])
@@ -502,6 +518,30 @@ router
      * a count of sign-ins says nothing a user list does not, and inventing a
      * permission of its own would be a second thing to grant for the same trust.
      */
+    router
+      .group(() => {
+        // Sent by every reader's page, so no session; what they add up to is the admin's.
+        router
+          .group(() => {
+            router.post('/', [controllers.Usage, 'store'])
+            router.post('errors', [controllers.ErrorReports, 'store'])
+          })
+          .use(throttleUsage)
+
+        router
+          .group(() => {
+            router.get('/', [controllers.Usage, 'index'])
+            router.get('errors', [controllers.ErrorReports, 'index'])
+            router.put('errors/:id/resolve', [controllers.ErrorReports, 'resolve'])
+          })
+          .use([
+            middleware.auth(),
+            middleware.permission({ permissions: [PERMISSION_SLUGS.USAGE_VIEW] }),
+          ])
+      })
+      .prefix('usage')
+      .as('usage')
+
     router
       .group(() => {
         router.get('/', [controllers.SignIns, 'index'])

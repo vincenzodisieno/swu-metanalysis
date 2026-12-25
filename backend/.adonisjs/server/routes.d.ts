@@ -79,6 +79,8 @@ export type ScannedRoutes = {
     'weeks.weekly.show': { paramsTuple?: []; params?: {} }
     'weeks.weekly.pulse': { paramsTuple?: []; params?: {} }
     'weeks.weekly.archetype': { paramsTuple?: []; params?: {} }
+    'search.search.index': { paramsTuple?: []; params?: {} }
+    'explore.explore.index': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
     'cards.cards.facets': { paramsTuple?: []; params?: {} }
@@ -142,6 +144,11 @@ export type ScannedRoutes = {
     'loans.loans.store': { paramsTuple?: []; params?: {} }
     'loans.loans.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'loans.loans.returned': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'usage.usage.store': { paramsTuple?: []; params?: {} }
+    'usage.error_reports.store': { paramsTuple?: []; params?: {} }
+    'usage.usage.index': { paramsTuple?: []; params?: {} }
+    'usage.error_reports.index': { paramsTuple?: []; params?: {} }
+    'usage.error_reports.resolve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sign_ins.sign_ins.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
@@ -201,6 +208,8 @@ export type ScannedRoutes = {
     'weeks.weekly.show': { paramsTuple?: []; params?: {} }
     'weeks.weekly.pulse': { paramsTuple?: []; params?: {} }
     'weeks.weekly.archetype': { paramsTuple?: []; params?: {} }
+    'search.search.index': { paramsTuple?: []; params?: {} }
+    'explore.explore.index': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
     'cards.cards.facets': { paramsTuple?: []; params?: {} }
@@ -241,6 +250,8 @@ export type ScannedRoutes = {
     'loans.loans.index': { paramsTuple?: []; params?: {} }
     'loans.loans.people': { paramsTuple?: []; params?: {} }
     'loans.loans.counterparts': { paramsTuple?: []; params?: {} }
+    'usage.usage.index': { paramsTuple?: []; params?: {} }
+    'usage.error_reports.index': { paramsTuple?: []; params?: {} }
     'sign_ins.sign_ins.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
@@ -296,6 +307,8 @@ export type ScannedRoutes = {
     'weeks.weekly.show': { paramsTuple?: []; params?: {} }
     'weeks.weekly.pulse': { paramsTuple?: []; params?: {} }
     'weeks.weekly.archetype': { paramsTuple?: []; params?: {} }
+    'search.search.index': { paramsTuple?: []; params?: {} }
+    'explore.explore.index': { paramsTuple?: []; params?: {} }
     'cards.cards.art': { paramsTuple?: []; params?: {} }
     'cards.cards.sets': { paramsTuple?: []; params?: {} }
     'cards.cards.facets': { paramsTuple?: []; params?: {} }
@@ -336,6 +349,8 @@ export type ScannedRoutes = {
     'loans.loans.index': { paramsTuple?: []; params?: {} }
     'loans.loans.people': { paramsTuple?: []; params?: {} }
     'loans.loans.counterparts': { paramsTuple?: []; params?: {} }
+    'usage.usage.index': { paramsTuple?: []; params?: {} }
+    'usage.error_reports.index': { paramsTuple?: []; params?: {} }
     'sign_ins.sign_ins.index': { paramsTuple?: []; params?: {} }
     'jobs.jobs.definitions': { paramsTuple?: []; params?: {} }
     'jobs.jobs.active': { paramsTuple?: []; params?: {} }
@@ -371,6 +386,8 @@ export type ScannedRoutes = {
     'decks.decks.analyze': { paramsTuple?: []; params?: {} }
     'loans.loans.store': { paramsTuple?: []; params?: {} }
     'loans.loans.returned': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'usage.usage.store': { paramsTuple?: []; params?: {} }
+    'usage.error_reports.store': { paramsTuple?: []; params?: {} }
     'jobs.jobs.dispatch': { paramsTuple?: []; params?: {} }
     'jobs.jobs.dismiss': { paramsTuple: [ParamValue]; params: {'jobId': ParamValue} }
     'jobs.jobs.store_schedule': { paramsTuple?: []; params?: {} }
@@ -386,6 +403,7 @@ export type ScannedRoutes = {
     'wishlist.wishlist.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'saved_decks.decks.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'event_levels.event_levels.update': { paramsTuple?: []; params?: {} }
+    'usage.error_reports.resolve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
     'roles.roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

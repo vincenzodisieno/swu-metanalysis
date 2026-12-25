@@ -1,104 +1,146 @@
 <script lang="ts">
+	import LogIn from '@lucide/svelte/icons/log-in';
+	import LogOut from '@lucide/svelte/icons/log-out';
+	import MenuIcon from '@lucide/svelte/icons/menu';
+	import X from '@lucide/svelte/icons/x';
+	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$lib/paths';
 	import { page } from '$app/state';
 	import { deLocalizeUrl } from '$lib/paraglide/runtime';
 	import { activeHref, SECTION_ICONS } from '$lib/navigation';
+	import { navGroups } from '$lib/nav-groups.svelte';
+	import { authState } from '$lib/auth.svelte';
+	import LocaleToggle from '$lib/components/common/LocaleToggle.svelte';
+	import ThemeToggle from '$lib/components/common/ThemeToggle.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { createCompact } from '$lib/viewport.svelte';
 
 	/**
-	 * The four pages the app is opened for, within a thumb's reach.
+	 * The four questions the app is opened for, within a thumb's reach, and everything
+	 * else one tap behind them.
 	 *
-	 * On a phone every destination sits behind the burger in the top right
-	 * corner - the furthest point on the screen from where a hand holding a
-	 * 844px-tall device actually is, and the app is used standing up between
-	 * rounds. The burger stays for everything else; these four are the ones
-	 * worth a permanent row.
-	 *
-	 * Not the admin pages, and not the catalog: whoever is auditing card imports
-	 * is not doing it one-handed at an event.
-	 *
-	 * The paths themselves live in BOTTOM_NAV_PATHS, because the burger menu
-	 * drops whatever is already down here rather than listing it twice.
+	 * Below 1024px this is the whole navigation: the app is used standing up between
+	 * rounds, and the far corner of the screen is the worst place for a menu.
 	 */
 	const tabs = $derived([
-		{
-			href: resolve('/'),
-			label: m.dashboard_title(),
-			icon: SECTION_ICONS['/']
-		},
+		{ href: resolve('/'), label: m.nav_overview(), icon: SECTION_ICONS['/'] },
 		{ href: resolve('/meta'), label: m.nav_meta_standings(), icon: SECTION_ICONS['/meta'] },
 		{ href: resolve('/matchups'), label: m.nav_matchups(), icon: SECTION_ICONS['/matchups'] },
-		{ href: resolve('/decklists'), label: m.nav_decklists(), icon: SECTION_ICONS['/decklists'] },
 		{
-			href: resolve('/tournaments'),
-			label: m.nav_tournaments(),
-			icon: SECTION_ICONS['/tournaments']
+			href: resolve('/meta/prepare'),
+			label: m.nav_group_prepare(),
+			icon: SECTION_ICONS['/meta/prepare']
 		}
 	]);
 
-	/** min-h-16 on the tabs below; the two have to say the same thing. */
-	const BAR_HEIGHT_PX = 64;
-
+	const groups = $derived(navGroups());
 	const currentPath = $derived(deLocalizeUrl(page.url).pathname);
 
-	/*
-	 * The same longest-match-wins rule the header uses, over the tabs alone - so
-	 * `/meta/trend`, which has no tab of its own, marks the section it sits
-	 * under instead of marking nothing, and never marks two at once.
-	 */
+	/** Over every destination, so a page with no tab of its own lights the menu instead. */
 	const current = $derived(
 		activeHref(
 			currentPath,
-			tabs.map((tab) => tab.href)
+			groups.flatMap((group) => group.links.map((link) => link.href))
 		)
 	);
+	const onTab = $derived(tabs.some((tab) => tab.href === current));
 
-	const isActive = (href: string) => href === current;
+	let open = $state(false);
+	afterNavigate(() => (open = false));
 
-	/**
-	 * How much of the screen the bar is covering, for the boxes that size
-	 * themselves against what is left of it. Published as a custom property
-	 * rather than imported, so nothing has to know whether the bar exists.
-	 *
-	 * In pixels, not rem: whoever reads it back is doing arithmetic against
-	 * `innerHeight`, and a unit it would have to resolve first is a unit it
-	 * would resolve wrongly.
-	 */
-	// Gated on the breakpoint, not just written once: the bar is `sm:hidden`, and
-	// a desktop reader whose tables all lost 64px to a bar that is not on screen
-	// would be paying for a phone's chrome.
-	const compact = createCompact();
-
-	$effect(() => {
-		if (!compact.current) return;
-		const root = document.documentElement;
-		root.style.setProperty('--app-bottom-inset', `${BAR_HEIGHT_PX}px`);
-		return () => root.style.removeProperty('--app-bottom-inset');
-	});
+	const TAB =
+		'flex h-[60px] flex-1 flex-col items-center justify-center gap-1 px-1 text-[0.72rem] font-medium';
+	const tint = (active: boolean) => (active ? 'text-primary' : 'text-muted-foreground');
 </script>
 
-<!-- pb-safe via env(): on a phone with a home indicator the bottom 34px of the
-	 viewport is not tappable, so a bar flush with it puts its labels under the
-	 gesture area. -->
+<svelte:window onkeydown={(event) => event.key === 'Escape' && (open = false)} />
+
+{#if open}
+	<div
+		class="fixed inset-0 z-40 flex flex-col overflow-y-auto overscroll-contain bg-background px-4 pt-3 lg:hidden"
+		style="padding-bottom: calc(76px + env(safe-area-inset-bottom))"
+		role="dialog"
+		aria-label={m.nav_menu()}
+	>
+		<div class="flex items-center justify-between">
+			<div class="-ml-2 flex items-center gap-1">
+				<LocaleToggle />
+				<ThemeToggle />
+			</div>
+			<button
+				type="button"
+				class="-mr-2 flex size-11 items-center justify-center rounded-md text-muted-foreground"
+				aria-label={m.common_close()}
+				onclick={() => (open = false)}
+			>
+				<X class="size-6" aria-hidden="true" />
+			</button>
+		</div>
+
+		{#each groups as group (group.key)}
+			<p class="pt-4 pb-1 text-sm text-muted-foreground">{group.label}</p>
+			<div class="grid grid-cols-2 gap-x-2 sm:grid-cols-3">
+				{#each group.links as link (link.href)}
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- every href in nav-groups is already a resolve() call; the rule cannot see through the array -->
+					<a
+						href={link.href}
+						class="flex min-h-11 items-center gap-2.5 text-[0.95rem] {link.href === current
+							? 'font-semibold text-primary'
+							: ''}"
+						aria-current={link.href === current ? 'page' : undefined}
+					>
+						<link.icon class="size-4.5 shrink-0 opacity-70" aria-hidden="true" />
+						<span class="truncate">{link.label}</span>
+					</a>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
+				{/each}
+			</div>
+		{/each}
+
+		<div class="mt-4 border-t border-border pt-2">
+			{#if authState.isAuthenticated}
+				<button
+					type="button"
+					class="flex min-h-11 items-center gap-2.5 text-[0.95rem]"
+					onclick={() => {
+						open = false;
+						authState.logout();
+					}}
+				>
+					<LogOut class="size-4.5 opacity-70" aria-hidden="true" />
+					{m.nav_log_out()}
+				</button>
+			{:else}
+				<a href={resolve('/login')} class="flex min-h-11 items-center gap-2.5 text-[0.95rem]">
+					<LogIn class="size-4.5 opacity-70" aria-hidden="true" />
+					{m.nav_log_in()}
+				</a>
+			{/if}
+		</div>
+	</div>
+{/if}
+
+<!-- The padding under it is the phone's gesture area, where nothing can be tapped. -->
 <nav
-	class="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 backdrop-blur sm:hidden"
+	class="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card lg:hidden"
 	style="padding-bottom: env(safe-area-inset-bottom)"
 	aria-label={m.nav_menu()}
 >
-	<div class="mx-auto flex max-w-7xl">
+	<div class="mx-auto flex max-w-2xl">
 		{#each tabs as tab (tab.href)}
-			{@const active = isActive(tab.href)}
-			<a
-				href={tab.href}
-				aria-current={active ? 'page' : undefined}
-				class="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-[0.7rem] {active
-					? 'text-primary'
-					: 'text-muted-foreground'}"
-			>
+			{@const active = !open && tab.href === current}
+			<a href={tab.href} aria-current={active ? 'page' : undefined} class="{TAB} {tint(active)}">
 				<tab.icon class="size-5 shrink-0" aria-hidden="true" />
-				<span class="w-full truncate text-center">{tab.label}</span>
+				<span class="max-w-full truncate">{tab.label}</span>
 			</a>
 		{/each}
+		<button
+			type="button"
+			class="{TAB} {tint(open || !onTab)}"
+			aria-expanded={open}
+			onclick={() => (open = !open)}
+		>
+			<MenuIcon class="size-5 shrink-0" aria-hidden="true" />
+			{m.nav_more()}
+		</button>
 	</div>
 </nav>

@@ -4,12 +4,12 @@
 	import { m } from '$lib/paraglide/messages';
 	import { resolve } from '$lib/paths';
 	import { archetypePath } from '$lib/archetype';
-	import { aspectDot } from '$lib/aspects';
-	import CardImage from '$lib/components/common/CardImage.svelte';
+	import Button from '$lib/components/common/Button.svelte';
+	import DeckName from '$lib/components/common/DeckName.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
-	import Stat from '$lib/components/common/Stat.svelte';
-	import Table, { type Column } from '$lib/components/common/Table.svelte';
+	import StateMessage from '$lib/components/common/StateMessage.svelte';
 	import type { Registry } from '$api-registry/schema';
+	import { percent, signed } from '$lib/figures';
 
 	type Report = Registry['tournaments.tournaments.decks']['types']['response']['data'];
 	type Deck = Report['decks'][number];
@@ -70,196 +70,141 @@
 			.slice(0, GAP_ROWS)
 	);
 
-	const pct = (value: number | null) => (value === null ? '—' : `${value.toFixed(1)}%`);
-	const signed = (value: number | null) =>
-		value === null ? '—' : `${value > 0 ? '+' : ''}${value.toFixed(1)}`;
+	const toneOf = (value: number | null) => {
+		if (value === null || Math.abs(value) < 0.05) return 'text-muted-foreground';
+		return value > 0 ? 'text-success' : 'text-destructive';
+	};
+	const keyOf = (deck: Deck) => `${deck.leader}\n${deck.base}`;
 
-	/** Held out of the markup so the anchor fits one line; see the meta page. */
-	const CARD_CLASS =
-		'flex flex-col gap-3 rounded-lg border border-border bg-card p-3 active:bg-accent/50';
-
-	function deckHref(deck: Deck): string {
-		return archetypePath(deck.leader, deck.base);
-	}
+	const ROWS = 20;
+	let showAll = $state(false);
+	const shown = $derived(showAll ? decks : decks.slice(0, ROWS));
 </script>
 
-{#snippet deckName(deck: Deck, imageClass: string)}
-	<span class="flex min-w-0 items-center gap-2">
-		<CardImage name={deck.leader} type="Leader" class="{imageClass} shrink-0 bg-muted" />
-		<span class="flex min-w-0 flex-col">
-			<span class="truncate text-sm font-medium" title={deck.leader}>{deck.leader}</span>
-			<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-				<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
-				<span class="truncate">{deck.base}</span>
-			</span>
-		</span>
-	</span>
-{/snippet}
-
-{#snippet deckCell(deck: Deck)}
-	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- deckHref() resolves the route and appends the archetype as a query string -->
-	<a href={deckHref(deck)} class="flex min-w-0 items-center gap-2 hover:underline">
-		{@render deckName(deck, 'h-11 w-16')}
-	</a>
-{/snippet}
-
-{#snippet shareCell(deck: Deck)}
-	<div class="flex flex-col">
-		<span class="tabular-nums">{pct(deck.share)}</span>
-		<span class="text-xs text-muted-foreground tabular-nums">
-			{m.tournament_meta_entries({ entries: deck.entries, total: report?.entries ?? 0 })}
-		</span>
-	</div>
-{/snippet}
-
-<!-- The share in the field beside the share here: the one reading this page has
-	 that the standings do not - how much of this room a deck was, against how
-	 much of the format it is. -->
-{#snippet fieldCell(deck: Deck)}
-	<div class="flex flex-col">
-		<span class="tabular-nums">{pct(deck.fieldShare)}</span>
-		<span
-			class="text-xs tabular-nums {(deck.delta ?? 0) > 0
-				? 'text-success'
-				: (deck.delta ?? 0) < 0
-					? 'text-destructive'
-					: 'text-muted-foreground'}"
-		>
-			{signed(deck.delta)}
-		</span>
-	</div>
-{/snippet}
-
-{#snippet winCell(deck: Deck)}
-	<div class="flex flex-col">
-		<span class="tabular-nums">{pct(deck.winPercentage)}</span>
-		<span class="text-xs text-muted-foreground tabular-nums">
-			{m.tournament_meta_record({ wins: deck.wins, matches: deck.matches })}
-		</span>
-	</div>
-{/snippet}
-
-{#snippet bestCell(deck: Deck)}
-	<span class="tabular-nums">{deck.best === null ? '—' : `#${deck.best}`}</span>
-{/snippet}
-
-{#snippet gapRow(deck: Deck)}
-	<li class="flex min-w-0 items-center gap-2 py-1.5 text-sm">
-		<CardImage name={deck.leader} type="Leader" class="h-9 w-13 shrink-0 rounded bg-muted" />
-		<span class="flex min-w-0 flex-1 flex-col leading-tight">
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- see deckCell -->
-			<a href={deckHref(deck)} class="min-w-0 truncate hover:underline" title={deck.leader}>
-				{deck.leader}
-			</a>
-			<!-- The base too: two rows of the same leader are two archetypes, and
-				 without it they read as the same deck listed twice. -->
-			<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-				<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
-				<span class="truncate tabular-nums">
-					{deck.base} ·
-					{m.tournament_meta_gap_detail({ here: pct(deck.share), field: pct(deck.fieldShare) })}
-				</span>
-			</span>
-		</span>
-		<span
-			class="w-14 shrink-0 text-right text-sm font-semibold tabular-nums {(deck.delta ?? 0) > 0
-				? 'text-success'
-				: 'text-destructive'}"
-		>
-			{signed(deck.delta)}
-		</span>
-	</li>
+{#snippet gapRows(title: string, rows: Deck[])}
+	{#if rows.length > 0}
+		<div class="overflow-hidden rounded-lg border border-border bg-card">
+			<div class="bg-muted px-3 py-1.5 text-[0.8125rem] font-medium text-muted-foreground">
+				{title}
+			</div>
+			<ul class="divide-y divide-border/60">
+				{#each rows as deck (keyOf(deck))}
+					<li>
+						<a
+							href={archetypePath(deck.leader, deck.base)}
+							class="flex items-center gap-3 px-3 py-1.5 hover:bg-accent/40"
+						>
+							<DeckName
+								leader={deck.leader}
+								base={deck.base}
+								aspect={deck.aspect}
+								subtitle={false}
+								class="flex-1"
+							/>
+							<!-- Stacked on a phone, where the two on one line leave no room for the name. -->
+							<span
+								class="flex shrink-0 flex-col-reverse text-right tabular-nums sm:flex-row sm:items-center sm:gap-3"
+							>
+								<span class="text-xs text-muted-foreground sm:text-sm">
+									{m.tournament_meta_gap_detail({
+										here: percent(deck.share),
+										field: percent(deck.fieldShare)
+									})}
+								</span>
+								<span class="font-semibold sm:w-12 {toneOf(deck.delta)}">
+									{signed(deck.delta)}
+								</span>
+							</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
 {/snippet}
 
 {#if loadError}
-	<p class="text-sm text-destructive">{m.common_error_loading()}</p>
+	<StateMessage state="error" />
 {:else if report === null}
-	<div class="flex flex-col gap-2">
-		{#each { length: 5 }, row (row)}
-			<Skeleton class="h-11 w-full" rounded="md" />
-		{/each}
-	</div>
+	<Skeleton class="h-96 w-full" rounded="md" />
 {:else if decks.length === 0}
-	<p class="text-sm text-muted-foreground">{m.tournament_meta_empty()}</p>
+	<p class="rounded-lg border border-border bg-card px-4 py-8 text-muted-foreground">
+		{m.tournament_meta_empty()}
+	</p>
 {:else}
-	<div class="flex flex-col gap-6">
-		{#if over.length > 0 || under.length > 0}
+	{#if over.length > 0 || under.length > 0}
+		<section class="flex flex-col gap-2">
+			<div>
+				<h2 class="font-display text-lg font-semibold">{m.tournament_meta_gaps()}</h2>
+				<p class="max-w-[75ch] text-sm text-pretty text-muted-foreground">
+					{m.tournament_meta_gap_hint({
+						set: report.field.set ?? '—',
+						entries: report.fieldEntries
+					})}
+				</p>
+			</div>
 			<!-- items-start: the two lists are rarely the same length. -->
-			<div class="grid items-start gap-6 lg:grid-cols-2">
-				{#if over.length > 0}
-					<div class="flex min-w-0 flex-col gap-1">
-						<h3 class="text-sm font-medium">{m.tournament_meta_over()}</h3>
-						<p class="text-xs text-muted-foreground">
-							{m.tournament_meta_gap_hint({
-								set: report.field.set ?? '—',
-								entries: report.fieldEntries
-							})}
-						</p>
-						<ul class="flex flex-col divide-y divide-border/60">
-							{#each over as deck (`${deck.leader}\n${deck.base}`)}
-								{@render gapRow(deck)}
-							{/each}
-						</ul>
-					</div>
-				{/if}
-
-				{#if under.length > 0}
-					<div class="flex min-w-0 flex-col gap-1">
-						<h3 class="text-sm font-medium">{m.tournament_meta_under()}</h3>
-						<p class="text-xs text-muted-foreground">{m.tournament_meta_under_hint()}</p>
-						<ul class="flex flex-col divide-y divide-border/60">
-							{#each under as deck (`${deck.leader}\n${deck.base}`)}
-								{@render gapRow(deck)}
-							{/each}
-						</ul>
-					</div>
-				{/if}
+			<div class="grid items-start gap-3 lg:grid-cols-2">
+				{@render gapRows(m.tournament_meta_over(), over)}
+				{@render gapRows(m.tournament_meta_under(), under)}
 			</div>
-		{/if}
+		</section>
+	{/if}
 
-		<div class="flex flex-col gap-2">
-			<h3 class="text-sm font-medium">{m.tournament_meta_all()}</h3>
-			<p class="text-xs text-muted-foreground">{m.tournament_meta_hint()}</p>
-
-			<!-- One line per deck on a phone: five columns of figures under a heading
-				 that has scrolled off the top say nothing. -->
-			<div class="flex flex-col gap-2 sm:hidden">
-				{#each decks as deck (`${deck.leader}\n${deck.base}`)}
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- see deckCell -->
-					<a href={deckHref(deck)} class={CARD_CLASS}>
-						{@render deckName(deck, 'h-12 w-18')}
-						<div class="grid grid-cols-3 gap-2 border-t border-border pt-2 text-sm">
-							<Stat label={m.tournament_meta_share()} value={pct(deck.share)} />
-							<Stat label={m.tournament_meta_field()} value={signed(deck.delta)} />
-							<Stat label={m.tournament_meta_win()} value={pct(deck.winPercentage)} />
-						</div>
-					</a>
-				{/each}
-			</div>
-
-			<div class="hidden sm:block">
-				<Table
-					columns={[
-						{ key: 'deck', header: m.tournament_meta_deck(), cell: deckCell },
-						{ key: 'share', header: m.tournament_meta_share(), cell: shareCell },
-						{ key: 'field', header: m.tournament_meta_field(), cell: fieldCell },
-						{ key: 'win', header: m.tournament_meta_win(), cell: winCell },
-						{
-							key: 'best',
-							header: m.tournament_meta_best(),
-							cell: bestCell,
-							class: 'text-right'
-						} satisfies Column<Deck>
-					]}
-					rows={decks}
-					rowKey={(deck) => `${deck.leader}\n${deck.base}`}
-					fit
-				/>
-			</div>
+	<section class="flex flex-col gap-2">
+		<div>
+			<h2 class="font-display text-lg font-semibold">{m.tournament_meta_all()}</h2>
+			<p class="max-w-[75ch] text-sm text-pretty text-muted-foreground">
+				{m.tournament_meta_hint()}
+			</p>
 		</div>
-
-		<a href={resolve('/meta')} class="text-sm text-primary hover:underline">
-			{m.tournament_meta_field_link()}
-		</a>
-	</div>
+		<div class="overflow-hidden rounded-lg border border-border bg-card">
+			<div
+				class="flex h-9 items-center gap-3 bg-muted px-3 text-[0.8125rem] font-medium text-muted-foreground"
+			>
+				<span class="flex-1">{m.meta_deck()}</span>
+				<span class="hidden w-16 text-right sm:block">{m.trend_metric_decks()}</span>
+				<span class="w-14 text-right">{m.tournament_meta_share()}</span>
+				<span class="hidden w-20 text-right sm:block">{m.tournament_meta_field()}</span>
+				<span class="w-20 text-right">{m.tournament_meta_win()}</span>
+				<span class="hidden w-20 text-right sm:block">{m.tournament_meta_best()}</span>
+			</div>
+			<ul class="divide-y divide-border/60">
+				{#each shown as deck (keyOf(deck))}
+					<li>
+						<a
+							href={archetypePath(deck.leader, deck.base)}
+							class="flex items-center gap-3 px-3 py-1.5 tabular-nums hover:bg-accent/40"
+						>
+							<DeckName leader={deck.leader} base={deck.base} aspect={deck.aspect} class="flex-1" />
+							<span class="hidden w-16 shrink-0 text-right text-sm sm:block">{deck.entries}</span>
+							<span class="w-14 shrink-0 text-right font-semibold">{percent(deck.share)}</span>
+							<span class="hidden w-20 shrink-0 text-right text-sm sm:block {toneOf(deck.delta)}">
+								{signed(deck.delta)}
+							</span>
+							<span class="flex w-20 shrink-0 flex-col text-right text-sm leading-tight">
+								{percent(deck.winPercentage)}
+								<span class="text-xs text-muted-foreground">
+									{m.tournament_meta_record({ wins: deck.wins, matches: deck.matches })}
+								</span>
+							</span>
+							<span class="hidden w-20 shrink-0 text-right text-sm sm:block">
+								{deck.best ?? '—'}
+							</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</div>
+		<div class="flex flex-wrap gap-2">
+			{#if shown.length < decks.length}
+				<Button variant="outline" size="sm" onclick={() => (showAll = true)}>
+					{m.prepare_show_all({ count: decks.length })}
+				</Button>
+			{/if}
+			<Button variant="ghost" size="sm" href={resolve('/meta')}>
+				{m.tournament_meta_field_link()}
+			</Button>
+		</div>
+	</section>
 {/if}

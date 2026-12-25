@@ -15,6 +15,7 @@
 	import { ownedClass, ownedState } from '$lib/owned.svelte';
 	import { toastState } from '$lib/toast.svelte';
 	import type { Registry } from '$api-registry/schema';
+	import { money } from '$lib/figures';
 
 	type CardPrices = Registry['cards.cards.prices']['types']['response']['data'];
 	type Printing = CardPrices['variants'][number];
@@ -170,18 +171,7 @@
 	});
 
 	const priceCurrency = $derived(shown?.currency ?? 'USD');
-	const priceFormat = $derived.by(() => {
-		const format = new Intl.NumberFormat(undefined, {
-			style: 'currency',
-			currency: priceCurrency
-		});
-		return (value: number) => format.format(value);
-	});
-
-	const money = (price: { amount: number; currency: string }) =>
-		new Intl.NumberFormat(undefined, { style: 'currency', currency: price.currency }).format(
-			price.amount
-		);
+	const priceFormat = (amount: number) => money({ amount, currency: priceCurrency });
 </script>
 
 {#if printings.length > 0}

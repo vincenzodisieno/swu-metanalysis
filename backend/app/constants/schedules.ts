@@ -83,6 +83,13 @@ export const SCHEDULES: ScheduleDefinition[] = [
     why: 'Monday, after both Monday imports have had time to finish. At 10:00 it was one hour behind the daily import, and a Monday with thirty large events would have posted a report about the week before.',
   },
   {
+    key: 'site-report',
+    label: 'mattina',
+    cron: '30 8 * * *',
+    timezone: ROME,
+    why: 'At the start of the day, when somebody can still do something about it. It posts only the errors nobody has been told about, and the visits on Mondays.',
+  },
+  {
     key: 'import-articles',
     label: 'notizie',
     cron: '0 18 * * *',

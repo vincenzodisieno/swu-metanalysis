@@ -1,22 +1,20 @@
 import { m } from '$lib/paraglide/messages';
 import { resolve } from '$lib/paths';
 import { apiGet, buildsDocument, defaultQuery, optionsFrom } from '$lib/server/api';
-import { baseLocale, cookieName } from '$lib/paraglide/runtime';
+import { getLocale } from '$lib/paraglide/runtime';
 import { decodeListQuery, encodeListQuery } from '$shared/list_query';
-import { previousWeek, weekRange } from '$shared/weeks';
+import { MOVER_CANDIDATES } from '$lib/movers';
+import type { TrendReport } from '$lib/trend';
+import { currentWeekend } from '$lib/weekend';
 import type { Registry } from '$api-registry/schema';
 import type { PageServerLoad } from './$types';
 
 type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][number];
-type Trend = Registry['meta.meta.deck_trend']['types']['response']['data'];
 type Highlights = Registry['meta.meta.card_highlights']['types']['response']['data'];
-type Tournament = Registry['tournaments.tournaments.index']['types']['response']['data'][number];
 type Article = Registry['articles.articles.index']['types']['response']['data'][number];
-type Coverage = Registry['meta.meta.coverage']['types']['response']['data'];
 type Pulse = Registry['weeks.weekly.pulse']['types']['response']['data'];
 
-const RECENT_TOURNAMENTS = '7';
-const LATEST_ARTICLES = '7';
+const LATEST_ARTICLES = '5';
 const CARD_HIGHLIGHTS = '4';
 
 /**
@@ -31,7 +29,7 @@ const CARD_HIGHLIGHTS = '4';
  */
 export const load: PageServerLoad = async (event) => {
 	const options = optionsFrom(event);
-	const locale = event.cookies.get(cookieName) ?? baseLocale;
+	const locale = getLocale();
 	const meta = {
 		title: m.seo_home_title(),
 		description: m.seo_home_description(),
@@ -49,42 +47,28 @@ export const load: PageServerLoad = async (event) => {
 			locale,
 			decks: null,
 			trend: null,
-			tournaments: null,
 			highlights: null,
 			articles: null,
-			weekend: { report: null, pulse: null },
+			pulse: null,
 			meta
 		};
 	}
 
 	const q = await defaultQuery(event.url, options);
 
-	/*
-	 * The weekend a reader means by "this weekend", which is not always the one
-	 * in the week they are standing in - a week holds its weekend at the end, so
-	 * from Tuesday to Friday the current one has not happened yet. The same rule
-	 * WeekendLive applies for itself; here it only decides what to prefetch.
-	 */
-	const today = new Date().toISOString().slice(0, 10);
-	const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
-	const day = weekday === 6 || weekday === 0 ? today : previousWeek(today);
-	const week = weekRange(day);
-
-	const scopeFilters = decodeListQuery(q).filters.filter(
-		(filter) => filter.field !== 'date' && filter.field !== 'set'
-	);
-	const scopeQ = encodeListQuery({ filters: scopeFilters, sort: [] });
-	const weekendQ = encodeListQuery({
-		filters: [...scopeFilters, { field: 'date', operator: 'between', value: [week.from, week.to] }],
+	/** Not by set, or the first Saturday of a release would be empty; see WeekendResults. */
+	const scopeQ = encodeListQuery({
+		filters: decodeListQuery(q).filters.filter(
+			(filter) => filter.field !== 'date' && filter.field !== 'set'
+		),
 		sort: []
 	});
 
-	const [decks, trend, tournaments, highlights, articles, coverage, pulse] = await Promise.all([
+	const [decks, trend, highlights, articles, pulse] = await Promise.all([
 		apiGet<DeckScore[]>('meta/deck-scores', { ...options, query: { q } }),
-		apiGet<Trend>('meta/deck-trend', { ...options, query: { q, bucket: 'week' } }),
-		apiGet<Tournament[]>('tournaments', {
+		apiGet<TrendReport>('meta/deck-trend', {
 			...options,
-			query: { q, perPage: RECENT_TOURNAMENTS }
+			query: { q, bucket: 'week', limit: String(MOVER_CANDIDATES) }
 		}),
 		apiGet<Highlights>('meta/card-highlights', {
 			...options,
@@ -100,19 +84,11 @@ export const load: PageServerLoad = async (event) => {
 				})
 			}
 		}),
-		apiGet<Coverage>('meta/coverage', { ...options, query: { q: weekendQ } }),
-		apiGet<Pulse>('weeks/pulse', { ...options, query: { q: scopeQ, week: day } })
+		apiGet<Pulse>('weeks/pulse', {
+			...options,
+			query: { q: scopeQ, week: currentWeekend().day }
+		})
 	]);
 
-	return {
-		q,
-		locale,
-		decks,
-		trend,
-		tournaments,
-		highlights,
-		articles,
-		weekend: { report: coverage, pulse },
-		meta
-	};
+	return { q, locale, decks, trend, highlights, articles, pulse, meta };
 };

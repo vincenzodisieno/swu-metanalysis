@@ -72,3 +72,23 @@ export type BandId = (typeof INCLUSION_BANDS)[number]['id'];
 export function bandOf(inclusion: number): BandId {
 	return (INCLUSION_BANDS.find((band) => inclusion >= band.min) ?? INCLUSION_BANDS.at(-1)!).id;
 }
+
+/**
+ * A leader's name and its subtitle, which arrive joined ("Cad Bane, Still Faster
+ * than You"). The name is what a reader looks for in a column; the subtitle only
+ * settles which of two leaders of the same character it is.
+ */
+export function leaderParts(leader: string): { character: string; subtitle: string } {
+	return splitName(leader, ', ');
+}
+
+/** The same for a card of the deck, which the catalog writes "Finn | Stand and Fight". */
+export function cardParts(card: string): { character: string; subtitle: string } {
+	return splitName(card, ' | ');
+}
+
+function splitName(name: string, separator: string) {
+	const cut = name.indexOf(separator);
+	if (cut === -1) return { character: name, subtitle: '' };
+	return { character: name.slice(0, cut), subtitle: name.slice(cut + separator.length) };
+}

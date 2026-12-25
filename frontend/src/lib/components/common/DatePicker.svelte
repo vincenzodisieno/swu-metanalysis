@@ -22,6 +22,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Menu from './Menu.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { cn } from '$lib/utils';
 
 	interface Props {
@@ -40,7 +41,7 @@
 		label,
 		hint,
 		error,
-		placeholder = 'Select date',
+		placeholder = m.common_pick_date(),
 		disabled = false,
 		id,
 		clearable = true
@@ -49,7 +50,7 @@
 	const autoId = $props.id();
 	let fieldId = $derived(id ?? autoId);
 
-	const locale = typeof navigator !== 'undefined' ? navigator.language : 'en';
+	const locale = getLocale();
 	const monthLabel = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
 	const displayFmt = new Intl.DateTimeFormat(locale, {
 		day: 'numeric',
@@ -214,7 +215,7 @@
 						onclick={() => clear(close)}
 						class="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground"
 					>
-						Clear
+						{m.common_clear()}
 					</button>
 				</div>
 			{/if}

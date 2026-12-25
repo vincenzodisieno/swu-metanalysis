@@ -1,3 +1,5 @@
+import { getLocale } from '$lib/paraglide/runtime';
+
 /**
  * Geometry for the small-multiple line charts, kept out of the component so it
  * is a function of its inputs and can be reasoned about without a DOM.
@@ -57,7 +59,7 @@ export function localDate(iso: string): Date | null {
 
 /** The form an axis tick is written in: a day and its month, nothing else. */
 export function dayMonth(date: Date): string {
-	return date.toLocaleDateString(undefined, { day: '2-digit', month: 'short' });
+	return date.toLocaleDateString(getLocale(), { day: '2-digit', month: 'short' });
 }
 
 export type ChartScale = {

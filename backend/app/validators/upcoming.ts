@@ -3,6 +3,6 @@ import { listQueryFields } from '#validators/common'
 
 export const upcomingCalendarValidator = vine.create({
   ...listQueryFields,
-  /** How many weeks ahead; the manager caps what it will look at either way. */
-  weeks: vine.number().min(1).max(12).optional(),
+  /** Half a year: the championships are announced a season ahead of the shops. */
+  weeks: vine.number().min(1).max(30).optional(),
 })

@@ -1,4 +1,5 @@
 import { redirect } from '@sveltejs/kit';
+import { resolve } from '$lib/paths';
 import type { LayoutServerLoad } from './$types';
 
 /**
@@ -19,7 +20,9 @@ export const load: LayoutServerLoad = async ({ parent, url }) => {
 
 	// The address is carried along so signing in lands back here rather than on
 	// the home page, which is the difference between a guard and a dead end.
-	if (!user) redirect(303, `/login?redirect=${encodeURIComponent(url.pathname + url.search)}`);
+	if (!user) {
+		redirect(303, `${resolve('/login')}?redirect=${encodeURIComponent(url.pathname + url.search)}`);
+	}
 
 	return { user };
 };

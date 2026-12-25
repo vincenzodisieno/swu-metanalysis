@@ -7,6 +7,7 @@
 import type { InferData, InferVariants } from '@adonisjs/core/types/transformers'
 import type ArticleTransformer from '#transformers/article_transformer'
 import type CardTransformer from '#transformers/card_transformer'
+import type ErrorReportTransformer from '#transformers/error_report_transformer'
 import type FormatChangeTransformer from '#transformers/format_change_transformer'
 import type JobRunTransformer from '#transformers/job_run_transformer'
 import type OrganizerTransformer from '#transformers/organizer_transformer'
@@ -25,6 +26,10 @@ export namespace Data {
   export type Card = InferData<CardTransformer>
   export namespace Card {
     export type Variants = InferVariants<CardTransformer>
+  }
+  export type ErrorReport = InferData<ErrorReportTransformer>
+  export namespace ErrorReport {
+    export type Variants = InferVariants<ErrorReportTransformer>
   }
   export type FormatChange = InferData<FormatChangeTransformer>
   export namespace FormatChange {

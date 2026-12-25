@@ -32,3 +32,13 @@ export const throttleAuth = limiter.define('auth', () =>
 export const throttleRecovery = limiter.define('recovery', () =>
   limiter.allowRequests(10).every('15 minutes')
 )
+
+/**
+ * What a page reports about itself: its counts, and the errors it met.
+ *
+ * A page that fails in a loop, or somebody writing rubbish on purpose, stops here; a
+ * reader who opens ten tabs does not notice.
+ */
+export const throttleUsage = limiter.define('usage', () =>
+  limiter.allowRequests(120).every('1 minute')
+)

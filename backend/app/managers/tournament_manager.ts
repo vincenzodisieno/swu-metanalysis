@@ -84,6 +84,8 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     },
     set: { column: 'tournaments.set', operators: ['eq', 'in'], sortable: true },
     type: { column: 'tournaments.type', operators: ['eq', 'in', 'contains'], sortable: true },
+    // The shop and the town, which is how somebody remembers an event they were at.
+    location: { column: 'tournaments.location', operators: ['contains'] },
     level: {
       column: 'tournaments.type',
       operators: ['eq', 'gte'],

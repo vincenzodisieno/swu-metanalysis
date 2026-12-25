@@ -2,6 +2,7 @@ import { env } from '$env/dynamic/private';
 import { env as publicEnv } from '$env/dynamic/public';
 import { DEFAULT_FORMAT } from '$lib/facets.svelte';
 import { cookieName, getLocale } from '$lib/paraglide/runtime';
+import { describe, ERRORS_URL, plainRoute, recordablePath } from '$lib/usage';
 import { encodeListQuery, LIST_QUERY_PARAM } from '$shared/list_query';
 
 /**
@@ -34,7 +35,9 @@ export const deferred = <T>(work: Promise<T>, onFailure: T): Promise<T> =>
 	work.catch(() => onFailure);
 
 // Read per call, not at module scope: the `$env/dynamic` modules read during
-// the build come back empty.
+// the build come back empty. The internal address comes first because a container
+// cannot reach a port published on its own host, so the public name fails outright
+// whenever this and the proxy share a node.
 const base = () => env.INTERNAL_API_URL || publicEnv.PUBLIC_API_URL;
 
 export type ApiOptions = {
@@ -132,4 +135,32 @@ export function optionsFrom(event: {
 		cookie: event.request.headers.get('cookie'),
 		locale: getLocale() ?? event.cookies.get(cookieName)
 	};
+}
+
+/** A page that failed while being drawn, told to the API: this server keeps no log to read. */
+export async function reportRenderError(
+	error: unknown,
+	event: { route: { id: string | null }; url: URL; request: Request }
+): Promise<void> {
+	const { message, stack } = describe(error);
+	const route = plainRoute(event.route.id);
+	try {
+		await fetch(`${base()}${ERRORS_URL}`, {
+			method: 'POST',
+			headers: {
+				'content-type': 'application/json',
+				'user-agent': event.request.headers.get('user-agent') ?? ''
+			},
+			body: JSON.stringify({
+				source: 'render',
+				message: message.slice(0, 2_000),
+				stack: stack?.slice(0, 20_000),
+				route,
+				path: recordablePath(route, event.url.pathname).slice(0, 300)
+			}),
+			signal: AbortSignal.timeout(5_000)
+		});
+	} catch {
+		// The API may be the very thing that is down; the console has the error already.
+	}
 }

@@ -12,6 +12,82 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [2.0.0] - 2026-12-25
+
+Il sito è stato ridisegnato da capo, pagina per pagina: prima la risposta, poi i
+numeri da cui viene, e tutto leggibile anche dal telefono.
+
+### Aggiunto
+
+- **Esplora i dati.** La pagina per le domande che nessun'altra fa: si sceglie cosa
+  mettere sulle righe e sulle colonne (mazzo, leader, base, carta, avversario,
+  giocatore, settimana, paese, organizzatore, dimensione del torneo e altro) e quale
+  misura leggere. Ci sono otto domande già pronte, il grafico nel tempo e il CSV.
+- **Controlla una lista: un giudizio vero.** Incollando la lista si legge quanto
+  quel mazzo vince contro il campo, quanti pilastri hai, come sono andate le liste
+  quasi uguali alla tua, contro chi parti favorito e quali carte mettere e togliere,
+  ognuna con il motivo. Si può controllare anche una lista già pubblicata, con un
+  tocco.
+- **Panoramica: il formato in sei frasi.** Il più giocato, il più forte, chi lo
+  batte, la scoperta, la trappola, chi sta crescendo. Compaiono solo quando i dati
+  bastano per dirle. Accanto, la **mappa del meta**: in alto i più giocati, a destra
+  chi vince.
+- **Cerca dappertutto.** Mazzi, carte, giocatori, tornei e pagine da una casella
+  sola, anche con Ctrl K.
+- **Prepara un torneo: la giornata.** Per il tuo mazzo si legge quante volte
+  finirebbe con un certo record, in base ai turni. Dal calendario, *Prepara* apre la
+  pagina già impostata per quell'evento.
+- **Confronta periodi**: i confronti più utili sono già pronti, e da *Dove si gioca*
+  si confronta un paese con il resto del mondo.
+- **Decklist con più carte insieme**: si trovano le liste che le giocano tutte.
+- **Giocatori**: i filtri per formato, set e periodo valgono anche nella scheda.
+
+### Cambiato
+
+- **I filtri restano sempre in vista**, con quanti mazzi e tornei contengono, su
+  ogni pagina. Il periodo si sceglie fra scorciatoie, cambiamenti del formato o date.
+- **Il menu è diviso per quello che vuoi fare**: il meta, preparati, l'archivio.
+  Da telefono c'è una barra in basso con le pagine più usate.
+- **Scontri: il colore segue l'attesa.** Le caselle con due match non sono più le più
+  accese: il colore dice quanto lo scontro è netto *e* provato. Le percentuali
+  registrate restano a un tocco.
+- **Andamento**: un grafico solo per i mazzi che scegli e, sotto, tutti gli altri con
+  la loro linea, da ordinare per crescita.
+- **La scheda di un mazzo ha cinque viste**: panoramica, carte, lista consigliata,
+  scontri, liste e piloti.
+- **La pagina di un torneo ha cinque viste**, ognuna con il suo indirizzo: anche il
+  singolo turno si può mandare a qualcuno.
+- **I numeri seguono la lingua**: in italiano la virgola per i decimali e il punto
+  per le migliaia.
+- **Le spiegazioni sono dietro il punto interrogativo** accanto ai titoli, invece che
+  in mezzo alla pagina.
+- **Le novità di una versione non coprono più la pagina**: una riga in fondo allo
+  schermo, da aprire quando vuoi.
+- **Pagine più leggere**: arrivano compresse, e l'andamento di tutto l'archivio pesa
+  un decimo di prima.
+- **Il sito conta le visite** e gli errori, senza cookie e senza sapere chi sei:
+  serve a capire cosa migliorare. La guida dice cosa viene scritto.
+
+### Corretto
+
+- **Decklist**: il filtro sul piazzamento non toglieva niente.
+- **Calendario**: con *Premier* scelto nei filtri risultava vuoto.
+- **Carte con lo stesso nome**: cercando le liste con una carta entravano anche quelle
+  con un'altra carta omonima.
+- **Lingua**: alla prima visita le notizie arrivavano in inglese, la pagina di accesso
+  si apriva in inglese anche venendo dal sito italiano, e i calendari per le date
+  seguivano la lingua del browser.
+- **Accesso**: i tentativi di accesso sbagliati di una persona potevano bloccare
+  anche le altre per qualche minuto.
+- **Aggiornamenti del sito**: quando i dati non rispondevano per un momento, chi era già
+  stato sul sito trovava una pagina di errore ovunque.
+
+### Rimosso
+
+- **La striscia sul weekend in corso** e i riquadri doppi della vecchia home: quello
+  che dicevano è nelle frasi, in *Chi ha vinto nel weekend* e nella pagina
+  *Settimana*.
+
 ## [1.30.2] - 2026-12-11
 
 ### Cambiato

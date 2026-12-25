@@ -9,11 +9,9 @@
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
-	import Card from '$lib/components/common/Card.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
-	import MethodLinks from '$lib/components/common/MethodLinks.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
 	import CardHolding from '$lib/components/cards/CardHolding.svelte';
@@ -21,7 +19,6 @@
 	import CardPrintings from '$lib/components/cards/CardPrintings.svelte';
 	import CardNeighbours from '$lib/components/cards/CardNeighbours.svelte';
 	import WishControl from '$lib/components/cards/WishControl.svelte';
-	import TrendChart from '$lib/components/common/TrendChart.svelte';
 	import { authState } from '$lib/auth.svelte';
 	import { printingsOf, type PrintingOption } from '$lib/collection.svelte';
 	import { ownedClass, ownedState } from '$lib/owned.svelte';
@@ -235,8 +232,8 @@
 {#snippet rulesBox(label: string, body: string | null)}
 	{#if body}
 		<div class="flex flex-col gap-1">
-			<h3 class="text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</h3>
-			<div class="flex flex-col gap-1 text-sm leading-relaxed">
+			<h3 class="text-[0.8125rem] font-medium text-muted-foreground">{label}</h3>
+			<div class="flex flex-col gap-1 leading-relaxed">
 				{#each body.split('\n').filter(Boolean) as line (line)}
 					<p>{line}</p>
 				{/each}
@@ -245,245 +242,192 @@
 	{/if}
 {/snippet}
 
-<div class="flex flex-col gap-6">
+{#snippet versionStrip()}
+	<!-- One button per version, as the catalog has one tile per version, with the count of
+		 every finish together. It scrolls rather than wrapping, so that a card with four prize
+		 tiers does not push a phone sideways. -->
+	<div class="flex gap-2 overflow-x-auto pb-1" role="group" aria-label={m.card_page_versions()}>
+		{#each versions as entry (entry.family)}
+			{@const active = entry.family === current?.family}
+			<button
+				type="button"
+				aria-pressed={active}
+				class="flex w-20 shrink-0 flex-col items-center gap-1 rounded-md border p-1 text-center transition-colors {active
+					? 'border-primary/60 bg-secondary'
+					: 'border-border hover:bg-accent/40'}"
+				onclick={() => chooseVersion(entry.family)}
+			>
+				<img
+					src={entry.lead.frontArt}
+					alt=""
+					decoding="async"
+					class="h-14 w-full rounded object-contain"
+				/>
+				<span class="w-full truncate text-xs font-medium" title={entry.family}>
+					{versionLabel(entry.family)}
+				</span>
+				{#if authState.isAuthenticated && ownedState.ready}
+					{@const count = ownedState.ofFamily(card.id, entry.family)}
+					<span
+						class="rounded border px-1 text-xs font-semibold tabular-nums {ownedClass(count)}"
+						title={m.catalog_owned_count({ count })}
+					>
+						{count}
+					</span>
+				{/if}
+			</button>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet picture()}
+	<div class="flex flex-col gap-2">
+		{#if front}
+			<img
+				src={showBack ? (back ?? front) : front}
+				alt={fullName}
+				class="mx-auto w-full max-w-72 rounded-lg lg:max-w-none"
+			/>
+			{#if back}
+				<Button variant="outline" size="sm" onclick={() => (showBack = !showBack)}>
+					<FlipHorizontal class="size-4" aria-hidden="true" />
+					{showBack ? m.catalog_show_front() : m.catalog_show_back()}
+				</Button>
+			{/if}
+		{:else}
+			<div class="flex aspect-5/7 items-center justify-center rounded-lg bg-muted">
+				<ImageOff class="size-6 text-muted-foreground" aria-hidden="true" />
+			</div>
+		{/if}
+		{#if versions.length > 1}{@render versionStrip()}{/if}
+	</div>
+{/snippet}
+
+{#snippet facts()}
+	<dl class="text-sm">
+		{@render stat(m.catalog_set(), printedSetName)}
+		{@render stat(m.catalog_number(), `${printedIn.set} ${printedIn.number}`)}
+		{@render stat(m.catalog_type(), card.type)}
+		{@render stat(m.catalog_rarity(), current?.lead.rarity ?? card.rarity)}
+		{@render stat(m.catalog_cost(), card.cost)}
+		{@render stat(m.catalog_power(), card.power)}
+		{@render stat(m.catalog_hp(), card.hp)}
+		<!-- An upgrade's two numbers are what it adds to whatever it is attached to, not what
+			 it is worth on its own. -->
+		{@render stat(
+			m.card_page_upgrade(),
+			card.upgradePower === null && card.upgradeHp === null
+				? null
+				: `+${card.upgradePower ?? 0}/+${card.upgradeHp ?? 0}`
+		)}
+		{#if card.aspects.length > 0}
+			<div class="flex justify-between gap-4 border-b border-border py-1.5 last:border-0">
+				<dt class="text-muted-foreground">{m.catalog_aspects()}</dt>
+				<dd class="flex flex-wrap justify-end gap-x-3 gap-y-1 text-right font-medium">
+					{#each card.aspects as aspect (aspect)}
+						<span class="flex items-center gap-1.5">
+							<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(aspect)}"></span>
+							{aspect}
+						</span>
+					{/each}
+				</dd>
+			</div>
+		{/if}
+		{@render stat(m.catalog_arenas(), list(card.arenas))}
+		{@render facetLinks(m.catalog_traits(), card.traits, 'traits')}
+		{@render facetLinks(m.card_page_keywords(), card.keywords, 'keywords')}
+		{@render stat(m.card_page_unique(), card.isUnique ? m.card_page_yes() : null)}
+		{@render facetLinks(m.card_page_artist(), card.artist ? [card.artist] : [], 'artists')}
+	</dl>
+{/snippet}
+
+{#snippet copiesAndPrices()}
+	<!-- The id is where the bar inside lands, so a binder is filled from here card after card
+		 without scrolling back down past the picture. -->
+	<section class="flex min-w-0 scroll-mt-20 flex-col gap-3" id="card-copies">
+		<h2 class="font-display text-lg font-semibold">{m.card_page_prices()}</h2>
+		{#if authState.isAuthenticated}
+			<CardNeighbours cardId={card.id} family={current?.family ?? version} anchor="card-copies" />
+		{/if}
+		<CardPrintings
+			card={{ id: card.id, version: current?.family ?? version }}
+			bind:art={printingArt}
+			bind:owned={holdingVersion}
+		/>
+		{#if authState.isAuthenticated}
+			<CardHolding cardId={card.id} refresh={holdingVersion} />
+			<WishControl cardId={card.id} cardType={card.type} {printings} />
+		{/if}
+	</section>
+{/snippet}
+
+{#snippet inTheMeta()}
+	<section class="flex min-w-0 flex-col gap-4">
+		<h2 class="font-display text-lg font-semibold">{m.card_page_meta()}</h2>
+		<FilterBar {filters} {query} inline />
+		{#if loadError}
+			<p class="rounded-lg border border-border bg-card px-4 py-8 text-destructive">
+				{m.common_error_loading()}
+			</p>
+		{:else if report}
+			<div class="transition-opacity {loading ? 'opacity-60' : ''}">
+				<CardMeta {report} />
+			</div>
+		{:else}
+			<Skeleton class="h-96 w-full" />
+		{/if}
+	</section>
+{/snippet}
+
+<div class="flex flex-col gap-5">
 	<PageTitle
 		title={card.name}
 		subtitle={card.subtitle ?? undefined}
 		back={resolve('/(site)/(public)/cards')}
 		backLabel={m.card_page_back()}
+		help={inDecks
+			? [{ label: m.card_meta_column_delta(), note: m.card_meta_summary_hint(), topic: 'cards' }]
+			: undefined}
 	/>
 
 	<CardNeighbours cardId={card.id} family={current?.family ?? version} keys />
 
-	{#if versions.length > 1}
-		<!-- One button per version, as the catalog has one tile per version, with
-			 the same count the tile carries: every finish of the version together.
-			 The strip scrolls rather than wrapping, so a card with a prestige, a
-			 showcase and four prize tiers does not push a phone sideways. -->
-		<section class="flex flex-col gap-2">
-			<h2 class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-				{m.card_page_versions()}
-			</h2>
-			<div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-				{#each versions as entry (entry.family)}
-					{@const active = entry.family === current?.family}
-					<button
-						type="button"
-						aria-pressed={active}
-						class="flex w-24 shrink-0 flex-col items-center gap-1 rounded-md border p-1.5 text-center transition-colors {active
-							? 'border-primary bg-primary/10'
-							: 'border-border hover:bg-muted'}"
-						onclick={() => chooseVersion(entry.family)}
-					>
-						<img
-							src={entry.lead.frontArt}
-							alt=""
-							decoding="async"
-							class="h-16 w-full rounded object-contain"
-						/>
-						<span class="w-full truncate text-xs font-medium" title={entry.family}>
-							{versionLabel(entry.family)}
-						</span>
-						{#if authState.isAuthenticated && ownedState.ready}
-							{@const count = ownedState.ofFamily(card.id, entry.family)}
-							<span
-								class="rounded border px-1 text-[0.7rem] font-semibold tabular-nums {ownedClass(
-									count
-								)}"
-								title={m.catalog_owned_count({ count })}
-							>
-								{count}
-							</span>
-						{/if}
-					</button>
-				{/each}
-			</div>
-		</section>
-	{/if}
-
-	<Card>
-		<!-- The picture down one side, everything written about the card beside it:
-			 a portrait card is a fifth of a laptop's width and the rest of the row
-			 was empty while the text queued up underneath it. -->
-		<div class="grid gap-4 sm:grid-cols-[minmax(0,15rem)_1fr] sm:gap-6">
-			<div class="flex flex-col gap-2 self-start">
-				{#if front}
-					<img src={showBack ? (back ?? front) : front} alt={fullName} class="w-full rounded" />
-					{#if back}
-						<Button variant="outline" size="sm" onclick={() => (showBack = !showBack)}>
-							<FlipHorizontal class="size-4" aria-hidden="true" />
-							{showBack ? m.catalog_show_front() : m.catalog_show_back()}
-						</Button>
-					{/if}
-				{:else}
-					<div class="flex aspect-5/7 items-center justify-center rounded bg-muted">
-						<ImageOff class="size-6 text-muted-foreground" aria-hidden="true" />
-					</div>
-				{/if}
-			</div>
-
-			<div class="flex min-w-0 flex-col gap-4">
-				{#if card.text || card.deployBox || card.epicAction}
-					<div class="flex flex-col gap-3">
-						{@render rulesBox(m.card_page_text(), card.text)}
-						{@render rulesBox(m.card_page_deploy(), card.deployBox)}
-						{@render rulesBox(m.card_page_epic(), card.epicAction)}
-					</div>
-				{/if}
-
-				<dl class="text-sm">
-					{@render stat(m.catalog_set(), printedSetName)}
-					{@render stat(m.catalog_number(), `${printedIn.set} ${printedIn.number}`)}
-					{@render stat(m.catalog_type(), card.type)}
-					{@render stat(m.catalog_rarity(), current?.lead.rarity ?? card.rarity)}
-					{@render stat(m.catalog_cost(), card.cost)}
-					{@render stat(m.catalog_power(), card.power)}
-					{@render stat(m.catalog_hp(), card.hp)}
-					<!-- An upgrade's own line: the two numbers are what it adds to
-						 whatever it is attached to, not what it is worth on its own. -->
-					{@render stat(
-						m.card_page_upgrade(),
-						card.upgradePower === null && card.upgradeHp === null
-							? null
-							: `+${card.upgradePower ?? 0}/+${card.upgradeHp ?? 0}`
-					)}
-					<!-- The aspects keep their colour here: it is the one field of the
-						 card whose meaning the site encodes as a hue everywhere else. -->
-					{#if card.aspects.length > 0}
-						<div class="flex justify-between gap-4 border-b border-border py-1.5 last:border-0">
-							<dt class="text-muted-foreground">{m.catalog_aspects()}</dt>
-							<dd class="flex flex-wrap justify-end gap-x-3 gap-y-1 text-right font-medium">
-								{#each card.aspects as aspect (aspect)}
-									<span class="flex items-center gap-1.5">
-										<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(aspect)}"></span>
-										{aspect}
-									</span>
-								{/each}
-							</dd>
-						</div>
-					{/if}
-					{@render stat(m.catalog_arenas(), list(card.arenas))}
-					{@render facetLinks(m.catalog_traits(), card.traits, 'traits')}
-					{@render facetLinks(m.card_page_keywords(), card.keywords, 'keywords')}
-					{@render stat(m.card_page_unique(), card.isUnique ? m.card_page_yes() : null)}
-					{@render facetLinks(m.card_page_artist(), card.artist ? [card.artist] : [], 'artists')}
-				</dl>
-			</div>
+	<!-- On a phone in reading order: the card, what it says, how it does, what it costs. -->
+	<div class="grid grid-cols-1 items-start gap-x-8 gap-y-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+		<div class="flex min-w-0 flex-col gap-4 lg:row-span-2">
+			{@render picture()}
+			<div class="hidden lg:block">{@render facts()}</div>
 		</div>
-	</Card>
 
-	{#if card.rules}
-		<Card>
-			{#snippet header()}
-				<h2 class="text-lg font-semibold">{m.card_page_rulings()}</h2>
-			{/snippet}
-			<!-- The publisher's own clarifications, dated by them. Kept apart from
-				 the card's text because they are not printed on it: a reader who has
-				 the card in hand is looking for what changed since. -->
-			<div class="flex flex-col gap-1 text-sm leading-relaxed">
-				{#each card.rules.split('\n').filter(Boolean) as line (line)}
-					<p>{line}</p>
-				{/each}
-			</div>
-		</Card>
-	{/if}
-
-	<!-- The two histories side by side, each exactly half the row. Stacked, each
-		 chart is capped at a readable width and leaves the other half of its card
-		 white - which is a lot of white for two plots that are read together:
-		 what a copy costs, and how much of the field is running it. -->
-	<div class="grid items-start gap-4 lg:grid-cols-2">
-		<!-- The id is where the bar inside lands, so a binder is filled from here
-			 card after card without scrolling back down past the picture. -->
-		<Card class="min-w-0 scroll-mt-20" id="card-copies">
-			{#snippet header()}
-				<h2 class="text-lg font-semibold">{m.card_page_prices()}</h2>
-			{/snippet}
-			<div class="mb-3">
-				<CardNeighbours cardId={card.id} family={current?.family ?? version} anchor="card-copies" />
-			</div>
-			<CardPrintings
-				card={{ id: card.id, version: current?.family ?? version }}
-				bind:art={printingArt}
-				bind:owned={holdingVersion}
-			/>
-			{#if authState.isAuthenticated}
-				<div class="border-t border-border pt-3">
-					<CardHolding cardId={card.id} refresh={holdingVersion} />
+		<div class="flex min-w-0 flex-col gap-6">
+			{#if card.text || card.deployBox || card.epicAction || card.rules}
+				<div class="flex flex-col gap-3">
+					{@render rulesBox(m.card_page_text(), card.text)}
+					{@render rulesBox(m.card_page_deploy(), card.deployBox)}
+					{@render rulesBox(m.card_page_epic(), card.epicAction)}
+					<!-- The publisher's own clarifications: not printed on the card, and what a
+						 reader who has it in hand came for. -->
+					{@render rulesBox(m.card_page_rulings(), card.rules)}
 				</div>
-				<WishControl cardId={card.id} cardType={card.type} {printings} />
 			{/if}
-		</Card>
+			<div class="lg:hidden">{@render facts()}</div>
 
-		{#if inDecks}
-			<Card class="min-w-0">
-				{#snippet header()}
-					<h2 class="text-lg font-semibold">{m.card_meta_trend_title()}</h2>
-				{/snippet}
-				{#if report && report.trend.inclusion.length > 1}
-					<TrendChart
-						wide
-						values={report.trend.inclusion}
-						labels={report.trend.buckets}
-						format={(value) => `${value.toFixed(1)}%`}
-						caption={m.card_meta_trend_axis()}
-					/>
-				{:else if report}
-					<p class="text-sm text-muted-foreground">{m.card_page_trend_empty()}</p>
-				{:else}
-					<Skeleton class="h-40 w-full" rounded="md" />
-				{/if}
-			</Card>
-		{/if}
-	</div>
-
-	{#if inDecks}
-		<div class="flex flex-col gap-4">
-			<h2 class="text-lg font-semibold">{m.card_page_meta()}</h2>
-
-			<FilterBar {filters} {query} />
-
-			<MethodLinks
-				topics={[
-					{ topic: 'cards', label: m.method_topic_cards() },
-					{ topic: 'win', label: m.meta_win_rate() },
-					{ topic: 'sample', label: m.method_topic_sample() }
-				]}
-			/>
-
-			{#if loadError}
-				<p class="text-sm text-destructive">{m.common_error_loading()}</p>
-			{:else if report}
-				<CardMeta {report} {loading} {loadError} charts={false} />
-			{:else}
-				<Card>
-					<div class="flex flex-col gap-3">
-						<Skeleton class="h-3 w-40" />
-						<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-							{#each { length: 4 }, cell (cell)}
-								<div class="flex flex-col gap-1.5">
-									<Skeleton class="h-2.5 w-2/3" />
-									<Skeleton class="h-5 w-1/2" />
-									<Skeleton class="h-2.5 w-3/4" />
-								</div>
-							{/each}
-						</div>
-					</div>
-				</Card>
+			{#if inDecks}
+				{@render inTheMeta()}
+			{:else if card.type === 'Leader'}
+				<!-- A leader is not a slot in a list, it is the deck: how it does is said by the
+					 archetypes it heads. -->
+				<div>
+					<Button
+						variant="outline"
+						href="{resolve('/(site)/(public)/meta')}/{encodeURIComponent(card.name)}"
+					>
+						{m.card_page_leader_link({ leader: card.name })}
+					</Button>
+				</div>
 			{/if}
+
+			{@render copiesAndPrices()}
 		</div>
-	{:else if card.type === 'Leader'}
-		<!-- A leader is not a slot in a list, it is the deck: what there is to say
-			 about how it performs is said by the archetypes it heads. -->
-		<p class="text-sm text-muted-foreground">
-			{m.card_page_leader_hint()}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the leader page takes the name as a path segment -->
-			<a
-				href="{resolve('/(site)/(public)/meta')}/{encodeURIComponent(card.name)}"
-				class="text-primary hover:underline"
-			>
-				{m.card_page_leader_link({ leader: card.name })}
-			</a>
-		</p>
-	{/if}
+	</div>
 </div>

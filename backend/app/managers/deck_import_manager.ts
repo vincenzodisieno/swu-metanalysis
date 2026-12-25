@@ -1,5 +1,9 @@
 import Card from '#models/card'
-import MetaManager, { type MatchupArchetype } from '#managers/meta_manager'
+import MetaManager from '#managers/meta_manager'
+import DeckVerdictManager, {
+  type DeckVerdict,
+  type ListedCard,
+} from '#managers/deck_verdict_manager'
 import CardManager from '#managers/card_manager'
 import { serializeCard, type EntryCardEntry } from '#managers/entry_manager'
 import { evaluateCards, MAX_COPIES, PILLAR_INCLUSION } from '#managers/deck_suggestion'
@@ -56,16 +60,14 @@ export type DeckAnalysis = {
   mainSize: number
   /** What nearly every list of the archetype runs and this one does not. */
   missingPillars: { name: string; card: CardSummary | null; inclusion: number; typical: number }[]
-  matchups: { best: MatchupArchetype[]; worst: MatchupArchetype[] } | null
+  /** Whether the list is ready for the scope's meta; null with nothing to judge it by. */
+  verdict: DeckVerdict | null
   problems: DeckProblem[]
   unresolved: string[]
   swudb: SwudbDeck
   /** The list as names and counts, which is what is stored and what is exported. */
   parsed: ParsedDeck
 }
-
-/** A matchup needs a few matches before its rate says something about it. */
-const MATCHUP_FLOOR = 5
 
 const label = (card: Card) => (card.subtitle ? `${card.name} | ${card.subtitle}` : card.name)
 
@@ -208,13 +210,22 @@ export default class DeckImportManager {
     if ([...copies.values()].some((count) => count > MAX_COPIES)) problems.push('too_many_copies')
     if (unresolved.length > 0) problems.push('unresolved')
 
-    let matchups: DeckAnalysis['matchups'] = null
-    if (known && leaderLabel && baseLabel) {
-      const all = await meta.getDeckMatchups(leaderLabel, baseLabel, scope)
-      const rows = all.filter((row) => row.matches >= MATCHUP_FLOOR)
-      const byRate = [...rows].sort((a, b) => b.winPercentage - a.winPercentage)
-      matchups = { best: byRate.slice(0, 4), worst: byRate.slice(-4).reverse() }
-    }
+    const listed: ListedCard[] = main.flatMap((slot) => {
+      const card = cardOf(slot)
+      return card ? [{ name: label(card), key: card.key, quantity: slot.quantity }] : []
+    })
+    const verdict =
+      known && leaderLabel && baseLabel
+        ? await new DeckVerdictManager().judge({
+            leader: leaderLabel,
+            base: baseLabel,
+            filters: scope,
+            main: listed,
+            mainSize,
+            evaluated: evaluated.main,
+            archetypeLists: known.baseline.decks,
+          })
+        : null
 
     const entries = (slots: ImportedSlot[]) =>
       slots.flatMap((slot) => (slot.swudbId ? [{ id: slot.swudbId, count: slot.quantity }] : []))
@@ -255,7 +266,7 @@ export default class DeckImportManager {
           typical: card.quantity,
         }
       }),
-      matchups,
+      verdict,
       problems,
       unresolved,
       swudb: {

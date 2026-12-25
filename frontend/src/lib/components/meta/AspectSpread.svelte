@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { aspectDot } from '$lib/aspects';
 	import { m } from '$lib/paraglide/messages';
+	import { decimal } from '$lib/figures';
 
 	interface Props {
 		/**
@@ -52,8 +53,7 @@
 	const share = (copies: number) => (spread.total > 0 ? (copies / spread.total) * 100 : 0);
 
 	/** Whole copies read as whole; an archetype's average keeps one decimal. */
-	const copies = (value: number) =>
-		Number.isInteger(value) ? String(value) : value.toFixed(1).replace('.', ',');
+	const copies = (value: number) => (Number.isInteger(value) ? String(value) : decimal(value));
 </script>
 
 {#if spread.total > 0}

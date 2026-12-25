@@ -3,7 +3,7 @@
 	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import type { CardType } from '$lib/cards.svelte';
-	import { money } from '$lib/wishlist';
+	import { money } from '$lib/figures';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';

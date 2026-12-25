@@ -129,8 +129,8 @@
 
 	function preview(loan: Loan, event: MouseEvent) {
 		if (pointerState.coarse || !loan.card) return;
-		cardPreviewState.showArt(
-			{ front: loan.card.frontArt, back: loan.card.backArt, name: loan.card.name },
+		cardPreviewState.show(
+			{ name: loan.card.name, art: { front: loan.card.frontArt, back: loan.card.backArt } },
 			event.clientX,
 			event.clientY
 		);

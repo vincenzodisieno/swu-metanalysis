@@ -1,6 +1,7 @@
 import { m } from '$lib/paraglide/messages';
 import { dataset } from '$lib/server/structured-data';
 import { apiGet, buildsDocument, defaultQuery, optionsFrom } from '$lib/server/api';
+import { MATRIX_LIMIT } from '$shared/meta';
 import type { Registry } from '$api-registry/schema';
 import type { PageServerLoad } from './$types';
 
@@ -19,7 +20,10 @@ export const load: PageServerLoad = async (event) => {
 	if (!buildsDocument(event)) return { q: null, report: null, meta, jsonLd };
 
 	const q = await defaultQuery(event.url, options);
-	const report = await apiGet<Report>('meta/matchups', { ...options, query: { q } });
+	const report = await apiGet<Report>('meta/matchups', {
+		...options,
+		query: { q, limit: String(MATRIX_LIMIT) }
+	});
 
 	return { q, report, meta, jsonLd };
 };

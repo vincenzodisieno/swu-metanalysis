@@ -32,6 +32,7 @@
 	import CatalogFilters from '$lib/components/cards/CatalogFilters.svelte';
 	import CollectionBar from '$lib/components/cards/CollectionBar.svelte';
 	import LoansPanel from '$lib/components/cards/LoansPanel.svelte';
+	import { money } from '$lib/figures';
 
 	type CatalogSet = { code: string; name: string | null; mainSet: boolean };
 
@@ -185,13 +186,6 @@
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the current URL with its own parameters changed, not a route to resolve
 		untrack(() => replaceState(next, page.state));
 	});
-
-	function money(price: { amount: number; currency: string }): string {
-		return new Intl.NumberFormat(undefined, {
-			style: 'currency',
-			currency: price.currency
-		}).format(price.amount);
-	}
 
 	// A filter change is a different list, not more of the same one, so the
 	// accumulated pages are dropped rather than appended to.
@@ -387,8 +381,8 @@
 
 	function preview(card: CatalogCard, event: MouseEvent) {
 		if (pointerState.coarse) return;
-		cardPreviewState.showArt(
-			{ front: card.frontArt, back: card.backArt, name: fullName(card) },
+		cardPreviewState.show(
+			{ name: fullName(card), art: { front: card.frontArt, back: card.backArt } },
 			event.clientX,
 			event.clientY
 		);
@@ -496,9 +490,13 @@
 	<!-- items-start, and no aspect ratio on the art: leaders and bases are printed
 		 landscape while units and events are portrait, so a fixed box would
 		 letterbox half the catalog. -->
-	<div class="lg:grid lg:grid-cols-[minmax(0,1fr)_10rem] lg:items-start lg:gap-4">
+	<div
+		class={parts.length > 0
+			? 'lg:grid lg:grid-cols-[minmax(0,1fr)_10rem] lg:items-start lg:gap-4'
+			: ''}
+	>
 		<div
-			class="grid grid-cols-2 items-start gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+			class="grid grid-cols-2 items-start gap-3 sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]"
 		>
 			<!-- Keyed with the heading too: a prize two event kits handed out is listed
 			 under each of them. -->
@@ -539,7 +537,7 @@
 								!pointerState.coarse && cardPreviewState.move(event.clientX, event.clientY)}
 							onmouseleave={() => !pointerState.coarse && cardPreviewState.hide()}
 						/>
-						<span class="truncate text-xs font-medium" title={fullName(card)}>{card.name}</span>
+						<span class="truncate text-sm font-medium" title={fullName(card)}>{card.name}</span>
 					</a>
 					<!-- The count sits in the text row, not over the art, and counts this
 					 version: a Weekly Play tile answers for the promo, not the card. -->

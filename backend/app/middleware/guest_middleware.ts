@@ -3,9 +3,9 @@ import type { NextFn } from '@adonisjs/core/types/http'
 
 export const GUEST_READONLY_CODE = 'E_GUEST_READONLY'
 
-/** Reading, plus the one write a guest must be able to make: leaving. */
+/** Reading, plus leaving, and what the page itself says about how it is doing. */
 const ALLOWED = new Set(['GET', 'HEAD', 'OPTIONS'])
-const ALLOWED_PATHS = new Set(['/api/v1/account/logout'])
+const ALLOWED_PATHS = new Set(['/api/v1/account/logout', '/api/v1/usage', '/api/v1/usage/errors'])
 
 /**
  * The guest account may read the site and change nothing in it.

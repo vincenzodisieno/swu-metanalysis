@@ -143,6 +143,16 @@ export interface ApiDefinition {
       archetype: typeof routes['weeks.weekly.archetype']
     }
   }
+  search: {
+    search: {
+      index: typeof routes['search.search.index']
+    }
+  }
+  explore: {
+    explore: {
+      index: typeof routes['explore.explore.index']
+    }
+  }
   cards: {
     cards: {
       art: typeof routes['cards.cards.art']
@@ -256,6 +266,17 @@ export interface ApiDefinition {
       store: typeof routes['loans.loans.store']
       update: typeof routes['loans.loans.update']
       returned: typeof routes['loans.loans.returned']
+    }
+  }
+  usage: {
+    usage: {
+      store: typeof routes['usage.usage.store']
+      index: typeof routes['usage.usage.index']
+    }
+    errorReports: {
+      store: typeof routes['usage.error_reports.store']
+      index: typeof routes['usage.error_reports.index']
+      resolve: typeof routes['usage.error_reports.resolve']
     }
   }
   signIns: {

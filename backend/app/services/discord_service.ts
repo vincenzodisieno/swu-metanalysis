@@ -1,5 +1,6 @@
 import logger from '@adonisjs/core/services/logger'
 import env from '#start/env'
+import type { UsageReport } from '#managers/usage_manager'
 import {
   RELEASE_FALLBACK_LOCALE,
   RELEASE_LOCALES,
@@ -298,5 +299,88 @@ export async function announceJobFailures(runs: JobFailureAlert[]): Promise<bool
   }
 
   logger.info({ runs: runs.map((run) => run.id) }, 'posted failed jobs to Discord')
+  return true
+}
+
+export type SiteReport = {
+  errors: {
+    source: string
+    message: string
+    route: string | null
+    occurrences: number
+  }[]
+  /** Only on the days the visits are worth a line. */
+  usage: UsageReport | null
+}
+
+/** The rest is on the page: a post is a reason to open it, not a replacement. */
+const ERRORS_IN_A_POST = 8
+const SITE_ERROR_LIMIT = 200
+
+const SOURCE_NAMES: Record<string, string> = {
+  browser: 'nel browser',
+  render: 'nel disegnare la pagina',
+  api: "nell'API",
+}
+
+/** Exported for its test, like the other texts of this file. */
+export function siteReportDescription({ errors, usage }: SiteReport): string {
+  const lines: string[] = []
+
+  if (errors.length > 0) {
+    lines.push(`**${errors.length === 1 ? 'Un errore nuovo' : `${errors.length} errori nuovi`}**`)
+    for (const error of errors.slice(0, ERRORS_IN_A_POST)) {
+      const where = [SOURCE_NAMES[error.source] ?? error.source, error.route].filter(Boolean)
+      const message = clip(error.message.replaceAll('`', "'"), SITE_ERROR_LIMIT)
+      const times = error.occurrences === 1 ? 'una volta' : `${error.occurrences} volte`
+      lines.push(`- \`${message}\` · ${where.join(', ')} · ${times}`)
+    }
+    if (errors.length > ERRORS_IN_A_POST) {
+      lines.push(`- e altri ${errors.length - ERRORS_IN_A_POST}`)
+    }
+  }
+
+  if (usage) {
+    const { totals, previous, pages } = usage
+    if (lines.length > 0) lines.push('')
+    lines.push(
+      `**Ultimi sette giorni**: ${totals.visitors} visite (${previous.visitors} la settimana prima), ` +
+        `${totals.views} pagine aperte, ${totals.phone}% da telefono`
+    )
+    if (pages.length > 0) {
+      const most = pages.slice(0, 5).map((page) => `\`${page.route}\` ${page.visitors}`)
+      lines.push(`Le pagine più viste: ${most.join(' · ')}`)
+    }
+  }
+
+  return lines.join('\n').slice(0, DESCRIPTION_LIMIT)
+}
+
+/** Posts the morning report to the admin channel, or does nothing: no channel, no news. */
+export async function announceSiteReport(report: SiteReport): Promise<boolean> {
+  const webhook = env.get('DISCORD_ADMIN_WEBHOOK_URL')
+  const description = siteReportDescription(report)
+  if (!webhook || description === '') return false
+
+  const site = env.get('FRONTEND_URL') ?? env.get('APP_URL')
+  const response = await fetch(webhook, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      embeds: [
+        {
+          title: 'Come sta il sito',
+          url: site ? `${site.replace(/\/$/, '')}/usage` : undefined,
+          description,
+          color: report.errors.length > 0 ? ALERT_COLOR : EMBED_COLOR,
+        },
+      ],
+    }),
+    signal: AbortSignal.timeout(15_000),
+  })
+
+  if (!response.ok) {
+    throw new Error(`Discord refused the site report: HTTP ${response.status}`)
+  }
   return true
 }

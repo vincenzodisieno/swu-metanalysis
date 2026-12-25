@@ -38,6 +38,13 @@ function write(key: string, value: unknown) {
 	}
 }
 
+/** The width and the labels follow this attribute in CSS; app.html sets it on load. */
+function paint(open: boolean) {
+	if (!browser) return;
+	if (open) document.documentElement.removeAttribute('data-sidebar');
+	else document.documentElement.setAttribute('data-sidebar', 'folded');
+}
+
 function createSidebarState() {
 	let open = $state(read<boolean>(OPEN_KEY, true));
 	let groups = $state(read<string[]>(GROUPS_KEY, []));
@@ -48,12 +55,14 @@ function createSidebarState() {
 		},
 		toggle() {
 			open = !open;
+			paint(open);
 			write(OPEN_KEY, open);
 		},
 		/** Opened by the caller when a collapsed column needs to show a label. */
 		show() {
 			if (open) return;
 			open = true;
+			paint(true);
 			write(OPEN_KEY, true);
 		},
 		expanded(key: string) {

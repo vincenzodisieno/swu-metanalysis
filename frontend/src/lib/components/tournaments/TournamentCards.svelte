@@ -2,11 +2,11 @@
 	import { untrack } from 'svelte';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
-	import { resolve } from '$lib/paths';
-	import CardImage from '$lib/components/common/CardImage.svelte';
-	import CardName from '$lib/components/common/CardName.svelte';
+	import StateMessage from '$lib/components/common/StateMessage.svelte';
+	import CardRows, { type CardFigure } from '$lib/components/home/CardRows.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import type { Registry } from '$api-registry/schema';
+	import { decimal, percent, signed } from '$lib/figures';
 
 	type Report = Registry['tournaments.tournaments.cards']['types']['response']['data'];
 	type Row = Report['mostPlayed'][number];
@@ -35,88 +35,74 @@
 		});
 	});
 
-	const pct = (value: number) => `${value.toFixed(0)}%`;
-	const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(0)}`;
+	const groups = $derived.by(() => {
+		if (!report) return [];
+		const played = report.mostPlayed.map((row) =>
+			figureOf(
+				row,
+				m.tournament_cards_copies({ decks: row.decks, copies: decimal(row.averageCopies) })
+			)
+		);
+		const own = report.standOut.map((row) =>
+			figureOf(
+				row,
+				m.tournament_cards_versus_field({
+					field: decimal(row.fieldInclusion ?? 0, 0),
+					delta: signed(row.delta ?? 0, 0)
+				})
+			)
+		);
+		return [
+			{
+				title: m.tournament_cards_stand_out(),
+				note: m.tournament_cards_stand_out_hint({
+					set: report.field.set ?? '—',
+					decks: report.fieldDecks
+				}),
+				cards: own
+			},
+			{
+				title: m.tournament_cards_most_played(),
+				note: m.tournament_cards_most_played_hint({ decks: report.decks }),
+				cards: played
+			}
+		];
+	});
+
+	const figureOf = (row: Row, detail: string): CardFigure => ({
+		id: row.cardId,
+		name: row.name,
+		detail,
+		figure: percent(row.inclusion, 0)
+	});
 </script>
 
-{#snippet cardRow(row: Row, detail: string)}
-	<li class="flex min-w-0 items-center gap-2 py-1.5 text-sm">
-		<CardImage name={row.name} class="h-12 w-9 shrink-0 rounded bg-muted" />
-		<span class="flex min-w-0 flex-1 flex-col leading-tight">
-			{#if row.cardId === null}
-				<CardName name={row.name} />
-			{:else}
-				<a
-					href={resolve('/(site)/(public)/cards/[id]', { id: String(row.cardId) })}
-					class="min-w-0 truncate hover:underline"
-				>
-					<CardName name={row.name} />
-				</a>
-			{/if}
-			<span class="truncate text-xs text-muted-foreground tabular-nums">{detail}</span>
-		</span>
-		<span class="w-12 shrink-0 text-right font-semibold tabular-nums">{pct(row.inclusion)}</span>
-	</li>
-{/snippet}
-
 {#if loadError}
-	<p class="text-sm text-destructive">{m.common_error_loading()}</p>
-{:else if report === null}
-	<div class="grid gap-4 lg:grid-cols-2">
-		{#each { length: 2 }, block (block)}
-			<Skeleton class="h-72 w-full" rounded="md" />
-		{/each}
+	<StateMessage state="error" />
+{:else if report?.decks === 0}
+	<p class="rounded-lg border border-border bg-card px-4 py-8 text-muted-foreground">
+		{m.tournament_cards_empty()}
+	</p>
+{:else if !report}
+	<div class="grid gap-6 lg:grid-cols-2">
+		<Skeleton class="h-96 w-full" rounded="md" />
+		<Skeleton class="h-96 w-full" rounded="md" />
 	</div>
-{:else if report.decks === 0}
-	<p class="text-sm text-muted-foreground">{m.tournament_cards_empty()}</p>
 {:else}
 	<!-- items-start: the two lists are not the same length, and stretching the
 		 shorter one to the taller leaves a column of empty card. -->
 	<div class="grid items-start gap-6 lg:grid-cols-2">
-		<div class="flex min-w-0 flex-col gap-2">
-			<h3 class="text-sm font-medium">{m.tournament_cards_most_played()}</h3>
-			<p class="text-xs text-muted-foreground">
-				{m.tournament_cards_most_played_hint({ decks: report.decks })}
-			</p>
-			<ul class="flex flex-col divide-y divide-border/60">
-				{#each report.mostPlayed as row (row.name)}
-					{@render cardRow(
-						row,
-						m.tournament_cards_copies({
-							decks: row.decks,
-							copies: row.averageCopies.toFixed(1)
-						})
-					)}
-				{/each}
-			</ul>
-		</div>
-
-		<div class="flex min-w-0 flex-col gap-2">
-			<h3 class="text-sm font-medium">{m.tournament_cards_stand_out()}</h3>
-			<!-- The half worth opening the page for: the same cards read against the
-				 field this event belongs to, so what the room brought that the format
-				 does not is the thing on screen. -->
-			<p class="text-xs text-muted-foreground">
-				{m.tournament_cards_stand_out_hint({
-					set: report.field.set ?? '—',
-					decks: report.fieldDecks
-				})}
-			</p>
-			{#if report.standOut.length === 0}
-				<p class="text-sm text-muted-foreground">{m.tournament_cards_stand_out_none()}</p>
-			{:else}
-				<ul class="flex flex-col divide-y divide-border/60">
-					{#each report.standOut as row (row.name)}
-						{@render cardRow(
-							row,
-							m.tournament_cards_versus_field({
-								field: (row.fieldInclusion ?? 0).toFixed(0),
-								delta: signed(row.delta ?? 0)
-							})
-						)}
-					{/each}
-				</ul>
-			{/if}
-		</div>
+		{#each groups as group (group.title)}
+			<section class="flex min-w-0 flex-col gap-2">
+				<div>
+					<h2 class="font-display text-lg font-semibold">{group.title}</h2>
+					<p class="text-sm text-pretty text-muted-foreground">{group.note}</p>
+				</div>
+				<CardRows
+					groups={[{ title: '', cards: group.cards }]}
+					empty={m.tournament_cards_stand_out_none()}
+				/>
+			</section>
+		{/each}
 	</div>
 {/if}

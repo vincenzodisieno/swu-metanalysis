@@ -148,6 +148,13 @@ services:
         - traefik.http.routers.backend-${STACK}-samesite.entrypoints=websecure
         - traefik.http.routers.backend-${STACK}-samesite.priority=100
         - traefik.http.routers.backend-${STACK}-samesite.service=backend-${STACK}
+        # The answers are JSON tables, up to a few megabytes for the whole archive,
+        # and they shrink about tenfold: on a phone that is the wait itself. The
+        # live job updates are left alone, or the proxy would hold them back to
+        # fill a compressed block.
+        - traefik.http.middlewares.compress-backend-${STACK}.compress.excludedcontenttypes=text/event-stream
+        - traefik.http.routers.backend-${STACK}.middlewares=compress-backend-${STACK}
+        - traefik.http.routers.backend-${STACK}-samesite.middlewares=compress-backend-${STACK}
 
   frontend:
     image: ${IMAGE_REPO}-frontend:latest
@@ -181,6 +188,10 @@ services:
         - traefik.http.routers.frontend-${STACK}.entrypoints=websecure
         # Below the backend's same-site router, which claims /api on this host.
         - traefik.http.routers.frontend-${STACK}.priority=1
+        # The scripts and styles are compressed at build time; the pages are not,
+        # and one carries its whole table.
+        - traefik.http.middlewares.compress-frontend-${STACK}.compress=true
+        - traefik.http.routers.frontend-${STACK}.middlewares=compress-frontend-${STACK}
 
   # The scraping worker. One job at a time, one worker per machine, because a
   # Melee import holds a Chromium of about two gigabytes and these nodes have

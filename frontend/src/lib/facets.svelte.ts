@@ -220,6 +220,8 @@ export function tournamentFilters(query?: ListQueryState): FilterDescriptor[] {
 		{
 			field: 'format',
 			label: m.filter_format(),
+			anyLabel: m.filter_any_format(),
+			pinned: true,
 			type: 'autocomplete',
 			options: facetsState.formats,
 			clears: ['set', 'date']
@@ -227,6 +229,8 @@ export function tournamentFilters(query?: ListQueryState): FilterDescriptor[] {
 		{
 			field: 'set',
 			label: m.filter_set(),
+			anyLabel: m.filter_any_set(),
+			pinned: true,
 			type: 'autocomplete',
 			options: facetsState.setsFor(format),
 			clears: ['date']
@@ -235,6 +239,7 @@ export function tournamentFilters(query?: ListQueryState): FilterDescriptor[] {
 			key: 'period',
 			field: 'date',
 			label: m.filter_period(),
+			pinned: true,
 			type: 'period',
 			// Each "since" right after the stretch it starts with, in play order.
 			options: [

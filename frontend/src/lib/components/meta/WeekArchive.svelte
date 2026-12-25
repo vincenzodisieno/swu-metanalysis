@@ -2,16 +2,11 @@
 	import { resolve } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { formatDate } from '$lib/utils';
-	import Card from '$lib/components/common/Card.svelte';
 	import type { WeekEntry } from '$lib/server/weekly';
 
 	/**
-	 * Every week on record, newest first.
-	 *
-	 * The archive is the half of a weekly report that compounds: one page a week
-	 * that never goes stale, each with its own address, each about a weekend
-	 * somebody may still be searching for months later. swumetastats keeps eighty
-	 * of them and they are most of what a search engine has to index there.
+	 * Every week on record, newest first. A page a week that never goes stale, each about a
+	 * weekend somebody may still be searching for months later.
 	 */
 	interface Props {
 		weeks: WeekEntry[];
@@ -23,30 +18,30 @@
 </script>
 
 {#if weeks.length > 0}
-	<Card>
-		<div class="flex flex-col gap-3">
-			<h2 class="text-base font-semibold">{m.weekly_archive()}</h2>
-			<ul class="scrollbar-visible flex max-h-80 flex-col divide-y divide-border overflow-y-auto">
-				{#each weeks as week (week.week)}
-					<li>
-						<a
-							class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-1 py-2 text-sm hover:bg-accent/50 {week.week ===
-							current
-								? 'font-medium text-primary'
-								: ''}"
-							href={resolve('/(site)/(public)/weekly/[week]', { week: week.week })}
-							aria-current={week.week === current ? 'page' : undefined}
-						>
-							<span class="min-w-0 flex-1 truncate">
-								{m.weekly_week_of({ weekend: formatDate(week.weekend) })}
-							</span>
-							<span class="shrink-0 text-xs text-muted-foreground tabular-nums">
-								{m.weekly_archive_counts({ events: week.tournaments, entries: week.entries })}
-							</span>
-						</a>
-					</li>
-				{/each}
-			</ul>
-		</div>
-	</Card>
+	<section class="flex flex-col gap-2">
+		<h2 class="font-display text-lg font-semibold">{m.weekly_archive()}</h2>
+		<ul
+			class="scrollbar-visible max-h-80 divide-y divide-border/60 overflow-y-auto rounded-lg border border-border bg-card"
+		>
+			{#each weeks as week (week.week)}
+				<li>
+					<a
+						class="flex min-h-10 flex-wrap items-center gap-x-3 px-3 py-1.5 text-sm hover:bg-accent/40 {week.week ===
+						current
+							? 'font-semibold text-primary'
+							: ''}"
+						href={resolve('/(site)/(public)/weekly/[week]', { week: week.week })}
+						aria-current={week.week === current ? 'page' : undefined}
+					>
+						<span class="min-w-0 flex-1 truncate">
+							{m.weekly_week_of({ weekend: formatDate(week.weekend) })}
+						</span>
+						<span class="shrink-0 text-muted-foreground tabular-nums">
+							{m.weekly_archive_counts({ events: week.tournaments, entries: week.entries })}
+						</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+	</section>
 {/if}

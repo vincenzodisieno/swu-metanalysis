@@ -21,7 +21,7 @@
 </script>
 
 <div class="flex flex-col gap-6">
-	<PageTitle title={m.catalog_title()} subtitle={m.catalog_subtitle()} />
+	<PageTitle title={m.catalog_title()} />
 
 	<CardCatalog bind:this={catalog} seed={server.seed} seedSets={server.sets} />
 </div>

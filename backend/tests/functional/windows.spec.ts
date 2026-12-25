@@ -3,6 +3,7 @@ import { DateTime } from 'luxon'
 import Tournament from '#models/tournament'
 import Player from '#models/player'
 import Entry from '#models/entry'
+import FormatChange from '#models/format_change'
 
 const COUNTRY = 'Windowland'
 
@@ -66,7 +67,8 @@ test.group('Time windows', () => {
 
     assert.deepEqual(
       windows.map((row) => row.id),
-      ['week', 'month', 'period', 'set', 'all']
+      ['all', 'week', 'month'],
+      'no set in the scope, so no period to cut it into'
     )
     assert.equal(of('week').entries, 1, 'only the recent event is inside seven days')
     assert.equal(of('all').entries, 2)
@@ -74,6 +76,33 @@ test.group('Time windows', () => {
     // be the bug the period filter had.
     assert.isNotNull(of('week').from)
     assert.isNull(of('all').from)
+  })
+
+  test('keeps the set the reader is in, and counts each of its periods', async ({
+    client,
+    assert,
+  }) => {
+    await seed()
+    await FormatChange.create({
+      format: 'Premier',
+      cardName: 'Windowland Ban',
+      kind: 'ban',
+      effectiveOn: DateTime.now().minus({ days: 30 }),
+    })
+
+    const scoped = JSON.parse(q().q)
+    scoped.filters.push({ field: 'set', operator: 'eq', value: 'ASH' })
+    const response = await client.get('/api/v1/meta/windows').qs({ q: JSON.stringify(scoped) })
+    response.assertStatus(200)
+
+    const windows = response.body().data as { id: string; entries: number }[]
+    const periods = windows.filter((row) => row.id.startsWith('Premier|ASH|'))
+    assert.isAtLeast(periods.length, 2)
+    assert.equal(
+      periods.reduce((sum, row) => sum + row.entries, 0),
+      windows.find((row) => row.id === 'all')!.entries,
+      'the periods of a set split it without losing a deck'
+    )
   })
 
   test('a scope with nothing in it counts nothing, rather than everything', async ({

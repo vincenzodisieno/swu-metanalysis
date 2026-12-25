@@ -39,13 +39,12 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
 	import { resolve } from '$lib/paths';
-	import { aspectDot } from '$lib/aspects';
-	import CardImage from '$lib/components/common/CardImage.svelte';
+	import { leaderParts } from '$lib/archetype';
+	import DeckName from '$lib/components/common/DeckName.svelte';
 	import type { Registry } from '$api-registry/schema';
 
 	type Tournament = Registry['tournaments.tournaments.show']['types']['response']['data'];
 	type Round = NonNullable<Tournament['rounds']>[number];
-	type Match = Round['matches'][number];
 	type Entry = Tournament['entries'][number];
 
 	interface Props {
@@ -61,31 +60,38 @@
 	const realMatches = (round: Round) => round.matches.filter((match) => match.original);
 </script>
 
-{#snippet side(entry: Entry | undefined, won: boolean, score: string | null)}
+{#snippet side(entry: Entry | undefined, won: boolean, score: number)}
 	<div
-		class="flex min-w-0 items-center gap-2 px-2 py-1.5 {won
-			? 'bg-success/10 font-medium'
+		class="flex min-w-0 items-center gap-2.5 px-2.5 py-1.5 {won
+			? 'bg-success/10'
 			: 'text-muted-foreground'}"
 	>
 		{#if entry}
-			<!-- Only where the deck is known: on a Limited event, and on any list
-				 nobody published, the leader is the word "Unknown" and a picture
-				 frame around it says less than the space it takes. -->
+			<!-- Only where the deck is known: on a Limited event, and on any list nobody
+				 published, the leader is the word "Unknown". -->
 			{#if entry.leader !== 'Unknown'}
-				<CardImage name={entry.leader} type="Leader" class="h-8 w-12 shrink-0 rounded bg-muted" />
+				<DeckName
+					leader={entry.leader}
+					base={entry.base}
+					aspect={entry.aspect}
+					text={false}
+					class="shrink-0"
+				/>
 			{/if}
 			<span class="flex min-w-0 flex-1 flex-col leading-tight">
 				<a
 					href={resolve('/(site)/(public)/entries/[id]', { id: String(entry.id) })}
-					class="min-w-0 truncate text-sm hover:underline"
+					class="min-w-0 truncate text-sm hover:underline {won ? 'font-semibold' : ''}"
 					title={entry.playerName}
 				>
 					{entry.playerName}
 				</a>
 				{#if entry.leader !== 'Unknown'}
-					<span class="flex min-w-0 items-center gap-1 text-xs">
-						<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(entry.aspect)}"></span>
-						<span class="truncate" title="{entry.leader} · {entry.base}">{entry.leader}</span>
+					<span
+						class="truncate text-xs text-muted-foreground"
+						title="{entry.leader} · {entry.base}"
+					>
+						{leaderParts(entry.leader).character} · {entry.base}
 					</span>
 				{/if}
 			</span>
@@ -94,43 +100,39 @@
 				 when whoever stood in it is not. -->
 			<span class="flex-1 truncate text-sm">{m.tournament_bracket_bye()}</span>
 		{/if}
-		{#if score}
-			<span class="shrink-0 text-sm tabular-nums">{score}</span>
-		{/if}
+		<span class="shrink-0 font-semibold tabular-nums">{score}</span>
 	</div>
 {/snippet}
 
-{#snippet node(match: Match)}
-	{@const player = entryById.get(match.entryId ?? -1)}
-	{@const opponent = entryById.get(match.opponentEntryId ?? -1)}
-	<div class="w-64 shrink-0 divide-y divide-border overflow-hidden rounded-lg border border-border">
-		{@render side(player, match.winner === 'player', String(match.wins))}
-		{@render side(opponent, match.winner === 'opponent', String(match.losses))}
-	</div>
-{/snippet}
-
-<div class="flex flex-col gap-3">
-	<p class="text-sm text-muted-foreground">{m.tournament_bracket_hint()}</p>
-
-	<!-- The bracket scrolls inside itself rather than shrinking: three columns of
-		 two names do not fit a phone at any type size that can still be read, and
-		 a bracket read one column at a time is still a bracket. -->
-	<div class="-mx-1 overflow-x-auto px-1 pb-2">
-		<div class="flex min-w-max items-stretch gap-6">
-			{#each rounds as round (round.id)}
-				<div class="flex flex-col gap-2">
-					<h3 class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-						{round.name}
-					</h3>
-					<!-- Centred against the column before it, so the pairs of one round
-						 sit either side of the match they feed. -->
-					<div class="flex flex-1 flex-col justify-around gap-4">
-						{#each realMatches(round) as match (match.id)}
-							{@render node(match)}
-						{/each}
-					</div>
+<!-- The bracket scrolls inside itself rather than shrinking: three columns of two names
+	 do not fit a phone at any size that can still be read, and a bracket read one column
+	 at a time is still a bracket. -->
+<div class="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+	<div class="flex min-w-max items-stretch gap-6">
+		{#each rounds as round (round.id)}
+			<div class="flex flex-col gap-2">
+				<h3 class="text-[0.8125rem] font-medium text-muted-foreground">{round.name}</h3>
+				<!-- Centred against the column before it, so the pairs of one round sit either
+					 side of the match they feed. -->
+				<div class="flex flex-1 flex-col justify-around gap-4">
+					{#each realMatches(round) as match (match.id)}
+						<div
+							class="w-68 shrink-0 divide-y divide-border overflow-hidden rounded-lg border border-border bg-card"
+						>
+							{@render side(
+								entryById.get(match.entryId ?? -1),
+								match.winner === 'player',
+								match.wins
+							)}
+							{@render side(
+								entryById.get(match.opponentEntryId ?? -1),
+								match.winner === 'opponent',
+								match.losses
+							)}
+						</div>
+					{/each}
 				</div>
-			{/each}
-		</div>
+			</div>
+		{/each}
 	</div>
 </div>

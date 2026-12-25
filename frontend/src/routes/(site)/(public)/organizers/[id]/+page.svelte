@@ -1,7 +1,6 @@
 <script lang="ts">
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Mail from '@lucide/svelte/icons/mail';
-	import Store from '@lucide/svelte/icons/store';
 	import { page } from '$app/state';
 	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
@@ -10,14 +9,14 @@
 	import { PERMISSION_SLUGS } from '$shared/permissions';
 	import Button from '$lib/components/common/Button.svelte';
 	import Card from '$lib/components/common/Card.svelte';
+	import DeckName from '$lib/components/common/DeckName.svelte';
 	import Input from '$lib/components/common/Input.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
-	import Stat from '$lib/components/common/Stat.svelte';
-	import Table, { type Column } from '$lib/components/common/Table.svelte';
+	import InProgress from '$lib/components/tournaments/InProgress.svelte';
 	import { encodeListQuery } from '$shared/list_query';
 	import { toastState } from '$lib/toast.svelte';
-	import { formatDate } from '$lib/utils';
+	import { formatCount, formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
 
 	type Detail = Registry['organizers.organizers.show']['types']['response'];
@@ -145,7 +144,10 @@
 		sending = true;
 
 		const [, error] = await api
-			.request('organizers_contact.organizers.send', { params: { id } })
+			.request('organizers_contact.organizers.send', {
+				params: { id },
+				body: edited ? { subject, body } : {}
+			})
 			.safe();
 
 		sending = false;
@@ -196,49 +198,61 @@
 		}
 	};
 
-	const columns: Column<Tournament>[] = [
-		{ key: 'date', header: m.tournaments_column_date(), cell: dateCell },
-		{ key: 'type', header: m.tournaments_column_type(), cell: typeCell },
-		{ key: 'players', header: m.tournaments_column_players(), cell: playersCell },
-		{ key: 'standings', header: m.organizers_column_pending(), cell: standingsCell }
-	];
+	/** "Shop, town, country": what tells one of their events from another. */
+	const placeOf = (event: Tournament) =>
+		(event.location ?? '')
+			.split(',')
+			.slice(0, -1)
+			.map((part) => part.trim())
+			.join(' · ');
+
+	const ROWS = 15;
+	let showAll = $state(false);
+	const shownTournaments = $derived(showAll ? tournaments : tournaments.slice(0, ROWS));
 </script>
 
-{#snippet dateCell(row: Tournament)}
-	<a
-		class="tabular-nums hover:underline"
-		href={resolve('/(site)/(public)/tournaments/[id]', { id: String(row.id) })}
-	>
-		{formatDate(row.date)}
-	</a>
+{#snippet figure(label: string, value: string)}
+	<div class="flex min-w-0 flex-col">
+		<dt class="text-[0.8125rem] text-muted-foreground">{label}</dt>
+		<dd class="font-display text-2xl leading-7 font-semibold tabular-nums">{value}</dd>
+	</div>
 {/snippet}
 
-{#snippet typeCell(row: Tournament)}
-	<a
-		class="truncate hover:underline"
-		href={resolve('/(site)/(public)/tournaments/[id]', { id: String(row.id) })}
-	>
-		{row.type}
-	</a>
-{/snippet}
-
-{#snippet playersCell(row: Tournament)}
-	<span class="tabular-nums">{row.players}</span>
-{/snippet}
-
-<!-- The winner doubles as the answer: an event that has one has standings. -->
-{#snippet standingsCell(row: Tournament)}
-	{#if row.winner}
-		{@const winner = row.winner}
+{#snippet eventRow(event: Tournament)}
+	<li class="flex items-center gap-3 px-3 py-1.5 hover:bg-accent/40">
 		<a
-			class="truncate text-muted-foreground hover:underline"
-			href={resolve('/(site)/(public)/players/[id]', { id: String(winner.playerId) })}
+			href={resolve('/(site)/(public)/tournaments/[id]', { id: String(event.id) })}
+			class="flex min-w-0 flex-1 flex-col leading-tight hover:underline"
 		>
-			{winner.playerName}
+			<span class="truncate font-medium">{event.type}</span>
+			<span class="truncate text-xs text-muted-foreground tabular-nums">
+				{formatDate(event.date)} · {event.format} · {m.weekly_players({ players: event.players })}
+			</span>
+			<span class="truncate text-xs text-muted-foreground max-sm:hidden">{placeOf(event)}</span>
 		</a>
-	{:else}
-		<span class="text-warning">{m.organizers_no_standings()}</span>
-	{/if}
+		<!-- An event that has a winner has standings; the others are the ones to ask about. -->
+		{#if event.winner}
+			{@const winner = event.winner}
+			<DeckName
+				leader={winner.leader}
+				base={winner.base}
+				aspect={winner.aspect}
+				subtitle={false}
+				size="sm"
+				class="hidden w-52 md:flex"
+			/>
+			<a
+				class="w-32 shrink-0 truncate text-right text-sm hover:underline"
+				href={resolve('/(site)/(public)/players/[id]', { id: String(winner.playerId) })}
+			>
+				{winner.playerName}
+			</a>
+		{:else if !event.finished}
+			<InProgress class="text-sm" />
+		{:else}
+			<span class="text-sm text-warning">{m.organizers_no_standings()}</span>
+		{/if}
+	</li>
 {/snippet}
 
 <div class="flex flex-col gap-6">
@@ -252,53 +266,35 @@
 	/>
 
 	{#if loadError}
-		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
+		<p class="rounded-lg border border-border bg-card px-4 py-8 text-destructive">
+			{m.common_error_loading()}
+		</p>
 	{:else if loading || !detail}
-		<Card><Skeleton class="h-24 w-full" /></Card>
+		<Skeleton class="h-96 w-full" />
 	{:else}
-		<Card>
-			<div class="mb-4 flex items-center gap-3">
-				<span
-					class="flex size-11 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
-				>
-					<Store class="size-5" aria-hidden="true" />
-				</span>
-				<div class="flex min-w-0 flex-col leading-tight">
-					<span class="truncate font-semibold">{detail.data.name}</span>
-					<span class="text-xs text-muted-foreground tabular-nums">
-						melee #{detail.data.meleeId}
-					</span>
-				</div>
-			</div>
-
-			<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-				<Stat label={m.organizers_column_events()} value={String(detail.summary.tournaments)} />
-				<Stat label={m.organizers_stat_players()} value={String(detail.summary.players)} />
-				<Stat
-					label={m.organizers_stat_since()}
-					value={detail.summary.firstEvent ? formatDate(detail.summary.firstEvent) : '—'}
-				/>
-				<Stat
-					label={m.organizers_column_pending()}
-					value={String(detail.summary.withoutStandings)}
-				/>
-			</div>
-
-			{#if detail.data.links.length > 0}
-				<div class="mt-4 flex flex-wrap gap-2">
-					{#each detail.data.links as link (link)}
-						<!-- Labelled by host: melee shows these as icons, and which network
-							 a link belongs to is not something worth guessing at. -->
-						<Button variant="outline" size="sm" href={link}>
-							{#snippet trailingIcon()}
-								<ExternalLink class="size-3.5" aria-hidden="true" />
-							{/snippet}
-							{hostOf(link)}
-						</Button>
-					{/each}
-				</div>
+		<dl class="flex flex-wrap gap-x-10 gap-y-3">
+			{@render figure(m.organizers_column_events(), formatCount(detail.summary.tournaments))}
+			{@render figure(m.organizers_stat_players(), formatCount(detail.summary.players))}
+			{@render figure(m.organizers_stat_since(), formatDate(detail.summary.firstEvent))}
+			{#if detail.summary.withoutStandings > 0}
+				{@render figure(m.organizers_column_pending(), String(detail.summary.withoutStandings))}
 			{/if}
-		</Card>
+		</dl>
+
+		{#if detail.data.links.length > 0}
+			<div class="flex flex-wrap gap-2">
+				{#each detail.data.links as link (link)}
+					<!-- Labelled by host: melee shows these as icons, and which network a link
+						 belongs to is not something worth guessing at. -->
+					<Button variant="outline" size="sm" href={link}>
+						{#snippet trailingIcon()}
+							<ExternalLink class="size-3.5" aria-hidden="true" />
+						{/snippet}
+						{hostOf(link)}
+					</Button>
+				{/each}
+			</div>
+		{/if}
 
 		{#if canSeeContact}
 			<Card>
@@ -319,7 +315,7 @@
 			<Card>
 				<div class="flex flex-col gap-4">
 					<div class="flex flex-wrap items-baseline justify-between gap-2">
-						<h2 class="font-semibold">{m.organizers_mail_title()}</h2>
+						<h2 class="font-display text-lg font-semibold">{m.organizers_mail_title()}</h2>
 						{#if draft.history.length > 0}
 							<span class="text-xs text-muted-foreground">
 								{m.organizers_mail_last({ date: formatDate(draft.history[0].sentAt) })}
@@ -422,9 +418,22 @@
 			</Card>
 		{/if}
 
-		<Card>
-			<h2 class="mb-3 font-semibold">{m.organizers_events_title()}</h2>
-			<Table {columns} rows={tournaments} rowKey={(row: Tournament) => row.id} />
-		</Card>
+		<section class="flex flex-col gap-2">
+			<h2 class="font-display text-lg font-semibold">{m.organizers_events_title()}</h2>
+			<ul class="divide-y divide-border/60 overflow-hidden rounded-lg border border-border bg-card">
+				{#each shownTournaments as event (event.id)}
+					{@render eventRow(event)}
+				{:else}
+					<li class="px-3 py-8 text-muted-foreground">{m.common_no_results()}</li>
+				{/each}
+			</ul>
+			{#if shownTournaments.length < tournaments.length}
+				<div>
+					<Button variant="outline" size="sm" onclick={() => (showAll = true)}>
+						{m.players_events_all({ count: tournaments.length })}
+					</Button>
+				</div>
+			{/if}
+		</section>
 	{/if}
 </div>

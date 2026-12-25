@@ -12,6 +12,7 @@
 	import CardName from '$lib/components/common/CardName.svelte';
 	import SignInPrompt from '$lib/components/auth/SignInPrompt.svelte';
 	import type { Registry } from '$api-registry/schema';
+	import { money } from '$lib/figures';
 
 	type Coverage = Registry['collection.collection.coverage']['types']['response']['data'];
 
@@ -34,11 +35,6 @@
 			if (list === asked) coverage = error ? null : result.data;
 		});
 	});
-
-	const money = (price: { amount: number; currency: string }) =>
-		new Intl.NumberFormat(undefined, { style: 'currency', currency: price.currency }).format(
-			price.amount
-		);
 
 	const short = $derived(
 		(coverage?.rows ?? []).filter((row) => row.missing > 0 || row.missingNow > 0)
@@ -68,8 +64,8 @@
 	}
 </script>
 
-<section class="flex flex-col gap-3 border-t border-border pt-4">
-	<h3 class="text-sm font-semibold">{m.owned_list_title()}</h3>
+<section class="flex flex-col gap-3">
+	<h2 class="font-display text-lg font-semibold">{m.owned_list_title()}</h2>
 
 	{#if !authState.isAuthenticated}
 		<SignInPrompt message={m.owned_list_sign_in()} />

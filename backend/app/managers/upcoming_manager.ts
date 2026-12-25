@@ -10,7 +10,10 @@ export type UpcomingEvent = {
   id: number
   date: IsoDate
   name: string
+  /** What is played there, in the archive's three words. */
   format: string
+  /** What kind of event it is, with the format taken off the end of it. */
+  tier: string
   city: string
   country: string
   players: number | null
@@ -41,6 +44,18 @@ export type AnnouncedEvent = {
 }
 
 export type Replaced = { saved: number; removed: number }
+
+/**
+ * The listing writes tier and format in one field - "Planetary Qualifier Limited" -
+ * and leaves Premier out. Compared whole with a reader's format, the calendar was empty
+ * for everybody looking at Premier.
+ */
+const EVENT_FORMAT = `case
+  when u.format ilike '%limited' then 'Limited'
+  when u.format ilike '%eternal' then 'Eternal'
+  else 'Premier'
+end`
+const EVENT_TIER = `trim(regexp_replace(u.format, '\\s*(limited|eternal|premier)$', '', 'i'))`
 
 export type CalendarWeek = {
   /** The Monday, because an id has to sort. */
@@ -91,25 +106,29 @@ export default class UpcomingManager {
     /*
      * Matched against our own archive in the query rather than in two passes:
      * by the melee event where the listing named one, and otherwise by the day
-     * and the town. The second is a weaker key on purpose - a shop that runs two
-     * events on one Saturday would collapse into one - but the alternative is
-     * calling an imported event missing, which is the failure that would make
-     * the whole column not worth showing.
+     * and the town, which the archive writes inside "shop, town, country". The
+     * second is a weaker key on purpose - a town that runs two events on one
+     * Saturday would collapse into one - but the alternative is calling an
+     * imported event missing, which is the failure that would make the whole
+     * column not worth showing.
      */
     const rows = await trx.rawQuery(
-      `select u.id, to_char(u."date", 'YYYY-MM-DD') as "date", u.name, u.format,
-              u.city, u.country, u.players, u.melee_link as "meleeLink", u.info_url as "infoUrl",
+      `select u.id, to_char(u."date", 'YYYY-MM-DD') as "date", u.name,
+              ${EVENT_FORMAT} as format, ${EVENT_TIER} as tier,
+              u.city, u.country, u.players,
+              u.melee_link as "meleeLink", u.info_url as "infoUrl",
               u.source_url as "sourceUrl",
               exists (
                 select 1 from tournaments t
                 where (
                   (u.melee_link is not null and t.melee_link = u.melee_link)
-                  or (u.melee_link is null and t."date" = u."date" and t.location = u.city)
+                  or (u.melee_link is null and t."date" = u."date" and u.city <> ''
+                      and position(lower(u.city) in lower(t.location)) > 0)
                 )
               ) as imported
        from upcoming_tournaments u
        where u."date" between :from and :to
-         and (nullif(:format, '') is null or u.format = :format)
+         and (nullif(:format, '') is null or ${EVENT_FORMAT} = :format)
          and (nullif(:country, '') is null or u.country = :country)
        order by u."date" asc, u.name asc`,
       /*
@@ -133,6 +152,7 @@ export default class UpcomingManager {
         date,
         name: String(row.name),
         format: String(row.format),
+        tier: String(row.tier),
         city: String(row.city),
         country: String(row.country),
         players: row.players === null ? null : Number(row.players),

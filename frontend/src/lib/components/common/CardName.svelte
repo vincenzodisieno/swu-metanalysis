@@ -28,15 +28,7 @@
 
 	function enter(event: MouseEvent) {
 		if (pointerState.coarse) return;
-		if (art?.front) {
-			cardPreviewState.showArt(
-				{ front: art.front, back: art.back, name },
-				event.clientX,
-				event.clientY
-			);
-			return;
-		}
-		cardPreviewState.show(name, event.clientX, event.clientY, type);
+		cardPreviewState.show({ name, type, art }, event.clientX, event.clientY);
 	}
 </script>
 

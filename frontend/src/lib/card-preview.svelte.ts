@@ -1,4 +1,33 @@
+import { artByUrl } from '$lib/art';
 import { cardArtState, type CardType } from '$lib/cards.svelte';
+
+/** A card as a caller knows it: by name, or by the printing the API resolved it to. */
+export type CardReference = {
+	name: string;
+	type?: CardType;
+	art?: { front: string; back: string | null } | null;
+};
+
+export type PrintedCard = { front: string; back: string | null };
+
+/**
+ * Both faces of a card, in the reader's language.
+ *
+ * The thumbnails need no index, but the card as printed does: which back belongs to
+ * which leader, and which translation exists, is only written there. It is fetched on
+ * the first card anybody looks at rather than on every page.
+ */
+export async function printedCard({ name, type, art }: CardReference): Promise<PrintedCard | null> {
+	let front = art?.front ?? null;
+	let back = art?.back ?? null;
+	if (!front) {
+		await cardArtState.load();
+		front = cardArtState.front(name, type);
+		back = cardArtState.back(name, type);
+	}
+	if (!front) return null;
+	return { front: artByUrl(front, 'card'), back: back ? artByUrl(back, 'card') : null };
+}
 
 /**
  * The hovered-card preview.
@@ -37,6 +66,10 @@ function createCardPreviewState() {
 	let pending: PreviewState | null = null;
 	let timer: ReturnType<typeof setTimeout> | null = null;
 
+	// Where the pointer rests while its card is still being looked up.
+	let pointer = { x: 0, y: 0 };
+	let asked = 0;
+
 	function arm(next: PreviewState) {
 		pending = next;
 		if (timer) return;
@@ -60,23 +93,22 @@ function createCardPreviewState() {
 		setCtrl(held: boolean) {
 			ctrlHeld = held;
 		},
-		show(name: string, x: number, y: number, type?: CardType) {
-			const front = cardArtState.front(name, type);
-			if (!front) return;
-			arm({ front, back: cardArtState.back(name, type), name, x, y });
-		},
-		/**
-		 * For art that is already known by URL - the catalog lists printings by
-		 * set and number, so it has no reason to go back through the name index.
-		 */
-		showArt(art: { front: string; back: string | null; name: string }, x: number, y: number) {
-			arm({ ...art, x, y });
+		async show(card: CardReference, x: number, y: number) {
+			pointer = { x, y };
+			asked += 1;
+			const mine = asked;
+			const printed = await printedCard(card);
+			// The pointer has moved on to another card, or off all of them.
+			if (!printed || mine !== asked) return;
+			arm({ ...printed, name: card.name, ...pointer });
 		},
 		move(x: number, y: number) {
+			pointer = { x, y };
 			if (pending) pending = { ...pending, x, y };
 			if (current) current = { ...current, x, y };
 		},
 		hide() {
+			asked += 1;
 			if (timer) clearTimeout(timer);
 			timer = null;
 			pending = null;

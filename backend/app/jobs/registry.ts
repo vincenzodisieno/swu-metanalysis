@@ -6,6 +6,7 @@ import BackfillCardPrices from '#jobs/backfill_card_prices'
 import ImportSwuArticles from '#jobs/import_swu_articles'
 import ImportUpcomingTournaments from '#jobs/import_upcoming_tournaments'
 import AnnounceWeeklyReport from '#jobs/announce_weekly_report'
+import SendSiteReport from '#jobs/send_site_report'
 import VerifyDecklists from '#jobs/verify_decklists'
 import TrackMeleeTournament from '#jobs/track_melee_tournament'
 import { IMPORT_MELEE_KEY } from '#constants/jobs'
@@ -200,6 +201,12 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
       },
       { name: 'format', label: 'Format', type: 'text', hint: 'Optional. Defaults to Premier.' },
     ],
+  },
+  {
+    key: 'site-report',
+    label: 'Site report to Discord',
+    job: SendSiteReport,
+    fields: [],
   },
   {
     key: 'verify-decklists',

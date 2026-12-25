@@ -9,8 +9,12 @@
 	} from '$lib/paraglide/runtime';
 	import '$lib/styles/theme.css';
 	import logo from '$lib/assets/logo.svg';
+	import bodyFont from '@fontsource/barlow/files/barlow-latin-400-normal.woff2?url';
+	import boldFont from '@fontsource/barlow/files/barlow-latin-600-normal.woff2?url';
+	import displayFont from '@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2?url';
 	import AppHeader from '$lib/components/layout/AppHeader.svelte';
 	import AppSidebar from '$lib/components/layout/AppSidebar.svelte';
+	import BottomNav from '$lib/components/layout/BottomNav.svelte';
 	import Analytics from '$lib/components/layout/Analytics.svelte';
 	import { Toaster } from '$lib/components/common';
 	import { m } from '$lib/paraglide/messages';
@@ -116,6 +120,11 @@
 	<title>{title}</title>
 	<meta name="description" content={description} />
 	<link rel="icon" href={logo} />
+	<!-- The three files every page opens with: found only through the stylesheet, they
+		 arrived after the first paint and the tables shifted under the reader. -->
+	{#each [bodyFont, boldFont, displayFont] as font (font)}
+		<link rel="preload" as="font" type="font/woff2" href={font} crossorigin="anonymous" />
+	{/each}
 	<link rel="canonical" href={canonical} />
 	{#each alternates as alternate (alternate.locale)}
 		<link rel="alternate" hreflang={alternate.locale} href={alternate.href} />
@@ -154,29 +163,24 @@
 <Analytics />
 
 <!-- Two shapes of chrome, one at a time: a column beside the page where there is
-	 room for one, a bar over it and a row of tabs under it where there is not.
-	 Each publishes the space it takes as a custom property, and the page pays for
-	 whichever is on screen - `--app-sidebar` from the left, `--app-bottom-inset`
-	 from below, both 0 when that piece of chrome is not there. -->
+	 room for one, a bar over it and a row of tabs under it where there is not. The
+	 room each takes is a custom property set in theme.css, so the document the server
+	 sends is already laid out. -->
 <AppSidebar />
 
-<div
-	class="flex min-h-dvh flex-col"
-	style="padding-left: var(--app-sidebar, 0px); transition: padding-left 150ms"
->
+<div class="flex min-h-dvh flex-col pl-[var(--app-sidebar)] transition-[padding] duration-150">
 	<AppHeader />
 
-	<!-- The bottom bar floats over the page on a phone, so the last 4rem of the
-		 window is not somewhere content may end. Adding its height to the page's
-		 own bottom padding is what lets fitViewport subtract one number on both
-		 sizes of screen; BottomNav publishes the height, and it is 0 where there
-		 is no bar. -->
+	<!-- The bottom bar floats over the page, so its height is not somewhere content
+		 may end. Adding it here is what lets fitViewport subtract one number on both
+		 sizes of screen. -->
 	<main
-		class="mx-auto w-full max-w-[96rem] flex-1 px-4 pt-8 sm:px-6"
-		style="padding-bottom: calc(2rem + var(--app-bottom-inset, 0px))"
+		class="mx-auto w-full max-w-[100rem] flex-1 px-4 pt-4 pb-[calc(2rem+var(--app-bottom-inset))] sm:px-6 lg:pt-5"
 	>
 		{@render children()}
 	</main>
 </div>
+
+<BottomNav />
 
 <Toaster />

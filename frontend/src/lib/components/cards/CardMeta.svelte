@@ -1,64 +1,26 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
 	import { archetypePath } from '$lib/archetype';
-	import { aspectDot } from '$lib/aspects';
-	import Card from '$lib/components/common/Card.svelte';
-	import CardImage from '$lib/components/common/CardImage.svelte';
-	import TrendChart from '$lib/components/common/TrendChart.svelte';
-	import Stat from '$lib/components/common/Stat.svelte';
-	import Table, { type Column } from '$lib/components/common/Table.svelte';
 	import { confidenceFloor } from '$lib/confidence';
+	import { formatCount } from '$lib/utils';
+	import Button from '$lib/components/common/Button.svelte';
+	import DeckName from '$lib/components/common/DeckName.svelte';
+	import Meter from '$lib/components/common/Meter.svelte';
+	import TrendChart from '$lib/components/common/TrendChart.svelte';
 	import { MAX_COPIES } from '$shared/star_wars';
 	import type { Registry } from '$api-registry/schema';
+	import { decimal, percent, signed } from '$lib/figures';
 
+	/** Who plays a card, in how many copies, and how those decks do against their own kind. */
 	type Report = Registry['meta.meta.card_meta']['types']['response']['data'];
 	type Usage = Report['archetypes'][number];
 
-	interface Props {
-		report: Report;
-		loading?: boolean;
-		loadError?: boolean;
-		/**
-		 * What sits beside the figures inside the first card.
-		 *
-		 * A portrait card and a name occupy a fifth of a laptop's width, and the
-		 * four fifths next to them were empty while the numbers queued up
-		 * underneath. Who draws that fifth differs: the picker page draws the art
-		 * it just fetched, the card's own page has already drawn it above and
-		 * passes nothing, so the figures take the whole width.
-		 */
-		hero?: import('svelte').Snippet;
-		/** The price line, which the card page draws itself beside the printings. */
-		priceTrend?: boolean;
-		/**
-		 * Whether the charts are drawn here at all.
-		 *
-		 * The card's own page draws them itself, in one row with the price history
-		 * so the two sit side by side instead of each taking half a card and
-		 * leaving the other half white.
-		 */
-		charts?: boolean;
-	}
+	let { report }: { report: Report } = $props();
 
-	let {
-		report,
-		loading = false,
-		loadError = false,
-		hero,
-		priceTrend = true,
-		charts = true
-	}: Props = $props();
-
-	/**
-	 * Under the floor a split is shown but never coloured. A card played by two
-	 * decks that happened to win says nothing about the card, and a green number
-	 * invites exactly that reading.
-	 *
-	 * Both sides have to clear it, not just the side running the card: an edge
-	 * of +40 over the one deck in the archetype that left it out is a fact about
-	 * that deck, not about the card.
-	 */
-	const EDGE = 2;
+	const ROWS = 12;
+	let showAll = $state(false);
+	const shown = $derived(showAll ? report.archetypes : report.archetypes.slice(0, ROWS));
+	const summary = $derived(report.summary);
 
 	/** Read off the archetypes on screen rather than fixed; see confidenceFloor. */
 	const minDecks = $derived(
@@ -67,284 +29,150 @@
 			2
 		)
 	);
+	/** Closer than this the two sides are the same number. */
+	const EDGE = 2;
 
-	function deltaClass(usage: Usage): string {
+	/**
+	 * Coloured only where both sides were played enough: +40 over the one deck that left
+	 * the card out is a fact about that deck, not about the card.
+	 */
+	function toneOf(usage: Usage): string {
 		const without = usage.archetypeDecks - usage.decks;
 		if (usage.delta === null || Math.min(usage.decks, without) < minDecks) {
 			return 'text-muted-foreground';
 		}
 		if (usage.delta >= EDGE) return 'text-success';
-		if (usage.delta <= -EDGE) return 'text-destructive';
-		return 'text-foreground';
-	}
-
-	const pct = (value: number) => `${value.toFixed(1)}%`;
-	const optionalPct = (value: number | null) => (value === null ? '—' : pct(value));
-	const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(1)}`;
-
-	const summary = $derived(report.summary);
-	const trendPoints = $derived(report.trend.inclusion);
-	const prices = $derived(report.priceTrend);
-
-	const money = $derived.by(() => {
-		const currency = report.price?.currency ?? 'USD';
-		const format = new Intl.NumberFormat(undefined, { style: 'currency', currency });
-		return (value: number) => format.format(value);
-	});
-
-	/** Held out of the markup so the anchor fits one line, which is the only
-	 *  place a per-line eslint exemption can be attached to its href. */
-	const CARD_CLASS =
-		'flex flex-col gap-3 rounded-lg border border-border bg-card p-3 active:bg-accent/50';
-
-	function deckHref(usage: Usage): string {
-		return archetypePath(usage.leader, usage.base);
+		return usage.delta <= -EDGE ? 'text-destructive' : '';
 	}
 </script>
 
 {#snippet figure(label: string, value: string, detail: string)}
-	<div class="flex min-w-0 flex-col gap-0.5">
-		<span class="text-xs text-muted-foreground">{label}</span>
-		<span class="text-lg leading-tight font-semibold tabular-nums">{value}</span>
-		<span class="text-xs text-muted-foreground">{detail}</span>
+	<div class="flex min-w-0 flex-col">
+		<dt class="text-[0.8125rem] text-muted-foreground">{label}</dt>
+		<dd class="font-display text-2xl leading-7 font-semibold tabular-nums">{value}</dd>
+		<dd class="text-xs text-muted-foreground tabular-nums">{detail}</dd>
 	</div>
 {/snippet}
 
-{#snippet deckName(usage: Usage, imageClass: string)}
-	<span class="flex min-w-0 items-center gap-2">
-		<CardImage name={usage.leader} type="Leader" class="{imageClass} shrink-0 bg-muted" />
-		<span class="flex min-w-0 flex-col">
-			<span class="truncate text-sm font-medium" title={usage.leader}>{usage.leader}</span>
-			<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-				<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(usage.aspect)}"></span>
-				<span class="truncate">{usage.base}</span>
-			</span>
-		</span>
-	</span>
-{/snippet}
-
-{#snippet deckCell(usage: Usage)}
-	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- deckHref() resolves the route and appends the archetype as a query string; the rule cannot see through the call -->
-	<a href={deckHref(usage)} class="flex min-w-0 items-center gap-2 hover:underline">
-		{@render deckName(usage, 'h-11 w-16')}
-	</a>
-{/snippet}
-
-{#snippet inclusionCell(usage: Usage)}
-	<div class="flex flex-col">
-		<span class="tabular-nums">{pct(usage.inclusion)}</span>
-		<span class="text-xs text-muted-foreground tabular-nums">
-			{usage.decks}/{usage.archetypeDecks}
-		</span>
-	</div>
-{/snippet}
-
-{#snippet copiesCell(usage: Usage)}
-	<span class="tabular-nums">{usage.averageCopies.toFixed(1)}</span>
-{/snippet}
-
-{#snippet withCell(usage: Usage)}
-	<span class="tabular-nums">{pct(usage.winPercentage)}</span>
-{/snippet}
-
-{#snippet withoutCell(usage: Usage)}
-	{#if usage.withoutWinPercentage === null}
-		<span class="text-xs text-muted-foreground">{m.card_meta_no_baseline()}</span>
-	{:else}
-		<span class="tabular-nums">{pct(usage.withoutWinPercentage)}</span>
-	{/if}
-{/snippet}
-
-{#snippet deltaCell(usage: Usage)}
-	<span class="tabular-nums {deltaClass(usage)}">
-		{usage.delta === null ? '—' : `${usage.delta > 0 ? '+' : ''}${usage.delta.toFixed(1)}`}
-	</span>
-{/snippet}
-
-{#if summary}
-	<Card>
-		<div class="flex flex-col gap-4 lg:flex-row lg:gap-6">
-			{#if hero}
-				<div class="flex min-w-0 items-center gap-3 lg:w-56 lg:shrink-0 lg:flex-col lg:items-start">
-					{@render hero()}
-				</div>
-			{/if}
-			<!-- Every figure carries its own denominator on the line under it. Eight
-				 bare percentages with one-word labels read as a dashboard and answered
-				 nothing: "31.2%" of what, "+4.9" of what unit, a Top 8 rate with no
-				 field rate to sit next to. -->
-			<div
-				class="flex flex-1 flex-col gap-4 {hero
-					? 'border-t border-border pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6'
-					: ''}"
+{#snippet deckRow(usage: Usage)}
+	<li>
+		<a
+			href={archetypePath(usage.leader, usage.base)}
+			class="flex items-center gap-3 px-3 py-1.5 tabular-nums hover:bg-accent/40"
+		>
+			<DeckName
+				leader={usage.leader}
+				base={usage.base}
+				aspect={usage.aspect}
+				subtitle={false}
+				class="flex-1"
+			/>
+			<span
+				class="flex w-20 shrink-0 flex-col gap-1 sm:w-28"
+				title={m.card_meta_decks_of({ decks: usage.decks, total: usage.archetypeDecks })}
 			>
-				<div class="flex flex-col gap-2">
-					<h3 class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-						{m.card_meta_group_played()}
-					</h3>
-					<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-						{@render figure(
-							m.card_meta_stat_decks(),
-							pct(report.inclusion),
-							m.card_meta_stat_decks_detail({ decks: report.decks, total: report.totalDecks })
-						)}
-						{@render figure(
-							m.card_meta_stat_archetypes(),
-							String(summary.archetypes),
-							m.card_meta_stat_archetypes_detail({ total: summary.totalArchetypes })
-						)}
-						{@render figure(
-							m.card_meta_stat_copies(),
-							summary.averageCopies.toFixed(1),
-							m.card_meta_stat_copies_detail({ max: MAX_COPIES })
-						)}
-						{@render figure(
-							m.card_meta_stat_playset({ max: MAX_COPIES }),
-							pct(summary.playsetPercentage),
-							m.card_meta_stat_playset_detail()
-						)}
-					</div>
-				</div>
-
-				<div class="flex flex-col gap-2">
-					<h3 class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-						{m.card_meta_group_results()}
-					</h3>
-					<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-						{@render figure(
-							m.card_meta_stat_with(),
-							pct(summary.winPercentage),
-							m.card_meta_stat_with_detail()
-						)}
-						{@render figure(
-							m.card_meta_stat_without(),
-							optionalPct(summary.withoutWinPercentage),
-							m.card_meta_stat_without_detail()
-						)}
-						<!-- Left uncoloured on purpose. The edge is positive for almost every
-					 card, because within an archetype the decks that run a popular card
-					 are the tuned lists - so zero is not the neutral point and green would
-					 mark every card as good. -->
-						{@render figure(
-							m.card_meta_stat_delta(),
-							summary.delta === null
-								? '—'
-								: m.card_meta_stat_delta_value({ points: signed(summary.delta) }),
-							m.card_meta_stat_delta_detail()
-						)}
-						{@render figure(
-							m.card_meta_stat_conversion(),
-							summary.conversionLift === null
-								? '—'
-								: m.meta_conversion_lift({ lift: summary.conversionLift.toFixed(2) }),
-							summary.conversionEntries > 0
-								? m.card_meta_stat_conversion_detail({
-										rate: (summary.conversionPercentage ?? 0).toFixed(1),
-										expected: (summary.expectedConversionPercentage ?? 0).toFixed(1),
-										made: summary.conversionMade,
-										entries: summary.conversionEntries
-									})
-								: m.card_meta_summary_conversion_none()
-						)}
-					</div>
-				</div>
-
-				<p class="text-xs text-muted-foreground">{m.card_meta_summary_hint()}</p>
-			</div>
-		</div>
-	</Card>
-{/if}
-
-{#if charts && (trendPoints.length > 1 || (priceTrend && prices.days.length > 1))}
-	<Card>
-		{#snippet header()}
-			<h2 class="text-lg font-semibold">{m.card_meta_trend_title()}</h2>
-		{/snippet}
-		<div class="flex flex-col gap-6 lg:flex-row lg:gap-8">
-			{#if trendPoints.length > 1}
-				<TrendChart
-					values={trendPoints}
-					labels={report.trend.buckets}
-					format={pct}
-					caption={m.card_meta_trend_axis()}
-				/>
-			{/if}
-			{#if priceTrend && prices.days.length > 1}
-				<TrendChart
-					values={prices.prices}
-					labels={prices.days}
-					format={money}
-					caption={m.card_meta_price_axis()}
-				/>
-			{/if}
-		</div>
-
-		{#if priceTrend && prices.days.length <= 1 && report.price}
-			<!-- Under the row, not inside it: sitting beside the other chart it read
-				 as that chart's own caption. One reading is not a line, and saying so
-				 beats leaving a reader waiting for a plot that cannot appear until
-				 tomorrow. -->
-			<p class="border-t border-border pt-3 text-xs text-muted-foreground">
-				{m.card_meta_price_history_empty()}
-			</p>
-		{/if}
-	</Card>
-{/if}
+				<span class="flex items-baseline justify-between gap-1">
+					<span class="font-medium">{percent(usage.inclusion, 0)}</span>
+					<span class="text-xs text-muted-foreground">{usage.decks}</span>
+				</span>
+				<Meter value={usage.inclusion} peak={100} />
+			</span>
+			<span class="hidden w-12 shrink-0 text-right sm:block">{decimal(usage.averageCopies)}</span>
+			<span class="hidden w-14 shrink-0 text-right md:block">{percent(usage.winPercentage)}</span>
+			<span class="hidden w-14 shrink-0 text-right text-muted-foreground md:block">
+				{percent(usage.withoutWinPercentage)}
+			</span>
+			<span class="w-12 shrink-0 text-right font-semibold {toneOf(usage)}">
+				{signed(usage.delta)}
+			</span>
+		</a>
+	</li>
+{/snippet}
 
 {#if report.archetypes.length === 0}
-	<p class="text-sm text-muted-foreground">{m.card_meta_none()}</p>
+	<p class="rounded-lg border border-border bg-card px-4 py-8 text-muted-foreground">
+		{m.card_meta_none()}
+	</p>
 {:else}
-	<!-- One number per line with the word for what it is. The table's own headings
-		 are off the top of a phone by the time the reader is on the third row,
-		 which left four bare percentages per deck and no way to tell the one
-		 measured with the card from the one measured without. -->
-	<div class="flex flex-col gap-2 sm:hidden">
-		{#each report.archetypes as usage (`${usage.leader}\n${usage.base}`)}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- see deckCell -->
-			<a href={deckHref(usage)} class={CARD_CLASS}>
-				{@render deckName(usage, 'h-12 w-18')}
-				<div class="grid grid-cols-4 gap-2 border-t border-border pt-2 text-sm">
-					<Stat label={m.card_meta_column_inclusion()} value={pct(usage.inclusion)} />
-					<Stat label={m.card_meta_column_copies()} value={usage.averageCopies.toFixed(1)} />
-					<Stat label={m.card_meta_column_with()} value={pct(usage.winPercentage)} />
-					<Stat
-						label={m.card_meta_column_without()}
-						value={usage.withoutWinPercentage === null ? '—' : pct(usage.withoutWinPercentage)}
-					/>
-				</div>
-				<div class="flex items-baseline justify-between gap-2 text-sm">
-					<span class="text-xs text-muted-foreground">
-						{m.card_meta_decks_of({ decks: usage.decks, total: usage.archetypeDecks })}
-					</span>
-					<span class="tabular-nums {deltaClass(usage)}">
-						{m.card_meta_column_delta()}
-						{usage.delta === null ? '—' : `${usage.delta > 0 ? '+' : ''}${usage.delta.toFixed(1)}`}
-					</span>
-				</div>
-			</a>
-		{/each}
-	</div>
+	<div class="flex flex-col gap-6">
+		{#if summary}
+			<dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 xl:grid-cols-5">
+				{@render figure(
+					m.card_meta_stat_decks(),
+					percent(report.inclusion),
+					m.card_meta_reach_detail({
+						decks: formatCount(report.decks),
+						total: formatCount(report.totalDecks)
+					})
+				)}
+				{@render figure(
+					m.card_meta_stat_copies(),
+					decimal(summary.averageCopies),
+					m.card_meta_playset({ rate: decimal(summary.playsetPercentage, 0), max: MAX_COPIES })
+				)}
+				{@render figure(
+					m.card_meta_column_with(),
+					percent(summary.winPercentage),
+					m.card_meta_same_decks()
+				)}
+				{@render figure(
+					m.card_meta_column_without(),
+					percent(summary.withoutWinPercentage),
+					m.card_meta_gap_detail({ gap: signed(summary.delta) })
+				)}
+				{@render figure(
+					m.card_meta_stat_conversion(),
+					summary.conversionLift === null
+						? '—'
+						: m.meta_conversion_lift({ lift: decimal(summary.conversionLift, 2) }),
+					summary.conversionEntries > 0
+						? m.card_meta_cut_detail({
+								made: summary.conversionMade,
+								entries: summary.conversionEntries
+							})
+						: m.card_meta_summary_conversion_none()
+				)}
+			</dl>
+		{/if}
 
-	<div class="hidden sm:block">
-		<Table
-			columns={[
-				{ key: 'deck', header: m.card_meta_column_deck(), cell: deckCell },
-				{ key: 'inclusion', header: m.card_meta_column_inclusion(), cell: inclusionCell },
-				{ key: 'copies', header: m.card_meta_column_copies(), cell: copiesCell },
-				{ key: 'with', header: m.card_meta_column_with(), cell: withCell },
-				{ key: 'without', header: m.card_meta_column_without(), cell: withoutCell },
-				{
-					key: 'delta',
-					header: m.card_meta_column_delta(),
-					cell: deltaCell,
-					class: 'text-right'
-				} satisfies Column<Usage>
-			]}
-			rows={report.archetypes}
-			rowKey={(usage) => `${usage.leader}\n${usage.base}`}
-			{loading}
-			error={loadError}
-			fit
-		/>
+		{#if report.trend.inclusion.length > 1}
+			<TrendChart
+				wide
+				values={report.trend.inclusion}
+				labels={report.trend.buckets}
+				format={(value) => percent(value)}
+				caption={m.card_meta_trend_axis()}
+			/>
+		{/if}
+
+		<section class="flex flex-col gap-2">
+			<h3 class="font-display text-lg font-semibold">
+				{m.card_meta_who({ count: report.archetypes.length })}
+			</h3>
+			<div class="overflow-hidden rounded-lg border border-border bg-card">
+				<div
+					class="flex h-9 items-center gap-3 bg-muted px-3 text-[0.8125rem] font-medium text-muted-foreground"
+				>
+					<span class="min-w-0 flex-1">{m.card_meta_column_deck()}</span>
+					<span class="w-20 shrink-0 sm:w-28">{m.card_meta_column_inclusion()}</span>
+					<span class="hidden w-12 shrink-0 text-right sm:block">{m.card_meta_column_copies()}</span
+					>
+					<span class="hidden w-14 shrink-0 text-right md:block">{m.card_meta_short_with()}</span>
+					<span class="hidden w-14 shrink-0 text-right md:block">{m.card_meta_short_without()}</span
+					>
+					<span class="w-12 shrink-0 text-right">{m.card_meta_column_delta()}</span>
+				</div>
+				<ul class="divide-y divide-border/60">
+					{#each shown as usage (`${usage.leader}\n${usage.base}`)}{@render deckRow(usage)}{/each}
+				</ul>
+			</div>
+			{#if shown.length < report.archetypes.length}
+				<div>
+					<Button variant="outline" size="sm" onclick={() => (showAll = true)}>
+						{m.compare_show_all({ count: report.archetypes.length })}
+					</Button>
+				</div>
+			{/if}
+		</section>
 	</div>
 {/if}

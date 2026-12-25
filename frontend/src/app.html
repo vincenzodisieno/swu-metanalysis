@@ -13,6 +13,11 @@
 				var theme =
 					stored || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 				document.documentElement.setAttribute('data-theme', theme);
+				// Before the first paint, like the theme: the column's width is CSS, and
+				// deciding it later moved the whole page sideways on every load.
+				if (localStorage.getItem('sidebar:open') === 'false') {
+					document.documentElement.setAttribute('data-sidebar', 'folded');
+				}
 			})();
 		</script>
 		%sveltekit.head%

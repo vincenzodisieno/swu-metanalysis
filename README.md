@@ -12,22 +12,32 @@ Unofficial fan project, not affiliated with Lucasfilm or Fantasy Flight Games.
 
 ## What it does
 
-- **Meta table**: every archetype (leader + base) ranked by meta share and by a
-  win rate weighted against the field, with confidence intervals, and how many
-  times as often as any deck it makes each event's real cut (top cut, or day 2).
-- **Archetype pages**: matchups, results over time, cut rate, and a
-  suggested decklist: the cards nearly every list runs, then the ones whose
-  lists measurably do better.
-- **Matchup matrix, trends and comparisons** across sets and format changes.
+- **Overview**: the format in six sentences (what is played most, what beats it,
+  what wins and nobody plays, what is growing), each shown only when the data can
+  back it, and a map of every deck by share and by win rate against the field.
+- **Meta table and matchup matrix**: every archetype (leader + base) ranked by meta
+  share and by a win rate weighted against the field, with confidence intervals,
+  and how many times as often as any deck it makes each event's real cut (top cut,
+  or day 2). Matchups are coloured by what to expect, not by what two matches said.
+- **Explore**: a pivot over every registered deck. Any two of deck, leader, base,
+  card, opponent, player, week, country, organizer, event size and more against any
+  figure, with a chart over time and a CSV.
+- **Check a list**: paste a decklist and read how its archetype does against the
+  field, how close the list is to the ones that win, who it is favoured against, and
+  which cards to add and cut, each with its reason.
 - **Event preparation**: pick the field you expect, or read it off one country's
-  events, and see how each deck fares against it on matchups from everywhere;
-  upload a deck's Karabast games to see how you do against an average deck and
-  which decks of that field you have not tested enough.
-- **Card catalog** with full-text search in every language and a filter panel;
-  personal **collection, loans and wishlist**, and a decklist import that checks
-  a pasted list against what you own.
-- **Tournaments, players and organizers**, a weekly report, and release notes
-  posted to Discord.
+  events, and see how each deck fares against it; upload a deck's Karabast games to
+  see how you do against an average deck and what you have not tested enough.
+- **Archetype pages**: matchups, card by card results, the best pilots, and a
+  suggested decklist: the cards nearly every list runs, then the ones whose lists
+  measurably do better.
+- **Trends, comparisons and a weekly report** across sets, bans and rotations.
+- **Tournaments, decklists, players and organizers**, and a **card catalog** with
+  full-text search in every language, prices, and a personal collection, loans and
+  wishlist.
+- **Its own monitoring**: page views without cookies or identifiers, and every error
+  from the browser, the page renderer and the API in one list, posted to Discord
+  each morning.
 
 The interface is in Italian and English, and every page is built to work on a
 phone at 390px.
@@ -59,9 +69,9 @@ VineJS validation, Japa tests.
   `AsyncLocalStorage`, so managers never thread a `trx` argument.
 - Public reads are answered from a cache in the web process, keyed by address
   and language (and by reader where the answer depends on who reads it), and
-  emptied when an import ends or a signed-in user saves something. The pages are rendered server-side, so no browser or proxy
-  cache sits between them and the API, and the statistics read every match in
-  the archive.
+  emptied when an import ends or a signed-in user saves something. The pages are
+  rendered server-side, so no browser or proxy cache sits between them and the API,
+  and the statistics read every match in the archive.
 - Background jobs on a database-backed queue, in two queues so the Chromium
   scraper never blocks catalog and price imports. Progress goes
   `pg_notify` → web process → Server-Sent Events → a live toast in the browser.

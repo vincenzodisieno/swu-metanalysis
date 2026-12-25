@@ -1,3 +1,6 @@
+import Activity from '@lucide/svelte/icons/activity';
+import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
+import Telescope from '@lucide/svelte/icons/telescope';
 import ChartColumn from '@lucide/svelte/icons/chart-column';
 import CreditCard from '@lucide/svelte/icons/credit-card';
 import Gavel from '@lucide/svelte/icons/gavel';
@@ -47,6 +50,9 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/meta': ChartColumn,
 	'/meta/trend': TrendingUp,
 	'/meta/prepare': Crosshair,
+	'/meta/compare': ArrowLeftRight,
+	'/explore': Telescope,
+	'/usage': Activity,
 	'/matchups': Swords,
 	'/method': Sigma,
 	'/weekly': CalendarDays,
@@ -75,39 +81,6 @@ export const SECTION_ICONS: Record<string, Component> = {
 };
 
 /**
- * The destinations the bottom bar carries on a phone, as unlocalized paths.
- *
- * Declared here rather than inside BottomNav because the header's burger has to
- * know them too: on a phone these five are already one thumb away, and repeating
- * them inside the menu is what made it twenty rows tall - taller than the screen
- * on a small handset, where a panel that cannot fit has nowhere to go.
- *
- * Kept as raw paths, not `resolve()` calls, so this stays a plain module: the
- * two components resolve them where they use them.
- */
-export const BOTTOM_NAV_PATHS = ['/', '/meta', '/matchups', '/decklists', '/tournaments'] as const;
-
-/**
- * Matched on the end of the href rather than on equality: `resolve()` prepends
- * the app's base path, and hard-coding the empty base here would break the moment
- * the app is served from a subdirectory.
- *
- * De-localized first, because every href in the app now carries the reader's
- * language - `/it/meta`, not `/meta` - and these are the routes, which do not.
- *
- * The home page is the exception and has to be compared whole: every path ends
- * with `/`'s single character somewhere, and a suffix test would report all five
- * destinations as the home one - emptying the burger menu of the entries it is
- * there to carry.
- */
-export const isBottomNavPath = (href: string): boolean => {
-	const path = plainPath(href);
-	return BOTTOM_NAV_PATHS.some((entry) =>
-		entry === '/' ? path === '/' : path === entry || path.endsWith(entry)
-	);
-};
-
-/**
  * An href as a route: without the locale prefix, and without the origin.
  *
  * `deLocalizeUrl` wants something it can parse as a URL, and an href is usually
@@ -121,13 +94,16 @@ function plainPath(href: string): string {
 	}
 }
 
-/**
- * Longest prefix wins, so a detail route (`/tournaments/12`) and a nested one
- * (`/meta/deck`) both keep their section's icon.
- *
- * Expects an unlocalized pathname - `deLocalizeUrl` first, the same
- * normalization the nav's own active check does.
- */
+/** Pages reached from a list whose address is not above theirs. */
+const LIST_OF: Record<string, string> = { '/entries': '/decklists' };
+
+function sectionPath(pathname: string): string {
+	for (const [detail, list] of Object.entries(LIST_OF)) {
+		if (pathname.startsWith(`${detail}/`)) return list;
+	}
+	return pathname;
+}
+
 /**
  * Which of a set of destinations the reader is actually on: the longest one
  * that matches, and only that one.
@@ -141,6 +117,7 @@ function plainPath(href: string): string {
  * normalization the router's own reroute hook does.
  */
 export function activeHref(pathname: string, hrefs: string[]): string | null {
+	const section = sectionPath(pathname);
 	let best: string | null = null;
 	let bestLength = 0;
 	for (const href of hrefs) {
@@ -148,7 +125,7 @@ export function activeHref(pathname: string, hrefs: string[]): string | null {
 		// two are compared as routes; the href itself is what comes back, because
 		// that is what the caller marks.
 		const route = plainPath(href);
-		if (pathname !== route && !pathname.startsWith(`${route}/`)) continue;
+		if (section !== route && !section.startsWith(`${route}/`)) continue;
 		if (!best || route.length > bestLength) {
 			best = href;
 			bestLength = route.length;
@@ -157,10 +134,15 @@ export function activeHref(pathname: string, hrefs: string[]): string | null {
 	return best;
 }
 
+/**
+ * Longest prefix wins, so a detail route (`/tournaments/12`) and a nested one
+ * (`/meta/deck`) both keep their section's icon.
+ */
 export function sectionIcon(pathname: string): Component | null {
+	const section = sectionPath(pathname);
 	let best: string | null = null;
 	for (const href of Object.keys(SECTION_ICONS)) {
-		if (pathname !== href && !pathname.startsWith(`${href}/`)) continue;
+		if (section !== href && !section.startsWith(`${href}/`)) continue;
 		if (!best || href.length > best.length) best = href;
 	}
 	return best ? SECTION_ICONS[best] : null;

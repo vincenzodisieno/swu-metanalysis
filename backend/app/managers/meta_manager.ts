@@ -1,3 +1,4 @@
+import responseCache from '#services/response_cache_service'
 import transactionService from '#services/transaction_service'
 import {
   ASPECTS,
@@ -149,7 +150,15 @@ export type MatchupArchetype = GameRecord & {
   losses: number
   draws: number
   winPercentage: number
+  /** The deck's slice of the field, by entries: how often it is met. */
+  share: number
 }
+
+/** A deck in the matrix, with the rate its whole record supports. */
+export type MatrixDeck = MatchupArchetype & { shrunkWinPercentage: number }
+
+/** One opponent of a deck, with what to expect from the pairing. */
+export type DeckMatchup = MatchupArchetype & { expected: number }
 
 export type MatchupCell = GameRecord & {
   player: number
@@ -160,6 +169,11 @@ export type MatchupCell = GameRecord & {
   draws: number
   /** Match win rate, the measure a matchup is normally quoted in. */
   winPercentage: number
+  /**
+   * What to expect from the pairing: the deck's own rate, moved by this matchup as far
+   * as its matches justify. See matchupExpectation.
+   */
+  expected: number
 }
 
 export type ArchetypePilot = {
@@ -187,7 +201,7 @@ export type ArchetypePilotsReport = {
 }
 
 export type MatchupReport = {
-  archetypes: MatchupArchetype[]
+  archetypes: MatrixDeck[]
   cells: MatchupCell[]
 }
 
@@ -394,8 +408,7 @@ export type TrendPoint = {
   bucket: string
   decks: number
   matches: number
-  /** Null where the archetype was absent that period - a gap, not a zero. */
-  metaPercentage: number | null
+  metaPercentage: number
   /** Shrunk like the meta table's rate, so a four-match period still reads. */
   winPercentage: number | null
   rawWinPercentage: number | null
@@ -415,7 +428,7 @@ export type DeckTrend = {
   leader: string
   base: string
   aspect: string
-  /** One point per entry in the report's `buckets`, in the same order. */
+  /** Oldest first, and only the periods of `buckets` the archetype was played in. */
   points: TrendPoint[]
 }
 
@@ -489,13 +502,8 @@ export type SplitGroup = {
   entries: number
   /** Share of every deck in scope. */
   share: number
-  /** Entries at events big enough to have a cut, and how many made it. */
-  cutEntries: number
-  cutMade: number
-  /** Share of the decks that made a cut, rather than of the decks brought. */
-  cutShare: number
-  winners: number
-  winnerShare: number
+  /** See CutRates.lift. Null where no event in scope had a cut. */
+  conversionLift: number | null
   matches: number
   /** Raw: the groups together are the field, so shrinking would pull them into each other. */
   winPercentage: number
@@ -504,10 +512,7 @@ export type SplitGroup = {
 export type SplitReport = {
   cut: MetaCut
   groups: SplitGroup[]
-  /** The denominators, so a client can say what a share is a share of. */
   entries: number
-  cutEntries: number
-  winners: number
 }
 
 export type ComparedSide = {
@@ -604,7 +609,7 @@ function conversionFields(record: CutRecord, strength: number) {
 
 /** Palmares are top 8s and titles as such, counted from 16 players up. */
 const TOP_EIGHT = 8
-const PALMARES_EVENT = `t.players >= 16 and t.finished`
+export const PALMARES_EVENT = `t.players >= 16 and t.finished`
 
 const PILOT_LIMIT = 10
 
@@ -763,12 +768,24 @@ export type MatchupModel = {
   strength: number
 }
 
+/** The ranking of a scope with the matchups and rates behind it. */
+export type ScoredField = {
+  scores: DeckScore[]
+  model: MatchupModel
+  /** Each deck's shrunk win rate, by archetypeKey. */
+  ownRate: Map<string, number>
+}
+
 /**
  * The deck's shrunk rate plus this matchup's departure from its raw record, shrunk
  * toward zero. Shrinking the cell toward the shrunk rate instead would spend the deck's
  * matches twice and lift a deck above its own rate for meeting heavy-weighted decks.
  */
-export function matchupExpectation(model: MatchupModel, pair: PairRecord, own: number): number {
+export function matchupExpectation(
+  model: MatchupModel,
+  pair: Pick<PairRecord, 'player' | 'matches' | 'successes'>,
+  own: number
+): number {
   if (pair.matches === 0) return own
   const departure =
     (pair.matches / (pair.matches + model.strength)) *
@@ -906,7 +923,7 @@ const KNOWN = `not (${LEADER} = 'Unknown' and ${BASE} = 'Unknown')`
  * still holding cards counts; only those pay for the lookup, as a complete list always
  * has cards and checking every list tripled each card query. Only where cards are counted.
  */
-const COUNTABLE_DECK = `(e.deck_state = 'complete' or (e.deck_state = 'absent'
+export const COUNTABLE_DECK = `(e.deck_state = 'complete' or (e.deck_state = 'absent'
   and exists (select 1 from deck_cards counted where counted.entry_id = e.id)))`
 const OPP_KNOWN = `not (${OPP_LEADER} = 'Unknown' and ${OPP_BASE} = 'Unknown')`
 
@@ -921,14 +938,23 @@ export default class MetaManager {
     dimension: MetaDimension = DEFAULT_META_DIMENSION
   ): Promise<DeckScore[]> {
     const { scores } = await this.scoreDecks(filters, dimension)
-    return scores
+    return [...scores]
   }
 
   /** The ranking plus the matchups and shrunk rates behind it, for pages that reweigh them. */
   async scoreDecks(
     filters: ListFilter[] = [],
     dimension: MetaDimension = DEFAULT_META_DIMENSION
-  ): Promise<{ scores: DeckScore[]; model: MatchupModel; ownRate: Map<string, number> }> {
+  ): Promise<ScoredField> {
+    return responseCache.remember(`scores:${dimension}:${JSON.stringify(filters)}`, () =>
+      this.computeScores(filters, dimension)
+    )
+  }
+
+  private async computeScores(
+    filters: ListFilter[],
+    dimension: MetaDimension
+  ): Promise<ScoredField> {
     const trx = transactionService.getTransaction()
     const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
     const group = dimensionSql(dimension, 'player')
@@ -1213,7 +1239,7 @@ export default class MetaManager {
   }
 
   /**
-   * Field groups as shares of three denominators: entries, cut entries, and winners.
+   * The field in three or four groups: how much each is brought, wins and makes the cut.
    * Win rate is raw here only: the groups together are the field, so shrinking would
    * pull them toward each other and erase the difference being asked about.
    */
@@ -1243,10 +1269,9 @@ export default class MetaManager {
       `with decks as (
          select e.id as entry_id,
                 ${GROUP_SQL[cut]} as grp,
-                max(e."rank") as rank,
-                bool_and(t.finished) as finished,
                 bool_and(${AT_CUT}) as at_cut,
                 bool_and(${MADE_CUT}) as made_cut,
+                max(${CUT_ODDS}) as cut_odds,
                 count(*) filter (where m.opponent_entry_id is not null)::int as matches,
                 count(*) filter (
                   where m.opponent_entry_id is not null and m.winner = 'player'
@@ -1262,7 +1287,7 @@ export default class MetaManager {
               count(*)::int as entries,
               count(*) filter (where at_cut)::int as "cutEntries",
               count(*) filter (where at_cut and made_cut)::int as "cutMade",
-              count(*) filter (where rank = 1 and finished)::int as winners,
+              coalesce(sum(cut_odds) filter (where at_cut), 0)::float8 as "cutExpected",
               coalesce(sum(matches), 0)::int as matches,
               coalesce(sum(wins), 0)::int as wins,
               coalesce(sum(draws), 0)::int as draws
@@ -1272,39 +1297,35 @@ export default class MetaManager {
     )
 
     const rows = result.rows as Record<string, unknown>[]
-    const sum = (key: string) => rows.reduce((total, row) => total + Number(row[key] ?? 0), 0)
-    const entries = sum('entries')
-    const cutMade = sum('cutMade')
-    const winners = sum('winners')
-    const share = (part: number, whole: number) => (whole > 0 ? round2((part / whole) * 100) : 0)
+    const entries = rows.reduce((total, row) => total + Number(row.entries), 0)
+    const cutOf = (row: Record<string, unknown>): CutRecord => ({
+      entries: Number(row.cutEntries),
+      made: Number(row.cutMade),
+      expected: Number(row.cutExpected),
+    })
+    const strength = cutStrength(rows.map(cutOf))
 
     // Declared order, existing groups only: a set with no splash base has no splash row.
     const groups: SplitGroup[] = CUT_GROUPS[cut].flatMap((key) => {
       const row = rows.find((candidate) => candidate.grp === key)
       if (!row) return []
 
-      const count = Number(row.entries ?? 0)
-      const matches = Number(row.matches ?? 0)
-      const made = Number(row.cutMade ?? 0)
-      const won = Number(row.winners ?? 0)
+      const count = Number(row.entries)
+      const matches = Number(row.matches)
 
       return [
         {
           key,
           entries: count,
-          share: share(count, entries),
-          cutEntries: Number(row.cutEntries ?? 0),
-          cutMade: made,
-          cutShare: share(made, cutMade),
-          winners: won,
-          winnerShare: share(won, winners),
+          share: round2((count / entries) * 100),
+          conversionLift: conversionFields(cutOf(row), strength).conversionLift,
           matches,
           winPercentage: round2(rate(Number(row.wins ?? 0), Number(row.draws ?? 0), matches) * 100),
         },
       ]
     })
 
-    return { cut, groups, entries, cutEntries: cutMade, winners }
+    return { cut, groups, entries }
   }
 
   /**
@@ -1398,28 +1419,28 @@ export default class MetaManager {
 
     const decks: DeckTrend[] = ranked.map((score) => {
       const periods = byArchetype.get(archetypeKey(score.leader, score.base))
+      const played = [...(periods?.values() ?? [])]
+      played.sort((a, b) => a.bucket.localeCompare(b.bucket))
+
       return {
         leader: score.leader,
         base: score.base,
         aspect: score.aspect,
-        // Every period, not only those played: a chart would otherwise bridge an absence.
-        points: ordered.map((period) => {
-          const row = periods?.get(period)
-          const total = bucketTotals.get(period) ?? 0
-          return {
-            bucket: period,
-            decks: row?.decks ?? 0,
-            matches: row?.matches ?? 0,
-            metaPercentage: row && total > 0 ? round2((row.decks / total) * 100) : null,
-            winPercentage:
-              row && row.matches > 0
-                ? round2(shrink(row.wins + row.draws / 2, row.matches, periodPrior) * 100)
-                : null,
-            rawWinPercentage:
-              row && row.matches > 0 ? round2(rate(row.wins, row.draws, row.matches) * 100) : null,
-            ...conversionFields(row?.cut ?? NO_CUT, cutPull),
-          }
-        }),
+        // Only the periods it was played in. Most decks live for a few weeks, and over the
+        // whole archive the empty ones were nine tenths of a 31 MB answer.
+        points: played.map((row) => ({
+          bucket: row.bucket,
+          decks: row.decks,
+          matches: row.matches,
+          metaPercentage: round2((row.decks / bucketTotals.get(row.bucket)!) * 100),
+          winPercentage:
+            row.matches > 0
+              ? round2(shrink(row.wins + row.draws / 2, row.matches, periodPrior) * 100)
+              : null,
+          rawWinPercentage:
+            row.matches > 0 ? round2(rate(row.wins, row.draws, row.matches) * 100) : null,
+          ...conversionFields(row.cut, cutPull),
+        })),
       }
     })
 
@@ -1502,10 +1523,17 @@ export default class MetaManager {
       scope.bindings
     )
 
-    const archetypes: MatchupArchetype[] = (totals.rows as Record<string, unknown>[]).map((row) => {
+    const { scores, model, ownRate } = await this.scoreDecks(filters, dimension)
+    const shareOf = new Map(scores.map((s) => [archetypeKey(s.leader, s.base), s.metaPercentage]))
+
+    const archetypes: MatrixDeck[] = (totals.rows as Record<string, unknown>[]).map((row) => {
       const matches = Number(row.matches)
       const draws = Number(row.draws)
+      const key = archetypeKey(String(row.leader), String(row.base))
+      const winPercentage = round2(rate(Number(row.wins), draws, matches) * 100)
       return {
+        share: shareOf.get(key) ?? 0,
+        shrunkWinPercentage: round2((ownRate.get(key) ?? winPercentage / 100) * 100),
         leader: String(row.leader),
         base: String(row.base),
         aspect: String(row.aspect ?? ''),
@@ -1514,13 +1542,12 @@ export default class MetaManager {
         wins: Number(row.wins),
         losses: Number(row.losses),
         draws,
-        winPercentage: round2(rate(Number(row.wins), draws, matches) * 100),
+        winPercentage,
         ...gameRecord(row),
       }
     })
 
     // Meta order, so the matrix reads like /meta; opponent-only archetypes sort last.
-    const scores = await this.getDeckScores(filters, dimension)
     const rankOf = new Map(scores.map((score, i) => [archetypeKey(score.leader, score.base), i]))
     const rank = (a: MatchupArchetype) =>
       rankOf.get(archetypeKey(a.leader, a.base)) ?? Number.MAX_SAFE_INTEGER
@@ -1535,7 +1562,10 @@ export default class MetaManager {
       if (player === undefined || opponent === undefined) continue
       const matches = Number(row.matches)
       const draws = Number(row.draws)
+      const key = archetypeKey(String(row.leader), String(row.base))
+      const pair = { player: key, matches, successes: Number(row.wins) + draws / 2 }
       cells.push({
+        expected: round2(matchupExpectation(model, pair, ownRate.get(key) ?? 0.5) * 100),
         player,
         opponent,
         matches,
@@ -1641,7 +1671,7 @@ export default class MetaManager {
     leader: string,
     base: string,
     filters: ListFilter[] = []
-  ): Promise<MatchupArchetype[]> {
+  ): Promise<DeckMatchup[]> {
     const trx = transactionService.getTransaction()
     const scope = mergeScopes(
       tournamentScope(filters),
@@ -1668,10 +1698,18 @@ export default class MetaManager {
       { leader, base, ...scope.bindings }
     )
 
+    const { scores, model, ownRate } = await this.scoreDecks(filters)
+    const shareOf = new Map(scores.map((s) => [archetypeKey(s.leader, s.base), s.metaPercentage]))
+    const player = archetypeKey(leader, base)
+    const own = ownRate.get(player) ?? 0.5
+
     return (result.rows as Record<string, unknown>[]).map((row) => {
       const matches = Number(row.matches)
       const draws = Number(row.draws)
+      const pair = { player, matches, successes: Number(row.wins) + draws / 2 }
       return {
+        share: shareOf.get(archetypeKey(String(row.leader), String(row.base))) ?? 0,
+        expected: round2(matchupExpectation(model, pair, own) * 100),
         leader: String(row.leader),
         base: String(row.base),
         aspect: String(row.aspect ?? ''),

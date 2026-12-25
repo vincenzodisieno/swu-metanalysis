@@ -456,6 +456,18 @@ const routes = {
     tokens: [{"old":"/api/v1/weeks/archetype","type":0,"val":"api","end":""},{"old":"/api/v1/weeks/archetype","type":0,"val":"v1","end":""},{"old":"/api/v1/weeks/archetype","type":0,"val":"weeks","end":""},{"old":"/api/v1/weeks/archetype","type":0,"val":"archetype","end":""}],
     types: placeholder as Registry['weeks.weekly.archetype']['types'],
   },
+  'search.search.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/search',
+    tokens: [{"old":"/api/v1/search","type":0,"val":"api","end":""},{"old":"/api/v1/search","type":0,"val":"v1","end":""},{"old":"/api/v1/search","type":0,"val":"search","end":""}],
+    types: placeholder as Registry['search.search.index']['types'],
+  },
+  'explore.explore.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/explore',
+    tokens: [{"old":"/api/v1/explore","type":0,"val":"api","end":""},{"old":"/api/v1/explore","type":0,"val":"v1","end":""},{"old":"/api/v1/explore","type":0,"val":"explore","end":""}],
+    types: placeholder as Registry['explore.explore.index']['types'],
+  },
   'cards.cards.art': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/cards/art',
@@ -833,6 +845,36 @@ const routes = {
     pattern: '/api/v1/loans/:id/returned',
     tokens: [{"old":"/api/v1/loans/:id/returned","type":0,"val":"api","end":""},{"old":"/api/v1/loans/:id/returned","type":0,"val":"v1","end":""},{"old":"/api/v1/loans/:id/returned","type":0,"val":"loans","end":""},{"old":"/api/v1/loans/:id/returned","type":1,"val":"id","end":""},{"old":"/api/v1/loans/:id/returned","type":0,"val":"returned","end":""}],
     types: placeholder as Registry['loans.loans.returned']['types'],
+  },
+  'usage.usage.store': {
+    methods: ["POST"],
+    pattern: '/api/v1/usage',
+    tokens: [{"old":"/api/v1/usage","type":0,"val":"api","end":""},{"old":"/api/v1/usage","type":0,"val":"v1","end":""},{"old":"/api/v1/usage","type":0,"val":"usage","end":""}],
+    types: placeholder as Registry['usage.usage.store']['types'],
+  },
+  'usage.error_reports.store': {
+    methods: ["POST"],
+    pattern: '/api/v1/usage/errors',
+    tokens: [{"old":"/api/v1/usage/errors","type":0,"val":"api","end":""},{"old":"/api/v1/usage/errors","type":0,"val":"v1","end":""},{"old":"/api/v1/usage/errors","type":0,"val":"usage","end":""},{"old":"/api/v1/usage/errors","type":0,"val":"errors","end":""}],
+    types: placeholder as Registry['usage.error_reports.store']['types'],
+  },
+  'usage.usage.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/usage',
+    tokens: [{"old":"/api/v1/usage","type":0,"val":"api","end":""},{"old":"/api/v1/usage","type":0,"val":"v1","end":""},{"old":"/api/v1/usage","type":0,"val":"usage","end":""}],
+    types: placeholder as Registry['usage.usage.index']['types'],
+  },
+  'usage.error_reports.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/usage/errors',
+    tokens: [{"old":"/api/v1/usage/errors","type":0,"val":"api","end":""},{"old":"/api/v1/usage/errors","type":0,"val":"v1","end":""},{"old":"/api/v1/usage/errors","type":0,"val":"usage","end":""},{"old":"/api/v1/usage/errors","type":0,"val":"errors","end":""}],
+    types: placeholder as Registry['usage.error_reports.index']['types'],
+  },
+  'usage.error_reports.resolve': {
+    methods: ["PUT"],
+    pattern: '/api/v1/usage/errors/:id/resolve',
+    tokens: [{"old":"/api/v1/usage/errors/:id/resolve","type":0,"val":"api","end":""},{"old":"/api/v1/usage/errors/:id/resolve","type":0,"val":"v1","end":""},{"old":"/api/v1/usage/errors/:id/resolve","type":0,"val":"usage","end":""},{"old":"/api/v1/usage/errors/:id/resolve","type":0,"val":"errors","end":""},{"old":"/api/v1/usage/errors/:id/resolve","type":1,"val":"id","end":""},{"old":"/api/v1/usage/errors/:id/resolve","type":0,"val":"resolve","end":""}],
+    types: placeholder as Registry['usage.error_reports.resolve']['types'],
   },
   'sign_ins.sign_ins.index': {
     methods: ["GET","HEAD"],

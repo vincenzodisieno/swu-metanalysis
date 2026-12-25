@@ -1,5 +1,6 @@
 import { m } from '$lib/paraglide/messages';
 import type { Band } from '$shared/meta';
+import { decimal } from '$lib/figures';
 
 /**
  * How sure the site is that a rate beats the field, said the same way on every
@@ -31,4 +32,4 @@ export function intervalClass(interval: [number, number]): string {
 }
 
 export const formatInterval = ([low, high]: [number, number]): string =>
-	`${low.toFixed(1)}–${high.toFixed(1)}%`;
+	`${decimal(low)}–${decimal(high)}%`;

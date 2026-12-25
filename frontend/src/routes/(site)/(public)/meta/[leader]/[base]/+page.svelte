@@ -1,58 +1,48 @@
 <script lang="ts">
-	import CsvButton from '$lib/components/common/CsvButton.svelte';
-	import type { CsvColumn } from '$lib/csv';
-	import { resolve } from '$lib/paths';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { resolve } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
-	import { aspectDot } from '$lib/aspects';
-	import { SIGNATURE_LIFT, SIGNATURE_MIN_INCLUSION } from '$shared/meta';
-	import {
-		BAND_CLASS as WIN_BAND_CLASS,
-		BAND_LABEL as WIN_BAND_LABEL,
-		formatInterval
-	} from '$lib/bands';
-	import { cardArtState } from '$lib/cards.svelte';
-	import { bandOf, INCLUSION_BANDS, slug, type BandId } from '$lib/archetype';
-	import { confidenceFloor, WEAK_CLASS } from '$lib/confidence';
+	import { slug } from '$lib/archetype';
+	import type { CsvColumn } from '$lib/csv';
+	import { createSettled } from '$lib/deferred.svelte';
+	import { createScopedListQuery, tournamentFilters } from '$lib/facets.svelte';
 	import { deckLabel, formatDate } from '$lib/utils';
-	import { fitViewport } from '$lib/viewport.svelte';
-	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
-	import Button from '$lib/components/common/Button.svelte';
+	import CardStatsTable from '$lib/components/archetype/CardStatsTable.svelte';
+	import DeckHeader from '$lib/components/archetype/DeckHeader.svelte';
+	import MatchupHighlights from '$lib/components/archetype/MatchupHighlights.svelte';
 	import BiasNotice from '$lib/components/common/BiasNotice.svelte';
-	import AspectSpread from '$lib/components/meta/AspectSpread.svelte';
-	import Card from '$lib/components/common/Card.svelte';
-	import CoverageNote from '$lib/components/common/CoverageNote.svelte';
-	import Explain from '$lib/components/common/Explain.svelte';
-	import MethodLinks from '$lib/components/common/MethodLinks.svelte';
+	import Button from '$lib/components/common/Button.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import CardName from '$lib/components/common/CardName.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
+	import CoverageNote from '$lib/components/common/CoverageNote.svelte';
+	import CsvButton from '$lib/components/common/CsvButton.svelte';
+	import DeckPicker from '$lib/components/common/DeckPicker.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
-	import PageTitle from '$lib/components/common/PageTitle.svelte';
-	import TimeWindows from '$lib/components/common/TimeWindows.svelte';
-	import { tournamentFilters, createScopedListQuery } from '$lib/facets.svelte';
-	import { decodeListQuery, encodeListQuery, LIST_QUERY_PARAM } from '$shared/list_query';
-	import { createSettled } from '$lib/deferred.svelte';
-	import type { ArchetypeExtra } from './+page.server';
-	import DeckSuggestion from '$lib/components/decks/DeckSuggestion.svelte';
+	import Select from '$lib/components/common/Select.svelte';
+	import Skeleton from '$lib/components/common/Skeleton.svelte';
+	import Tabs from '$lib/components/common/Tabs.svelte';
 	import CollectionCoverage from '$lib/components/decks/CollectionCoverage.svelte';
+	import DeckSuggestion from '$lib/components/decks/DeckSuggestion.svelte';
+	import AspectSpread from '$lib/components/meta/AspectSpread.svelte';
+	import MatchupList from '$lib/components/meta/MatchupList.svelte';
+	import { archetypePath } from '$lib/archetype';
+	import { decodeListQuery, encodeListQuery, LIST_QUERY_PARAM } from '$shared/list_query';
+	import { SIGNATURE_LIFT, SIGNATURE_MIN_INCLUSION } from '$shared/meta';
+	import type { ArchetypeExtra } from './+page.server';
 	import type { PageProps } from './$types';
+	import { percent } from '$lib/figures';
 
 	let { data }: PageProps = $props();
 
 	const deck = $derived(data.deck);
-	const title = $derived(deckLabel(deck.leader, deck.base));
-
-	$effect(() => {
-		cardArtState.load();
-	});
 
 	const scoped = createScopedListQuery();
 	const query = scoped.query;
 
 	/**
-	 * Without the cut: the population buttons over the card tables narrow only
+	 * Without the cut: the population control over the card tables narrows only
 	 * the lists cards are counted over, while a cut filter would narrow the whole
 	 * page. Two controls with one name and two meanings is worse than either.
 	 */
@@ -72,38 +62,39 @@
 		goto(next, { replaceState: true, noScroll: true, keepFocus: true });
 	});
 
-	// Population and opponent live in the address: both change every number in
-	// the card tables, and the answer has to be shareable.
-	const POPULATIONS = [
-		{ id: 'all', label: m.archetype_among_all() },
-		{ id: 'top8', label: m.archetype_among_top8() },
-		{ id: 'winners', label: m.archetype_among_winners() }
-	];
-
-	/** The population, as the cut it actually is; see the load's POPULATIONS. */
-	const populationCut = $derived(
-		data.population === 'top8' ? 8 : data.population === 'winners' ? 1 : null
-	);
+	/** One section at a time, in the address: "look at its matchups" is a link. */
+	const TABS = ['overview', 'cards', 'list', 'matchups', 'lists'] as const;
+	const tab = $derived(TABS.find((id) => id === page.url.searchParams.get('tab')) ?? 'overview');
+	const tabs = $derived([
+		{ id: 'overview', label: m.archetype_tab_overview() },
+		{ id: 'cards', label: m.archetype_tab_cards() },
+		{ id: 'list', label: m.archetype_tab_list() },
+		{ id: 'matchups', label: m.archetype_tab_matchups() },
+		{ id: 'lists', label: m.archetype_tab_lists() }
+	]);
 
 	/**
-	 * Real links (shareable, crawlable) that replace history instead of pushing:
-	 * pushing made "back to the standings" walk through every population tried.
+	 * Replaces history instead of pushing: otherwise "back to the standings" walks
+	 * through every tab and population tried on the way.
 	 */
-	function replaceWith(event: MouseEvent, href: string) {
-		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
-			return;
-		}
-		event.preventDefault();
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address with one search param changed
-		goto(href, { replaceState: true, noScroll: true, keepFocus: true });
-	}
-
-	function withParam(key: string, value: string | null): string {
+	function setParam(key: string, value: string | null) {
 		const next = new URL(page.url);
 		if (value === null) next.searchParams.delete(key);
 		else next.searchParams.set(key, value);
-		return `${next.pathname}${next.search}`;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address with one search param changed
+		goto(next, { replaceState: true, noScroll: true, keepFocus: true });
 	}
+	const openTab = (id: string) => setParam('tab', id === 'overview' ? null : id);
+
+	/** Which lists the cards are counted over. */
+	const populations = $derived([
+		{ value: 'all', label: m.archetype_among_all() },
+		{ value: 'top8', label: m.archetype_among_top8() },
+		{ value: 'winners', label: m.archetype_among_winners() }
+	]);
+	const populationCut = $derived(
+		data.population === 'top8' ? 8 : data.population === 'winners' ? 1 : null
+	);
 
 	// The load may hand this over unresolved on a client-side navigation.
 	const body = createSettled(() => data.extra, {
@@ -128,6 +119,7 @@
 	);
 
 	const report = $derived(body.current.cards);
+	const lists = $derived(report?.baseline.decks ?? 0);
 
 	/**
 	 * Aspects of the typical list: each card weighs the copies an average list
@@ -146,12 +138,44 @@
 					.reduce((sum, copy) => sum + copy.quantity * copy.decks, 0) / decks
 		}));
 	});
-	const baseline = $derived(report?.baseline ?? null);
-	const lists = $derived(baseline?.decks ?? 0);
 
-	type Report = NonNullable<ArchetypeExtra['cards']>;
+	/** The mirror is dropped: it is 50% by construction. */
+	const matchups = $derived(
+		(body.current.matchups ?? []).filter(
+			(row) => row.leader !== deck.leader || row.base !== deck.base
+		)
+	);
 
-	type CardCsvRow = { name: string; split: Report['cards'][number]['zones'][number] };
+	/**
+	 * What makes this deck itself: the cards it runs far more than its colours do,
+	 * then, where the set is too young to tell, simply the ones every list runs.
+	 */
+	const DEFINING = 8;
+	const definingCards = $derived.by(() => {
+		if (!report || lists === 0) return [];
+		const main = report.cards.map((card) => ({
+			name: card.name,
+			lift: card.lift,
+			inclusion: ((card.zones.find((split) => split.zone === 'main')?.decks ?? 0) / lists) * 100
+		}));
+		const signature = main
+			.filter(
+				(card) =>
+					card.lift !== null &&
+					card.lift >= SIGNATURE_LIFT &&
+					card.inclusion >= SIGNATURE_MIN_INCLUSION
+			)
+			.sort((a, b) => b.inclusion - a.inclusion);
+		const staples = main
+			.filter((card) => !signature.includes(card))
+			.sort((a, b) => b.inclusion - a.inclusion);
+		return [...signature, ...staples].slice(0, DEFINING);
+	});
+
+	type CardCsvRow = {
+		name: string;
+		split: NonNullable<ArchetypeExtra['cards']>['cards'][number]['zones'][number];
+	};
 	const cardCsvRows = $derived(
 		(body.current.cards?.cards ?? []).flatMap((card) =>
 			card.zones.map((split) => ({ name: card.name, split }))
@@ -180,224 +204,23 @@
 		{ label: m.csv_win(), value: (row) => row.split.winPercentage },
 		{ label: m.csv_without_win(), value: (row) => row.split.without?.winPercentage ?? null }
 	];
-	type CardRow = Report['cards'][number];
+	type Suggestion = NonNullable<ArchetypeExtra['suggestion']>;
 
-	/** See SIGNATURE_LIFT: what sets the deck apart from its colours. */
-	const isSignature = (card: CardRow) =>
-		card.lift !== null &&
-		card.lift >= SIGNATURE_LIFT &&
-		inclusionOf(card, 'main') >= SIGNATURE_MIN_INCLUSION;
-	type Matchup = NonNullable<ArchetypeExtra['matchups']>[number];
-
-	/**
-	 * Zone tables read off the zone split, never the whole card: `card.decks`
-	 * counts a list running it anywhere, so a main-deck staple with one sideboard
-	 * copy read as 100% in the sideboard.
-	 */
-	const zoneOf = (card: CardRow, zone: 'main' | 'side') =>
-		card.zones.find((split) => split.zone === zone) ?? null;
-
-	const decksIn = (card: CardRow, zone: 'main' | 'side') => zoneOf(card, zone)?.decks ?? 0;
-
-	// Over the baseline's decks, not the archetype's entries: they differ whenever
-	// a registered list played no counted match.
-	const inclusionOf = (card: CardRow, zone: 'main' | 'side') =>
-		lists > 0 ? (decksIn(card, zone) / lists) * 100 : 0;
-
-	/**
-	 * Both sides of the comparison are floored: a card in one list of 150 would
-	 * otherwise print one afternoon's results as a fifteen-point swing. Per zone,
-	 * because sideboards are a tenth of the main-deck sample.
-	 */
-	const floors = $derived.by(() => {
-		const per = (zone: 'main' | 'side') => {
-			const splits = (report?.cards ?? []).flatMap((card) =>
-				card.zones.filter((split) => split.zone === zone)
-			);
-			return {
-				games: confidenceFloor(
-					splits.map((split) => split.games),
-					4
-				),
-				// Lists as well as games: two players who went deep clear the games
-				// floor while measuring how two people played, not the card.
-				lists: confidenceFloor(
-					splits.map((split) => split.decks),
-					3
-				)
-			};
-		};
-
-		return { main: per('main'), side: per('side') };
-	});
-
-	/**
-	 * Which side is short gets its own words: "too thin" beside a card in 150 lists
-	 * reads as a contradiction when what is thin is the few lists without it.
-	 */
-	type Delta =
-		| { kind: 'value'; value: number }
-		| { kind: 'universal' }
-		| { kind: 'nearly-universal' }
-		| { kind: 'thin' };
-
-	function deltaOf(card: CardRow, zone: 'main' | 'side'): Delta {
-		const split = zoneOf(card, zone);
-		if (!split || !split.without) return { kind: 'universal' };
-
-		const floor = floors[zone];
-		if (split.games < floor.games || split.decks < floor.lists) return { kind: 'thin' };
-		if (split.without.games < floor.games || split.without.decks < floor.lists) {
-			return { kind: 'nearly-universal' };
+	/** The suggested list as the collection reads one: leader and base are cards to own too. */
+	function suggestedCards(suggestion: Suggestion) {
+		const cards: { name: string; quantity: number }[] = [];
+		const { leaderCard, baseCard } = suggestion;
+		if (leaderCard) {
+			const name = leaderCard.subtitle
+				? `${leaderCard.name} | ${leaderCard.subtitle}`
+				: leaderCard.name;
+			cards.push({ name, quantity: 1 });
 		}
-
-		return { kind: 'value', value: split.winPercentage - split.without.winPercentage };
-	}
-
-	function banded(zone: 'main' | 'side') {
-		const rows = (report?.cards ?? [])
-			.filter((card) => decksIn(card, zone) > 0)
-			.sort((a, b) => decksIn(b, zone) - decksIn(a, zone) || a.name.localeCompare(b.name));
-
-		return INCLUSION_BANDS.map((band) => ({
-			id: band.id as BandId,
-			cards: rows.filter((card) => bandOf(inclusionOf(card, zone)) === band.id)
-		})).filter((group) => group.cards.length > 0);
-	}
-
-	const mainBands = $derived(banded('main'));
-	const sideBands = $derived(banded('side'));
-
-	const BAND_LABEL: Record<BandId, string> = {
-		core: m.archetype_band_core(),
-		common: m.archetype_band_common(),
-		flex: m.archetype_band_flex()
-	};
-
-	const BAND_HINT: Record<BandId, string> = {
-		core: m.archetype_band_core_hint({ min: INCLUSION_BANDS[0].min }),
-		common: m.archetype_band_common_hint({
-			min: INCLUSION_BANDS[1].min,
-			max: INCLUSION_BANDS[0].min
-		}),
-		flex: m.archetype_band_flex_hint({ max: INCLUSION_BANDS[1].min })
-	};
-
-	/** Only the counts the data actually uses - SWU allows three copies. */
-	const quantities = $derived.by(() => {
-		const seen: number[] = [];
-		for (const card of report?.cards ?? []) {
-			for (const copy of card.copies) {
-				if (!seen.includes(copy.quantity)) seen.push(copy.quantity);
-			}
+		if (baseCard) cards.push({ name: baseCard.name, quantity: 1 });
+		for (const slot of [...suggestion.main, ...suggestion.side]) {
+			cards.push({ name: slot.name, quantity: slot.quantity });
 		}
-		return seen.sort((a, b) => a - b);
-	});
-
-	const copyOf = (card: CardRow, zone: 'main' | 'side', quantity: number) =>
-		card.copies.find((copy) => copy.zone === zone && copy.quantity === quantity) ?? null;
-
-	/** Two points either side of the archetype's own rate counts as level. */
-	const EDGE = 2;
-
-	/**
-	 * One matchup is a slice of a slice. Below the floor the tables still render,
-	 * since the counts are the answer, but nothing is painted good or bad.
-	 */
-	const thin = $derived(!!data.versus && (baseline?.games ?? 0) < 30);
-
-	const minDecksForColour = $derived(confidenceFloor([lists], 3));
-
-	/**
-	 * Each kind of percentage is drawn differently so columns need no decoding:
-	 * shares as bars, win rates as a cell tint that deepens with the gap (none
-	 * below the sample floor), the signed difference as coloured digits.
-	 */
-	function rateStyle(split: { decks: number; winPercentage: number } | null): string {
-		if (!split || thin || split.decks < minDecksForColour) return '';
-
-		const gap = split.winPercentage - (baseline?.winPercentage ?? 50);
-		if (Math.abs(gap) < EDGE) return '';
-
-		const token = gap > 0 ? '--color-success' : '--color-destructive';
-		const strength = Math.min(5 + Math.abs(gap) * 1.1, 20);
-		return `background-color: color-mix(in oklab, var(${token}) ${strength}%, transparent)`;
-	}
-
-	const rateClass = (split: { decks: number; winPercentage: number }) =>
-		thin || split.decks < minDecksForColour ? WEAK_CLASS : 'text-foreground';
-
-	/**
-	 * Neutral, not a hue: colour on this page means a win rate above or below the
-	 * archetype, and a teal bar beside a green cell read as the same signal.
-	 */
-	const shareStyle = (pct: number) =>
-		`background: linear-gradient(to left, color-mix(in oklab, var(--color-muted-foreground) 18%, transparent) ${pct}%, transparent ${pct}%)`;
-
-	/**
-	 * Thin matchups sort after readable ones, or a single 2-0 would top the list.
-	 * The mirror is dropped: it is 50% by construction.
-	 */
-	const played = $derived(
-		(body.current.matchups ?? []).filter(
-			(row) => !(row.leader === deck.leader && row.base === deck.base)
-		)
-	);
-
-	const minMatchupMatches = $derived(
-		confidenceFloor(
-			played.map((row) => row.matches),
-			3
-		)
-	);
-
-	const rankedMatchups = $derived(
-		[...played].sort((a, b) => {
-			const aThin = a.matches < minMatchupMatches;
-			const bThin = b.matches < minMatchupMatches;
-			if (aThin !== bThin) return aThin ? 1 : -1;
-			return aThin ? b.matches - a.matches : b.winPercentage - a.winPercentage;
-		})
-	);
-
-	function matchupClass(row: Matchup): string {
-		if (row.matches < minMatchupMatches) return 'text-muted-foreground';
-		if (row.winPercentage >= 55) return 'text-success font-medium';
-		if (row.winPercentage <= 45) return 'text-destructive font-medium';
-		return 'text-foreground';
-	}
-
-	type Opponent = { id: string; leader: string; base: string };
-
-	// Searches the loaded matchups, not the API: any archetype this deck has not
-	// faced would answer an empty table.
-	async function searchOpponents(search: string): Promise<Opponent[]> {
-		const needle = search.trim().toLowerCase();
-		return played
-			.filter(
-				(row) =>
-					!needle ||
-					row.leader.toLowerCase().includes(needle) ||
-					row.base.toLowerCase().includes(needle)
-			)
-			.slice(0, 20)
-			.map((row) => ({ id: `${slug(row.leader)}--${slug(row.base)}`, ...row }));
-	}
-
-	const picked = $derived(
-		data.versus
-			? [{ id: `${slug(data.versus.leader)}--${slug(data.versus.base)}`, ...data.versus }]
-			: []
-	);
-
-	function pickOpponent(chosen: Opponent[]) {
-		const one = chosen.at(-1);
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the page's own address with one search param changed, not a route to resolve
-		goto(withParam('vs', one ? one.id : null), {
-			replaceState: true,
-			noScroll: true,
-			keepFocus: true
-		});
+		return cards;
 	}
 
 	/**
@@ -418,520 +241,222 @@
 	});
 </script>
 
-{#snippet figure(label: string, value: string, hint: string, tone: string = '')}
-	<div class="flex min-w-0 flex-col">
-		<span class="truncate text-xs text-muted-foreground">{label}</span>
-		<span class="text-lg font-semibold tabular-nums {tone}">{value}</span>
-		<span class="truncate text-xs text-muted-foreground">{hint}</span>
+<svelte:head>
+	{#if !data.meta}
+		<title>{deckLabel(deck.leader, deck.base)} · {m.app_name()}</title>
+	{/if}
+</svelte:head>
+
+{#snippet pilotRows(limit: number)}
+	<ul class="divide-y divide-border/60 overflow-hidden rounded-lg border border-border bg-card">
+		{#each (body.current.pilots?.pilots ?? []).slice(0, limit) as pilot (pilot.playerId)}
+			<li>
+				<a
+					class="flex items-center justify-between gap-3 px-3 py-2 hover:bg-accent/40"
+					href={resolve('/(site)/(public)/players/[id]', { id: String(pilot.playerId) })}
+				>
+					<span class="min-w-0">
+						<span class="block truncate font-medium">{pilot.name}</span>
+						<span class="block text-xs text-muted-foreground tabular-nums">
+							{m.archetype_pilot_detail({
+								titles: pilot.titles,
+								top8: pilot.top8,
+								entries: pilot.entries
+							})}
+						</span>
+					</span>
+					<span class="shrink-0 tabular-nums">
+						{pilot.wins}-{pilot.losses}{pilot.draws > 0 ? `-${pilot.draws}` : ''}
+					</span>
+				</a>
+			</li>
+		{:else}
+			<li class="px-3 py-4 text-sm text-muted-foreground">{m.common_no_results()}</li>
+		{/each}
+	</ul>
+{/snippet}
+
+{#snippet listRows(limit: number)}
+	<ul class="divide-y divide-border/60 overflow-hidden rounded-lg border border-border bg-card">
+		{#each (body.current.lists ?? []).slice(0, limit) as entry (entry.id)}
+			<li>
+				<a
+					class="flex items-center gap-3 px-3 py-2 hover:bg-accent/40"
+					href={resolve('/(site)/(public)/entries/[id]', { id: String(entry.id) })}
+				>
+					<span class="w-9 shrink-0 font-display text-lg font-semibold tabular-nums">
+						{entry.rank ? `${entry.rank}°` : '—'}
+					</span>
+					<span class="min-w-0 flex-1">
+						<span class="block truncate font-medium">{entry.playerName}</span>
+						<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
+							<CountryFlag country={entry.tournament.country} />
+							<span class="truncate">
+								{entry.tournament.name}
+							</span>
+						</span>
+					</span>
+					<span class="shrink-0 text-xs text-muted-foreground tabular-nums">
+						{entry.tournament.date ? formatDate(entry.tournament.date) : ''}
+					</span>
+				</a>
+			</li>
+		{:else}
+			<li class="px-3 py-4 text-sm text-muted-foreground">{m.common_no_results()}</li>
+		{/each}
+	</ul>
+{/snippet}
+
+{#snippet sectionHead(title: string, more?: string, target?: string)}
+	<div class="flex items-baseline justify-between gap-3">
+		<h2 class="font-display text-lg font-semibold">{title}</h2>
+		{#if more && target}
+			<button
+				type="button"
+				class="min-h-9 text-sm text-primary hover:underline"
+				onclick={() => openTab(target)}
+			>
+				{more}
+			</button>
+		{/if}
 	</div>
 {/snippet}
 
-<!-- The list count shares the cell: it is what makes the percentage readable. -->
-{#snippet rateCell(
-	split: { decks: number; matches: number; winPercentage: number } | null,
-	rule: string,
-	/**
-	 * The control group gets no verdict, just a neutral band and quiet digits:
-	 * tinted, it was indistinguishable from the copy counts measured against it.
-	 */
-	baseline = false
-)}
-	<td
-		class="border-l px-2 py-1.5 text-right {rule} {baseline ? 'bg-muted/40' : ''}"
-		style={baseline ? '' : rateStyle(split)}
-	>
-		{#if split}
-			<div
-				class="flex flex-col items-end leading-tight"
-				title={m.cards_cell_detail({
-					winPercentage: split.winPercentage.toFixed(1),
-					matches: split.matches,
-					decks: split.decks
-				})}
-			>
-				<span class="tabular-nums {baseline ? 'text-muted-foreground' : rateClass(split)}">
-					{split.winPercentage.toFixed(0)}%
-				</span>
-				<span class="text-xs text-muted-foreground tabular-nums">{split.decks}</span>
-			</div>
-		{:else}
-			<span class="text-muted-foreground">&mdash;</span>
-		{/if}
-	</td>
-{/snippet}
-
-{#snippet zoneTable(zone: 'main' | 'side', bands: { id: BandId; cards: CardRow[] }[])}
-	<!-- Separate borders drawn by cells: with collapsed borders Chromium leaves a
-		 hairline between the sticky head and the rows scrolling under it. -->
-	<table class="w-full border-separate border-spacing-0 text-left text-sm">
-		<thead class="sticky top-0 z-10 bg-muted text-muted-foreground [&_th]:bg-muted">
-			<tr class="[&>th]:border-b [&>th]:border-border/60">
-				<th class="px-3 py-2 font-medium" rowspan="2">{m.archetype_column_card()}</th>
-				<th class="border-b border-l border-border px-2 py-2 text-right font-medium" rowspan="2">
-					{m.archetype_column_inclusion()}
-				</th>
-				<!-- The control group before the copy counts compared against it. -->
-				<th
-					class="border-b border-l border-border bg-muted/40 px-2 py-2 text-right font-medium"
-					rowspan="2"
-				>
-					{m.cards_without()}
-				</th>
-				<th
-					class="border-l border-border px-2 py-2 text-center font-medium"
-					colspan={quantities.length}
-				>
-					{m.archetype_column_copies()}
-				</th>
-				<th class="border-b border-l border-border px-2 py-2 text-right font-medium" rowspan="2">
-					{m.archetype_column_delta()}
-				</th>
-			</tr>
-			<tr class="[&>th]:border-b [&>th]:border-b-border">
-				{#each quantities as quantity, index (quantity)}
-					<th
-						class="border-l px-2 py-1 text-right text-xs font-medium {index === 0
-							? 'border-border'
-							: 'border-border/50'}"
-					>
-						{quantity}
-					</th>
-				{/each}
-			</tr>
-		</thead>
-		<tbody class="[&>tr+tr>td]:border-t [&>tr+tr>td]:border-t-border/60">
-			{#each bands as band (band.id)}
-				<!-- Bands as rows, not tables: separate tables repeated six heads down
-					 the page. -->
-				<tr>
-					<td class="bg-accent/40 px-3 py-1.5" colspan={quantities.length + 4}>
-						<span class="text-sm font-semibold text-foreground">{BAND_LABEL[band.id]}</span>
-						<span class="text-xs text-muted-foreground">{BAND_HINT[band.id]}</span>
-					</td>
-				</tr>
-				{#each band.cards as card (card.name)}
-					{@const split = zoneOf(card, zone)}
-					{@const delta = deltaOf(card, zone)}
-					<tr class="hover:bg-accent/50">
-						<td class="px-3 py-1.5">
-							<div class="flex items-center gap-2">
-								<CardImage name={card.name} class="h-12 w-9 shrink-0 rounded bg-muted" />
-								<div class="flex min-w-0 flex-col items-start gap-0.5">
-									<CardName name={card.name} class="block max-w-32" />
-									{#if zone === 'main' && isSignature(card)}
-										<span
-											class="rounded-full border border-primary/50 px-1.5 text-[0.6875rem] text-primary"
-											title={m.archetype_signature_title({ lift: (card.lift ?? 0).toFixed(1) })}
-										>
-											{m.archetype_signature()}
-										</span>
-									{/if}
-								</div>
-							</div>
-						</td>
-						<td
-							class="border-l border-border px-2 py-1.5 text-right whitespace-nowrap"
-							style={shareStyle(inclusionOf(card, zone))}
-						>
-							<div
-								class="flex flex-col items-end leading-tight"
-								title={m.archetype_inclusion_detail({
-									decks: decksIn(card, zone),
-									total: lists
-								})}
-							>
-								<span class="tabular-nums">{inclusionOf(card, zone).toFixed(0)}%</span>
-								<span class="text-xs text-muted-foreground tabular-nums">
-									{decksIn(card, zone)}
-								</span>
-							</div>
-						</td>
-						{@render rateCell(split?.without ?? null, 'border-border', true)}
-						{#each quantities as quantity, index (quantity)}
-							{@render rateCell(
-								copyOf(card, zone, quantity),
-								index === 0 ? 'border-border' : 'border-border/50'
-							)}
-						{/each}
-						<td class="border-l border-border px-2 py-1.5 text-right">
-							{#if delta.kind === 'value'}
-								<span class="tabular-nums {delta.value >= 0 ? 'text-success' : 'text-destructive'}">
-									{delta.value >= 0 ? '+' : ''}{delta.value.toFixed(1)}
-								</span>
-							{:else}
-								<!-- Narrow and wrapping: left free, these sentences set the
-									 column width and pushed the table out of its panel. -->
-								<span class="ml-auto block max-w-24 text-xs leading-tight text-muted-foreground">
-									{delta.kind === 'universal'
-										? m.archetype_delta_none()
-										: delta.kind === 'nearly-universal'
-											? m.archetype_delta_universal()
-											: m.archetype_delta_thin()}
-								</span>
-							{/if}
-						</td>
-					</tr>
-				{/each}
-			{/each}
-		</tbody>
-	</table>
-{/snippet}
-
-{#snippet zonePanel(zone: 'main' | 'side', bands: { id: BandId; cards: CardRow[] }[])}
-	<section class="flex min-w-0 flex-col gap-2">
-		<div class="flex flex-wrap items-baseline justify-between gap-2">
-			<h2 class="text-base font-semibold">
-				{zone === 'main' ? m.archetype_zone_main() : m.archetype_zone_side()}
-			</h2>
-			<Explain topic="cards" label={m.method_topic_cards()} note={m.method_cards_p1()} />
-		</div>
-		{#if bands.length === 0}
-			<div class="rounded-lg border border-border p-3">
-				<p class="text-sm text-muted-foreground">{m.common_no_results()}</p>
-			</div>
-		{:else}
-			<!-- Capped and scrolled so a sixty-row decklist does not set the page height. -->
-			<div
-				class="scrollbar-visible overflow-auto rounded-lg border border-border"
-				use:fitViewport={{ min: 280 }}
-			>
-				{@render zoneTable(zone, bands)}
-			</div>
-		{/if}
-	</section>
-{/snippet}
-
-<div class="mx-auto flex w-full max-w-7xl flex-col gap-5">
-	<PageTitle {title} back={resolve('/meta')} backLabel={m.archetype_back()} />
-
-	<TimeWindows {query} />
-
-	<FilterBar {filters} {query} />
-
-	<MethodLinks
-		topics={[
-			{ topic: 'cards', label: m.method_topic_cards() },
-			{ topic: 'win', label: m.meta_win_rate() },
-			{ topic: 'relevance', label: m.meta_relevance() },
-			{ topic: 'sample', label: m.method_topic_sample() }
-		]}
+<div class="flex flex-col gap-4">
+	<DeckHeader
+		{deck}
+		rank={data.rank}
+		fieldSize={data.fieldSize}
+		shareChange={body.current.movement?.metaDelta ?? null}
+		outOfScope={data.outOfScope}
 	/>
 
-	<CoverageNote q={data.q} />
+	<FilterBar {filters} {query} windows>
+		{#snippet aside()}
+			<CoverageNote q={data.q} />
+		{/snippet}
+	</FilterBar>
 
 	{#if data.outOfScope}
-		<Card><p class="text-sm text-muted-foreground">{m.archetype_out_of_scope()}</p></Card>
-	{/if}
+		<p class="py-6 text-muted-foreground">{m.archetype_out_of_scope()}</p>
+	{:else}
+		<Tabs {tabs} active={tab} onChange={openTab} />
 
-	<Card>
-		<!-- Side by side only from xl: at 1024 the figures plus the leader ran four
-			 pixels past the window. -->
-		<div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-			<!-- shrink-0 here, truncation in the figures: sized the other way, a long
-				 base name was painted over the first figure. -->
-			<div class="flex shrink-0 items-center gap-3">
-				<CardImage name={deck.leader} type="Leader" class="h-20 w-30 shrink-0 rounded bg-muted" />
-				<span class="flex shrink-0 items-center gap-2 whitespace-nowrap">
-					<span class="h-2.5 w-2.5 shrink-0 rounded-full {aspectDot(deck.aspect)}"></span>
-					<span class="text-sm text-muted-foreground">{deck.base}</span>
-				</span>
-			</div>
+		{#if body.pending}
+			<Skeleton class="h-96 w-full" rounded="md" />
+		{:else if tab === 'overview'}
+			<MatchupHighlights {matchups} />
 
-			<!-- Every figure carries the sample it rests on in the line under it. -->
-			{#if !data.outOfScope}
-				<div class="grid min-w-0 flex-1 grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 2xl:grid-cols-6">
-					{@render figure(
-						m.archetype_rank(),
-						`#${data.rank}`,
-						m.archetype_rank_detail({ total: data.fieldSize })
-					)}
-					{@render figure(
-						m.meta_win_rate(),
-						`${deck.winPercentage.toFixed(1)}%`,
-						`${deck.rawWinPercentage.toFixed(1)}% ${m.meta_win_raw_hint()}`
-					)}
-					<!-- Next to the win rate it is read against. -->
-					{@render figure(
-						m.meta_meta_win_rate(),
-						`${deck.metaWinPercentage.toFixed(1)}%`,
-						`${WIN_BAND_LABEL[deck.band]()} · ${formatInterval(deck.metaWinInterval)}`,
-						WIN_BAND_CLASS[deck.band]
-					)}
-					{@render figure(
-						m.meta_conversion(),
-						deck.conversionLift === null
-							? '—'
-							: m.meta_conversion_lift({ lift: deck.conversionLift.toFixed(2) }),
-						deck.conversionPercentage === null || deck.expectedConversionPercentage === null
-							? m.meta_conversion_entries({ entries: deck.conversionEntries })
-							: m.meta_conversion_rates_entries({
-									rate: deck.conversionPercentage.toFixed(1),
-									expected: deck.expectedConversionPercentage.toFixed(1),
-									entries: deck.conversionEntries
-								})
-					)}
-					<div class="flex min-w-0 flex-col">
-						<span class="truncate text-xs text-muted-foreground">{m.meta_share()}</span>
-						<span class="text-lg font-semibold tabular-nums">
-							{deck.metaPercentage.toFixed(1)}%
-						</span>
-						{#if body.current.movement && body.current.movement.metaDelta !== null}
-							<span class="truncate text-xs tabular-nums">
-								<span
-									class={body.current.movement.metaDelta > 0
-										? 'text-success'
-										: body.current.movement.metaDelta < 0
-											? 'text-destructive'
-											: 'text-muted-foreground'}
-								>
-									{body.current.movement.metaDelta > 0
-										? '+'
-										: ''}{body.current.movement.metaDelta.toFixed(1)}
-								</span>
-								<span class="text-muted-foreground">{m.archetype_since_last_week()}</span>
-							</span>
-						{:else}
-							<span class="truncate text-xs text-muted-foreground">
-								{m.archetype_share_detail({ entries: deck.entries })}
-							</span>
-						{/if}
-					</div>
-					{@render figure(
-						m.meta_matches(),
-						String(deck.totalMatches),
-						m.archetype_matches_detail({ games: deck.totalGames })
-					)}
-				</div>
-			{/if}
-		</div>
-	</Card>
-
-	{#if !data.outOfScope}
-		{#if !report || lists === 0}
-			<Card><p class="text-sm text-muted-foreground">{m.archetype_no_cards()}</p></Card>
-		{:else}
-			<div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-				<div class="flex flex-col gap-2">
-					<span class="text-sm font-medium">{m.archetype_among()}</span>
-					<nav class="flex flex-wrap gap-2" aria-label={m.archetype_among()}>
-						{#each POPULATIONS as option (option.id)}
-							{@const active = data.population === option.id}
-							{@const href = withParam('among', option.id === 'all' ? null : option.id)}
-							<Button
-								variant={active ? 'primary' : 'outline'}
-								size="sm"
-								{href}
-								aria-current={active ? 'page' : undefined}
-								onclick={(event: MouseEvent) => replaceWith(event, href)}
-							>
-								{option.label}
-							</Button>
-						{/each}
-					</nav>
-				</div>
-
-				{#if played.length > 0}
-					<div class="w-full lg:max-w-sm">
-						<Autocomplete
-							label={m.cards_versus_label()}
-							placeholder={m.filters_search()}
-							single
-							selected={picked}
-							fetcher={searchOpponents}
-							getId={(row: Opponent) => row.id}
-							getLabel={(row: Opponent) => deckLabel(row.leader, row.base)}
-							onchange={pickOpponent}
-						/>
-					</div>
-				{/if}
-			</div>
-
-			<p class="text-sm text-muted-foreground">
-				{data.versus ? m.cards_hint_versus() : m.archetype_among_hint()}
-			</p>
-
-			<BiasNotice cut={populationCut} />
-
-			{#if thin}
-				<p class="text-sm text-warning">
-					{m.cards_versus_thin({ games: baseline?.games ?? 0 })}
-				</p>
-			{/if}
-
-			<!-- Before the card tables: it is the conclusion, they are the working. -->
-			{#if body.current.suggestion && body.current.suggestion.mainCount > 0}
-				{@const suggestion = body.current.suggestion}
-				<DeckSuggestion {suggestion}>
-					{#snippet extra()}
-						<CollectionCoverage
-							cards={[
-								...(suggestion.leaderCard
-									? [
-											{
-												name: suggestion.leaderCard.subtitle
-													? `${suggestion.leaderCard.name} | ${suggestion.leaderCard.subtitle}`
-													: suggestion.leaderCard.name,
-												quantity: 1
-											}
-										]
-									: []),
-								...(suggestion.baseCard ? [{ name: suggestion.baseCard.name, quantity: 1 }] : []),
-								...suggestion.main.map((slot) => ({ name: slot.name, quantity: slot.quantity })),
-								...suggestion.side.map((slot) => ({ name: slot.name, quantity: slot.quantity }))
-							]}
-							source={deckLabel(deck.leader, deck.base)}
-						/>
-					{/snippet}
-				</DeckSuggestion>
-			{/if}
-
-			<!-- On its own row: inside the grid below it took the main deck's column and
-				 pushed the sideboard out of line. -->
-			{#if spread.length > 0}
-				<Card><AspectSpread items={spread} note={m.aspects_spread_typical()} /></Card>
-			{/if}
-
-			<div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
-				{@render zonePanel('main', mainBands)}
-				{@render zonePanel('side', sideBands)}
-			</div>
-
-			<div>
-				<CsvButton
-					filename={`${deck.leader}-${deck.base}-cards`}
-					columns={CARD_CSV}
-					rows={cardCsvRows}
-				/>
-			</div>
-			<p class="text-xs text-muted-foreground">{m.archetype_reading_hint()}</p>
-			<p class="text-xs text-muted-foreground">{m.archetype_delta_hint()}</p>
-		{/if}
-
-		<div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-			{#if rankedMatchups.length > 0}
-				<section class="flex min-w-0 flex-col gap-2">
-					<div class="flex flex-wrap items-baseline justify-between gap-2">
-						<h2 class="text-base font-semibold">{m.deck_matchups_title()}</h2>
-						<span class="flex items-baseline gap-3 text-xs text-muted-foreground">
-							{m.deck_matchups_hint({ matches: minMatchupMatches })}
-							<Explain
-								topic="matchups"
-								label={m.method_topic_matchups()}
-								note={m.method_matchups_p1()}
-							/>
-						</span>
-					</div>
-					<div class="scrollbar-visible max-h-96 overflow-auto rounded-lg border border-border">
-						<table class="w-full border-separate border-spacing-0 text-left text-sm">
-							<thead class="sticky top-0 z-10 bg-muted text-muted-foreground [&_th]:bg-muted">
-								<tr class="[&>th]:border-b [&>th]:border-border">
-									<th class="px-3 py-2 font-medium">{m.matchups_deck()}</th>
-									<th class="px-2 py-2 text-right font-medium whitespace-nowrap">
-										{m.meta_win_rate()}
-									</th>
-									<th class="px-3 py-2 text-right font-medium whitespace-nowrap">
-										{m.players_record()}
-									</th>
-								</tr>
-							</thead>
-							<tbody class="[&>tr+tr>td]:border-t [&>tr+tr>td]:border-t-border/60">
-								{#each rankedMatchups as row (`${row.leader}||${row.base}`)}
-									<tr class="hover:bg-accent/50">
-										<td class="px-3 py-1.5">
-											<!-- The opponent's name restricts the card tables to that matchup. -->
-											<!-- eslint-disable svelte/no-navigation-without-resolve -- withParam returns this page's own address with one search param changed; there is no route to resolve -->
-											<a
-												href={withParam('vs', `${slug(row.leader)}--${slug(row.base)}`)}
-												class="flex min-w-0 items-center gap-2 hover:underline"
-												title={m.cards_versus_hint()}
-											>
-												<CardImage
-													name={row.leader}
-													type="Leader"
-													class="h-10 w-15 shrink-0 rounded bg-muted"
-												/>
-												<span class="flex min-w-0 flex-col leading-tight">
-													<span class="max-w-40 truncate" title={row.leader}>{row.leader}</span>
-													<span
-														class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
-													>
-														<span class="h-2 w-2 shrink-0 rounded-full {aspectDot(row.aspect)}"
-														></span>
-														<span class="truncate">{row.base}</span>
-													</span>
-												</span>
-											</a>
-											<!-- eslint-enable svelte/no-navigation-without-resolve -->
-										</td>
-										<td class="px-2 py-1.5 text-right tabular-nums {matchupClass(row)}">
-											{row.winPercentage.toFixed(1)}%
-										</td>
-										<td class="px-3 py-1.5 text-right whitespace-nowrap tabular-nums">
-											<span class="text-success">{row.wins}</span><span
-												class="text-muted-foreground">-</span
-											><span class="text-destructive">{row.losses}</span><span
-												class="text-muted-foreground">-{row.draws}</span
-											>
-										</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				</section>
-			{/if}
-
-			{#if body.current.pilots && body.current.pilots.pilots.length > 0}
-				{@const palmares = body.current.pilots}
-				<section class="flex min-w-0 flex-col gap-2">
-					<div class="flex flex-wrap items-baseline justify-between gap-2">
-						<h2 class="text-base font-semibold">{m.archetype_pilots_title()}</h2>
-						<span class="text-xs text-muted-foreground tabular-nums">
-							{m.archetype_pilots_palmares({ top8: palmares.top8, titles: palmares.titles })}
-							{#if palmares.titleConversion !== null}
-								· {m.archetype_pilots_conversion({
-									conversion: palmares.titleConversion.toFixed(0)
-								})}
-							{/if}
-						</span>
-					</div>
-					<p class="text-xs text-muted-foreground">{m.archetype_pilots_hint()}</p>
-					<ul class="flex flex-col divide-y divide-border rounded-lg border border-border">
-						{#each palmares.pilots as pilot (pilot.playerId)}
-							<li>
-								<a
-									class="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm hover:bg-accent/50"
-									href={resolve('/(site)/(public)/players/[id]', { id: String(pilot.playerId) })}
-								>
-									<span class="min-w-0 flex-1 truncate font-medium">{pilot.name}</span>
-									<span class="shrink-0 text-xs tabular-nums">
-										{m.matchups_record({
-											wins: pilot.wins,
-											losses: pilot.losses,
-											draws: pilot.draws
-										})}
+			{#if definingCards.length > 0}
+				<section class="mt-2 flex flex-col gap-2">
+					{@render sectionHead(m.archetype_core_title(), m.archetype_core_all(), 'cards')}
+					<ul class="grid grid-cols-2 gap-2 md:grid-cols-4">
+						{#each definingCards as card (card.name)}
+							<li class="overflow-hidden rounded-lg border border-border bg-card">
+								<CardImage
+									name={card.name}
+									shape="strip"
+									class="h-14 w-full rounded-none sm:h-16"
+									alt=""
+								/>
+								<div class="flex items-baseline justify-between gap-2 px-2.5 py-1.5">
+									<CardName name={card.name} class="block text-sm font-medium" />
+									<span class="shrink-0 text-xs text-muted-foreground tabular-nums">
+										{percent(card.inclusion, 0)}
 									</span>
-									<span class="w-full text-xs text-muted-foreground tabular-nums">
-										{m.archetype_pilot_detail({
-											titles: pilot.titles,
-											top8: pilot.top8,
-											entries: pilot.entries
-										})}
-									</span>
-								</a>
+								</div>
 							</li>
 						{/each}
 					</ul>
 				</section>
 			{/if}
 
-			{#if body.current.lists && body.current.lists.length > 0}
+			<div class="mt-2 grid gap-5 md:grid-cols-2">
 				<section class="flex min-w-0 flex-col gap-2">
-					<div class="flex flex-wrap items-baseline justify-between gap-2">
-						<h2 class="text-base font-semibold">{m.archetype_lists_title()}</h2>
+					{@render sectionHead(m.archetype_pilots_title(), m.archetype_lists_all(), 'lists')}
+					{@render pilotRows(5)}
+				</section>
+				<section class="flex min-w-0 flex-col gap-2">
+					{@render sectionHead(m.archetype_lists_title(), m.archetype_lists_all(), 'lists')}
+					{@render listRows(5)}
+				</section>
+			</div>
+
+			<div class="flex flex-wrap gap-2">
+				<Button
+					variant="outline"
+					href={`${resolve('/meta/prepare')}?${new URLSearchParams({ leader: deck.leader, base: deck.base })}`}
+				>
+					{m.archetype_prepare()}
+				</Button>
+				<Button variant="outline" href={resolve('/lists/import')}>
+					{m.archetype_check_list()}
+				</Button>
+			</div>
+		{:else if tab === 'cards'}
+			<div class="flex flex-wrap items-center gap-2">
+				<Select
+					label={m.archetype_among()}
+					options={populations}
+					value={data.population}
+					onchange={(id) => setParam('among', id === 'all' ? null : id)}
+				/>
+				<DeckPicker
+					label={m.cards_versus_label()}
+					placeholder={m.cards_versus_label()}
+					q={data.q}
+					value={data.versus}
+					clearable
+					onchange={(opponent) =>
+						setParam('vs', opponent ? `${slug(opponent.leader)}--${slug(opponent.base)}` : null)}
+				/>
+				<div class="ml-auto hidden sm:block">
+					<CsvButton
+						filename={`${deck.leader}-${deck.base}-cards`}
+						columns={CARD_CSV}
+						rows={cardCsvRows}
+					/>
+				</div>
+			</div>
+			<BiasNotice cut={populationCut} />
+
+			{#if !report || lists === 0}
+				<p class="py-6 text-muted-foreground">{m.archetype_no_cards()}</p>
+			{:else}
+				<CardStatsTable {report} versus={data.versus !== null} />
+				<p class="max-w-[75ch] text-sm text-muted-foreground">{m.archetype_delta_hint()}</p>
+				{#if spread.length > 0}
+					<div class="max-w-2xl rounded-lg border border-border bg-card p-4">
+						<AspectSpread items={spread} note={m.aspects_spread_typical()} />
+					</div>
+				{/if}
+			{/if}
+		{:else if tab === 'list'}
+			{@const suggestion = body.current.suggestion}
+			{#if suggestion && suggestion.mainCount > 0}
+				<DeckSuggestion {suggestion}>
+					{#snippet extra()}
+						<CollectionCoverage
+							cards={suggestedCards(suggestion)}
+							source={deckLabel(deck.leader, deck.base)}
+						/>
+					{/snippet}
+				</DeckSuggestion>
+			{:else}
+				<p class="py-6 text-muted-foreground">{m.archetype_no_cards()}</p>
+			{/if}
+		{:else if tab === 'matchups'}
+			<div class="max-w-4xl">
+				<MatchupList {matchups} limit={40} href={(row) => archetypePath(row.leader, row.base)} />
+			</div>
+		{:else}
+			<div class="grid gap-5 lg:grid-cols-2">
+				<section class="flex min-w-0 flex-col gap-2">
+					<div class="flex items-baseline justify-between gap-3">
+						<h2 class="font-display text-lg font-semibold">{m.archetype_lists_title()}</h2>
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- listsHref resolves the decklists route and appends the archetype as a query string; the rule cannot see through the call -->
 						<a
-							class="inline-flex min-h-8 items-center text-sm text-primary hover:underline"
+							class="inline-flex min-h-9 items-center text-sm text-primary hover:underline"
 							href={listsHref}
 						>
 							{m.archetype_lists_all()}
@@ -939,33 +464,28 @@
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					</div>
 					{#if unreadable > 0}
-						<p class="text-xs text-muted-foreground">
+						<p class="text-sm text-muted-foreground">
 							{m.archetype_lists_unreadable({ count: unreadable })}
 						</p>
 					{/if}
-					<div class="scrollbar-visible max-h-96 overflow-auto rounded-lg border border-border">
-						<ul class="flex flex-col divide-y divide-border">
-							{#each body.current.lists as entry (entry.id)}
-								<li>
-									<a
-										class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm hover:bg-accent/50"
-										href={resolve('/(site)/(public)/entries/[id]', { id: String(entry.id) })}
-									>
-										<span class="w-8 shrink-0 font-semibold tabular-nums">
-											{entry.rank ? `#${entry.rank}` : '—'}
-										</span>
-										<span class="min-w-0 flex-1 truncate">{entry.playerName}</span>
-										<CountryFlag country={entry.tournament.country} />
-										<span class="shrink-0 text-xs text-muted-foreground tabular-nums">
-											{entry.tournament.date ? formatDate(entry.tournament.date) : ''}
-										</span>
-									</a>
-								</li>
-							{/each}
-						</ul>
-					</div>
+					{@render listRows(30)}
 				</section>
-			{/if}
-		</div>
+				<section class="flex min-w-0 flex-col gap-2">
+					<div class="flex flex-wrap items-baseline justify-between gap-2">
+						<h2 class="font-display text-lg font-semibold">{m.archetype_pilots_title()}</h2>
+						{#if body.current.pilots}
+							<span class="flex min-h-9 items-center text-sm text-muted-foreground tabular-nums">
+								{m.archetype_pilots_palmares({
+									top8: body.current.pilots.top8,
+									titles: body.current.pilots.titles
+								})}
+							</span>
+						{/if}
+					</div>
+					{@render pilotRows(30)}
+					<p class="text-sm text-muted-foreground">{m.archetype_pilots_hint()}</p>
+				</section>
+			</div>
+		{/if}
 	{/if}
 </div>

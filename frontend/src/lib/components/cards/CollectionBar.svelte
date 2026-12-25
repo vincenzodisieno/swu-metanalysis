@@ -10,6 +10,7 @@
 	import { COLLECTION_VIEWS, type CollectionView } from '$shared/catalog';
 	import { viewLabels, type CollectionSummary } from '$lib/catalog.svelte';
 	import SignInPrompt from '$lib/components/auth/SignInPrompt.svelte';
+	import { money } from '$lib/figures';
 
 	/**
 	 * `refresh` is bumped by the catalog after a count or a loan changes, which
@@ -44,12 +45,6 @@
 	});
 
 	const progress = $derived(summary?.sets.find((entry) => entry.set === set) ?? null);
-
-	function money(value: { amount: number; currency: string }): string {
-		return new Intl.NumberFormat(undefined, { style: 'currency', currency: value.currency }).format(
-			value.amount
-		);
-	}
 
 	const tab = (on: boolean) =>
 		`shrink-0 rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${

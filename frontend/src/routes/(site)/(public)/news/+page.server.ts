@@ -1,6 +1,6 @@
 import { m } from '$lib/paraglide/messages';
 import { apiGet, optionsFrom } from '$lib/server/api';
-import { baseLocale, cookieName } from '$lib/paraglide/runtime';
+import { getLocale } from '$lib/paraglide/runtime';
 import { encodeListQuery } from '$shared/list_query';
 import type { Registry } from '$api-registry/schema';
 import type { PageServerLoad } from './$types';
@@ -23,7 +23,9 @@ const inLocale = (locale: string) =>
  */
 export const load: PageServerLoad = async (event) => {
 	const options = optionsFrom(event);
-	const locale = event.cookies.get(cookieName) ?? baseLocale;
+	// The address names the language. The cookie is only the last one chosen, and a first
+	// visit has none: read from there, /it/news opened in English.
+	const locale = getLocale();
 	// The same on every exit below: what the page is does not depend on which
 	// language answered.
 	const meta = { title: m.seo_news_title(), description: m.seo_news_description() };

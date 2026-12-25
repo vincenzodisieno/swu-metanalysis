@@ -32,6 +32,12 @@ const MAX_TOTAL_BYTES = 64 * 1024 * 1024
 const MAX_ENTRY_BYTES = 16 * 1024 * 1024
 
 /**
+ * How many intermediate results are kept: each holds every pair of decks in its
+ * scope, a few megabytes for a whole set.
+ */
+const MAX_REMEMBERED = 12
+
+/**
  * The public answers the API has already computed, kept in the web process.
  *
  * The data behind them changes when an import finishes or someone saves an edit,
@@ -51,6 +57,7 @@ export class ResponseCache {
   #pending = new Map<string, Promise<StoredResponse | null>>()
   #bytes = 0
   #generation = 0
+  #remembered = new Map<string, { result: Promise<unknown>; at: number }>()
 
   get(key: string, now = Date.now()): StoredResponse | null {
     const stored = this.#entries.get(key)
@@ -104,8 +111,45 @@ export class ResponseCache {
     }
   }
 
+  /**
+   * A result several answers are built from, computed once for all of them.
+   *
+   * The standings of a scope are read by the ranking, the matrix, a deck's page and
+   * the prepare page, each under an address of its own: without this, opening one
+   * deck ranked the whole field three times. What is returned is shared, so a caller
+   * must not change it.
+   */
+  async remember<T>(key: string, compute: () => Promise<T>, now = Date.now()): Promise<T> {
+    if (!this.enabled) return compute()
+
+    const known = this.#remembered.get(key)
+    if (known && now - known.at <= MAX_AGE_MS) {
+      try {
+        return (await known.result) as T
+      } catch {
+        // It failed inside another request, whose transaction may be the reason.
+        return compute()
+      }
+    }
+
+    const result = compute()
+    this.#remembered.set(key, { result, at: now })
+    for (const oldest of this.#remembered.keys()) {
+      if (this.#remembered.size <= MAX_REMEMBERED) break
+      this.#remembered.delete(oldest)
+    }
+
+    try {
+      return await result
+    } catch (error) {
+      if (this.#remembered.get(key)?.result === result) this.#remembered.delete(key)
+      throw error
+    }
+  }
+
   clear() {
     this.#entries.clear()
+    this.#remembered.clear()
     this.#bytes = 0
     this.#generation += 1
   }

@@ -3,7 +3,6 @@
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
-	import Card from '$lib/components/common/Card.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import { encodeListQuery } from '$shared/list_query';
@@ -36,8 +35,7 @@
 
 	/** Held out of the markup so the anchor fits one line, which is the only
 	 *  place a per-line eslint exemption can be attached to its href. */
-	const ITEM_CLASS =
-		'flex items-start justify-between gap-3 rounded-lg border border-border bg-card p-4 hover:border-primary/50 active:bg-accent/50';
+	const ITEM_CLASS = 'flex items-center gap-3 px-4 py-3 hover:bg-accent/40';
 
 	function query(locale: string): string {
 		return encodeListQuery({
@@ -91,50 +89,39 @@
 	});
 </script>
 
-<div class="flex flex-col gap-6">
-	<PageTitle title={m.news_title()} subtitle={m.news_subtitle()} />
+<div class="flex max-w-3xl flex-col gap-5">
+	<PageTitle title={m.news_title()} />
 
 	{#if loading}
-		<ul class="flex flex-col gap-3">
-			{#each { length: 6 }, row (row)}
-				<li>
-					<Card>
-						<div class="flex flex-col gap-2">
-							<Skeleton class="h-4 w-3/5" />
-							<Skeleton class="h-3 w-1/4" />
-						</div>
-					</Card>
-				</li>
-			{/each}
-		</ul>
-	{:else if loadError}
-		<Card><p class="text-sm text-destructive">{m.common_error_loading()}</p></Card>
-	{:else if articles.length === 0}
-		<Card><p class="text-sm text-muted-foreground">{m.news_empty()}</p></Card>
+		<Skeleton class="h-96 w-full" />
+	{:else if loadError || articles.length === 0}
+		<p class="rounded-lg border border-border bg-card px-4 py-8 text-muted-foreground">
+			{loadError ? m.common_error_loading() : m.news_empty()}
+		</p>
 	{:else}
 		{#if fellBack}
 			<p class="text-sm text-muted-foreground">{m.news_fallback()}</p>
 		{/if}
 
-		<ul class="flex flex-col gap-3">
+		<ul class="divide-y divide-border/60 overflow-hidden rounded-lg border border-border bg-card">
 			{#each articles as article (article.id)}
 				<li>
-					<!-- Off to the publisher's own page rather than a copy of the article
-						 here: what is mirrored is the index, not the writing, and a reader
-						 sent to a stale copy of someone else's page is worse served than
-						 one sent to the page itself. -->
+					<!-- Off to the publisher's own page: what is mirrored is the index, not the
+						 writing, and a stale copy of somebody else's page serves nobody. -->
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the publisher's own address, stored with the article; there is no app route to resolve -->
 					<a href={article.url} target="_blank" rel="noreferrer noopener" class={ITEM_CLASS}>
-						<div class="flex min-w-0 flex-col gap-1">
-							<span class="text-xs text-muted-foreground tabular-nums">
-								{formatDate(article.publishedAt)}
-							</span>
+						<span class="flex min-w-0 flex-1 flex-col leading-tight">
 							<span class="font-medium">{article.title}</span>
 							{#if article.description}
-								<span class="text-sm text-muted-foreground">{article.description}</span>
+								<span class="line-clamp-2 text-sm text-muted-foreground">
+									{article.description}
+								</span>
 							{/if}
-						</div>
-						<ExternalLink class="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+							<span class="mt-0.5 text-xs text-muted-foreground tabular-nums">
+								{formatDate(article.publishedAt)}
+							</span>
+						</span>
+						<ExternalLink class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 					</a>
 				</li>
 			{/each}

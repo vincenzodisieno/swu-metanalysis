@@ -907,6 +907,30 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/weekly_controller').default['archetype']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'search.search.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/search'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/search').searchValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/search_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/search_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'explore.explore.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/explore'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/explore').exploreValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/explore_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/explore_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'cards.cards.art': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/cards/art'
@@ -1661,6 +1685,66 @@ export interface Registry {
       query: ExtractQuery<InferInput<(typeof import('#validators/loan').returnLoanValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['returned']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['returned']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'usage.usage.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/usage'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/usage').usageEventsValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/usage').usageEventsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/usage_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/usage_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'usage.error_reports.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/usage/errors'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/usage').errorReportValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/usage').errorReportValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/error_reports_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/error_reports_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'usage.usage.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/usage'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/usage').usageReportValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/usage_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/usage_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'usage.error_reports.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/usage/errors'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/usage').errorListValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/error_reports_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/error_reports_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'usage.error_reports.resolve': {
+    methods: ["PUT"]
+    pattern: '/api/v1/usage/errors/:id/resolve'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/error_reports_controller').default['resolve']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/error_reports_controller').default['resolve']>>>
     }
   }
   'sign_ins.sign_ins.index': {

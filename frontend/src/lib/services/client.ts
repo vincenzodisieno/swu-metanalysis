@@ -1,7 +1,33 @@
 import { createTuyau } from '@tuyau/core/client';
+import type { ErrorOf, RequestArgs, ResponseOf, SchemaEndpoint } from '@tuyau/core/types';
 import { registry } from '$api-registry';
 import { getLocale } from '$lib/paraglide/runtime';
 import { guestState } from '$lib/guest.svelte';
+
+type Routes = (typeof registry)['routes'];
+type RouteName = Extract<keyof Routes, string>;
+
+/*
+ * The arguments of one route at a time.
+ *
+ * Tuyau spells them as an intersection over the whole registry, and to expand
+ * it TypeScript multiplies the shapes of the params, queries and bodies of
+ * every route: past a hundred routes that is more than 100,000 combinations and
+ * a call with an empty argument no longer compiles. The conditional makes it
+ * walk the routes one by one instead.
+ */
+type ArgumentsOf<Endpoint> = Endpoint extends SchemaEndpoint ? RequestArgs<Endpoint> : never;
+
+interface ApiClient {
+	request<Name extends RouteName>(
+		name: Name,
+		args: ArgumentsOf<Routes[Name]>
+	): Promise<ResponseOf<Routes[Name]>> & {
+		safe(): Promise<
+			[data: ResponseOf<Routes[Name]>, error: null] | [data: null, error: ErrorOf<Routes[Name]>]
+		>;
+	};
+}
 
 /**
  * Every request says which language it wants its cards in.
@@ -13,7 +39,7 @@ import { guestState } from '$lib/guest.svelte';
  * The API falls back to `Accept-Language` and then to English when this is
  * missing, so a request made outside the browser is still answered.
  */
-export const api = createTuyau({
+const client: unknown = createTuyau({
 	registry,
 	baseUrl: typeof window !== 'undefined' ? window.location.origin : '/',
 	hooks: {
@@ -41,3 +67,5 @@ export const api = createTuyau({
 		]
 	}
 });
+
+export const api = client as ApiClient;

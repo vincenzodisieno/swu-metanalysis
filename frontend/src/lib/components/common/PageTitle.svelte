@@ -1,8 +1,17 @@
+<script lang="ts" module>
+	import type { MethodTopic } from '$lib/method';
+
+	export type HelpEntry = { label: string; note: string; topic?: MethodTopic };
+</script>
+
 <script lang="ts">
-	import type { Component } from 'svelte';
+	import type { Component, Snippet } from 'svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import { page } from '$app/state';
 	import { deLocalizeUrl } from '$lib/paraglide/runtime';
+	import CircleHelp from '@lucide/svelte/icons/circle-help';
+	import Popover from './Popover.svelte';
+	import { methodHref } from '$lib/method';
 	import { canGoBack } from '$lib/history.svelte';
 	import { sectionIcon } from '$lib/navigation';
 	import { m } from '$lib/paraglide/messages';
@@ -27,6 +36,8 @@
 	interface Props {
 		title: string;
 		icon?: Component;
+		/** A picture of the page's subject, in place of the icon: a player, a deck. */
+		leading?: Snippet;
 		/** Sits under the heading, at the width the heading occupies. */
 		subtitle?: string;
 		/**
@@ -54,10 +65,27 @@
 		 * of buttons under the title is another eighty pixels between the reader
 		 * and the thing they opened the page for.
 		 */
-		actions?: import('svelte').Snippet;
+		actions?: Snippet;
+		/**
+		 * What the figures on the page mean, behind one button beside the heading.
+		 *
+		 * It used to be printed: a paragraph and a row of links between the title and
+		 * the table on every page, read once by each reader and scrolled past forever.
+		 */
+		help?: HelpEntry[];
 	}
 
-	let { title, icon, subtitle, back, backLabel, class: className, actions }: Props = $props();
+	let {
+		title,
+		icon,
+		leading,
+		subtitle,
+		back,
+		backLabel,
+		class: className,
+		actions,
+		help
+	}: Props = $props();
 
 	/** True where the page's own load already said what the document is called. */
 	const declared = $derived(Boolean((page.data.meta as { title?: string } | undefined)?.title));
@@ -109,23 +137,59 @@
 		</button>
 	{/if}
 	<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-		<div class={cn('flex items-center gap-2', className)}>
-			{#if Icon}
+		<div class={cn('flex min-w-0 items-center gap-2', className)}>
+			{#if leading}
+				{@render leading()}
+			{:else if Icon}
 				<Icon class="size-6 shrink-0 text-primary" aria-hidden="true" />
 			{/if}
-			<h1 class="text-2xl font-bold tracking-tight">{title}</h1>
+			<h1 class="font-display text-2xl leading-8 font-semibold text-balance sm:text-[1.75rem]">
+				{title}
+			</h1>
+			{#if help}
+				<Popover title={m.page_help_title()} class="w-96 p-4">
+					{#snippet trigger({ open, toggle })}
+						<button
+							type="button"
+							class="flex size-10 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground sm:size-8"
+							aria-expanded={open}
+							aria-label={m.page_help_title()}
+							title={m.page_help_title()}
+							onclick={toggle}
+						>
+							<CircleHelp class="size-4.5" aria-hidden="true" />
+						</button>
+					{/snippet}
+					<dl class="flex flex-col gap-3 text-sm">
+						{#each help as entry (entry.label)}
+							<div>
+								<dt class="font-semibold">{entry.label}</dt>
+								<dd class="mt-0.5 leading-relaxed text-muted-foreground">
+									{entry.note}
+									{#if entry.topic}
+										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- methodHref() resolves the method route and appends an anchor; the rule cannot see through the call -->
+										<a class="text-primary hover:underline" href={methodHref(entry.topic)}>
+											{m.method_explain_short()}
+										</a>
+									{/if}
+								</dd>
+							</div>
+						{/each}
+					</dl>
+				</Popover>
+			{/if}
 		</div>
 		{#if actions}
-			<!-- Scrolls rather than wraps, for the same reason the scope strip does:
-				 on a phone three of these are two rows before anything else. -->
+			<!-- Scrolls rather than wraps: on a phone three of these are two rows
+				 before anything else. -->
 			<div
-				class="-mx-1 flex max-w-full gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible"
+				class="-mx-4 flex max-w-[100vw] [scrollbar-width:none] gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
 			>
 				{@render actions()}
 			</div>
 		{/if}
 	</div>
 	{#if subtitle}
-		<p class="text-sm text-muted-foreground">{subtitle}</p>
+		<p class="max-w-[75ch] text-sm text-muted-foreground">{subtitle}</p>
 	{/if}
 </div>

@@ -102,3 +102,16 @@ export type Band = (typeof BANDS)[number]
  */
 export const SIGNATURE_LIFT = 1.5
 export const SIGNATURE_MIN_INCLUSION = 33
+
+/**
+ * How many cards of one deck wear the label. A leader few others share the colours of
+ * clears the lift on every card it runs, and a label on every row says nothing.
+ */
+export const SIGNATURE_COUNT = 6
+
+/**
+ * The most decks the matchup matrix is ever asked for. Every deck of a set squared was
+ * eleven megabytes of cells of which nobody read a hundredth; past the most played ones
+ * the question is about one deck, which has its own answer.
+ */
+export const MATRIX_LIMIT = 40

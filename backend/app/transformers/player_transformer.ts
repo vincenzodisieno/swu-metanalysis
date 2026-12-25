@@ -54,7 +54,12 @@ export default class PlayerTransformer extends BaseTransformer<Player> {
       cutMade: Number(extras.cutMade ?? 0),
       playedEvents: Number(extras.playedEvents ?? 0),
       winningEvents: Number(extras.winningEvents ?? 0),
-      latestArchetype: (extras.latestArchetype as string | null) ?? null,
+      /** Finishes from 16 players up; see PALMARES_EVENT. */
+      titles: Number(extras.titles ?? 0),
+      top8: Number(extras.top8 ?? 0),
+      latestDeck:
+        (extras.latestDeck as { leader: string; base: string; aspect: string | null } | null) ??
+        null,
       lastSeen: (extras.lastSeen as string | null) ?? null,
     }
   }

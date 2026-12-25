@@ -2,6 +2,7 @@
 	import { untrack, type Snippet } from 'svelte';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
 	import { get } from 'svelte/store';
 	import { m } from '$lib/paraglide/messages';
@@ -9,8 +10,8 @@
 	import { createCompact, fitViewport } from '$lib/viewport.svelte';
 	import { MAX_PER_PAGE } from '$shared/pagination';
 	import type { ListSort } from '$shared/list_query';
-	import type { Column } from './Table.svelte';
-	import Button from './Button.svelte';
+	import { alignClass, CELL_CLASS, type Column } from './Table.svelte';
+	import Select from './Select.svelte';
 	import StateMessage, { type EmptyAction } from './StateMessage.svelte';
 	import TableHeaderCell from './TableHeaderCell.svelte';
 	import TableStateRow from './TableStateRow.svelte';
@@ -300,35 +301,36 @@
 	</div>
 {/snippet}
 
-{#if asCards && sortable.length > 0}
-	<div class="mb-3 flex flex-col gap-2">
-		<span class="text-xs text-muted-foreground">{m.common_sort_by()}</span>
-		<div class="flex flex-wrap gap-2">
-			{#each sortable as column (column.key)}
-				<Button
-					variant={activeSort === column.sortField ? 'primary' : 'outline'}
-					size="sm"
-					onclick={() => onSort?.(column.sortField!)}
-				>
-					{column.header}
-					{#snippet trailingIcon()}
-						{#if activeSort === column.sortField}
-							{#if sort[0]?.direction === 'asc'}
-								<ArrowUp class="size-3.5" aria-hidden="true" />
-							{:else}
-								<ArrowDown class="size-3.5" aria-hidden="true" />
-							{/if}
-						{/if}
-					{/snippet}
-				</Button>
-			{/each}
-		</div>
+{#if asCards && sortable.length > 0 && onSort}
+	{@const direction = sort[0]?.direction}
+	<div class="mb-2 flex items-center gap-2">
+		<Select
+			label={m.common_sort_by()}
+			icon={ArrowUpDown}
+			options={sortable.map((column) => ({ value: column.sortField!, label: column.header }))}
+			value={activeSort ?? ''}
+			onchange={(field) => onSort(field)}
+		/>
+		{#if activeSort}
+			<button
+				type="button"
+				class="flex size-10 items-center justify-center rounded-md border border-border bg-card"
+				aria-label={m.sort_flip()}
+				onclick={() => onSort(activeSort)}
+			>
+				{#if direction === 'asc'}
+					<ArrowUp class="size-4" aria-hidden="true" />
+				{:else}
+					<ArrowDown class="size-4" aria-hidden="true" />
+				{/if}
+			</button>
+		{/if}
 	</div>
 {/if}
 
-<div class="overflow-hidden rounded-lg border border-border">
+<div class="overflow-hidden rounded-lg border border-border bg-card">
 	<div
-		class="scrollbar-visible overflow-x-auto"
+		class="scrollbar-visible relative overflow-x-auto"
 		style="max-height: {maxHeight}; overflow-y: auto;"
 		bind:this={scrollEl}
 		use:fitViewport={{ enabled: fit }}
@@ -366,16 +368,18 @@
 		{:else}
 			<!-- Fixed layout only once widths are measured; see `pinned`. -->
 			<table
-				class="min-w-full text-left text-base [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50 {pinned
-					? 'table-fixed'
-					: 'w-full'}"
+				class="min-w-full text-left text-[0.95rem] {pinned ? 'table-fixed' : 'w-full'}"
 				style={pinned ? `width: ${pinned.total}px` : undefined}
 			>
-				<thead class="sticky top-0 border-b border-border bg-muted text-muted-foreground">
+				<thead
+					class="sticky top-0 z-10 border-b border-border bg-muted text-[0.8125rem] text-muted-foreground"
+				>
 					<tr bind:this={headRow}>
 						{#each columns as column, index (column.key)}
 							<th
-								class="px-3 py-3.5 font-medium whitespace-nowrap sm:px-4 {column.class ?? ''}"
+								class="{CELL_CLASS} h-10 font-medium whitespace-nowrap {alignClass(
+									column
+								)} {column.class ?? ''}"
 								style={pinned ? `width: ${pinned.widths[index]}px` : undefined}
 							>
 								<TableHeaderCell {column} {sort} {onSort} />
@@ -403,9 +407,9 @@
 								{@const row = items[virtualRow.index]}
 								<tr class="hover:bg-accent/50" data-index={virtualRow.index} use:measureRow>
 									{#each columns as column (column.key)}
-										<td class="px-3 py-3.5 sm:px-4 {column.class ?? ''}"
-											>{@render column.cell(row)}</td
-										>
+										<td class="{CELL_CLASS} py-2 {alignClass(column)} {column.class ?? ''}">
+											{@render column.cell(row)}
+										</td>
 									{/each}
 								</tr>
 							{:else}

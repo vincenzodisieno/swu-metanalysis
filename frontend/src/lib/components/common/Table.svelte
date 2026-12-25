@@ -11,7 +11,15 @@
 		 * text: a column nobody can usefully order by should not offer to.
 		 */
 		sortField?: string;
+		/** Figures compared down a column line up on their last digit. */
+		align?: 'right';
 	}
+
+	/** The one place a cell's padding is written, so both tables keep one rhythm. */
+	export const CELL_CLASS = 'px-2.5 first:pl-3 last:pr-3 sm:px-3 sm:first:pl-4 sm:last:pr-4';
+
+	export const alignClass = (column: { align?: 'right' }) =>
+		column.align === 'right' ? 'text-right' : '';
 </script>
 
 <script lang="ts" generics="T">
@@ -105,29 +113,29 @@
 	});
 </script>
 
-<div class="overflow-hidden rounded-lg border border-border">
-	<!-- Column rules as well as row rules: these tables are read across as much
-		 as down, and the eye needs the vertical guide to stay on a row. -->
+<div class="overflow-hidden rounded-lg border border-border bg-card">
 	<div
 		bind:this={scrollEl}
-		class="scrollbar-visible overflow-x-auto"
+		class="scrollbar-visible relative overflow-x-auto"
 		class:overflow-y-auto={capped}
 		style={maxHeight ? `max-height: ${maxHeight}` : undefined}
 		use:fitViewport={{ enabled: fit }}
 	>
-		<table
-			class="w-full text-left text-base [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-border/50 [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border/50"
-		>
+		<table class="w-full text-left text-[0.95rem]">
 			<!-- Opaque, not the translucent muted the flat table uses: rows scroll
 				 underneath a pinned head, and a see-through one shows them. -->
 			<thead
 				class="border-b border-border text-muted-foreground {capped
 					? 'sticky top-0 z-10 bg-muted'
-					: 'bg-muted/50'}"
+					: 'bg-muted/50'} text-[0.8125rem]"
 			>
 				<tr>
 					{#each columns as column (column.key)}
-						<th class="px-3 py-3.5 font-medium whitespace-nowrap sm:px-4 {column.class ?? ''}">
+						<th
+							class="{CELL_CLASS} h-10 font-medium whitespace-nowrap {alignClass(
+								column
+							)} {column.class ?? ''}"
+						>
 							<TableHeaderCell {column} {sort} {onSort} />
 						</th>
 					{/each}
@@ -141,7 +149,7 @@
 					{#each { length: SKELETON_ROWS }, row (row)}
 						<tr aria-hidden="true">
 							{#each columns as column (column.key)}
-								<td class="px-3 py-3.5 sm:px-4 {column.class ?? ''}">
+								<td class="{CELL_CLASS} h-13 {column.class ?? ''}">
 									<Skeleton class="h-4 w-full max-w-40" />
 								</td>
 							{/each}
@@ -155,7 +163,9 @@
 					{#each rows as row (rowKey(row))}
 						<tr class="hover:bg-accent/50">
 							{#each columns as column (column.key)}
-								<td class="px-3 py-3.5 sm:px-4 {column.class ?? ''}">{@render column.cell(row)}</td>
+								<td class="{CELL_CLASS} py-2 {alignClass(column)} {column.class ?? ''}">
+									{@render column.cell(row)}
+								</td>
 							{/each}
 						</tr>
 					{/each}

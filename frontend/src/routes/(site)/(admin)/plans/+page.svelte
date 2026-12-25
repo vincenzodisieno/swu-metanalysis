@@ -2,13 +2,13 @@
 	import Check from '@lucide/svelte/icons/check';
 	import Minus from '@lucide/svelte/icons/minus';
 	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import { permissionsState } from '$lib/permissions.svelte';
 	import { PERMISSION_SLUGS } from '$shared/permissions';
 	import Badge from '$lib/components/common/Badge.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
+	import { money } from '$lib/figures';
 
 	type Period = 'monthly' | 'annual';
 
@@ -106,14 +106,7 @@
 		}
 	]);
 
-	function price(amount: number, fractions = 2) {
-		return new Intl.NumberFormat(getLocale(), {
-			style: 'currency',
-			currency: 'EUR',
-			minimumFractionDigits: fractions,
-			maximumFractionDigits: fractions
-		}).format(amount);
-	}
+	const price = (amount: number, digits = 2) => money({ amount, currency: 'EUR' }, digits);
 
 	/** What the yearly price works out to a month, so the two are comparable. */
 	function monthlyEquivalent(annual: number) {
