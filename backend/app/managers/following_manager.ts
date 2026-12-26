@@ -1,5 +1,6 @@
 import { Exception } from '@adonisjs/core/exceptions'
 import Follow from '#models/follow'
+import Player from '#models/player'
 import type User from '#models/user'
 import MetaManager, { archetypeKey } from '#managers/meta_manager'
 import WeeklyManager from '#managers/weekly_manager'
@@ -123,6 +124,8 @@ export default class FollowingManager {
 
   async claimPlayer(user: User, payload: unknown): Promise<FollowChoices> {
     const { playerId } = await claimPlayerValidator.validate(payload)
+    if (playerId !== null) await this.requirePlayer(playerId)
+
     user.playerId = playerId
     await this.save(user)
     return this.choices(user)
@@ -130,6 +133,8 @@ export default class FollowingManager {
 
   async followPlayer(user: User, payload: unknown): Promise<FollowChoices> {
     const { playerId, following } = await followPlayerValidator.validate(payload)
+    await this.requirePlayer(playerId)
+
     return this.set(user, { playerId, leader: null, base: null }, following)
   }
 
@@ -144,6 +149,10 @@ export default class FollowingManager {
     user.weeklyMailLocale = subscribed ? localeService.get() : null
     await this.save(user)
     return this.choices(user)
+  }
+
+  private async requirePlayer(id: number): Promise<void> {
+    await Player.findOrFail(id, { client: transactionService.getTransaction() })
   }
 
   private async set(

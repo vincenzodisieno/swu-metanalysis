@@ -173,6 +173,12 @@ Jobs extend `BaseJob` (not `Job`) and implement `perform()`, never `execute()` �
 timing, error) and publishes progress. `node ace make:job` scaffolds the wrong
 base class; fix it by hand.
 
+Ace loads every command before the application starts, and `schedules:sync` brings every
+job with it. Nothing a job or a command imports may call vine's `exists` or `unique` at the
+top of a file: those rules arrive with the database, and one of them there stops
+`release:sync` at the start of the container, so the new version never comes up. It stopped
+the first deploy of 2.2.0; `tests/functional/ace_commands.spec.ts` watches for it.
+
 Progress travels: `this.report(...)` → `pg_notify('job_events', …)` →
 a dedicated `pg.Client` LISTEN in `job_events_service.startListener()` (booted
 from `start/scheduler.ts`) → `transmit.broadcast('jobs/<userId>')` → SSE →

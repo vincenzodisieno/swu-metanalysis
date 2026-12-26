@@ -87,6 +87,19 @@ test.group('Following', () => {
     assert.containsSubset(following.decks, [{ ...HERA, figures: { entries: 1 } }])
   })
 
+  test('nobody can be, or follow, a player who does not exist', async ({ client }) => {
+    const user = await reader()
+    const playerId = 2_000_000_000
+
+    const claimed = await client.put('/api/v1/following/me').json({ playerId }).loginAs(user)
+    claimed.assertStatus(404)
+    const followed = await client
+      .put('/api/v1/following/players')
+      .json({ playerId, following: true })
+      .loginAs(user)
+    followed.assertStatus(404)
+  })
+
   test('a deck nobody brought is still there, without figures', async ({ client, assert }) => {
     const user = await reader()
     await client
