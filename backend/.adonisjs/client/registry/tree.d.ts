@@ -92,6 +92,7 @@ export interface ApiDefinition {
   organizers: {
     organizers: {
       index: typeof routes['organizers.organizers.index']
+      season: typeof routes['organizers.organizers.season']
       show: typeof routes['organizers.organizers.show']
     }
   }
@@ -189,6 +190,11 @@ export interface ApiDefinition {
       show: typeof routes['entries.entries.show']
     }
   }
+  discord: {
+    discord: {
+      interactions: typeof routes['discord.discord.interactions']
+    }
+  }
   releases: {
     releases: {
       latest: typeof routes['releases.releases.latest']
@@ -228,6 +234,31 @@ export interface ApiDefinition {
       destroyGoal: typeof routes['wishlist.wishlist.destroy_goal']
       update: typeof routes['wishlist.wishlist.update']
       destroy: typeof routes['wishlist.wishlist.destroy']
+    }
+  }
+  feedback: {
+    feedback: {
+      index: typeof routes['feedback.feedback.index']
+      store: typeof routes['feedback.feedback.store']
+      vote: typeof routes['feedback.feedback.vote']
+      received: typeof routes['feedback.feedback.received']
+      answer: typeof routes['feedback.feedback.answer']
+      destroy: typeof routes['feedback.feedback.destroy']
+    }
+  }
+  following: {
+    following: {
+      index: typeof routes['following.following.index']
+      choices: typeof routes['following.following.choices']
+      claimPlayer: typeof routes['following.following.claim_player']
+      followPlayer: typeof routes['following.following.follow_player']
+      followDeck: typeof routes['following.following.follow_deck']
+      weeklyMail: typeof routes['following.following.weekly_mail']
+    }
+  }
+  weeklyMail: {
+    following: {
+      unsubscribe: typeof routes['weekly_mail.following.unsubscribe']
     }
   }
   savedDecks: {

@@ -204,6 +204,40 @@ the week's visits on Mondays; a quiet morning posts nothing.
 - An error is one row per fingerprint with a count. Resolving it hides it, and it comes
   back by itself if it happens again.
 
+## What readers do together
+
+The site is free and meant to carry a community, so what needs an account is only what has
+to be remembered about somebody. An action that needs one (follow, "that's me", a vote)
+stays visible to everybody and opens `AccountPopover` when nobody is signed in.
+
+- **Feedback** (`/feedback`, `FeedbackManager`): anybody writes, no account. A message is
+  never public: whoever holds `feedback.manage` publishes an item by giving it a title, and
+  `published()` returns the title and the state only. Keep it that way, the text holds names
+  and addresses. The page somebody came from is read with `afterNavigate`, not from a query
+  parameter, so it never ends up in a shared link.
+- **Following** (`follows`, `FollowingManager`, `/following`, "Per te" on the home): decks,
+  players, and the player the reader says they are. All of it is private: no public answer
+  may say who follows whom, or that an account is a certain player.
+- **The Monday mail** (`SendWeeklyDigest`, `WeeklyDigestManager`): only to who asked
+  (`weekly_mail_locale` is both the consent and the language). A user is marked as written
+  to before the mail leaves and unmarked if it does not, so a retry never writes twice. Its
+  way out works signed out, with a token, and by POST: mail scanners open every link they
+  find, and a GET would unsubscribe people by itself.
+- **Organizer season** (`OrganizerManager.season`): points as the tournaments give them,
+  three a match won and one a draw. A bye gives points and stays out of the record.
+- **A list in an address** (`app/constants/list_code.ts`, `/lists/import?list=`): the list
+  itself, packed; nothing is stored, so it cannot be withdrawn. `/lists/shared/<token>` is
+  the one that can.
+- **Discord commands** (`DiscordBotManager`, `POST /discord/interactions`): Discord calls
+  us, there is no process holding a connection. Every request is checked against
+  `DISCORD_PUBLIC_KEY` over its raw body, and without that key the route is a 404. It wants
+  an answer within three seconds, so a command is acknowledged and filled in afterwards.
+  After changing `DISCORD_COMMANDS`, run `node ace discord:register`.
+
+Mails to a reader are written in both languages and build their links with
+`site_url.ts`. The job stream (SSE) is opened only for `jobs.view`: one connection for every
+signed-in reader bought nothing but refused requests.
+
 ## The domain pipeline
 
 `ImportMeleeTournaments` drives the tournament side; `ImportSwuCards` fills the

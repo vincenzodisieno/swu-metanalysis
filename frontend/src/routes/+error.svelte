@@ -30,5 +30,6 @@
 			{m.error_home()}
 		</Button>
 		<Button variant="outline" href={resolve('/meta')}>{m.nav_meta()}</Button>
+		<Button variant="ghost" href={resolve('/feedback')}>{m.feedback_report_page()}</Button>
 	</div>
 </div>

@@ -7,6 +7,7 @@
 	import CardPreviewLayer from '$lib/components/common/CardPreviewLayer.svelte';
 	import ReleaseNotice from '$lib/components/releases/ReleaseNotice.svelte';
 	import { releaseState } from '$lib/releases.svelte';
+	import { PERMISSION_SLUGS } from '$shared/permissions';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -25,10 +26,12 @@
 		authState.hydrate(data.user, data.permissions);
 	});
 
-	// Nothing to stream to an anonymous reader: jobs belong to whoever dispatched
-	// them, and the channel is named after that account.
+	// Only for whoever may start a job: to every other reader it is a connection held
+	// open, and a question refused, for nothing.
 	$effect(() => {
-		if (data.user) startJobStream(data.user.id);
+		if (data.user && data.permissions.includes(PERMISSION_SLUGS.JOBS_VIEW)) {
+			startJobStream(data.user.id);
+		}
 	});
 
 	// Asked once per session rather than per navigation: the answer only changes

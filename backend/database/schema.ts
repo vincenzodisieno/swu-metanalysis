@@ -402,6 +402,65 @@ export class EventLevelSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class FeedbackSchema extends BaseModel {
+  static $columns = ['agent', 'contact', 'createdAt', 'id', 'kind', 'locale', 'message', 'path', 'state', 'title', 'updatedAt', 'userId'] as const
+  $columns = FeedbackSchema.$columns
+  @column()
+  declare agent: string | null
+  @column()
+  declare contact: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare kind: string
+  @column()
+  declare locale: string
+  @column()
+  declare message: string
+  @column()
+  declare path: string | null
+  @column()
+  declare state: string
+  @column()
+  declare title: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: number | null
+}
+
+export class FeedbackVoteSchema extends BaseModel {
+  static $columns = ['createdAt', 'feedbackId', 'id', 'userId'] as const
+  $columns = FeedbackVoteSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare feedbackId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare userId: number
+}
+
+export class FollowSchema extends BaseModel {
+  static $columns = ['base', 'createdAt', 'id', 'leader', 'playerId', 'userId'] as const
+  $columns = FollowSchema.$columns
+  @column()
+  declare base: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare leader: string | null
+  @column()
+  declare playerId: number | null
+  @column()
+  declare userId: number
+}
+
 export class FormatChangeSchema extends BaseModel {
   static $columns = ['cardId', 'cardName', 'createdAt', 'effectiveOn', 'format', 'id', 'kind', 'note', 'sourceUrl', 'updatedAt'] as const
   $columns = FormatChangeSchema.$columns
@@ -898,7 +957,7 @@ export class UsageEventSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'emailVerifiedAt', 'fullName', 'id', 'isGuest', 'password', 'roleId', 'scopeFilters', 'updatedAt'] as const
+  static $columns = ['createdAt', 'email', 'emailVerifiedAt', 'fullName', 'id', 'isGuest', 'password', 'playerId', 'roleId', 'scopeFilters', 'updatedAt', 'weeklyMailLocale', 'weeklyMailWeek'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -915,11 +974,17 @@ export class UserSchema extends BaseModel {
   @column({ serializeAs: null })
   declare password: string | null
   @column()
+  declare playerId: number | null
+  @column()
   declare roleId: number | null
   @column()
   declare scopeFilters: any | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare weeklyMailLocale: string | null
+  @column.date()
+  declare weeklyMailWeek: DateTime | null
 }
 
 export class WishlistGoalSchema extends BaseModel {

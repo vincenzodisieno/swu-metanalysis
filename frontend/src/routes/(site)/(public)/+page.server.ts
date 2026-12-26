@@ -1,6 +1,6 @@
 import { m } from '$lib/paraglide/messages';
 import { resolve } from '$lib/paths';
-import { apiGet, buildsDocument, defaultQuery, optionsFrom } from '$lib/server/api';
+import { apiGet, buildsDocument, defaultQuery, isSignedIn, optionsFrom } from '$lib/server/api';
 import { getLocale } from '$lib/paraglide/runtime';
 import { decodeListQuery, encodeListQuery } from '$shared/list_query';
 import { MOVER_CANDIDATES } from '$lib/movers';
@@ -13,6 +13,7 @@ type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][
 type Highlights = Registry['meta.meta.card_highlights']['types']['response']['data'];
 type Article = Registry['articles.articles.index']['types']['response']['data'][number];
 type Pulse = Registry['weeks.weekly.pulse']['types']['response']['data'];
+type Following = Registry['following.following.index']['types']['response']['data'];
 
 const LATEST_ARTICLES = '5';
 const CARD_HIGHLIGHTS = '4';
@@ -50,6 +51,7 @@ export const load: PageServerLoad = async (event) => {
 			highlights: null,
 			articles: null,
 			pulse: null,
+			following: null,
 			meta
 		};
 	}
@@ -64,7 +66,7 @@ export const load: PageServerLoad = async (event) => {
 		sort: []
 	});
 
-	const [decks, trend, highlights, articles, pulse] = await Promise.all([
+	const [decks, trend, highlights, articles, pulse, following] = await Promise.all([
 		apiGet<DeckScore[]>('meta/deck-scores', { ...options, query: { q } }),
 		apiGet<TrendReport>('meta/deck-trend', {
 			...options,
@@ -87,8 +89,11 @@ export const load: PageServerLoad = async (event) => {
 		apiGet<Pulse>('weeks/pulse', {
 			...options,
 			query: { q: scopeQ, week: currentWeekend().day }
-		})
+		}),
+		isSignedIn(event.cookies)
+			? apiGet<Following>('following', { ...options, query: { q } })
+			: Promise.resolve(null)
 	]);
 
-	return { q, locale, decks, trend, highlights, articles, pulse, meta };
+	return { q, locale, decks, trend, highlights, articles, pulse, following, meta };
 };

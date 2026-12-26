@@ -16,6 +16,33 @@ export type OrganizerSummary = {
   withoutStandings: number
 }
 
+export type SeasonStanding = {
+  playerId: number
+  name: string
+  events: number
+  points: number
+  wins: number
+  losses: number
+  draws: number
+  bestPlacement: number | null
+  titles: number
+}
+
+export type Season = {
+  /** The expansion the season is of; null for everything they ever ran. */
+  set: string | null
+  /** The expansions they ran events in, the newest first. */
+  sets: string[]
+  events: number
+  standings: SeasonStanding[]
+}
+
+/** Every event ever, where the caller would otherwise get the newest expansion. */
+export const ALL_SEASONS = 'all'
+
+/** A shop's regulars and then some; past it, nobody is looking for themselves any more. */
+const STANDINGS_LIMIT = 100
+
 /*
  * The two counts, written once.
  *
@@ -126,4 +153,74 @@ export default class OrganizerManager extends ReadManager<typeof Organizer> {
       withoutStandings: Number(row?.without_standings ?? 0),
     }
   }
+
+  /**
+   * The league table of one expansion: everybody who played at this organizer's events,
+   * by the points their events gave them.
+   *
+   * Three for a match won and one for a draw, as every event counts them, a bye included:
+   * who was left without an opponent did not lose the round. The record beside the points
+   * leaves byes out, like every other record on the site.
+   */
+  async season(id: number, asked: string | null): Promise<Season> {
+    const sets = await this.setsPlayed(id)
+    const set = asked === ALL_SEASONS ? null : (asked ?? sets[0] ?? null)
+    const trx = transactionService.getTransaction()
+    const scope = `t.organizer_id = :id${set ? ' and t.set = :set' : ''}`
+    const bindings = { id, ...(set ? { set } : {}) }
+
+    const events = await trx.rawQuery(
+      `select count(*)::int as events from tournaments t
+       where ${scope} and exists (select 1 from entries e where e.tournament_id = t.id)`,
+      bindings
+    )
+    const standings = await trx.rawQuery(
+      `select p.id as "playerId", p.name,
+              count(*)::int as events,
+              sum(run.points)::int as points,
+              sum(run.wins)::int as wins,
+              sum(run.losses)::int as losses,
+              sum(run.draws)::int as draws,
+              min(e.rank) filter (where t.finished) as "bestPlacement",
+              count(*) filter (where t.finished and e.rank = 1)::int as titles
+       from entries e
+       join tournaments t on t.id = e.tournament_id
+       join players p on p.id = e.player_id
+       cross join lateral (
+         select 3 * count(*) filter (where m.winner = 'player')
+                  + count(*) filter (where m.winner = 'draw') as points,
+                count(*) filter (where m.winner = 'player' and ${PAIRED}) as wins,
+                count(*) filter (where m.winner = 'opponent' and ${PAIRED}) as losses,
+                count(*) filter (where m.winner = 'draw' and ${PAIRED}) as draws
+         from matches m
+         where m.entry_id = e.id
+       ) run
+       where ${scope}
+       group by p.id
+       order by points desc, wins desc, "bestPlacement" nulls last, p.name
+       limit ${STANDINGS_LIMIT}`,
+      bindings
+    )
+
+    return {
+      set,
+      sets,
+      events: Number(events.rows[0]?.events ?? 0),
+      standings: standings.rows as SeasonStanding[],
+    }
+  }
+
+  private async setsPlayed(id: number): Promise<string[]> {
+    const result = await transactionService.getTransaction().rawQuery(
+      `select t.set, max(t.date) as latest
+       from tournaments t
+       where t.organizer_id = :id
+       group by t.set
+       order by latest desc`,
+      { id }
+    )
+    return (result.rows as { set: string }[]).map((row) => row.set)
+  }
 }
+
+const PAIRED = `m.opponent_entry_id is not null`

@@ -1,3 +1,5 @@
+import type { SiteLanguage } from '#services/site_url'
+
 /**
  * The shell every outgoing mail is rendered into.
  *
@@ -18,13 +20,20 @@ const BORDER = '#e5e7eb'
 /** The app's own teal, kept out of blue so nothing reads as an SWU aspect. */
 const ACCENT = '#0d7c86'
 
+/** A titled list of facts: the name of a thing, and what there is to say about it. */
+export type MailSection = { title: string; rows: { name: string; detail: string }[] }
+
 export type MailContent = {
+  language: SiteLanguage
   heading: string
   /** One paragraph per entry; each is escaped. */
   paragraphs: string[]
+  sections?: MailSection[]
   action: { label: string; url: string }
   /** Shown under the button, for the client that will not open one. */
   footer: string[]
+  /** The way out, on every mail nobody has to receive. */
+  unsubscribe?: { label: string; url: string }
 }
 
 const escape = (value: string) =>
@@ -49,8 +58,13 @@ export function renderMail(content: MailContent): string {
     )
     .join('')
 
+  const sections = (content.sections ?? []).map(renderSection).join('')
+  const unsubscribe = content.unsubscribe
+    ? `<p style="margin:12px 0 0;font-size:12px;line-height:1.5"><a href="${escape(content.unsubscribe.url)}" style="color:${MUTED}">${escape(content.unsubscribe.label)}</a></p>`
+    : ''
+
   return `<!doctype html>
-<html lang="it">
+<html lang="${content.language}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -65,6 +79,7 @@ export function renderMail(content: MailContent): string {
               <td style="padding:32px 28px">
                 <h1 style="margin:0 0 20px;font-size:20px;line-height:1.3;color:${TEXT}">${escape(content.heading)}</h1>
                 ${paragraphs}
+                ${sections}
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0">
                   <tr>
                     <td style="border-radius:8px;background:${ACCENT}">
@@ -74,6 +89,7 @@ export function renderMail(content: MailContent): string {
                 </table>
                 <p style="margin:0 0 16px;font-size:12px;line-height:1.5;color:${MUTED};word-break:break-all">${escape(content.action.url)}</p>
                 ${footer}
+                ${unsubscribe}
               </td>
             </tr>
           </table>
@@ -84,15 +100,29 @@ export function renderMail(content: MailContent): string {
 </html>`
 }
 
+function renderSection(section: MailSection): string {
+  const rows = section.rows
+    .map(
+      (row) =>
+        `<tr><td style="padding:8px 0;border-top:1px solid ${BORDER};font-size:15px;line-height:1.4;color:${TEXT}">${escape(row.name)}<br><span style="font-size:13px;color:${MUTED}">${escape(row.detail)}</span></td></tr>`
+    )
+    .join('')
+
+  return `<h2 style="margin:24px 0 8px;font-size:16px;line-height:1.3;color:${TEXT}">${escape(section.title)}</h2>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>`
+}
+
 /** The same message for a client that refuses HTML, in the same order. */
 export function renderMailText(content: MailContent): string {
-  return [
-    content.heading,
-    '',
-    ...content.paragraphs,
-    '',
-    `${content.action.label}: ${content.action.url}`,
-    '',
-    ...content.footer,
-  ].join('\n')
+  const lines = [content.heading, '', ...content.paragraphs, '']
+  for (const section of content.sections ?? []) {
+    lines.push(section.title)
+    for (const row of section.rows) lines.push(`- ${row.name}: ${row.detail}`)
+    lines.push('')
+  }
+  lines.push(`${content.action.label}: ${content.action.url}`, '', ...content.footer)
+  if (content.unsubscribe) {
+    lines.push('', `${content.unsubscribe.label}: ${content.unsubscribe.url}`)
+  }
+  return lines.join('\n')
 }

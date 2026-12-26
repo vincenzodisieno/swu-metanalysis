@@ -1,5 +1,9 @@
 import logger from '@adonisjs/core/services/logger'
 import env from '#start/env'
+import { siteUrl } from '#services/site_url'
+import type { DiscordInteraction } from '#constants/discord'
+import type { FeedbackKind } from '#constants/feedback'
+import type { DiscordEmbed } from '#managers/discord_bot_manager'
 import type { UsageReport } from '#managers/usage_manager'
 import {
   RELEASE_FALLBACK_LOCALE,
@@ -383,4 +387,63 @@ export async function announceSiteReport(report: SiteReport): Promise<boolean> {
     throw new Error(`Discord refused the site report: HTTP ${response.status}`)
   }
   return true
+}
+
+export type FeedbackAnnouncement = { kind: FeedbackKind; message: string; path: string | null }
+
+/** The Italian of whoever reads the admin channel. */
+const FEEDBACK_TITLES: Record<FeedbackKind, string> = {
+  bug: 'Un lettore segnala un problema',
+  idea: 'Un lettore propone un miglioramento',
+}
+const FEEDBACK_LIMIT = 1500
+
+/**
+ * What a reader wrote, in the admin channel, or nothing without one.
+ *
+ * Written by a stranger, so it may mention nobody: an `@everyone` in it stays text. Who
+ * wrote it is on the site only.
+ */
+export async function announceFeedback(feedback: FeedbackAnnouncement): Promise<boolean> {
+  const webhook = env.get('DISCORD_ADMIN_WEBHOOK_URL')
+  if (!webhook) return false
+
+  const from = feedback.path ? `\n\nDalla pagina \`${feedback.path.replaceAll('`', "'")}\`` : ''
+  const response = await fetch(webhook, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      allowed_mentions: { parse: [] },
+      embeds: [
+        {
+          title: FEEDBACK_TITLES[feedback.kind],
+          url: siteUrl('/feedback', 'it'),
+          description: clip(feedback.message, FEEDBACK_LIMIT) + from,
+          color: feedback.kind === 'bug' ? ALERT_COLOR : EMBED_COLOR,
+        },
+      ],
+    }),
+    signal: AbortSignal.timeout(15_000),
+  })
+
+  if (!response.ok) throw new Error(`Discord refused the feedback: HTTP ${response.status}`)
+  return true
+}
+
+/** Fills in the message a command left waiting; see DiscordController. */
+export async function completeDiscordReply(
+  interaction: Pick<DiscordInteraction, 'application_id' | 'token'>,
+  embed: DiscordEmbed
+): Promise<void> {
+  const { application_id: application, token } = interaction
+  const response = await fetch(
+    `https://discord.com/api/v10/webhooks/${application}/${token}/messages/@original`,
+    {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ allowed_mentions: { parse: [] }, embeds: [embed] }),
+      signal: AbortSignal.timeout(15_000),
+    }
+  )
+  if (!response.ok) throw new Error(`Discord refused the answer: HTTP ${response.status}`)
 }

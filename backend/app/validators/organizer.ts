@@ -8,6 +8,11 @@ export const listOrganizersValidator = vine.create({
   search: vine.string().trim().optional(),
 })
 
+/** An expansion's code, or `all`; the newest one they ran when nobody says. */
+export const organizerSeasonValidator = vine.create({
+  set: vine.string().trim().maxLength(12).optional(),
+})
+
 export const recordOutcomeValidator = vine.create({
   outcome: vine.enum(MAIL_OUTCOMES),
 })

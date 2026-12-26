@@ -1,11 +1,12 @@
 import { error } from '@sveltejs/kit';
-import { apiGet, optionsFrom } from '$lib/server/api';
+import { apiGet, defaultQuery, optionsFrom } from '$lib/server/api';
 import { cached, png, renderOgImage, store, type OgCard } from '$lib/server/og';
 import { m } from '$lib/paraglide/messages';
 import { getLocale } from '$lib/paraglide/runtime';
 import { deckLabel, formatDate } from '$lib/utils';
 import { sameArchetype } from '$lib/archetype';
 import type { WeeklyReport } from '$lib/server/weekly';
+import { decodeList } from '$shared/list_code';
 import type { Registry } from '$api-registry/schema';
 import type { RequestHandler } from './$types';
 import { percent } from '$lib/figures';
@@ -13,6 +14,9 @@ import { percent } from '$lib/figures';
 type Tournament = Registry['tournaments.tournaments.show']['types']['response']['data'];
 type Entry = Registry['entries.entries.show']['types']['response']['data'];
 type Player = Registry['players.players.show']['types']['response']['data'];
+type Organizer = Registry['organizers.organizers.show']['types']['response']['data'];
+type Season = Registry['organizers.organizers.season']['types']['response']['data'];
+type Analysis = Registry['decks.decks.analyze']['types']['response']['data'];
 type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][number];
 
 /**
@@ -23,7 +27,16 @@ type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][
  * event, and the only difference between their cards is which language the
  * labels are in - which is what the `lang` parameter carries.
  */
-const KINDS = ['tournament', 'entry', 'player', 'archetype', 'week', 'site'] as const;
+const KINDS = [
+	'tournament',
+	'entry',
+	'player',
+	'archetype',
+	'week',
+	'organizer',
+	'list',
+	'site'
+] as const;
 type Kind = (typeof KINDS)[number];
 
 const isKind = (value: string): value is Kind => (KINDS as readonly string[]).includes(value);
@@ -142,6 +155,29 @@ export const GET: RequestHandler = async (event) => {
 				siteName
 			};
 		}
+	} else if (kind === 'organizer') {
+		const organizer = await apiGet<Organizer>(`organizers/${id}`, options);
+		const season = await apiGet<Season>(`organizers/${id}/season`, options);
+		if (organizer && season) {
+			const podium = season.standings
+				.slice(0, 3)
+				.map((row, index) => `${index + 1}. ${row.name} (${row.points})`);
+			card = {
+				eyebrow: [m.season_title(), season.set].filter(Boolean).join(' · '),
+				title: organizer.name,
+				subtitle: podium.join(' · ') || null,
+				siteName
+			};
+		}
+	} else if (kind === 'list') {
+		const list = decodeList(id);
+		const analysis =
+			list &&
+			(await apiGet<Analysis>('decks/analyze', {
+				...options,
+				body: { source: JSON.stringify(list), q: await defaultQuery(event.url, options) }
+			}));
+		if (analysis) card = listCard(analysis, siteName);
 	} else {
 		const row = await apiGet<Player>(`players/${id}`, options);
 		if (row) {
@@ -166,3 +202,26 @@ export const GET: RequestHandler = async (event) => {
 
 	return png(store(key, await renderOgImage(card)));
 };
+
+/** The verdict in three figures; the deck alone where there is no meta to judge it by. */
+function listCard({ archetype, leader, base, verdict }: Analysis, siteName: string): OgCard {
+	const plain = (name: string | undefined) => (name ?? '').replace(' | ', ', ');
+	return {
+		eyebrow: m.shared_list_eyebrow(),
+		title: archetype
+			? deckLabel(archetype.leader, archetype.base)
+			: deckLabel(plain(leader?.name), plain(base?.name)),
+		subtitle: null,
+		stats: verdict
+			? [
+					{ label: m.verdict_figure_field(), value: percent(verdict.deck.metaWinPercentage) },
+					{ label: m.verdict_figure_rank(), value: `#${verdict.deck.rank}` },
+					{
+						label: m.verdict_figure_pillars(),
+						value: `${verdict.pillars.held}/${verdict.pillars.total}`
+					}
+				]
+			: undefined,
+		siteName
+	};
+}

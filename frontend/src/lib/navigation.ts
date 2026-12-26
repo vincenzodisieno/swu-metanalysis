@@ -2,6 +2,7 @@ import Activity from '@lucide/svelte/icons/activity';
 import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 import Telescope from '@lucide/svelte/icons/telescope';
 import ChartColumn from '@lucide/svelte/icons/chart-column';
+import MessageSquareWarning from '@lucide/svelte/icons/message-square-warning';
 import Gavel from '@lucide/svelte/icons/gavel';
 import Heart from '@lucide/svelte/icons/heart';
 import ListOrdered from '@lucide/svelte/icons/list-ordered';
@@ -16,6 +17,7 @@ import LogIn from '@lucide/svelte/icons/log-in';
 import Newspaper from '@lucide/svelte/icons/newspaper';
 import Sigma from '@lucide/svelte/icons/sigma';
 import CalendarDays from '@lucide/svelte/icons/calendar-days';
+import Star from '@lucide/svelte/icons/star';
 import Store from '@lucide/svelte/icons/store';
 import MapPin from '@lucide/svelte/icons/map-pin';
 import ScrollText from '@lucide/svelte/icons/scroll-text';
@@ -45,6 +47,8 @@ import type { Component } from 'svelte';
 export const SECTION_ICONS: Record<string, Component> = {
 	'/': LayoutDashboard,
 	'/news': Newspaper,
+	'/feedback': MessageSquareWarning,
+	'/following': Star,
 	'/releases': Rocket,
 	'/meta': ChartColumn,
 	'/meta/trend': TrendingUp,

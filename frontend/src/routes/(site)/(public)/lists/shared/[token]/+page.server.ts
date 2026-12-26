@@ -1,6 +1,8 @@
 import { error } from '@sveltejs/kit';
 import { apiGet, defaultQuery, optionsFrom } from '$lib/server/api';
 import { m } from '$lib/paraglide/messages';
+import { resolve } from '$lib/paths';
+import { encodeList } from '$shared/list_code';
 import type { Registry } from '$api-registry/schema';
 import type { PageServerLoad } from './$types';
 
@@ -22,6 +24,14 @@ export const load: PageServerLoad = async (event) => {
 
 	return {
 		shared,
-		meta: { title: m.shared_list_title({ name: shared.name }) }
+		meta: {
+			title: m.shared_list_title({ name: shared.name }),
+			description: m.seo_shared_check_description(),
+			// Named after the cards and not after the token, which is a key.
+			image: resolve('/og/[kind]/[id]', {
+				kind: 'list',
+				id: encodeList(shared.analysis.swudb)
+			})
+		}
 	};
 };

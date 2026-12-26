@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import FlaskConical from '@lucide/svelte/icons/flask-conical';
+	import Link from '@lucide/svelte/icons/link';
 	import PencilLine from '@lucide/svelte/icons/pencil-line';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -9,7 +10,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { resolve } from '$lib/paths';
 	import { authState } from '$lib/auth.svelte';
-	import { deckText } from '$lib/deck-export';
+	import { copyText, deckText } from '$lib/deck-export';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
 	import { toastState } from '$lib/toast.svelte';
 	import { errorOf } from '$lib/collection.svelte';
@@ -21,9 +22,13 @@
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import DeckAnalysisView from '$lib/components/decks/DeckAnalysisView.svelte';
 	import { encodeListQuery } from '$shared/list_query';
+	import { encodeList } from '$shared/list_code';
 	import type { Registry } from '$api-registry/schema';
+	import type { PageProps } from './$types';
 
 	type Analysis = Registry['decks.decks.analyze']['types']['response']['data'];
+
+	let { data }: PageProps = $props();
 
 	const scoped = createScopedListQuery();
 	const query = scoped.query;
@@ -50,6 +55,7 @@
 		const entryId = page.url.searchParams.get('entry');
 		if (entryId) void checkEntry(entryId);
 		else if (page.url.searchParams.has('example')) exampleAsked = true;
+		else if (data.shared) submitted = JSON.stringify(data.shared);
 		else source = localStorage.getItem(REMEMBERED) ?? '';
 	});
 
@@ -101,7 +107,23 @@
 		}
 		analysis = result.data;
 		editing = false;
+		// A list that came by link was never typed here: written out for whoever edits it.
+		if (!source) source = asText(result.data);
 		track('deck_check');
+	}
+
+	const asText = ({ leader, base, main, side }: Analysis) =>
+		deckText({ leader: leader?.name ?? null, base: base?.name ?? null, main, side });
+
+	/** This page with the list in its address, under the same filters. */
+	async function shareLink({ swudb }: Analysis) {
+		const url = new URL(page.url);
+		url.searchParams.delete('entry');
+		url.searchParams.delete('example');
+		url.searchParams.set('list', encodeList(swudb));
+		track('deck_check', { detail: 'share' });
+		if (await copyText(url.href)) toastState.success(m.lists_link_copied());
+		else toastState.error(m.deck_export_copy_failed());
 	}
 
 	/** The list that won the scope's latest event: something to look at before pasting. */
@@ -149,6 +171,11 @@
 		await goto(resolve('/(site)/(admin)/lists/[id]', { id: String(result.data.id) }));
 	}
 </script>
+
+<svelte:head>
+	<!-- Somebody's own list, meant for whoever the link was sent to. -->
+	{#if data.shared}<meta name="robots" content="noindex" />{/if}
+</svelte:head>
 
 <div class="flex flex-col gap-5">
 	<PageTitle
@@ -205,6 +232,13 @@
 				<PencilLine class="size-4" aria-hidden="true" />
 				{m.import_edit()}
 			</Button>
+			{#if analysis}
+				{@const checked = analysis}
+				<Button variant="outline" onclick={() => shareLink(checked)}>
+					<Link class="size-4" aria-hidden="true" />
+					{m.import_share()}
+				</Button>
+			{/if}
 			<!-- Saving is the one thing here that needs an account: reading a list against the
 				 meta is for anybody. -->
 			{#if authState.isAuthenticated}

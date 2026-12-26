@@ -42,3 +42,16 @@ export const throttleRecovery = limiter.define('recovery', () =>
 export const throttleUsage = limiter.define('usage', () =>
   limiter.allowRequests(120).every('1 minute')
 )
+
+/** Written by hand, one at a time: a person with a list of ten problems still gets through. */
+export const throttleFeedback = limiter.define('feedback', () =>
+  limiter.allowRequests(10).every('10 minutes')
+)
+
+/**
+ * The button beside the sender in a mail program, which calls from the provider's own
+ * servers: many readers can arrive from one address, and none of them may be refused.
+ */
+export const throttleUnsubscribe = limiter.define('unsubscribe', () =>
+  limiter.allowRequests(100).every('1 minute')
+)

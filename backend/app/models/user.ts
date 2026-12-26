@@ -7,6 +7,7 @@ import { belongsTo, column } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import Role from '#models/role'
 import type { ListFilter } from '#constants/list_query'
+import type { CardLocale } from '#constants/cards'
 import { TransactionalAccessTokensProvider } from '#services/access_tokens_provider'
 import transactionService from '#services/transaction_service'
 
@@ -21,6 +22,10 @@ export default class User extends compose(UserSchema, withAuthFinder(hash)) {
 
   @belongsTo(() => Role)
   declare role: BelongsTo<typeof Role>
+
+  /** The language to write to them in, and null for whoever never asked for the mail. */
+  @column()
+  declare weeklyMailLocale: CardLocale | null
 
   /**
    * The tournament scope this user last left a filter bar in, so it survives a

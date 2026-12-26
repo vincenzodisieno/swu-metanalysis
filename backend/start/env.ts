@@ -93,6 +93,14 @@ export default await Env.create(new URL('../', import.meta.url), {
    * jobs page and nothing is posted.
    */
   DISCORD_ADMIN_WEBHOOK_URL: Env.schema.string.optional({ format: 'url', tld: false }),
+  /*
+   * The bot that answers /meta, /deck and /matchup. The first two are public - Discord
+   * shows them to anybody - and without the key the endpoint does not exist. The token is
+   * read by `discord:register` alone and is never part of a deploy.
+   */
+  DISCORD_PUBLIC_KEY: Env.schema.string.optional(),
+  DISCORD_APPLICATION_ID: Env.schema.string.optional(),
+  DISCORD_BOT_TOKEN: Env.schema.string.optional(),
 
   /*
   |----------------------------------------------------------

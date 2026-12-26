@@ -12,6 +12,32 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [2.2.0] - 2026-12-26
+
+### Aggiunto
+
+- **Segnalazioni e idee.** Una pagina dove dire cosa non funziona e cosa manca, senza
+  bisogno di un account, con un link in fondo a ogni pagina che ricorda da dove arrivi. Le
+  richieste raccolte sono pubbliche con il loro stato, e con un account si può dire
+  «interessa anche a me».
+- **Segui mazzi e giocatori, e di' quale giocatore sei.** La panoramica si apre con *Per
+  te*: i tuoi ultimi risultati e quello che è cambiato per chi segui. Lo vedi solo tu.
+- **Il riassunto del lunedì.** Una mail a settimana con i tuoi risultati, quelli di chi
+  segui e i mazzi più giocati del weekend. Parte solo se la chiedi, e si spegne con un link.
+- **La classifica della stagione** nella pagina di ogni organizzatore: chi ha preso più
+  punti nei suoi tornei, set per set. Il link si può mandare al gruppo del negozio.
+- **Manda a un amico la lista che hai controllato.** *Copia il link* apre lo stesso risultato a
+  chi lo riceve, senza account.
+- **I comandi per Discord.** `/meta`, `/mazzo` e `/matchup` rispondono nei server che hanno
+  aggiunto il bot. Il link per aggiungerlo comparirà in fondo alle pagine quando sarà attivo.
+
+### Cambiato
+
+- La pagina di registrazione dice a cosa serve un account e cosa si può fare senza.
+- Le mail dell'account (conferma, password, invito) arrivano nella lingua in cui stavi
+  usando il sito.
+- I link di una lista e di un organizzatore mostrano un'anteprima nelle chat.
+
 ## [2.1.0] - 2026-12-26
 
 ### Aggiunto

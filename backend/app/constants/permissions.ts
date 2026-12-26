@@ -19,6 +19,7 @@ export const PERMISSION_SLUGS = {
   ORGANIZERS_WRITE_TO: 'organizers.write-to',
   EVENT_LEVELS_MANAGE: 'event-levels.manage',
   USAGE_VIEW: 'usage.view',
+  FEEDBACK_MANAGE: 'feedback.manage',
 } as const
 
 export type PermissionSlug = (typeof PERMISSION_SLUGS)[keyof typeof PERMISSION_SLUGS]
@@ -37,4 +38,5 @@ export const PERMISSIONS: { slug: PermissionSlug; name: string }[] = [
   },
   { slug: PERMISSION_SLUGS.EVENT_LEVELS_MANAGE, name: 'Order the event levels' },
   { slug: PERMISSION_SLUGS.USAGE_VIEW, name: 'See how the site is used and what breaks' },
+  { slug: PERMISSION_SLUGS.FEEDBACK_MANAGE, name: 'Read and answer what readers write' },
 ]

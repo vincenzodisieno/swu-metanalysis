@@ -1,13 +1,10 @@
 import { m } from '$lib/paraglide/messages';
-import { apiGet } from '$lib/server/api';
+import { apiGet, isSignedIn } from '$lib/server/api';
 import { organization, website } from '$lib/server/structured-data';
 import type { Registry } from '$api-registry/schema';
 import type { LayoutServerLoad } from './$types';
 
 type Profile = Registry['profile.auth.profile']['types']['response']['data'];
-
-/** The cookie the API signs a reader in with; see its cookie_auth_middleware. */
-const AUTH_COOKIE = 'access_token';
 
 /**
  * Who is reading, asked once for the whole app and answered before anything
@@ -39,7 +36,7 @@ export const load: LayoutServerLoad = async ({ request, cookies, fetch, url }) =
 	// Not "no cookie at all": everybody carries the language one from the second page
 	// on, and asking for it put a round trip that can only answer 401 in front of
 	// every page of every anonymous reader.
-	if (!cookies.get(AUTH_COOKIE)) return { user: null, permissions: [], siteJsonLd };
+	if (!isSignedIn(cookies)) return { user: null, permissions: [], siteJsonLd };
 
 	// Null when the API is down too: the public pages then say so themselves, where
 	// an error thrown here takes the whole site with it.

@@ -63,6 +63,8 @@ const READERS_OWN = new Set([
   'auth',
   'collection',
   'decks',
+  'feedback',
+  'following',
   'loans',
   'saved-decks',
   'usage',

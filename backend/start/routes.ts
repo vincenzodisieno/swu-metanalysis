@@ -2,7 +2,13 @@ import { middleware } from '#start/kernel'
 import router from '@adonisjs/core/services/router'
 import { controllers } from '#generated/controllers'
 import { PERMISSION_SLUGS } from '#constants/permissions'
-import { throttleAuth, throttleRecovery, throttleUsage } from '#start/limiter'
+import {
+  throttleAuth,
+  throttleFeedback,
+  throttleRecovery,
+  throttleUnsubscribe,
+  throttleUsage,
+} from '#start/limiter'
 
 /**
  * Every group below is in exactly one of three tiers, and which one it is
@@ -210,6 +216,7 @@ router
     router
       .group(() => {
         router.get('/', [controllers.Organizers, 'index'])
+        router.get(':id/season', [controllers.Organizers, 'season'])
         router.get(':id', [controllers.Organizers, 'show'])
       })
       .prefix('organizers')
@@ -386,6 +393,14 @@ router
       .as('entries')
       .use(middleware.publicCache({ shared: true }))
 
+    // Signed by Discord instead of by a session; see DiscordController.
+    router
+      .group(() => {
+        router.post('interactions', [controllers.Discord, 'interactions'])
+      })
+      .prefix('discord')
+      .as('discord')
+
     // No permission of its own, and no session either: what changed in the app
     // is for whoever uses it, and there is nobody who should be shown a
     // different history of it.
@@ -451,6 +466,51 @@ router
       .prefix('wishlist')
       .as('wishlist')
       .use(middleware.auth())
+
+    /*
+     * Anybody may write, and read what was published. Only the votes need an account, and
+     * what readers actually wrote needs the permission.
+     */
+    router
+      .group(() => {
+        router.get('/', [controllers.Feedback, 'index'])
+        router.post('/', [controllers.Feedback, 'store']).use(throttleFeedback)
+        router.put(':id/vote', [controllers.Feedback, 'vote']).use(middleware.auth())
+        router
+          .group(() => {
+            router.get('received', [controllers.Feedback, 'received'])
+            router.put(':id', [controllers.Feedback, 'answer'])
+            router.delete(':id', [controllers.Feedback, 'destroy'])
+          })
+          .use([
+            middleware.auth(),
+            middleware.permission({ permissions: [PERMISSION_SLUGS.FEEDBACK_MANAGE] }),
+          ])
+      })
+      .prefix('feedback')
+      .as('feedback')
+
+    /* What a reader keeps an eye on, and the mail about it: theirs alone. */
+    router
+      .group(() => {
+        router.get('/', [controllers.Following, 'index'])
+        router.get('choices', [controllers.Following, 'choices'])
+        router.put('me', [controllers.Following, 'claimPlayer'])
+        router.put('players', [controllers.Following, 'followPlayer'])
+        router.put('decks', [controllers.Following, 'followDeck'])
+        router.put('weekly-mail', [controllers.Following, 'weeklyMail'])
+      })
+      .prefix('following')
+      .as('following')
+      .use(middleware.auth())
+
+    router
+      .group(() => {
+        router.post('unsubscribe', [controllers.Following, 'unsubscribe'])
+      })
+      .prefix('weekly-mail')
+      .as('weekly_mail')
+      .use(throttleUnsubscribe)
 
     /*
      * Saved lists are private; reading a pasted one and opening a shared link

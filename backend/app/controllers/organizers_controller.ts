@@ -3,6 +3,7 @@ import OrganizerTransformer from '#transformers/organizer_transformer'
 import { ORGANIZER_CONTACT_FIELDS } from '#models/organizer'
 import {
   listOrganizersValidator,
+  organizerSeasonValidator,
   recordOutcomeValidator,
   sendOrganizerMailValidator,
 } from '#validators/organizer'
@@ -31,6 +32,14 @@ export default class OrganizersController {
       data: payload.data,
       summary: await manager.summary(organizer.id),
     }
+  }
+
+  /** The league table of one of their expansions; see OrganizerManager.season. */
+  async season({ params, request }: HttpContext) {
+    const { set } = await request.validateUsing(organizerSeasonValidator)
+    const manager = new OrganizerManager()
+    const organizer = await manager.get(params.id)
+    return { data: await manager.season(organizer.id, set ?? null) }
   }
 
   /**

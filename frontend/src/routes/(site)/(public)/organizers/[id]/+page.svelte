@@ -17,12 +17,16 @@
 	import { encodeListQuery } from '$shared/list_query';
 	import { toastState } from '$lib/toast.svelte';
 	import { formatCount, formatDate } from '$lib/utils';
+	import SeasonStandings from '$lib/components/organizers/SeasonStandings.svelte';
 	import type { Registry } from '$api-registry/schema';
+	import type { PageProps } from './$types';
 
 	type Detail = Registry['organizers.organizers.show']['types']['response'];
 	type Contact = Registry['organizers_contact.organizers.contact']['types']['response']['data'];
 	type DraftResponse = Registry['organizers_contact.organizers.draft']['types']['response'];
 	type Tournament = Registry['tournaments.tournaments.index']['types']['response']['data'][number];
+
+	let { data }: PageProps = $props();
 
 	const id = $derived(page.params.id ?? '');
 	const canSeeContact = $derived(permissionsState.has(PERMISSION_SLUGS.ORGANIZERS_CONTACT));
@@ -294,6 +298,10 @@
 					</Button>
 				{/each}
 			</div>
+		{/if}
+
+		{#if data.season && data.season.sets.length > 0}
+			<SeasonStandings season={data.season} />
 		{/if}
 
 		{#if canSeeContact}

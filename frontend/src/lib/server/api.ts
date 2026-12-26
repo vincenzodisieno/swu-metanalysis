@@ -47,6 +47,8 @@ export type ApiOptions = {
 	/** Which language the API should answer card names in. */
 	locale?: string;
 	query?: Record<string, string | undefined>;
+	/** For the questions too long for an address: a whole list, for one. */
+	body?: unknown;
 };
 
 /**
@@ -63,8 +65,15 @@ export async function apiGet<T>(path: string, options: ApiOptions): Promise<T | 
 	if (options.cookie) headers.cookie = options.cookie;
 	if (options.locale) headers['x-locale'] = options.locale;
 
+	const request: RequestInit = { headers };
+	if (options.body !== undefined) {
+		headers['content-type'] = 'application/json';
+		request.method = 'POST';
+		request.body = JSON.stringify(options.body);
+	}
+
 	try {
-		const response = await options.fetch(url.toString(), { headers });
+		const response = await options.fetch(url.toString(), request);
 		if (!response.ok) return null;
 		const body = (await response.json()) as { data: T };
 		return body.data;
@@ -99,6 +108,13 @@ export async function apiPage<T>(
 		return null;
 	}
 }
+
+/** The cookie the API signs a reader in with; see its cookie_auth_middleware. */
+const AUTH_COOKIE = 'access_token';
+
+/** Whether it is worth asking for something only an account has; the API decides the rest. */
+export const isSignedIn = (cookies: { get(name: string): string | undefined }) =>
+	Boolean(cookies.get(AUTH_COOKIE));
 
 type Facets = { latestSet: string | null };
 

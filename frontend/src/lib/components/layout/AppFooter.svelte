@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Flag from '@lucide/svelte/icons/flag';
 	import { resolve } from '$lib/paths';
 	import { releaseState } from '$lib/releases.svelte';
 	import { navGroups } from '$lib/nav-groups.svelte';
@@ -31,9 +32,18 @@
 		</ul>
 	</nav>
 
-	<!-- The one link off this site, and the reason it is here: the server posts
-		 the week's report by itself every Monday, and nothing on the site said so. -->
-	<DiscordLink />
+	<!-- The Discord server is the one link off this site, and the reason it is here: it
+		 posts the week's report by itself every Monday, and nothing on the site said so. -->
+	<div class="flex flex-wrap items-center justify-center gap-x-5">
+		<a
+			class="inline-flex min-h-8 items-center gap-1.5 hover:text-foreground hover:underline"
+			href={resolve('/feedback')}
+		>
+			<Flag class="size-4 shrink-0" aria-hidden="true" />
+			{m.feedback_report_page()}
+		</a>
+		<DiscordLink />
+	</div>
 
 	<!-- The version arrives a beat after the page; until it does there is simply
 		 no line, which beats showing "v—" on every load. -->

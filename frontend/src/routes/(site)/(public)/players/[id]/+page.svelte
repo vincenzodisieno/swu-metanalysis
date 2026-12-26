@@ -17,6 +17,7 @@
 	import PlayerAvatar from '$lib/components/common/PlayerAvatar.svelte';
 	import StateMessage from '$lib/components/common/StateMessage.svelte';
 	import TrendChart from '$lib/components/common/TrendChart.svelte';
+	import PlayerActions from '$lib/components/following/PlayerActions.svelte';
 	import PlayerEvents from '$lib/components/players/PlayerEvents.svelte';
 	import ScoredRows, { type ScoredRow } from '$lib/components/players/ScoredRows.svelte';
 	import type { Registry } from '$api-registry/schema';
@@ -157,6 +158,7 @@
 				<PlayerAvatar name={player.name} class="mr-1 size-12" />
 			{/if}
 		{/snippet}
+		{#snippet actions()}<PlayerActions playerId={id} />{/snippet}
 	</PageTitle>
 
 	<FilterBar {filters} {query} />

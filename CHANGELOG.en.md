@@ -6,6 +6,33 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.2.0] - 2026-12-26
+
+### Added
+
+- **Bugs and ideas.** A page to say what does not work and what is missing, with no account
+  needed, and a link at the bottom of every page that remembers where you came from. The
+  requests collected are public with their state, and with an account you can say you want
+  one too.
+- **Follow decks and players, and say which player you are.** The overview opens with *For
+  you*: your latest results and what changed for those you follow. Only you see it.
+- **The Monday summary.** One mail a week with your results, those of the players and decks
+  you follow, and the most played decks of the weekend. It is sent only if you ask for it,
+  and a link turns it off.
+- **Season standings** on every organizer's page: who took the most points at their
+  tournaments, set by set. The link is made to be sent to the store's group.
+- **Send a friend the list you checked.** *Copy the link* takes them to the same result,
+  with no account.
+- **Discord commands.** `/meta`, `/deck` and `/matchup` answer in the servers that added the
+  bot. The link to add it will appear at the bottom of the pages once it is active.
+
+### Changed
+
+- The sign-up page says what an account is for and what you can do without one.
+- Account mails (confirmation, password, invitation) arrive in the language you were using
+  the site in.
+- Links to a list and to an organizer show a preview in chats.
+
 ## [2.1.0] - 2026-12-26
 
 ### Added

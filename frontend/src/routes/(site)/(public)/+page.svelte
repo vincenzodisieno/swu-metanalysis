@@ -16,6 +16,7 @@
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import CardRows, { type CardFigure } from '$lib/components/home/CardRows.svelte';
 	import Findings from '$lib/components/home/Findings.svelte';
+	import ForYou from '$lib/components/home/ForYou.svelte';
 	import Housekeeping from '$lib/components/home/Housekeeping.svelte';
 	import MoverList from '$lib/components/home/MoverList.svelte';
 	import SectionHead from '$lib/components/home/SectionHead.svelte';
@@ -185,6 +186,8 @@
 			<CoverageNote q={query.param} />
 		{/snippet}
 	</FilterBar>
+
+	<ForYou q={ready ? query.param : null} initial={data.following} initialQ={data.q} />
 
 	{#if !loading && decks.length === 0}
 		<p class="rounded-lg border border-border bg-card px-4 py-8 text-center text-muted-foreground">

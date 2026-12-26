@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Bot from '@lucide/svelte/icons/bot';
 	import { env } from '$env/dynamic/public';
 	import { m } from '$lib/paraglide/messages';
 
@@ -19,6 +20,12 @@
 	 * recognisable at a glance instead, which is the whole job it is doing.
 	 */
 	const href = $derived(env.PUBLIC_DISCORD_URL);
+
+	/** The bot that answers /meta, /deck and /matchup, offered once there is one. */
+	const bot = $derived(
+		env.PUBLIC_DISCORD_APPLICATION_ID &&
+			`https://discord.com/oauth2/authorize?client_id=${env.PUBLIC_DISCORD_APPLICATION_ID}`
+	);
 </script>
 
 {#if href}
@@ -36,5 +43,16 @@
 		</svg>
 		{m.nav_discord()}
 	</a>
+	{#if bot}
+		<a
+			class="inline-flex min-h-8 items-center gap-1.5 hover:text-foreground hover:underline"
+			href={bot}
+			target="_blank"
+			rel="noopener noreferrer"
+		>
+			<Bot class="size-4 shrink-0" aria-hidden="true" />
+			{m.nav_discord_bot()}
+		</a>
+	{/if}
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/if}

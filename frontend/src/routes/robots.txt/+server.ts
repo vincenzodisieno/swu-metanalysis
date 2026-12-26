@@ -20,13 +20,16 @@ const CLOSED = [
 	'/reset-password/',
 	'/verify-email/',
 	'/invite/',
+	'/unsubscribe/',
 	'/dashboard',
 	'/users',
 	'/roles',
 	'/permissions',
 	'/sign-ins',
 	'/jobs',
-	'/organizers',
+	// The list is behind a login; each organizer's own page is public.
+	'/organizers$',
+	'/following',
 	'/unresolved-cards',
 	'/format-changes'
 ];

@@ -5,8 +5,10 @@
 	import { leaderParts } from '$lib/archetype';
 	import { aspectDot } from '$lib/aspects';
 	import { BAND_CLASS, BAND_LABEL, formatInterval, intervalClass } from '$lib/bands';
+	import { followingState } from '$lib/following.svelte';
 	import { formatCount } from '$lib/utils';
 	import CardImage from '$lib/components/common/CardImage.svelte';
+	import FollowButton from '$lib/components/following/FollowButton.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import { decimal, percent, signed } from '$lib/figures';
 
@@ -42,13 +44,19 @@
 {/snippet}
 
 <header class="flex flex-col gap-3">
-	<a
-		href={resolve('/meta')}
-		class="inline-flex min-h-9 w-fit items-center gap-1 text-sm text-primary hover:underline"
-	>
-		<ChevronLeft class="size-4" aria-hidden="true" />
-		{m.archetype_back()}
-	</a>
+	<div class="flex items-center justify-between gap-3">
+		<a
+			href={resolve('/meta')}
+			class="inline-flex min-h-9 w-fit items-center gap-1 text-sm text-primary hover:underline"
+		>
+			<ChevronLeft class="size-4" aria-hidden="true" />
+			{m.archetype_back()}
+		</a>
+		<FollowButton
+			following={followingState.followsDeck(deck)}
+			onchange={(following) => followingState.followDeck(deck, following)}
+		/>
+	</div>
 
 	<div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-6">
 		<div class="flex min-w-0 items-center gap-4 lg:w-96 lg:shrink-0">

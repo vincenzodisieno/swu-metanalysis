@@ -1,11 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { DateTime } from 'luxon'
 import mail from '@adonisjs/mail/services/main'
-import env from '#start/env'
 import User from '#models/user'
 import PasswordResetToken from '#models/password_reset_token'
 import transactionService from '#services/transaction_service'
+import localeService from '#services/locale_service'
+import { siteUrl } from '#services/site_url'
 import { PASSWORD_TOKEN_TTL_HOURS, type PasswordTokenType } from '#constants/auth'
+import type { CardLocale } from '#constants/cards'
 import InviteUser from '#mails/invite_user'
 import ResetPassword from '#mails/reset_password'
 import VerifyEmail from '#mails/verify_email'
@@ -19,7 +21,11 @@ import VerifyEmail from '#mails/verify_email'
  */
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex')
 
-export type IssuedToken = { token: string; expiresAt: DateTime }
+/**
+ * `locale` is the language of whoever asked for the link, read while their request is
+ * being answered: the mail leaves after the commit, when there is no request to ask.
+ */
+export type IssuedToken = { token: string; expiresAt: DateTime; locale: CardLocale }
 
 export default class PasswordResetManager {
   /**
@@ -44,7 +50,7 @@ export default class PasswordResetManager {
       { client: trx }
     )
 
-    return { token, expiresAt }
+    return { token, expiresAt, locale: localeService.get() }
   }
 
   /**
@@ -135,23 +141,22 @@ export default class PasswordResetManager {
   }
 
   async sendInvite(user: User, issued: IssuedToken, invitedBy: string | null) {
-    await mail.send(new InviteUser(user, this.link('invite', issued.token), issued, invitedBy))
+    await mail.send(new InviteUser(user, this.link('invite', issued), issued, invitedBy))
   }
 
   async sendReset(user: User, issued: IssuedToken) {
-    await mail.send(new ResetPassword(user, this.link('reset-password', issued.token), issued))
+    await mail.send(new ResetPassword(user, this.link('reset-password', issued), issued))
   }
 
   async sendVerification(user: User, issued: IssuedToken) {
-    await mail.send(new VerifyEmail(user, this.link('verify-email', issued.token), issued))
+    await mail.send(new VerifyEmail(user, this.link('verify-email', issued), issued))
   }
 
   /**
    * The link lands on the site, not on the API: what the recipient needs is a
    * form, and the endpoint that accepts the new password has nothing to render.
    */
-  private link(path: string, token: string): string {
-    const base = env.get('FRONTEND_URL') ?? env.get('APP_URL')
-    return `${base.replace(/\/+$/, '')}/${path}/${encodeURIComponent(token)}`
+  private link(path: string, { token, locale }: IssuedToken): string {
+    return siteUrl(`/${path}/${encodeURIComponent(token)}`, locale)
   }
 }

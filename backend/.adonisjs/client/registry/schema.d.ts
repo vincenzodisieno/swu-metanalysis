@@ -535,6 +535,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'organizers.organizers.season': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/organizers/:id/season'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/organizer').organizerSeasonValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['season']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organizers_controller').default['season']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'organizers.organizers.show': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/organizers/:id'
@@ -1171,6 +1183,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/entries_controller').default['show']>>>
     }
   }
+  'discord.discord.interactions': {
+    methods: ["POST"]
+    pattern: '/api/v1/discord/interactions'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/discord_controller').default['interactions']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/discord_controller').default['interactions']>>>
+    }
+  }
   'releases.releases.latest': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/releases/latest'
@@ -1469,6 +1493,162 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['destroy']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/wishlist_controller').default['destroy']>>>
+    }
+  }
+  'feedback.feedback.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/feedback'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/feedback_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/feedback_controller').default['index']>>>
+    }
+  }
+  'feedback.feedback.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/feedback'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/feedback').sendFeedbackValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/feedback').sendFeedbackValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/feedback_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/feedback_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'feedback.feedback.vote': {
+    methods: ["PUT"]
+    pattern: '/api/v1/feedback/:id/vote'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/feedback').voteFeedbackValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/feedback').voteFeedbackValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/feedback_controller').default['vote']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/feedback_controller').default['vote']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'feedback.feedback.received': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/feedback/received'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/feedback_controller').default['received']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/feedback_controller').default['received']>>>
+    }
+  }
+  'feedback.feedback.answer': {
+    methods: ["PUT"]
+    pattern: '/api/v1/feedback/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/feedback').answerFeedbackValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/feedback').answerFeedbackValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/feedback_controller').default['answer']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/feedback_controller').default['answer']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'feedback.feedback.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/feedback/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/feedback_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/feedback_controller').default['destroy']>>>
+    }
+  }
+  'following.following.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/following'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/following').followingScopeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/following_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/following_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'following.following.choices': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/following/choices'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/following_controller').default['choices']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/following_controller').default['choices']>>>
+    }
+  }
+  'following.following.claim_player': {
+    methods: ["PUT"]
+    pattern: '/api/v1/following/me'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/following').claimPlayerValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/following').claimPlayerValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/following_controller').default['claimPlayer']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/following_controller').default['claimPlayer']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'following.following.follow_player': {
+    methods: ["PUT"]
+    pattern: '/api/v1/following/players'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/following').followPlayerValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/following').followPlayerValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/following_controller').default['followPlayer']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/following_controller').default['followPlayer']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'following.following.follow_deck': {
+    methods: ["PUT"]
+    pattern: '/api/v1/following/decks'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/following').followDeckValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/following').followDeckValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/following_controller').default['followDeck']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/following_controller').default['followDeck']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'following.following.weekly_mail': {
+    methods: ["PUT"]
+    pattern: '/api/v1/following/weekly-mail'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/following').weeklyMailValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/following').weeklyMailValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/following_controller').default['weeklyMail']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/following_controller').default['weeklyMail']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'weekly_mail.following.unsubscribe': {
+    methods: ["POST"]
+    pattern: '/api/v1/weekly-mail/unsubscribe'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/following').unsubscribeValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/following').unsubscribeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/following_controller').default['unsubscribe']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/following_controller').default['unsubscribe']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'saved_decks.decks.index': {

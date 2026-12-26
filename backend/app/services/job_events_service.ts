@@ -8,7 +8,11 @@ const CHANNEL = 'job_events'
 const RECONNECT_MS = 5000
 
 /** The jobs that only send something: the pages are the same after as before. */
-const WRITES_NOTHING_PUBLIC = new Set(['AnnounceWeeklyReport', 'SendSiteReport'])
+const WRITES_NOTHING_PUBLIC = new Set([
+  'AnnounceWeeklyReport',
+  'SendSiteReport',
+  'SendWeeklyDigest',
+])
 
 export type JobEvent = {
   jobId: string

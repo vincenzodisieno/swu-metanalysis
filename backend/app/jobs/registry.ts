@@ -7,6 +7,7 @@ import ImportSwuArticles from '#jobs/import_swu_articles'
 import ImportUpcomingTournaments from '#jobs/import_upcoming_tournaments'
 import AnnounceWeeklyReport from '#jobs/announce_weekly_report'
 import SendSiteReport from '#jobs/send_site_report'
+import SendWeeklyDigest from '#jobs/send_weekly_digest'
 import VerifyDecklists from '#jobs/verify_decklists'
 import TrackMeleeTournament from '#jobs/track_melee_tournament'
 import { IMPORT_MELEE_KEY } from '#constants/jobs'
@@ -200,6 +201,19 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         hint: 'Optional. Any day inside the week to post. Defaults to the week that just closed.',
       },
       { name: 'format', label: 'Format', type: 'text', hint: 'Optional. Defaults to Premier.' },
+    ],
+  },
+  {
+    key: 'weekly-digest',
+    label: 'Weekly mail to the readers who asked',
+    job: SendWeeklyDigest,
+    fields: [
+      {
+        name: 'week',
+        label: 'Week',
+        type: 'date',
+        hint: 'Optional. Any day inside the week to write about. Defaults to the week that just closed. Nobody is written to twice about one week.',
+      },
     ],
   },
   {

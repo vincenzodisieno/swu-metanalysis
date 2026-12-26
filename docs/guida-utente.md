@@ -34,14 +34,15 @@ Il sito **si legge senza account**: tutte le pagine del meta, i tornei, le liste
 giocatori, le carte e anche il controllo della tua lista. Il link che ti manda un
 amico si apre e basta.
 
-L'account serve per quello che il sito deve ricordare di te: le copie che possiedi,
-i prestiti, i desideri, le liste salvate e i filtri da una visita all'altra. Le
-pagine di amministrazione restano dietro l'accesso e non compaiono nel menu di chi
+L'account serve per quello che il sito deve ricordare di te: i mazzi e i giocatori che
+segui, le liste salvate, le copie che possiedi, i prestiti, i desideri e i filtri da una
+visita all'altra. Le pagine di amministrazione restano dietro l'accesso e non compaiono nel menu di chi
 non può usarle.
 
 **Un link condiviso mostra un'anteprima.** Incollando su Discord o in una chat
 l'indirizzo di un mazzo, di un torneo, di una lista o di un giocatore compare un
-riquadro con il nome, la data e i numeri principali.
+riquadro con il nome, la data e i numeri principali. Vale anche per la lista che hai
+appena controllato e per la classifica di un organizzatore.
 
 ### La lingua è nell'indirizzo
 
@@ -265,9 +266,9 @@ viene a fare:
 | Gruppo | Pagine |
 |---|---|
 | **Il meta** | Panoramica, Classifica, Scontri, Andamento, Settimana, Esplora i dati |
-| **Preparati** | Prepara un torneo, Controlla una lista, Confronta periodi, Dove si gioca e, con un account, Le mie liste |
+| **Preparati** | Prepara un torneo, Controlla una lista, Confronta periodi, Dove si gioca e, con un account, Le mie liste e Quello che segui |
 | **Archivio** | Tornei, Decklist, Giocatori, Carte e, con un account, Desiderati |
-| **Formato e sito** | Ban e rotazioni, Metodo, Notizie, Novità |
+| **Formato e sito** | Ban e rotazioni, Metodo, Notizie, Novità, Segnalazioni e idee |
 
 Il pulsante in cima alla colonna la riduce a sole icone, e la scelta resta. In fondo ci
 sono l'accesso, la lingua e il tema chiaro o scuro. Da telefono in basso c'è una
@@ -293,6 +294,29 @@ filtro invece riparte dall'inizio, perché è un'altra lista.
 dati* si scaricano in un file che si apre con qualsiasi foglio di calcolo: la stessa
 popolazione e lo stesso ordine che vedi, con tutte le colonne, anche quelle nascoste.
 Nel file i decimali hanno il punto.
+
+## Quello che segui
+
+Con un account si seguono **fino a trenta mazzi e trenta giocatori**: il pulsante *Segui*
+è in cima alla loro pagina. Nella pagina di un giocatore c'è anche *Sono io*, che dice al
+sito quale nome usi su melee.gg. Lo vedi solo tu: nella pagina pubblica di quel giocatore
+non cambia niente, e nessuno sa chi lo segue.
+
+Da quel momento la Panoramica si apre con **Per te**: i tuoi ultimi risultati, i mazzi che
+segui con la quota e le vittorie, e l'ultimo torneo di ogni giocatore. I numeri sono quelli
+del periodo scelto nei filtri, gli stessi della Classifica: un mazzo *non giocato* è un
+mazzo che in quel periodo non ha portato nessuno.
+
+La pagina *Quello che segui* raccoglie tutto, e da lì si aggiunge o si toglie senza passare
+dalle singole pagine.
+
+**Il riassunto del lunedì** è una mail a settimana, e parte solo se la chiedi da quella
+pagina. Dice come sei andato tu, come sono andati i giocatori e i mazzi che segui, quali
+sono stati i mazzi più giocati e chi ha vinto i tornei più grandi. Conta **solo i tornei di
+quella settimana**, quindi le percentuali sono più ballerine di quelle del sito, e la
+variazione della quota è in punti rispetto alla settimana prima. Se non si è giocato non
+arriva niente. Si spegne dalla stessa pagina o con il link in fondo a ogni mail, senza
+bisogno di accedere.
 
 ---
 
@@ -641,6 +665,11 @@ Sotto trovi:
   la base, una carta compare più di tre volte;
 - con un account, quanto di quella lista possiedi già.
 
+*Copia il link* mette negli appunti un indirizzo che contiene la lista: chi lo apre vede
+lo stesso controllo, senza un account e senza che la lista venga salvata da qualche parte.
+Non si può ritirare, perché la lista è scritta nell'indirizzo; per un link da spegnere quando
+vuoi serve una lista salvata.
+
 Se nel set scelto quel mazzo non è mai stato giocato, il confronto passa all'**ultima
 espansione in cui lo è stato**, e la pagina dice quale.
 
@@ -670,6 +699,14 @@ I paesi con almeno un evento in archivio, con quanti eventi, iscritti e luoghi. 
 paese ci sono due viste: **Tornei giocati**, cioè i luoghi dove si è giocato con
 l'organizzatore, e **In arrivo**, gli eventi annunciati. Da qui si confronta il meta di
 quel paese con il resto del mondo e si prepara un torneo lì.
+
+**La pagina di un organizzatore** si apre dal nome accanto al luogo, e in cima ha la
+**classifica della stagione**: chi ha raccolto più punti nei suoi tornei del set in corso,
+tre per ogni match vinto e uno per ogni pareggio. Un turno di riposo dà i punti di una
+vittoria, come al torneo, ma resta fuori dal record, che conta solo le partite giocate. I
+punti premiano chi gioca spesso, non solo chi vince: accanto ci sono i tornei e il miglior
+piazzamento, per distinguere le due cose. Si può scegliere un set passato o *Da sempre*, e
+l'indirizzo della pagina si può mandare al gruppo del negozio.
 
 Gli eventi annunciati e i luoghi passati **non vengono accoppiati**: melee registra il
 negozio, il calendario la città, e indovinare quali siano lo stesso posto sbaglierebbe
@@ -809,6 +846,35 @@ Cosa è cambiato nel sito, versione per versione. Quando esce una versione nuova
 non torna. Le stesse note arrivano sul canale Discord. La versione che stai usando è
 scritta in fondo a ogni pagina, utile quando segnali qualcosa.
 
+## Segnalazioni e idee
+
+Il posto dove dire che qualcosa non funziona o cosa ti servirebbe. Non serve un account: si
+sceglie *Problema* o *Idea*, si scrive e si manda. Il modo più comodo è il link *Segnala un
+problema in questa pagina*, in fondo a ogni pagina: il messaggio porta con sé da dove
+arrivi, e se non c'entra lo si toglie. L'indirizzo email è facoltativo e serve solo per
+avere una risposta.
+
+**Quello che scrivi lo legge solo chi gestisce il sito.** Sotto il modulo c'è *Cosa è stato
+chiesto*: le richieste raccolte, riscritte in un titolo, con quello che ne è stato: *da
+valutare*, *in programma*, *fatto* o *non previsto*. Con un account si può dire *interessa
+anche a me*, un voto a persona, e le più richieste stanno in cima.
+
+## Il bot per Discord
+
+Il sito risponde anche dentro Discord, sui server che hanno aggiunto il bot. Il link per
+aggiungerlo, quando è attivo, è in fondo a ogni pagina.
+
+| Comando | Cosa risponde |
+|---|---|
+| `/meta` | I mazzi più giocati del set in corso, con quota e vittorie |
+| `/mazzo` | Come va un mazzo, con gli scontri migliori e peggiori |
+| `/matchup` | Com'è andata tra due mazzi |
+
+I nomi si scelgono dai suggerimenti mentre si scrive. I numeri sono quelli del sito per il
+formato Premier e il set in corso, e ogni risposta porta alla pagina con il resto. Il bot
+risponde in italiano a chi usa Discord in italiano e in inglese a tutti gli altri, e non
+legge i messaggi del server.
+
 ## Cosa il sito sa di chi lo visita
 
 Il sito conta **quali pagine vengono aperte**, quali funzioni si usano, da quale sito si
@@ -820,6 +886,10 @@ con un codice che non contiene il tuo indirizzo e che cambia ogni giorno, quindi
 possibile seguire una persona da un giorno all'altro. Gli indirizzi privati, come i link
 delle liste condivise, non vengono scritti. Se nel browser hai attivato *Non tenere
 traccia*, le tue visite non vengono contate.
+
+**Con una segnalazione** arrivano il testo, la pagina da cui scrivi, il tipo di browser e,
+se la lasci, la tua email; se sei entrato, anche il tuo account. Servono a capire il
+problema e a risponderti, e non vengono pubblicati.
 
 ---
 
@@ -1541,6 +1611,16 @@ nell'API. *Copia tutti* li mette negli appunti già pronti da dare a chi li corr
 chi gestisce, non su quello della comunità, **gli errori nuovi**; il lunedì aggiunge le
 visite della settimana e le pagine più viste. Una mattina senza niente da dire non manda
 niente, così il messaggio che conta non è quello che tutti hanno imparato a saltare.
+
+**Segnalazioni.** Chi ha il permesso *feedback.manage* trova nella pagina *Segnalazioni e
+idee* anche i messaggi ricevuti, prima quelli ancora da valutare; ognuno arriva subito anche
+sul canale Discord di chi gestisce. **Un messaggio diventa pubblico quando gli si dà un
+titolo**, e gli altri leggono solo quello e lo stato: il testo può contenere nomi e indirizzi,
+quindi il titolo va riscritto e non copiato. Svuotandolo torna privato.
+
+**Il riassunto del lunedì** (*Weekly mail to the readers who asked*) parte dopo la chiusura del weekend, solo a chi
+l'ha chiesto e solo se si è giocato. Rilanciarlo non lo manda due volte alla stessa persona:
+riprende da chi è rimasto senza.
 
 **Utenti, Ruoli, Permessi.** Un utente ha un ruolo, un ruolo porta con sé una
 lista di permessi. Per dare un accesso in più si modifica il ruolo, non l'utente.

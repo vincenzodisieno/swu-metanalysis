@@ -36,6 +36,9 @@ export function navGroups(): NavGroup[] {
 	return [
 		group('meta', m.nav_group_meta(), [
 			link('/', m.nav_overview()),
+			// A reader's own pages are left out rather than refused: an entry that
+			// answers with a login form is an entry that lied.
+			signedIn && link('/following', m.nav_following()),
 			link('/meta', m.nav_meta_standings()),
 			link('/matchups', m.nav_matchups()),
 			link('/meta/trend', m.nav_trend()),
@@ -47,8 +50,6 @@ export function navGroups(): NavGroup[] {
 			link('/lists/import', m.nav_import_list()),
 			link('/meta/compare', m.nav_compare()),
 			link('/where', m.where_title()),
-			// A reader's own pages are left out rather than refused: an entry that
-			// answers with a login form is an entry that lied.
 			signedIn && link('/lists', m.nav_my_lists())
 		]),
 		group('archive', m.nav_group_archive(), [
@@ -63,7 +64,8 @@ export function navGroups(): NavGroup[] {
 			link('/changes', m.nav_changes()),
 			link('/method', m.nav_method()),
 			link('/news', m.news_title()),
-			link('/releases', m.releases_title())
+			link('/releases', m.releases_title()),
+			link('/feedback', m.nav_feedback())
 		]),
 		{
 			key: 'system',
