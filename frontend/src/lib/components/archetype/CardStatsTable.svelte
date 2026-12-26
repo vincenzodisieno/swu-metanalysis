@@ -16,8 +16,8 @@
 	type Zone = 'main' | 'side';
 
 	/**
-	 * Every card the archetype runs: how many lists run it, in how many copies, and
-	 * whether the lists that do win more than the ones that do not.
+	 * Every card the archetype runs: how many lists run it, and how they do with none, one,
+	 * two or three copies of it - which is what decides how many to sleeve.
 	 *
 	 * One zone at a time. Side by side, the main deck and the sideboard each had half a
 	 * screen and neither had room for a card's name.
@@ -31,7 +31,6 @@
 	let { report, versus = false }: Props = $props();
 
 	let zone = $state<Zone>('main');
-	let detailed = $state(false);
 
 	const lists = $derived(report.baseline.decks);
 	/** Under this many games a single matchup says how somebody played, not the card. */
@@ -65,11 +64,32 @@
 	const usualCopies = (card: CardRow) =>
 		copiesOf(card).reduce((best, copy) => (copy.decks > best.decks ? copy : best)).quantity;
 
-	const quantities = $derived(
-		[...new Set(report.cards.flatMap((card) => copiesOf(card).map((copy) => copy.quantity)))].sort(
-			(a, b) => a - b
-		)
+	/** A deck may hold more than three of a few cards, and they are read with the threes. */
+	const COPY_COUNTS = [0, 1, 2, 3];
+	const LAST_COUNT = 3;
+
+	type CopyGroup = { decks: number; games: number; winPercentage: number };
+
+	/** How the lists with this many copies did; null when nobody has tried it. */
+	function groupOf(card: CardRow, count: number): CopyGroup | null {
+		if (count === 0) return splitOf(card)?.without ?? null;
+
+		const copies = copiesOf(card).filter((copy) =>
+			count === LAST_COUNT ? copy.quantity >= LAST_COUNT : copy.quantity === count
+		);
+		const games = copies.reduce((sum, copy) => sum + copy.games, 0);
+		if (games === 0) return null;
+
+		const won = copies.reduce((sum, copy) => sum + copy.winPercentage * copy.games, 0);
+		const decks = copies.reduce((sum, copy) => sum + copy.decks, 0);
+		return { decks, games, winPercentage: won / games };
+	}
+
+	const moreThanLast = $derived(
+		report.cards.some((card) => copiesOf(card).some((copy) => copy.quantity > LAST_COUNT))
 	);
+	const countLabel = (count: number) =>
+		count === LAST_COUNT && moreThanLast ? `${count}+` : String(count);
 
 	/**
 	 * Both sides of the comparison are floored: a card in one list of 150 would
@@ -143,6 +163,17 @@
 	]);
 </script>
 
+{#snippet copyRate(group: CopyGroup | null)}
+	{#if group}
+		<span class={rateClass(group)}>{percent(group.winPercentage, 0)}</span>
+		<span class="block text-xs text-muted-foreground">
+			{m.archetype_lists_count({ count: group.decks })}
+		</span>
+	{:else}
+		<span class="text-muted-foreground/60">–</span>
+	{/if}
+{/snippet}
+
 <div class="flex flex-col gap-3">
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<Segmented
@@ -151,10 +182,9 @@
 			value={zone}
 			onchange={(id) => (zone = id as Zone)}
 		/>
-		<label class="hidden min-h-9 items-center gap-2 text-sm text-muted-foreground sm:flex">
-			<input type="checkbox" class="size-4 accent-primary" bind:checked={detailed} />
-			{m.archetype_copies_detail()}
-		</label>
+		<p class="text-sm text-muted-foreground">
+			{m.archetype_copies_baseline({ rate: percent(report.baseline.winPercentage, 0) })}
+		</p>
 	</div>
 
 	{#if thin}
@@ -164,37 +194,44 @@
 	<div class="overflow-x-auto rounded-lg border border-border bg-card">
 		<table class="w-full text-left text-sm">
 			<thead class="bg-muted text-[0.8125rem] text-muted-foreground">
-				<tr
-					class="[&>th]:h-10 [&>th]:px-1.5 [&>th]:font-medium [&>th]:whitespace-nowrap sm:[&>th]:px-2.5"
-				>
-					<th class="w-full">{m.archetype_column_card()}</th>
-					<th class="text-right">{m.archetype_column_copies()}</th>
-					<th class="text-right">{m.archetype_column_inclusion()}</th>
-					{#if detailed}
-						{#each quantities as quantity (quantity)}
-							<th class="hidden text-right sm:table-cell">
-								{m.archetype_copies_of({ count: quantity })}
-							</th>
-						{/each}
-					{/if}
-					<th class="hidden text-right sm:table-cell">{m.archetype_column_with()}</th>
-					<th class="hidden text-right sm:table-cell">{m.cards_without()}</th>
-					<th class="text-right">{m.archetype_column_delta()}</th>
+				<tr class="[&>th]:px-1.5 [&>th]:font-medium [&>th]:whitespace-nowrap sm:[&>th]:px-2.5">
+					<th class="h-10 w-full" rowspan="2">{m.archetype_column_card()}</th>
+					<th class="text-right" rowspan="2">{m.archetype_column_copies()}</th>
+					<th class="text-right" rowspan="2">{m.archetype_column_inclusion()}</th>
+					<th
+						class="hidden border-x border-border pt-1.5 text-center sm:table-cell"
+						colspan={COPY_COUNTS.length}
+					>
+						{m.archetype_copies_detail()}
+					</th>
+					<th class="text-right" rowspan="2" title={m.archetype_delta_note()}>
+						{m.archetype_column_delta()}
+					</th>
+				</tr>
+				<tr class="hidden sm:table-row">
+					{#each COPY_COUNTS as count (count)}
+						<th
+							class="min-w-17 border-border pb-1.5 text-center font-semibold text-foreground first:border-l last:border-r"
+						>
+							{countLabel(count)}
+						</th>
+					{/each}
 				</tr>
 			</thead>
 			{#each bands as band (band.id)}
 				<tbody class="divide-y divide-border/60 border-t border-border">
 					<tr>
-						<td class="px-2.5 pt-4 pb-2" colspan={6 + quantities.length}>
+						<td class="px-2.5 pt-4 pb-2" colspan={4 + COPY_COUNTS.length}>
 							<span class="font-display text-base font-semibold">{BAND_LABEL[band.id]()}</span>
 							<span class="ml-1 text-muted-foreground">{BAND_HINT[band.id]()}</span>
 						</td>
 					</tr>
 					{#each band.cards as card (card.name)}
-						{@const split = splitOf(card)}
 						{@const delta = deltaOf(card)}
 						{@const parts = cardParts(card.name)}
-						<tr class="hover:bg-accent/40 [&>td]:px-1.5 [&>td]:py-1.5 sm:[&>td]:px-2.5">
+						<tr
+							class="hover:bg-accent/40 max-sm:border-b-0 [&>td]:px-1.5 [&>td]:py-1.5 sm:[&>td]:px-2.5"
+						>
 							<!-- No width of its own: the cell takes what the figures leave, and the
 								 name is cut inside it instead of pushing them off the screen. -->
 							<td class="w-full max-w-0 min-w-32 sm:min-w-64">
@@ -228,32 +265,15 @@
 							>
 								{percent(inclusionOf(card), 0)}
 							</td>
-							{#if detailed}
-								{#each quantities as quantity (quantity)}
-									{@const copy = copiesOf(card).find((entry) => entry.quantity === quantity)}
-									<td
-										class="hidden text-right leading-tight tabular-nums sm:table-cell"
-										style={copy ? copyStyle(copy) : ''}
-									>
-										{#if copy}
-											<span class={rateClass(copy)}>{percent(copy.winPercentage, 0)}</span>
-											<span class="block text-xs text-muted-foreground">
-												{m.archetype_lists_count({ count: copy.decks })}
-											</span>
-										{:else}
-											<span class="text-muted-foreground/60">·</span>
-										{/if}
-									</td>
-								{/each}
-							{/if}
-							<td class="hidden text-right tabular-nums sm:table-cell">
-								{#if split}
-									<span class={rateClass(split)}>{percent(split.winPercentage, 0)}</span>
-								{/if}
-							</td>
-							<td class="hidden text-right text-muted-foreground tabular-nums sm:table-cell">
-								{split?.without ? percent(split.without.winPercentage, 0) : '—'}
-							</td>
+							{#each COPY_COUNTS as count (count)}
+								{@const group = groupOf(card, count)}
+								<td
+									class="hidden text-center leading-tight tabular-nums sm:table-cell"
+									style={group ? copyStyle(group) : ''}
+								>
+									{@render copyRate(group)}
+								</td>
+							{/each}
 							<td class="text-right whitespace-nowrap">
 								{#if 'value' in delta}
 									<span
@@ -269,12 +289,29 @@
 								{/if}
 							</td>
 						</tr>
+						<!-- Four more columns do not fit a phone: the same figures go under the name. -->
+						<tr class="sm:hidden">
+							<td class="px-1.5 pb-2" colspan={4 + COPY_COUNTS.length}>
+								<div class="grid grid-cols-4 gap-1">
+									{#each COPY_COUNTS as count (count)}
+										{@const group = groupOf(card, count)}
+										<div
+											class="flex items-center gap-2 rounded-[5px] px-2 py-1 leading-tight tabular-nums"
+											style={group ? copyStyle(group) : ''}
+										>
+											<span class="font-semibold">{countLabel(count)}</span>
+											<span class="flex-1 text-right">{@render copyRate(group)}</span>
+										</div>
+									{/each}
+								</div>
+							</td>
+						</tr>
 					{/each}
 				</tbody>
 			{:else}
 				<tbody>
 					<tr>
-						<td class="px-4 py-6 text-muted-foreground" colspan={6 + quantities.length}>
+						<td class="px-4 py-6 text-muted-foreground" colspan={4 + COPY_COUNTS.length}>
 							<StateMessage state="empty" />
 						</td>
 					</tr>

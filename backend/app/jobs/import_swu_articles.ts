@@ -17,10 +17,10 @@ type ImportSwuArticlesPayload = {
  * and only rewritten when something about it changed, so a second run the same
  * day writes nothing.
  *
- * A locale that fails is reported and the run carries on. The feed behind this
- * is a public read API nobody promised us, and a day without Italian news is
- * not worth failing the import of the English news over - still less worth a
- * retry storm against someone else's CDN.
+ * A locale that fails is reported and the run carries on: a day without Italian news is
+ * not worth failing the English one over. Every locale failing is another matter - the feed
+ * itself is gone - and the run fails, or nobody hears of it: when the site moved, this job
+ * reported success for eleven days while bringing nothing in.
  */
 export default class ImportSwuArticles extends BaseJob<ImportSwuArticlesPayload> {
   static options: JobOptions = {
@@ -48,6 +48,9 @@ export default class ImportSwuArticles extends BaseJob<ImportSwuArticlesPayload>
 
     const imported = results.reduce((sum, result) => sum + result.imported, 0)
     const failed = results.filter((result) => result.error)
+    if (failed.length === results.length) {
+      throw new Error(`No news could be read: ${failed[0]?.error}`)
+    }
 
     return {
       imported,

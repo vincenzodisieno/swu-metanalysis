@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
-	import { heatStyle } from '$lib/heat';
+	import { recordedHeatStyle } from '$lib/heat';
+	import { byRecordedRate } from '$lib/matchups';
 	import DeckName from '$lib/components/common/DeckName.svelte';
 	import Segmented from '$lib/components/common/Segmented.svelte';
 	import type { Registry } from '$api-registry/schema';
@@ -13,6 +14,8 @@
 	 *
 	 * It used to open on the best results, which were three-match wins against decks
 	 * nobody plays. In the order of the field, the first screen is the tournament.
+	 *
+	 * The large figure is the one recorded; what to expect from it stands beside it.
 	 */
 	interface Props {
 		matchups: Matchup[];
@@ -36,8 +39,7 @@
 
 	const ordered = $derived.by(() => {
 		const rows = [...matchups];
-		if (order === 'best') return rows.sort((a, b) => b.expected - a.expected);
-		if (order === 'worst') return rows.sort((a, b) => a.expected - b.expected);
+		if (order !== 'field') return rows.sort(byRecordedRate(order));
 		return rows.sort((a, b) => b.share - a.share || b.matches - a.matches);
 	});
 	const shown = $derived(limit === undefined || open ? ordered : ordered.slice(0, limit));
@@ -63,9 +65,7 @@
 			<span class="flex-1">{m.matchups_opponent()}</span>
 			<span class="w-14 text-right">{m.meta_share()}</span>
 			<span class="hidden w-28 text-right sm:block">{m.matchups_played()}</span>
-			<span class="w-18 text-center" title={m.matchups_expected_note()}>
-				{m.matchups_expected()}
-			</span>
+			<span class="w-18 text-center">{m.matchups_figure_match()}</span>
 		</div>
 		<ul class="divide-y divide-border/60">
 			{#each shown as row (row.label)}
@@ -86,15 +86,15 @@
 					</span>
 					<span class="hidden w-28 shrink-0 flex-col items-end justify-center tabular-nums sm:flex">
 						{row.wins}-{row.losses}{row.draws > 0 ? `-${row.draws}` : ''}
-						<span class="text-xs text-muted-foreground">
-							{m.matchups_raw_rate({ rate: decimal(row.winPercentage, 0) })}
+						<span class="text-xs text-muted-foreground" title={m.matchups_expected_note()}>
+							{m.matchups_expected_rate({ rate: decimal(row.expected, 0) })}
 						</span>
 					</span>
 					<span
 						class="flex w-21 shrink-0 items-center justify-center text-base font-semibold tabular-nums"
-						style={heatStyle(row.expected)}
+						style={recordedHeatStyle(row.winPercentage, row.matches)}
 					>
-						{percent(row.expected, 0)}
+						{percent(row.winPercentage, 0)}
 					</span>
 				</li>
 			{:else}

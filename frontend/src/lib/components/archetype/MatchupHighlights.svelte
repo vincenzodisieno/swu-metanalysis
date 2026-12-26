@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
 	import { archetypePath } from '$lib/archetype';
-	import { heatStyle } from '$lib/heat';
+	import { recordedHeatStyle } from '$lib/heat';
+	import { byRecordedRate, ENOUGH_MATCHES } from '$lib/matchups';
 	import DeckName from '$lib/components/common/DeckName.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import { decimal, percent } from '$lib/figures';
@@ -31,16 +32,22 @@
 		return played.length >= SHOWN ? played : matchups;
 	});
 
+	/** Matchups with a record behind them, or whatever there is when none has one yet. */
+	const readable = $derived.by(() => {
+		const proven = common.filter((row) => row.matches >= ENOUGH_MATCHES);
+		return proven.length > 0 ? proven : common.filter((row) => row.matches > 0);
+	});
+
 	const best = $derived(
-		[...common]
-			.filter((row) => row.expected > 50)
-			.sort((a, b) => b.expected - a.expected)
+		readable
+			.filter((row) => row.winPercentage > 50)
+			.sort(byRecordedRate('best'))
 			.slice(0, SHOWN)
 	);
 	const worst = $derived(
-		[...common]
-			.filter((row) => row.expected < 50)
-			.sort((a, b) => a.expected - b.expected)
+		readable
+			.filter((row) => row.winPercentage < 50)
+			.sort(byRecordedRate('worst'))
 			.slice(0, SHOWN)
 	);
 </script>
@@ -72,9 +79,9 @@
 						</span>
 						<span
 							class="flex w-16 shrink-0 items-center justify-center text-base font-semibold tabular-nums"
-							style={heatStyle(row.expected)}
+							style={recordedHeatStyle(row.winPercentage, row.matches)}
 						>
-							{percent(row.expected, 0)}
+							{percent(row.winPercentage, 0)}
 						</span>
 					</a>
 				</li>

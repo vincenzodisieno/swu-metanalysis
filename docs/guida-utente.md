@@ -363,8 +363,8 @@ archetipo da solo è pochi punti del campo.
 
 Chi batte chi. **Matrice** è la tabella completa: il mazzo in **riga** contro quello in
 **colonna**, con il record sotto e il rendimento complessivo nella colonna *Totale*. Si
-apre sui mazzi più giocati e si allarga; *Scegli i mazzi* tiene in riga solo quelli che
-ti interessano.
+apre su tutti i mazzi che la tabella regge, dai più giocati, e *Mazzi* la restringe;
+*Scegli i mazzi* tiene in riga solo quelli che ti interessano.
 
 **Un mazzo** mostra invece tutti gli avversari di uno solo, dai più giocati, dai
 migliori o dai peggiori. Da telefono la pagina si apre così, perché una matrice intera su
@@ -372,15 +372,21 @@ uno schermo stretto fa perdere l'intestazione.
 
 **Numero** sceglie cosa c'è scritto nella casella:
 
-- **Attesa**, quella di partenza: quanto ci si può aspettare di vincere. Parte dal
-  rendimento generale del mazzo e si sposta verso lo scontro diretto quanto i match
-  giocati lo giustificano. Un 2-0 non diventa mai uno scontro vinto al 100%.
-- **Match vinti** e **Partite vinte**: le percentuali così come sono registrate.
+- **Match vinti**, quella di partenza, e **Partite vinte**: le percentuali così come sono
+  registrate. Servono a capire contro chi perdi davvero, quindi cosa allenare.
+- **Attesa**: quanto ci si può aspettare di vincere. Parte dal rendimento generale del
+  mazzo e si sposta verso lo scontro diretto quanto i match giocati lo giustificano. Serve
+  a stimare un torneo intero, ma addolcisce gli scontri poco giocati: uno perso spesso
+  in pochi match può sembrare quasi pari.
 
-Il **colore segue sempre l'attesa**: verde favorito, rosso sfavorito, e più è forte più
-lo scontro è netto. Una casella pallida vuol dire scontro equilibrato oppure pochi
-match, e il record sotto dice quale dei due. Il mirror è al 50% per costruzione, quindi
-non viene mostrato.
+Il **colore segue il numero che stai leggendo**: verde favorito, rosso sfavorito, e più è
+forte più lo scontro è netto. Con pochi match resta pallido, perché un 0-1 non dice ancora
+niente: il record sotto dice su quanti match si regge la percentuale. Il mirror è al 50%
+per costruzione, quindi non viene mostrato.
+
+Negli elenchi, dove c'è posto, la percentuale registrata è quella grande e l'attesa le sta
+accanto. *Dai migliori* e *dai peggiori* mettono in testa gli scontri giocati abbastanza da
+contare, e in coda gli altri.
 
 ## Andamento
 
@@ -478,9 +484,15 @@ Due tabelle, mazzo principale e sideboard, divise per quanto sono diffuse le car
 | **Comuni** | Fra il 33% e l'80%. La lista resta riconoscibile con o senza |
 | **Flessibili** | Sotto il 33%. Qui sta la scelta di chi costruisce |
 
-Per ogni carta: la **Diffusione**, cioè quante liste la giocano, le vittorie **per numero
-di copie**, le vittorie **Con** e **Senza**, e lo **Scarto** fra le due. Qui si contano le
-partite e non i match, perché una carta agisce dentro la singola partita.
+Per ogni carta: la **Diffusione**, cioè quante liste la giocano, le vittorie con **0, 1, 2
+e 3 copie**, e lo **Scarto** fra chi la gioca e chi no. Qui si contano le partite e non i
+match, perché una carta agisce dentro la singola partita.
+
+**Le colonne delle copie dicono quante giocarne.** Ognuna ha la percentuale di partite vinte
+dalle liste con quel numero di copie e, sotto, quante liste sono. Si leggono contro il
+rendimento del mazzo, scritto sopra la tabella: verde vuol dire che quelle liste vincono
+più del solito, rosso meno, grigio che sono troppo poche per dirlo. Se con due copie si
+vince quanto con tre, la terza è un posto libero.
 
 **Lo Scarto è la colonna da guardare.** Confronta le liste *di questo stesso mazzo* che
 giocano la carta con quelle che non la giocano: *+3* vuol dire che chi la porta vince tre
@@ -530,7 +542,8 @@ già**: le copie che possiedi su quelle che servono, quelle che mancano, quanto 
 
 ## Scontri del mazzo
 
-Tutti gli avversari con quota, record e attesa, come nella pagina *Scontri*. Per le carte
+Tutti gli avversari con quota, record, percentuale registrata e attesa, come nella pagina
+*Scontri*. Per le carte
 che rendono di più contro uno di loro c'è *Solo contro*, nella vista *Carte*.
 
 ## Liste e piloti

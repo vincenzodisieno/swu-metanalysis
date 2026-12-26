@@ -31,6 +31,14 @@ import {
 import { DISPLAY_CURRENCY, headlinePrice } from '#constants/prices'
 import CurrencyManager from '#managers/currency_manager'
 import {
+  officialDetails,
+  officialPrintings,
+  officialSets,
+  type OfficialDetail,
+  type OfficialPrinting,
+  type OfficialSet,
+} from '#services/official_catalog'
+import {
   isMainSet,
   borrowedByExpansionSql,
   catalogGroupSql,
@@ -50,12 +58,6 @@ import {
   CATALOG_GROUP_NAMES,
   SET_IN_ORDER,
 } from '#constants/star_wars'
-
-/**
- * The publisher's own card database, behind the official card search. Preferred
- * to swu-db, which links no printings to each other, has typos and misses runs.
- */
-const OFFICIAL_API = 'https://admin.starwarsunlimited.com/api'
 
 /** swudb.com's own JSON endpoints, the ones its set and card pages call. */
 const SWUDB_API = 'https://swudb.com/api/card'
@@ -82,95 +84,6 @@ async function postSwudb<T>(path: string, body: Record<string, unknown>): Promis
   })
   if (!response.ok) throw new Error(`swudb.com ${path} returned HTTP ${response.status}`)
   return (await response.json()) as T
-}
-
-const OFFICIAL_PAGE = 100
-
-type OfficialEntry<T> = { id: number; attributes: T }
-
-type OfficialNamed = { data?: { attributes?: { name?: string } } | null }
-type OfficialNamedList = { data?: { attributes?: { name?: string } }[] | null }
-
-type OfficialExpansion = {
-  code?: string | null
-  name?: string | null
-  sortValue?: number | null
-}
-
-export type OfficialCard = {
-  cardUid?: string | null
-  title?: string | null
-  subtitle?: string | null
-  cardNumber?: number | string | null
-  cost?: number | string | null
-  power?: number | string | null
-  hp?: number | string | null
-  type?: OfficialNamed
-  rarity?: OfficialNamed
-  aspects?: OfficialNamedList
-  arenas?: OfficialNamedList
-  traits?: OfficialNamedList
-  keywords?: OfficialNamedList
-  variantTypes?: OfficialNamedList
-  variantOf?: { data?: { attributes?: { cardUid?: string | null } } | null }
-  artFront?: OfficialArt
-  artBack?: OfficialArt
-  // deployBox and epicAction are printed apart from the main text; `rules` holds
-  // the publisher's rulings and errata, which belong to the card, not a printing.
-  text?: string | null
-  deployBox?: string | null
-  epicAction?: string | null
-  rules?: string | null
-  unique?: boolean | null
-  upgradePower?: number | string | null
-  upgradeHp?: number | string | null
-  artist?: string | null
-  serialCode?: string | null
-}
-
-type OfficialArt = {
-  data?: {
-    attributes?: {
-      url?: string
-      formats?: Record<string, { url?: string }>
-    }
-  } | null
-}
-
-const named = (field?: OfficialNamed): string | null => field?.data?.attributes?.name ?? null
-
-/**
- * Printing kinds missing from the publisher's variant list, keyed by the two
- * digits after the set in a serial code (`p26870070` is kind 87). Without them
- * the RQ event pack read as `Standard`, plain cards of the year set.
- */
-const UNLISTED_VARIANTS: Record<string, string> = {
-  '88': 'RQ Event Pack',
-}
-
-/**
- * The same gap in an expansion, whose serial code leads with the set number:
- * `06361125` is set 06, kind 36 (the Carbonite rose gold and gold prestiges).
- */
-const UNLISTED_EXPANSION_VARIANTS: Record<string, string> = {
-  '36': 'Serialized Prestige Rose Gold',
-  '37': 'Serialized Prestige Gold',
-}
-
-/**
- * A printing can be two kinds at once (a foil weekly play): both names are kept,
- * joined, since the pair is what tells it from the plain weekly play.
- */
-export const variantLabel = (card: OfficialCard, set: string): string => {
-  const listed = namedList(card.variantTypes).join(' ')
-  if (listed) return listed
-
-  const serial = card.serialCode?.toUpperCase() ?? ''
-  const code = serial.match(new RegExp(`^${set}(\\d{2})\\d{4}$`))?.[1]
-  const kind = serial.match(/^\d{2}(\d{2})\d{3,4}$/)?.[1]
-  return (
-    (code && UNLISTED_VARIANTS[code]) || (kind && UNLISTED_EXPANSION_VARIANTS[kind]) || 'Standard'
-  )
 }
 
 /** Oldest expansion first; see resolveNamesWith for why a reprint must not answer. */
@@ -202,56 +115,6 @@ export type VariantRow = {
   frontArt: string
   backArt: string | null
   rarity: string | null
-}
-
-const namedList = (field?: OfficialNamedList): string[] =>
-  (field?.data ?? []).flatMap((entry) => (entry.attributes?.name ? [entry.attributes.name] : []))
-
-/** The publisher's 300px `card` rendition; the original is several times heavier. */
-const artUrl = (art?: OfficialArt): string | null => {
-  const attributes = art?.data?.attributes
-  if (!attributes) return null
-  return attributes.formats?.card?.url ?? attributes.url ?? null
-}
-
-/**
- * The feed ignores a field selection and populates every relation (about 50 KB
- * a card), so it is read a page at a time to keep memory flat.
- */
-async function fetchOfficial<T>(
-  collection: string,
-  filters: Record<string, string> = {},
-  locale: CardLocale = CARD_BASE_LOCALE
-): Promise<OfficialEntry<T>[]> {
-  const rows: OfficialEntry<T>[] = []
-
-  for (let page = 1; ; page += 1) {
-    const query = new URLSearchParams({
-      locale,
-      // Without a stable order the feed may answer two pages from different
-      // orderings, repeating some rows and skipping others.
-      'sort': 'id:asc',
-      'pagination[page]': String(page),
-      'pagination[pageSize]': String(OFFICIAL_PAGE),
-      ...filters,
-    })
-
-    const response = await fetch(`${OFFICIAL_API}/${collection}?${query}`, {
-      headers: { accept: 'application/json' },
-      signal: AbortSignal.timeout(120_000),
-    })
-    if (!response.ok) {
-      throw new Error(`the official card database returned HTTP ${response.status}`)
-    }
-
-    const payload = (await response.json()) as {
-      data?: OfficialEntry<T>[]
-      meta?: { pagination?: { pageCount?: number } }
-    }
-
-    rows.push(...(payload.data ?? []))
-    if (page >= (payload.meta?.pagination?.pageCount ?? 0)) return rows
-  }
 }
 
 /**
@@ -334,23 +197,53 @@ function catalogPartOf(card: Card): Omit<CatalogPart, 'offset'> {
   return aspect ? { kind: 'aspect', value: aspect } : { kind: 'neutral', value: null }
 }
 
-const round2 = (value: number) => Number(value.toFixed(2))
+/**
+ * An upgrade's figures are what it adds to a unit, kept apart from a unit's own. Two
+ * things the feed does not say are left as the catalog has them: the bonus of a pilot,
+ * which has both pairs, and whether a bonus of 0/0 is printed on the card or missing.
+ */
+function statsOf(card: OfficialPrinting) {
+  if (!card.type?.endsWith('Upgrade')) return { power: card.power, hp: card.hp }
 
-/** Numeric fields arrive as strings on some cards and numbers on others. */
-function asNumber(value: number | string | null | undefined): number | null {
-  if (value === undefined || value === null || value === '') return null
-  const parsed = Number(value)
-  return Number.isFinite(parsed) ? parsed : null
+  const own = { power: null, hp: null }
+  if (!card.power && !card.hp) return own
+  return { ...own, upgradePower: card.power, upgradeHp: card.hp }
 }
 
+/**
+ * The feed gives these in no order, and once in a while forgets one that the card has.
+ * The catalog holds them as printed, so they change only when something is really added
+ * or taken away, and are never emptied.
+ */
+function listsOf(card: OfficialPrinting, known: Card | undefined) {
+  return {
+    aspects: sameOrNew(card.aspects, known?.aspects),
+    arenas: sameOrNew(card.arenas, known?.arenas),
+    traits: sameOrNew(card.traits, known?.traits),
+    keywords: sameOrNew(card.keywords, known?.keywords),
+  }
+}
+
+function sameOrNew(published: string[], known: string[] | null | undefined): string[] {
+  if (!known || known.length === 0) return published
+  if (published.length === 0) return known
+  const isSame =
+    published.length === known.length && known.every((name) => published.includes(name))
+  return isSame ? known : published
+}
+
+const round2 = (value: number) => Number(value.toFixed(2))
+
 export type SwuSetInfo = {
+  /** The publisher's own id of the set, which its cards are asked for by. */
+  id: string
   code: string
   name: string
   /** The expansion a weekly-play set belongs to, where it is filed apart. */
   parentSet: string | null
   mainSet: boolean
-  /** The publisher's own ordering, which is release order. */
-  sortValue: number | null
+  /** Release order; see sortValues. */
+  sortValue: number
 }
 
 export type CardPriceSeries = {
@@ -816,25 +709,50 @@ export default class CardManager extends ReadManager<typeof Card> {
    * on its own; which count as expansions is still SET_IN_ORDER's call.
    */
   async catalogSets(): Promise<SwuSetInfo[]> {
-    const expansions = await fetchOfficial<OfficialExpansion>('card-expansions')
+    const sets = await officialSets()
+    const sortValues = await this.sortValues(sets)
 
-    return expansions
-      .filter((entry) => entry.attributes.code)
-      .map((entry) => {
-        const code = entry.attributes.code!.toUpperCase()
+    return sets
+      .map(({ id, code, name }) => {
         const parent = code.endsWith('P') ? code.slice(0, -1) : null
 
         return {
+          id,
           code,
-          name: entry.attributes.name ?? code,
+          name,
           // Weekly play has its own `<set>P` code from Jump to Lightspeed on. Only
           // codes naming a real expansion are paired, not any promo ending in P.
           parentSet: parent && isMainSet(parent) ? parent : null,
           mainSet: isMainSet(code),
-          sortValue: entry.attributes.sortValue ?? null,
+          sortValue: sortValues.get(code)!,
         }
       })
-      .sort((a, b) => (a.sortValue ?? 0) - (b.sortValue ?? 0))
+      .sort((a, b) => a.sortValue - b.sortValue)
+  }
+
+  /**
+   * Where each set stands in release order. The publisher used to number them and no
+   * longer does: a set already in the catalog keeps its number, and a new one goes
+   * after every other, the earliest released first.
+   */
+  private async sortValues(sets: OfficialSet[]): Promise<Map<string, number>> {
+    const known = await transactionService
+      .getTransaction()
+      .rawQuery(`select set, max(set_sort) as sort from card_variants group by set`)
+
+    const values = new Map<string, number>()
+    for (const row of known.rows as { set: string; sort: number | null }[]) {
+      if (row.sort !== null) values.set(row.set, row.sort)
+    }
+
+    let last = Math.max(0, ...values.values())
+    const unknown = sets.filter((set) => !values.has(set.code))
+    unknown.sort((a, b) => (a.releaseDate ?? '9999').localeCompare(b.releaseDate ?? '9999'))
+    for (const set of unknown) {
+      last += 1
+      values.set(set.code, last)
+    }
+    return values
   }
 
   /**
@@ -842,50 +760,41 @@ export default class CardManager extends ReadManager<typeof Card> {
    * which is stable across languages, where a title is not unique enough. A card
    * with no row in the language falls back to English.
    */
-  async importSetTranslations(
-    set: string,
-    locale: CardLocale,
-    setName: string | null
-  ): Promise<number> {
+  async importSetTranslations(set: SwuSetInfo, locale: CardLocale): Promise<number> {
     if (locale === CARD_BASE_LOCALE) return 0
-
-    const entries = await fetchOfficial<OfficialCard>(
-      'cards',
-      { 'filters[expansion][code][$eq]': set.toUpperCase() },
-      locale
-    )
 
     const trx = transactionService.getTransaction()
     const existing = await Card.query({ client: trx })
-      .where('set', set.toUpperCase())
+      .where('set', set.code)
       .select('id', 'cardUid')
+    const printings = await this.translatedPrintings(set, locale)
+
     const byUid = new Map(existing.map((card) => [card.cardUid, card.id]))
 
-    const rows = entries
-      .map((entry) => entry.attributes)
-      .filter((card) => card.cardUid && byUid.has(card.cardUid))
+    const rows = unique(printings, (card) => card.cardUid)
+      .filter((card) => byUid.has(card.cardUid))
       .map((card) => ({
-        cardId: byUid.get(card.cardUid!)!,
+        cardId: byUid.get(card.cardUid)!,
         locale,
-        subtitle: card.subtitle || null,
+        subtitle: card.subtitle,
         // Names are translated too: Admiral Ackbar is Almirante Ackbar in Spanish.
-        name: card.title!,
+        name: card.title,
         // Decklists in this language write the card with and without the subtitle.
-        key: cardKey(card.title!, card.subtitle || undefined),
-        nameKey: cardKey(card.title!),
+        key: cardKey(card.title, card.subtitle || undefined),
+        nameKey: cardKey(card.title),
         // No melee slug: melee builds it from the English name, and
         // card_translations has no column for it (writing one broke the import).
-        type: named(card.type),
-        traits: namedList(card.traits),
-        arenas: namedList(card.arenas),
-        keywords: namedList(card.keywords),
-        text: card.text || null,
-        deployBox: card.deployBox || null,
-        epicAction: card.epicAction || null,
-        rarity: named(card.rarity),
-        setName,
-        frontArt: artUrl(card.artFront),
-        backArt: artUrl(card.artBack),
+        type: card.type,
+        traits: card.traits,
+        arenas: card.arenas,
+        keywords: card.keywords,
+        text: card.text,
+        deployBox: card.deployBox,
+        epicAction: card.epicAction,
+        rarity: card.rarity,
+        setName: card.setName,
+        frontArt: card.frontArt,
+        backArt: card.backArt,
       }))
 
     if (rows.length > 0) {
@@ -896,90 +805,180 @@ export default class CardManager extends ReadManager<typeof Card> {
   }
 
   /**
+   * One printing per card is enough to keep a language up to date. The whole set is read
+   * only when a card of it has no translation yet and is not among those: a reprint or a
+   * promo, for which the publisher shows the printing of another set.
+   */
+  private async translatedPrintings(
+    set: SwuSetInfo,
+    locale: CardLocale
+  ): Promise<OfficialPrinting[]> {
+    const shown = await officialPrintings(set.id, locale, { onePerCard: true })
+    const answered = new Set(shown.map((printing) => printing.cardUid))
+
+    const untranslated = await Card.query({ client: transactionService.getTransaction() })
+      .where('set', set.code)
+      .whereDoesntHave('translations', (query) => query.where('locale', locale))
+      .select('cardUid')
+
+    const missing = untranslated.some((card) => !answered.has(card.cardUid!))
+    return missing ? officialPrintings(set.id, locale) : shown
+  }
+
+  /**
    * One expansion's cards and printings. A printing of another set's card (every
    * promo) may come before that card is imported, so it is returned as `deferred`
    * for the job to flush once every set is in.
    */
   async importSet(
-    set: string,
-    info?: SwuSetInfo
+    set: SwuSetInfo
   ): Promise<{ imported: number; skipped: number; cards: string[]; deferred: VariantRow[] }> {
-    const entries = await fetchOfficial<OfficialCard>('cards', {
-      'filters[expansion][code][$eq]': set.toUpperCase(),
-    })
+    const published = await officialPrintings(set.id, CARD_BASE_LOCALE)
+    const printings = published.filter((printing) => printing.frontArt !== null)
+    const owners = await this.ownersOf(printings)
 
-    const mainSet = info?.mainSet ?? isMainSet(set)
-    const printings = entries
-      .map((entry) => entry.attributes)
-      .filter((card) => card.cardUid && card.title && card.cardNumber !== null)
-      .filter((card) => artUrl(card.artFront) !== null)
+    const own = unique(
+      printings.filter((printing) => owners.get(printing.cardUid) === printing.cardUid),
+      (printing) => printing.cardUid
+    )
+    const known = await this.knownCards(own.map((printing) => printing.cardUid))
+    const details = await this.missingDetails(own, known)
 
-    const cards = printings
-      .filter((card) => !card.variantOf?.data)
-      .map((card) => ({
-        cardUid: card.cardUid!,
-        variantOfUid: null,
-        set: set.toUpperCase(),
-        number: String(card.cardNumber),
-        name: card.title!,
-        subtitle: card.subtitle || null,
-        key: cardKey(card.title!, card.subtitle || undefined),
-        nameKey: cardKey(card.title!),
-        meleeSlug: meleeSlug(card.title!, card.subtitle),
-        type: named(card.type) ?? 'Unknown',
-        aspects: namedList(card.aspects),
-        arenas: namedList(card.arenas),
-        traits: namedList(card.traits),
-        cost: asNumber(card.cost),
-        power: asNumber(card.power),
-        hp: asNumber(card.hp),
-        rarity: named(card.rarity),
-        text: card.text || null,
-        deployBox: card.deployBox || null,
-        epicAction: card.epicAction || null,
-        rules: card.rules || null,
-        keywords: namedList(card.keywords),
-        isUnique: card.unique === true,
-        upgradePower: asNumber(card.upgradePower),
-        upgradeHp: asNumber(card.upgradeHp),
-        artist: card.artist || null,
-        frontArt: artUrl(card.artFront)!,
-        backArt: artUrl(card.artBack),
-        mainSet,
-        setName: info?.name ?? null,
-        parentSet: info?.parentSet ?? null,
-        setSort: info?.sortValue ?? null,
-        variantType: variantLabel(card, set.toUpperCase()),
-      }))
+    const cards = own.map((card) => ({
+      cardUid: card.cardUid,
+      variantOfUid: null,
+      set: set.code,
+      number: card.number,
+      name: card.title,
+      subtitle: card.subtitle,
+      key: cardKey(card.title, card.subtitle || undefined),
+      nameKey: cardKey(card.title),
+      meleeSlug: meleeSlug(card.title, card.subtitle),
+      type: card.type ?? 'Unknown',
+      cost: card.cost ?? known.get(card.cardUid)?.cost ?? null,
+      ...statsOf(card),
+      rarity: card.rarity,
+      text: card.text,
+      deployBox: card.deployBox,
+      epicAction: card.epicAction,
+      ...listsOf(card, known.get(card.cardUid)),
+      isUnique: card.isUnique,
+      frontArt: card.frontArt!,
+      backArt: card.backArt ?? known.get(card.cardUid)?.backArt ?? null,
+      mainSet: set.mainSet,
+      setName: set.name,
+      parentSet: set.parentSet,
+      setSort: set.sortValue,
+      variantType: card.variantType,
+      ...details.get(card.cardUid),
+    }))
 
     const trx = transactionService.getTransaction()
-    const fresh = unique(cards, (row) => row.cardUid)
-    if (fresh.length > 0) await Card.updateOrCreateMany(['cardUid'], fresh, { client: trx })
+    if (cards.length > 0) await Card.updateOrCreateMany(['cardUid'], cards, { client: trx })
 
-    const variants: VariantRow[] = printings.map((card) => ({
-      cardUid: card.cardUid!,
-      // The plain printing is a variant of itself, so all printings are read alike.
-      baseUid: card.variantOf?.data?.attributes?.cardUid ?? card.cardUid!,
-      set: set.toUpperCase(),
-      setName: info?.name ?? null,
-      setSort: info?.sortValue ?? null,
-      number: String(card.cardNumber),
-      variantType: variantLabel(card, set.toUpperCase()),
-      frontArt: artUrl(card.artFront)!,
-      backArt: artUrl(card.artBack),
-      rarity: named(card.rarity),
+    const variants: VariantRow[] = printings.map((printing) => ({
+      cardUid: printing.cardUid,
+      baseUid: owners.get(printing.cardUid)!,
+      set: set.code,
+      setName: set.name,
+      setSort: set.sortValue,
+      number: printing.number,
+      variantType: printing.variantType,
+      frontArt: printing.frontArt!,
+      backArt: printing.backArt,
+      rarity: printing.rarity,
     }))
 
     const written = await this.importVariants(variants)
 
     return {
-      imported: fresh.length,
-      skipped: entries.length - printings.length,
-      cards: fresh.map(
+      imported: cards.length,
+      skipped: published.length - printings.length,
+      cards: cards.map(
         (row) => `${row.number} ${row.name}${row.subtitle ? ` | ${row.subtitle}` : ''}`
       ),
       deferred: variants.filter((row) => !written.has(row.cardUid)),
     }
+  }
+
+  /**
+   * Which card each printing belongs to. One already in the catalog stays where it is:
+   * collections, decks and prices hang off that choice. A new plain printing is a card of
+   * its own, and a new hyperspace or prize belongs to the plain one of its set, or to the
+   * printing that stands for the card when its set has none, as with every promo.
+   */
+  private async ownersOf(printings: OfficialPrinting[]): Promise<Map<string, string>> {
+    const owners = await this.knownOwners(printings.map((printing) => printing.cardUid))
+    const cards = await this.knownCards(printings.flatMap((printing) => printing.mainUids))
+
+    const plainInSet = new Map<string, string>()
+    for (const printing of printings) {
+      if (printing.isPlain && !plainInSet.has(printing.gameId)) {
+        plainInSet.set(printing.gameId, printing.cardUid)
+      }
+    }
+
+    for (const printing of printings) {
+      if (owners.has(printing.cardUid)) continue
+      if (printing.isPlain) {
+        owners.set(printing.cardUid, printing.cardUid)
+        continue
+      }
+      const elsewhere = printing.mainUids.find((uid) => cards.has(uid)) ?? printing.mainUids[0]
+      owners.set(printing.cardUid, plainInSet.get(printing.gameId) ?? elsewhere)
+    }
+    return owners
+  }
+
+  private async knownCards(uids: string[]): Promise<Map<string, Card>> {
+    const cards = await Card.query({ client: transactionService.getTransaction() }).whereIn(
+      'cardUid',
+      uids
+    )
+    return new Map(cards.map((card) => [card.cardUid!, card]))
+  }
+
+  private async knownOwners(uids: string[]): Promise<Map<string, string>> {
+    const known = await transactionService.getTransaction().rawQuery(
+      `select v.card_uid as printing, c.card_uid as owner
+       from card_variants v
+       join cards c on c.id = v.card_id
+       where v.card_uid = any(:uids)`,
+      { uids }
+    )
+    const owners = new Map<string, string>()
+    for (const row of known.rows as { printing: string; owner: string }[]) {
+      owners.set(row.printing, row.owner)
+    }
+    return owners
+  }
+
+  /**
+   * The artist and the rulings, which the feed gives one card at a time. Asked only for
+   * the cards that lack them: for the whole catalog it would be thousands of requests a
+   * night, to read again what does not change.
+   */
+  private async missingDetails(
+    printings: OfficialPrinting[],
+    known: Map<string, Card>
+  ): Promise<Map<string, OfficialDetail>> {
+    const incomplete = printings.filter((printing) => {
+      const card = known.get(printing.cardUid)
+      return !card || !card.artist || (!card.rules && printing.hasRulings)
+    })
+
+    const answers = await officialDetails(incomplete.map((printing) => printing.id))
+
+    const details = new Map<string, OfficialDetail>()
+    for (const printing of incomplete) {
+      const answer = answers.get(printing.id)
+      const card = known.get(printing.cardUid)
+      details.set(printing.cardUid, {
+        artist: answer?.artist ?? card?.artist ?? null,
+        rules: answer?.rules ?? card?.rules ?? null,
+      })
+    }
+    return details
   }
 
   /**

@@ -28,8 +28,7 @@ const CLOSED = [
 	'/jobs',
 	'/organizers',
 	'/unresolved-cards',
-	'/format-changes',
-	'/plans'
+	'/format-changes'
 ];
 
 export const GET: RequestHandler = ({ url }) => {

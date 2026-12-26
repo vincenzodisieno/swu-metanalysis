@@ -2,7 +2,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { archetypePath, leaderParts } from '$lib/archetype';
 	import { aspectDot, aspectSurface } from '$lib/aspects';
-	import { heatStyle } from '$lib/heat';
+	import { heatStyle, recordedHeatStyle } from '$lib/heat';
 	import { fitViewport } from '$lib/viewport.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import DeckName from '$lib/components/common/DeckName.svelte';
@@ -42,6 +42,11 @@
 		if (figure === 'expected') return cell.expected;
 		return figure === 'match' ? cell.winPercentage : cell.gameWinPercentage;
 	};
+	/** The colour never argues with the figure in the cell: it is read off the same one. */
+	const styleOf = (cell: Cell) =>
+		figure === 'expected'
+			? heatStyle(cell.expected)
+			: recordedHeatStyle(rateOf(cell), cell.matches);
 	const overallOf = (deck: Deck) => {
 		if (figure === 'expected') return deck.shrunkWinPercentage;
 		return figure === 'match' ? deck.winPercentage : deck.gameWinPercentage;
@@ -164,7 +169,7 @@
 						{:else}
 							<td
 								class="h-11 min-w-14 border-b border-background text-center tabular-nums"
-								style={heatStyle(cell.expected)}
+								style={styleOf(cell)}
 								title={detail(deck, report.archetypes[column], cell)}
 								onpointerenter={() => (pointed = { row, column })}
 							>

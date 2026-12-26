@@ -98,10 +98,15 @@
 		return isMetaDimension(value) ? value : DEFAULT_META_DIMENSION;
 	});
 
-	const FIGURES: MatrixFigure[] = ['expected', 'match', 'game'];
-	const figure = $derived(FIGURES.find((id) => id === param('figure')) ?? 'expected');
+	/**
+	 * What was recorded comes first. The expectation pulls a 3-7 back towards fifty, and
+	 * somebody getting ready for an event reads that as a matchup that needs no work.
+	 */
+	const FIGURES: MatrixFigure[] = ['match', 'game', 'expected'];
+	const DEFAULT_FIGURE = FIGURES[0];
+	const figure = $derived(FIGURES.find((id) => id === param('figure')) ?? DEFAULT_FIGURE);
 
-	const SIZES = [15, 25, MATRIX_LIMIT];
+	const SIZES = [MATRIX_LIMIT, 25, 15];
 	const size = $derived(SIZES.find((count) => String(count) === param('size')) ?? SIZES[0]);
 
 	const viewSegments = $derived([
@@ -121,9 +126,9 @@
 		META_DIMENSIONS.map((id) => ({ value: id, label: DIMENSION_LABELS[id]() }))
 	);
 	const figureOptions = $derived([
-		{ value: 'expected', label: m.matchups_figure_expected() },
 		{ value: 'match', label: m.matchups_figure_match() },
-		{ value: 'game', label: m.matchups_figure_game() }
+		{ value: 'game', label: m.matchups_figure_game() },
+		{ value: 'expected', label: m.matchups_figure_expected() }
 	]);
 	const sizeOptions = $derived(
 		SIZES.map((count) => ({ value: String(count), label: m.matchups_size_top({ count }) }))
@@ -137,6 +142,7 @@
 		},
 		{ label: m.matchups_expected(), note: m.matchups_expected_note(), topic: 'win' as const },
 		{ label: m.matchups_help_pale(), note: m.matchups_help_pale_note() },
+		{ label: m.matchups_help_expected(), note: m.matchups_help_expected_note() },
 		{ label: m.matchups_help_mirror(), note: m.matchups_help_mirror_note() }
 	]);
 
@@ -306,7 +312,7 @@
 				label={m.matchups_figure()}
 				options={figureOptions}
 				value={figure}
-				onchange={(id) => setParams({ figure: id === 'expected' ? null : id })}
+				onchange={(id) => setParams({ figure: id === DEFAULT_FIGURE ? null : id })}
 			/>
 			<div class="ml-auto hidden sm:block">
 				<CsvButton filename="matchups" columns={CSV_COLUMNS} rows={csvRows} />

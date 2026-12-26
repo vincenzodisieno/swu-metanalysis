@@ -3,6 +3,7 @@
 	import Calendar from '@lucide/svelte/icons/calendar';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
+	import { cardPicture } from '$lib/art';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { resolve } from '$lib/paths';
 	import { errorOf, LOCALE_LABELS } from '$lib/collection.svelte';
@@ -209,7 +210,7 @@
 							onclick={() => cardPreviewState.hide()}
 						>
 							<img
-								src={loan.card.frontArt}
+								src={cardPicture(loan.card.frontArt)}
 								alt={loan.card.name}
 								loading="lazy"
 								decoding="async"

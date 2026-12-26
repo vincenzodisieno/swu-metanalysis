@@ -13,7 +13,7 @@ import {
 } from '#constants/cards'
 
 type ImportSwuCardsPayload = {
-  /** Comma-separated set codes; defaults to every set swu-db publishes. */
+  /** Comma-separated set codes; defaults to every set the publisher lists. */
   sets?: string
   /**
    * Comma-separated languages to lay over the catalog; defaults to all of them.
@@ -42,7 +42,7 @@ export default class ImportSwuCards extends BaseJob<ImportSwuCardsPayload> {
      * count as expansions is decided in SET_IN_ORDER, and only that decides
      * what a decklist name can resolve to.
      */
-    const catalog = await manager.catalogSets()
+    const catalog = await this.inTransaction(() => manager.catalogSets())
     const requested = this.resolveSets()
     const targets = requested ? catalog.filter((set) => requested.includes(set.code)) : catalog
     const sets = targets.map((set) => set.code)
@@ -69,9 +69,9 @@ export default class ImportSwuCards extends BaseJob<ImportSwuCardsPayload> {
       })
 
       /*
-       * Retried, because swu-db is slow rather than reliable: a full run makes
-       * thirty-eight requests and the big expansions take upwards of ten
-       * seconds each, so one of them timing out is ordinary. Left unretried it
+       * Retried, because the feed is slow rather than reliable: a full run makes
+       * some two hundred requests of several megabytes, so one of them timing out
+       * is ordinary. Left unretried it
        * would leave an expansion out of the catalog, and every decklist naming
        * its cards unresolved - a quiet, lasting hole from a passing hiccup.
        */
@@ -80,9 +80,7 @@ export default class ImportSwuCards extends BaseJob<ImportSwuCardsPayload> {
         // A set per transaction, so one bad response does not discard the rest.
         const trx = await db.transaction()
         try {
-          const result = await transactionService.runWithTrx(trx, () =>
-            manager.importSet(set, target)
-          )
+          const result = await transactionService.runWithTrx(trx, () => manager.importSet(target))
           await trx.commit()
           imported += result.imported
           deferred.push(...result.deferred)
@@ -120,7 +118,7 @@ export default class ImportSwuCards extends BaseJob<ImportSwuCardsPayload> {
         const trx = await db.transaction()
         try {
           translated += await transactionService.runWithTrx(trx, () =>
-            manager.importSetTranslations(set, locale, target.name ?? null)
+            manager.importSetTranslations(target, locale)
           )
           await trx.commit()
         } catch (error) {

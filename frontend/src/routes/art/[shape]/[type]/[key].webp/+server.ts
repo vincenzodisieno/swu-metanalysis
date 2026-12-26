@@ -3,8 +3,8 @@ import { BY_FILE, isArtShape } from '$lib/art';
 import { artwork } from '$lib/server/art';
 import type { RequestHandler } from './$types';
 
-/** Letters, digits and what a file name uses: nothing that could leave the folder. */
-const SAFE_KEY = /^[A-Za-z0-9_.-]{1,160}$/;
+/** What a file name uses, spaces and accents included: nothing that could leave the folder. */
+const SAFE_KEY = /^(?!.*\.\.)[^/\\?#%]{1,160}$/;
 const SAFE_TYPE = /^[a-z -]{1,24}$/;
 
 /**

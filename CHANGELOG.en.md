@@ -6,6 +6,37 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.1.0] - 2026-12-26
+
+### Added
+
+- **How many copies to play.** The cards of a deck show how the lists with 0, 1, 2 and 3
+  copies did, each with its number of lists, coloured against the deck's own rate.
+- **The next set.** The catalog reads the new version of the official site and already
+  holds the first cards revealed for *Legacy of Skywalker*.
+
+### Changed
+
+- **Matchups: what really happened comes first.** The grid opens on the recorded rates and
+  not on the expected ones, which made matchups lost over a few matches look almost even.
+  The expected rate is one tap away.
+- **The grid fills the screen**: it opens on every deck, not on the first fifteen.
+- A deck's opponents, and those of a list you check, show the recorded rate with the
+  expected one beside it.
+- **Pages open at once** after a data update too, when the first visit used to wait a few
+  seconds.
+
+### Fixed
+
+- Cards and news update again: they had been still since mid December, when the official
+  site changed its structure.
+- Saving a list of your own or a copy in your collection no longer empties the data kept
+  ready for everybody.
+
+### Removed
+
+- The internal page of the paid plans: the site is free.
+
 ## [2.0.0] - 2026-12-25
 
 The site has been redesigned from scratch, page by page: the answer first, then the

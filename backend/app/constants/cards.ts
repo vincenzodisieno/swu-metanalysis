@@ -16,6 +16,9 @@ export type CardLocale = (typeof CARD_LOCALES)[number]
 export const isCardLocale = (value: unknown): value is CardLocale =>
   typeof value === 'string' && (CARD_LOCALES as readonly string[]).includes(value)
 
+/** Ends the address of a picture stored on its side, to be turned a quarter clockwise. */
+export const TURNED_PICTURE = '#turned'
+
 /**
  * Decklists and standings spell a card two different ways:
  *   standings  "Luke Skywalker, I Can Save Him - Data Vault"

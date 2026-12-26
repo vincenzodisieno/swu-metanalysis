@@ -12,6 +12,38 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [2.1.0] - 2026-12-26
+
+### Aggiunto
+
+- **Quante copie giocare.** Nelle carte di un mazzo ci sono le vittorie delle liste con
+  0, 1, 2 e 3 copie, ognuna con il numero di liste, colorate rispetto al rendimento del
+  mazzo.
+- **Il prossimo set.** Il catalogo legge la nuova versione del sito ufficiale e contiene
+  già le prime carte svelate di *Legacy of Skywalker*.
+
+### Cambiato
+
+- **Scontri: prima quello che è successo davvero.** La griglia si apre sulle percentuali
+  registrate e non sull'attesa, che faceva sembrare quasi pari gli scontri persi in pochi
+  match. L'attesa resta a un tocco.
+- **La griglia riempie lo schermo**: si apre su tutti i mazzi e non sui primi quindici.
+- Gli avversari di un mazzo e quelli della lista controllata mostrano la percentuale
+  registrata, con l'attesa accanto.
+- **Le pagine si aprono subito** anche dopo un aggiornamento dei dati, quando la prima
+  visita aspettava qualche secondo.
+
+### Corretto
+
+- Carte e notizie si aggiornano di nuovo: erano ferme da metà dicembre, da quando il sito
+  ufficiale ha cambiato struttura.
+- Salvare una propria lista o una copia in collezione non svuota più i dati già pronti per
+  tutti.
+
+### Rimosso
+
+- La pagina interna dei piani a pagamento: il sito è gratuito.
+
 ## [2.0.0] - 2026-12-25
 
 Il sito è stato ridisegnato da capo, pagina per pagina: prima la risposta, poi i

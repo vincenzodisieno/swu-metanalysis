@@ -3,6 +3,7 @@ import { DateTime } from 'luxon'
 import { createUserWithPermission } from './helpers.js'
 import FormatChange from '#models/format_change'
 import responseCache from '#services/response_cache_service'
+import { encodeListQuery } from '#constants/list_query'
 import { PERMISSION_SLUGS } from '#constants/permissions'
 
 const LIST = '/api/v1/format-changes'
@@ -66,6 +67,21 @@ test.group('Response cache', (group) => {
     const after = await client.get(LIST)
     after.assertHeader('x-response-cache', 'miss')
     assert.isTrue(listsCard(after.body(), 'Saved Now'))
+  })
+
+  test('a signed-in reader changing a filter leaves it as it was', async ({ client }) => {
+    const user = await createUserWithPermission(PERMISSION_SLUGS.FORMAT_CHANGES_MANAGE)
+    await client.get(LIST)
+
+    const q = encodeListQuery({
+      filters: [{ field: 'format', operator: 'eq', value: 'Premier' }],
+      sort: [],
+    })
+    const saved = await client.put('/api/v1/account/scope').json({ q }).loginAs(user)
+    saved.assertStatus(200)
+
+    const after = await client.get(LIST)
+    after.assertHeader('x-response-cache', 'hit')
   })
 
   test('a refused save leaves it as it was', async ({ client }) => {

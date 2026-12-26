@@ -18,6 +18,8 @@ export type FieldOpponent = {
   /** Its share of the scope's decks. */
   share: number
   matches: number
+  /** The share of those matches won, as recorded; null when the two never met. */
+  winPercentage: number | null
   /** The chance of beating it, shrunk; see matchupExpectation. */
   expected: number
 }
@@ -216,6 +218,7 @@ function likelyOpponents(
         label: opponent.label,
         share: opponent.metaPercentage,
         matches: matchup?.matches ?? 0,
+        winPercentage: matchup?.winPercentage ?? null,
         expected: matchup?.expected ?? deck.winPercentage,
       }
     })

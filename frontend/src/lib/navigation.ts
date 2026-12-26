@@ -2,7 +2,6 @@ import Activity from '@lucide/svelte/icons/activity';
 import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 import Telescope from '@lucide/svelte/icons/telescope';
 import ChartColumn from '@lucide/svelte/icons/chart-column';
-import CreditCard from '@lucide/svelte/icons/credit-card';
 import Gavel from '@lucide/svelte/icons/gavel';
 import Heart from '@lucide/svelte/icons/heart';
 import ListOrdered from '@lucide/svelte/icons/list-ordered';
@@ -76,7 +75,6 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/card-aliases': Tags,
 	'/format-changes': Gavel,
 	'/event-levels': ListOrdered,
-	'/plans': CreditCard,
 	'/login': LogIn
 };
 

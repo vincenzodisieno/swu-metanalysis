@@ -1,6 +1,12 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
-import responseCache, { type StoredResponse } from '#services/response_cache_service'
+import responseCache, {
+  EVERYONE,
+  GUEST,
+  type Question,
+  type StoredResponse,
+} from '#services/response_cache_service'
+import cacheRefresher from '#services/cache_refresher_service'
 import localeService from '#services/locale_service'
 
 /**
@@ -37,7 +43,7 @@ type PublicCacheOptions = {
 export default class PublicCacheMiddleware {
   async handle(ctx: HttpContext, next: NextFn, options: PublicCacheOptions = {}) {
     if (isCacheableRead(ctx)) {
-      await answerThroughCache(ctx, next, cacheKey(ctx, options))
+      await answerThroughCache(ctx, next, questionOf(ctx, options))
     } else {
       await next()
     }
@@ -46,15 +52,19 @@ export default class PublicCacheMiddleware {
   }
 }
 
-async function answerThroughCache(ctx: HttpContext, next: NextFn, key: string) {
-  const stored = responseCache.get(key) ?? (await responseCache.waitFor(key))
-  if (stored) {
-    replay(ctx, stored)
-    ctx.response.header('x-response-cache', 'hit')
-    return
+async function answerThroughCache(ctx: HttpContext, next: NextFn, question: Question) {
+  if (!cacheRefresher.isRefreshing(ctx)) {
+    const kept = responseCache.get(question)
+    const answer = kept?.answer ?? (await responseCache.waitFor(question))
+    if (answer) {
+      replay(ctx, answer)
+      ctx.response.header('x-response-cache', 'hit')
+      if (kept?.stale) cacheRefresher.refresh([question])
+      return
+    }
   }
 
-  await responseCache.fill(key, async () => {
+  await responseCache.fill(question, async () => {
     await next()
     const computed = capture(ctx)
     // Sent as the bytes just kept, so AdonisJS does not serialise the same
@@ -69,14 +79,18 @@ function isCacheableRead(ctx: HttpContext) {
   return responseCache.enabled && ctx.request.method() === 'GET'
 }
 
-function cacheKey(ctx: HttpContext, options: PublicCacheOptions) {
-  return `${readerKey(ctx, options)} ${localeService.get()} ${ctx.request.url(true)}`
+function questionOf(ctx: HttpContext, options: PublicCacheOptions): Question {
+  return {
+    reader: readerKey(ctx, options),
+    locale: localeService.get(),
+    url: ctx.request.url(true),
+  }
 }
 
 function readerKey(ctx: HttpContext, options: PublicCacheOptions) {
-  if (options.shared) return 'everyone'
+  if (options.shared) return EVERYONE
   if (ctx.auth?.user) return `user:${ctx.auth.user.id}`
-  return 'guest'
+  return GUEST
 }
 
 /** What the route answered, if it is a successful JSON answer worth keeping. */

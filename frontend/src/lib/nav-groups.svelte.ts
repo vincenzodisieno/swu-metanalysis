@@ -128,12 +128,6 @@ export function navGroups(): NavGroup[] {
 					label: m.nav_event_levels(),
 					icon: SECTION_ICONS['/event-levels'],
 					show: permissionsState.has(PERMISSION_SLUGS.EVENT_LEVELS_MANAGE)
-				},
-				{
-					href: resolve('/plans'),
-					label: m.plans_title(),
-					icon: SECTION_ICONS['/plans'],
-					show: permissionsState.has(PERMISSION_SLUGS.ROLES_MANAGE)
 				}
 			].filter((link) => link.show !== false)
 		}

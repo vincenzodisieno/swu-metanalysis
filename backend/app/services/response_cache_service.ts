@@ -11,15 +11,38 @@ export type StoredResponse = {
   storedAt: number
 }
 
+/** Everything an answer depends on: who may be served it, in which language, to what. */
+export type Question = { reader: string; locale: string; url: string }
+
+type Entry = StoredResponse & { question: Question; readAt: number; outdatedAt: number | null }
+
+/** The readers whose answers can be asked again without a session. */
+export const EVERYONE = 'everyone'
+export const GUEST = 'guest'
+
 /**
  * How long an answer is trusted when nothing has said the data changed.
  *
- * Imports and saves empty the cache themselves (see the job events listener and
- * the transaction middleware). This is for what neither of them sees: an ace
- * command or a fix run by hand in the database shows up within a quarter of an
- * hour instead of staying hidden until the next import.
+ * Imports and saves speak up themselves (see the job events listener and the
+ * transaction middleware). This is for what neither of them sees: an ace command or
+ * a fix run by hand in the database. Past it the answer is still served, and asked
+ * again behind the reader's back: a matrix takes five seconds, and nobody should
+ * spend them because a quarter of an hour went by.
  */
-const MAX_AGE_MS = 15 * 60_000
+const FRESH_FOR_MS = 15 * 60_000
+
+/** An answer nobody asked for in a day is computed again rather than served that old. */
+const MAX_AGE_MS = 24 * 60 * 60_000
+
+/**
+ * After an import, how long the answers from before it may still be served while the
+ * new ones are computed. Long enough to redo the ones people read, and short enough
+ * that nobody reads last week's numbers under this week's date.
+ */
+const OUTDATED_FOR_MS = 10 * 60_000
+
+/** How many answers are computed again after a change, the most recently read first. */
+const MAX_REDONE = 40
 
 /** The API runs in 768 MB; the cache stays a small part of it. */
 const MAX_TOTAL_BYTES = 64 * 1024 * 1024
@@ -53,17 +76,21 @@ const MAX_REMEMBERED = 12
 export class ResponseCache {
   enabled = !app.inTest
 
-  #entries = new Map<string, StoredResponse>()
+  #entries = new Map<string, Entry>()
   #pending = new Map<string, Promise<StoredResponse | null>>()
   #bytes = 0
   #generation = 0
   #remembered = new Map<string, { result: Promise<unknown>; at: number }>()
 
-  get(key: string, now = Date.now()): StoredResponse | null {
-    const stored = this.#entries.get(key)
-    if (!stored) return null
+  /** `stale` asks the caller to have it computed again, after serving this one. */
+  get(question: Question, now = Date.now()): { answer: StoredResponse; stale: boolean } | null {
+    const key = keyOf(question)
+    const entry = this.#entries.get(key)
+    if (!entry) return null
 
-    if (now - stored.storedAt > MAX_AGE_MS) {
+    const tooOld = now - entry.storedAt > MAX_AGE_MS
+    const longOutdated = entry.outdatedAt !== null && now - entry.outdatedAt > OUTDATED_FOR_MS
+    if (tooOld || longOutdated) {
       this.#forget(key)
       return null
     }
@@ -71,8 +98,10 @@ export class ResponseCache {
     // Moved to the end, so the map stays ordered from least to most recently read:
     // eviction starts from the front.
     this.#entries.delete(key)
-    this.#entries.set(key, stored)
-    return stored
+    this.#entries.set(key, { ...entry, readAt: now })
+
+    const stale = entry.outdatedAt !== null || now - entry.storedAt > FRESH_FOR_MS
+    return { answer: entry, stale }
   }
 
   /**
@@ -83,8 +112,8 @@ export class ResponseCache {
    * the same heavy queries side by side. Null when nobody is computing it, or
    * when the computation failed: the caller then computes it itself.
    */
-  async waitFor(key: string): Promise<StoredResponse | null> {
-    const pending = this.#pending.get(key)
+  async waitFor(question: Question): Promise<StoredResponse | null> {
+    const pending = this.#pending.get(keyOf(question))
     if (!pending) return null
 
     try {
@@ -98,14 +127,15 @@ export class ResponseCache {
    * Computes an answer and keeps it, unless the data changed while it ran: an
    * answer read before an import finished must not outlive the import.
    */
-  async fill(key: string, compute: () => Promise<StoredResponse | null>): Promise<void> {
+  async fill(question: Question, compute: () => Promise<StoredResponse | null>): Promise<void> {
+    const key = keyOf(question)
     const generation = this.#generation
     const pending = compute()
     this.#pending.set(key, pending)
 
     try {
       const stored = await pending
-      if (stored && generation === this.#generation) this.#store(key, stored)
+      if (stored && generation === this.#generation) this.#store(question, stored)
     } finally {
       if (this.#pending.get(key) === pending) this.#pending.delete(key)
     }
@@ -123,7 +153,7 @@ export class ResponseCache {
     if (!this.enabled) return compute()
 
     const known = this.#remembered.get(key)
-    if (known && now - known.at <= MAX_AGE_MS) {
+    if (known && now - known.at <= FRESH_FOR_MS) {
       try {
         return (await known.result) as T
       } catch {
@@ -147,6 +177,7 @@ export class ResponseCache {
     }
   }
 
+  /** An edit was saved: whoever saved it must see it at once, so nothing is kept. */
   clear() {
     this.#entries.clear()
     this.#remembered.clear()
@@ -154,11 +185,45 @@ export class ResponseCache {
     this.#generation += 1
   }
 
-  #store(key: string, stored: StoredResponse) {
+  /**
+   * An import ended: the answers are from before it, and are served a little longer
+   * while the new ones are computed.
+   */
+  outdate(now = Date.now()) {
+    for (const [key, entry] of this.#entries) {
+      this.#entries.set(key, { ...entry, outdatedAt: entry.outdatedAt ?? now })
+    }
+    this.#remembered.clear()
+    this.#generation += 1
+  }
+
+  /** A reader changed something of their own, which only answers kept by account show. */
+  forgetAccounts() {
+    for (const [key, { question }] of this.#entries) {
+      if (question.reader !== EVERYONE && question.reader !== GUEST) this.#forget(key)
+    }
+  }
+
+  /** What readers have been asking lately, the last question first. */
+  recentQuestions(now = Date.now()): Question[] {
+    const recent: Question[] = []
+    for (const { question, readAt } of [...this.#entries.values()].reverse()) {
+      if (question.reader !== EVERYONE && question.reader !== GUEST) continue
+      if (now - readAt <= MAX_AGE_MS) recent.push(question)
+      if (recent.length === MAX_REDONE) break
+    }
+    return recent
+  }
+
+  #store(question: Question, stored: StoredResponse) {
     if (stored.body.byteLength > MAX_ENTRY_BYTES) return
 
+    const key = keyOf(question)
+    // Computed again behind everybody's back is not read again: an address people have
+    // left must be allowed to fall out.
+    const readAt = this.#entries.get(key)?.readAt ?? stored.storedAt
     this.#forget(key)
-    this.#entries.set(key, stored)
+    this.#entries.set(key, { ...stored, question, readAt, outdatedAt: null })
     this.#bytes += stored.body.byteLength
 
     for (const oldest of this.#entries.keys()) {
@@ -175,5 +240,7 @@ export class ResponseCache {
     this.#bytes -= stored.body.byteLength
   }
 }
+
+const keyOf = ({ reader, locale, url }: Question) => `${reader} ${locale} ${url}`
 
 export default new ResponseCache()

@@ -10,6 +10,9 @@ export const USAGE_EVENTS = [
   'explore',
 ] as const
 
+/** The one the others are read against: a page somebody opened. */
+export const PAGE_VIEW: (typeof USAGE_EVENTS)[number] = 'view'
+
 export type UsageEventName = (typeof USAGE_EVENTS)[number]
 
 /** Written by the server itself, never accepted from a page. */

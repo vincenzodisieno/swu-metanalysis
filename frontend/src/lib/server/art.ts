@@ -1,7 +1,8 @@
 import sharp from 'sharp';
 import { env } from '$env/dynamic/private';
 import { env as publicEnv } from '$env/dynamic/public';
-import { ANY_TYPE, BY_FILE, SECOND_SLASH, type ArtShape } from '$lib/art';
+import { TURNED_PICTURE } from '$shared/cards';
+import { ANY_TYPE, BY_FILE, publisherUrl, type ArtShape } from '$lib/art';
 
 /** The cut of a card's picture, or null where no card answers to that name. */
 export async function artwork(shape: ArtShape, type: string, key: string): Promise<Buffer | null> {
@@ -29,7 +30,10 @@ async function drawArtwork(shape: ArtShape, type: string, key: string): Promise<
 	const response = await fetch(printing.url, { signal: AbortSignal.timeout(PUBLISHER_TIMEOUT_MS) });
 	if (!response.ok) return null;
 
-	return cutOut(Buffer.from(await response.arrayBuffer()), shape, printing.layout);
+	const stored = Buffer.from(await response.arrayBuffer());
+	const isTurned = printing.url.endsWith(TURNED_PICTURE);
+	const upright = isTurned ? await sharp(stored).rotate(90).toBuffer() : stored;
+	return cutOut(upright, shape, printing.layout);
 }
 
 type Printing = { url: string; layout: Layout | null };
@@ -44,8 +48,7 @@ function printingNamed(index: ArtIndex, key: string, type: string): Printing | n
 
 /** A file the index does not list - a translation, an alternate art - says its frame itself. */
 function printingInFile(index: ArtIndex, file: string, statedType: string): Printing {
-	const path = file.startsWith(SECOND_SLASH) ? `/${file.slice(SECOND_SLASH.length)}` : file;
-	const url = `${PUBLISHER}/${path}.png`;
+	const url = publisherUrl(file);
 	const type = statedType || index.typeByUrl.get(url);
 	return { url, layout: type ? layoutOf(type) : null };
 }
@@ -163,7 +166,6 @@ function remember(key: string, cut: Buffer) {
 	}
 }
 
-const PUBLISHER = 'https://cdn.starwarsunlimited.com';
 const PUBLISHER_TIMEOUT_MS = 10_000;
 const INDEX_LIFE_MS = 10 * 60 * 1000;
 const CACHE_BYTES = 48 * 1024 * 1024;

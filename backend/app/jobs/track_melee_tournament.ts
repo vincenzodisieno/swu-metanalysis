@@ -5,8 +5,7 @@ import ScraperManager, { type TournamentData } from '#managers/scraper_manager'
 import TournamentManager from '#managers/tournament_manager'
 import transactionService from '#services/transaction_service'
 import { DEFAULT_FORMAT, FORMATS, type Format } from '#constants/tournaments'
-import { SET_IN_ORDER } from '#constants/star_wars'
-import Card from '#models/card'
+import Tournament from '#models/tournament'
 
 type TrackMeleeTournamentPayload = {
   /** The event's own melee.gg address: /Tournament/View/<id>. */
@@ -96,21 +95,27 @@ export default class TrackMeleeTournament extends BaseJob<TrackMeleeTournamentPa
   }
 
   /**
-   * The set the event is most likely played in: the newest one the catalog
-   * holds.
+   * The set the event is most likely played in: the one the latest events were.
    *
    * It matters more than it looks. Every meta page is read inside one set, so a
    * tournament filed with an empty one is in the archive and in none of the
-   * numbers. A live event is being played in the set that is out, and the
-   * catalog knows which that is the day it is imported - which is the day it
-   * becomes legal. The payload overrides it for the odd event that is not.
+   * numbers. The catalog cannot say which set is out: it holds a new one weeks
+   * before its release, card by card as they are revealed. The payload overrides
+   * it for the odd event that is not, and the first events of a new set are put
+   * right by the listing's own word at the next import.
    */
   private async currentSet(): Promise<string | undefined> {
-    const rows = await Card.query().where('mainSet', true).distinct('set').select('set')
-    const present = new Set(rows.map((row) => row.set))
-    const latest = [...SET_IN_ORDER].reverse().find((set) => present.has(set))
+    const latest = await Tournament.query()
+      .whereNotNull('set')
+      .whereRaw(
+        `date > (select max(date) from tournaments where set is not null) - interval '7 days'`
+      )
+      .groupBy('set')
+      .orderByRaw('count(*) desc')
+      .select('set')
+      .first()
 
-    return latest ?? undefined
+    return latest?.set ?? undefined
   }
 
   private progress(percent: number, message: string) {

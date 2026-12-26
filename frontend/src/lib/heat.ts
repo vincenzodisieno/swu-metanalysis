@@ -1,3 +1,5 @@
+import { ENOUGH_MATCHES } from '$lib/matchups';
+
 /**
  * A win rate as a tint: green above fifty, red below, stronger the further it is.
  *
@@ -11,6 +13,15 @@ export function heatStyle(percentage: number): string {
 	const token = gap > 0 ? '--color-success' : '--color-destructive';
 	const strength = Math.min(Math.abs(gap) / FULL_TINT_AT, 1) * MAX_TINT;
 	return `background-color: color-mix(in oklab, var(${token}) ${strength.toFixed(1)}%, transparent)`;
+}
+
+/**
+ * A recorded rate as a tint: the colour says what the figure says, and how strong it is
+ * says how many matches there are. 0-1 stays a pale red, 3-7 is a red to go and train for.
+ */
+export function recordedHeatStyle(percentage: number, matches: number): string {
+	const trust = Math.min(matches / ENOUGH_MATCHES, 1);
+	return heatStyle(50 + (percentage - 50) * trust);
 }
 
 /**

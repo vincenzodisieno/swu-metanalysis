@@ -2,10 +2,13 @@ import pg from 'pg'
 import db from '@adonisjs/lucid/services/db'
 import transmit from '@adonisjs/transmit/services/main'
 import env from '#start/env'
-import responseCache from '#services/response_cache_service'
+import cacheRefresher from '#services/cache_refresher_service'
 
 const CHANNEL = 'job_events'
 const RECONNECT_MS = 5000
+
+/** The jobs that only send something: the pages are the same after as before. */
+const WRITES_NOTHING_PUBLIC = new Set(['AnnounceWeeklyReport', 'SendSiteReport'])
 
 export type JobEvent = {
   jobId: string
@@ -54,8 +57,8 @@ class JobEventsService {
     this.#listener = client
 
     // An import that ended while no connection was listening went unheard. On the
-    // first start this empties a cache that is empty anyway.
-    responseCache.clear()
+    // first start the cache is empty, and this fills it.
+    cacheRefresher.refreshAll()
   }
 
   /**
@@ -86,7 +89,8 @@ class JobEventsService {
       // Imports run in the worker, and this is where the web process hears they
       // ended. A failed one counts too: it commits one tournament at a time, so
       // it may have changed data before it broke.
-      if (event.status === 'completed' || event.status === 'failed') responseCache.clear()
+      const ended = event.status === 'completed' || event.status === 'failed'
+      if (ended && !WRITES_NOTHING_PUBLIC.has(event.jobName ?? '')) cacheRefresher.refreshAll()
       transmit.broadcast(channelFor(event), event)
     } catch (error) {
       console.error('job-events broadcast failed:', error)

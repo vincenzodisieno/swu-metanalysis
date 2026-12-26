@@ -112,7 +112,8 @@ export function leaderLabelSql(alias: string, fallback: string): string {
  * Expansions in release order, and the only sets decklist names resolve against:
  * a promo reprint with a different rarity would change the archetype of every
  * deck on that base. IBH and TS26 are small standalone releases but tournament
- * legal. Curated by hand because swu-db publishes no flag for it.
+ * legal. Curated by hand because the publisher has no flag for it, and a set must be
+ * here before its first tournament, or its decks resolve to nothing.
  */
 export const SET_IN_ORDER = [
   'SOR',
@@ -127,6 +128,7 @@ export const SET_IN_ORDER = [
   'ASH',
   'HMW',
   'IC27',
+  'SKY',
 ] as const
 
 export type SwuSet = (typeof SET_IN_ORDER)[number]

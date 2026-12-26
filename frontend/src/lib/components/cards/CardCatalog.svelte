@@ -7,6 +7,7 @@
 	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
+	import { cardPicture } from '$lib/art';
 	import { encodeListQuery, type ListFilter, type ListQuery } from '$shared/list_query';
 	import { printingFamily } from '$shared/star_wars';
 	import type { CollectionView } from '$shared/catalog';
@@ -523,7 +524,7 @@
 						<!-- The shape is declared rather than discovered, so a grid of lazy
 						 images does not grow as it loads and push the rows around. -->
 						<img
-							src={card.frontArt}
+							src={cardPicture(card.frontArt)}
 							alt={fullName(card)}
 							loading="lazy"
 							decoding="async"

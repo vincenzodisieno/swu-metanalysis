@@ -144,12 +144,17 @@ error or `>= 400` response. `transaction_service` stashes it in an
 reader unless the group is declared `publicCache({ shared: true })`. Every
 public group is shared except `cards`, whose list counts the reader's own
 copies: a route that reads the session belongs in an unshared group, or one
-reader's answer is served to everyone. It is emptied by a committed write from a signed-in request
-(`transaction_middleware`), by any job that ends (`job_events_service`, which
-hears `BaseJob`'s events) and when the job listener reconnects; otherwise an
-answer lives 15 minutes. Anything else that changes public data - an ace
-command, a seeder, a fix in psql - shows up only after that, unless it calls
-`responseCache.clear()`. The cache is off under tests (`app.inTest`);
+reader's answer is served to everyone. Nobody should wait for a cold answer, so
+`cache_refresher_service` computes them behind the readers' backs: past 15 minutes an
+answer is served and asked again; when a job ends (`job_events_service`, which hears
+`BaseJob`'s events) or the job listener reconnects the kept answers are served for up to
+ten more minutes while they are redone; after a start the usual pages of `FRONTEND_URL`
+are opened in both languages. A committed write from a signed-in request empties the
+cache (`transaction_middleware`), except in the groups that only touch the reader's own
+things (`READERS_OWN`: collection, wishlist, saved lists, account): **a new group of that
+kind goes in that list**, or every save makes the next visitor wait. Anything else that
+changes public data - an ace command, a seeder, a fix in psql - shows up only after 15
+minutes, unless it calls `responseCache.clear()`. The cache is off under tests (`app.inTest`);
 `tests/functional/response_cache.spec.ts` turns it on for itself. An
 `x-response-cache: hit|miss` header says which path answered.
 
@@ -323,7 +328,22 @@ in `app/constants/star_wars.ts` reads "minimum deck size is increased/decreased
 by N" off the base's text (Data Vault 60, Thermal Oscillator 45), and both the
 suggestion and the import's `main_short` check use it.
 
-The catalog reads the publisher's feed (`ImportSwuCards`). A promo set the feed
+The catalog and the news read the official site's API, `back.starwarsunlimited.com/api`
+(`official_api.ts` for the requests, `official_catalog.ts` for the cards, `ArticleManager`
+for the news). It replaced the old Strapi feed in December 2026, without notice, and four
+things about it cost time: it answers slowly when asked much at once, so nothing runs two
+imports together; it gives zero for a cost or a power a card does not have, and at times
+an empty aspect list, so an empty answer never overwrites what the catalog knows
+(`statsOf`, `listsOf`); a printing is matched by `legacyUid`, and by its own id only when
+it is newer than the move; most leaders and bases are stored lying on their side, which
+is what the `#turned` mark on a picture's address says, and `/art` turns them. The
+website itself refuses automated browsers: the API does not, so do not go through pages.
+
+The catalog holds a set months before it is played, so **the current set is never the
+last one of the catalog**: ask the tournaments (`currentSet()` in
+`track_melee_tournament.ts`). A new expansion goes at the end of `SET_IN_ORDER`.
+
+A promo set the feed
 has not published yet can be listed in `SWUDB_ONLY_SETS` (`app/constants/cards.ts`):
 the import then reads it from swudb.com's JSON and attaches each printing to the
 card it reprints, by name and subtitle, under a `swudb-<set>-<number>` uid. The
@@ -380,13 +400,17 @@ What every data page is made of, so that a new one looks like the others:
   `formatCount`. Never `toFixed` in a page: it writes a point, which groups thousands in
   Italian.
 - The colour of a rate comes from its interval (`$lib/bands.ts`) or from the shrunk
-  expectation (`$lib/heat.ts`), never from the raw percentage.
+  expectation (`$lib/heat.ts`), never from the raw percentage alone. Matchups open on the
+  **recorded** rate, by the owner's decision: the expected one makes a 3-7 look even, and
+  who prepares must see what to train. Their colour follows the figure shown and fades
+  with the number of matches (`recordedHeatStyle`).
 - The nav, the phone menu and the footer all read `navGroups()`; the sitemap's
   `STATIC_PATHS` is the one other place a new public page is written.
 
-Card art goes through `$lib/art.ts` and the `/art` route, which resizes it. The
-publisher's Italian card strips only answer with the double slash their CDN paths carry:
-do not normalise it away. The trend report lists only the weeks a deck was played;
+Card art goes through `$lib/art.ts` and the `/art` route, which resizes it; a picture
+shown at its own size takes `cardPicture(url)`, never the raw address, because it may be
+stored on its side. The old CDN's Italian card strips only answer with the double slash
+their paths carry: do not normalise it away. The trend report lists only the weeks a deck was played;
 `seriesOf` in `$lib/trend.ts` puts the gaps back.
 
 Relation pickers always use the type-to-search `Autocomplete` component

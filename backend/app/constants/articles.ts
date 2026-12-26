@@ -1,13 +1,3 @@
-/**
- * Where the news comes from.
- *
- * The publisher offers no RSS - /rss, /feed and /rss.xml are all 404 - but the
- * site is a Strapi whose read API answers unauthenticated, on the same host the
- * card catalog is already imported from. Undocumented, so treat every field as
- * optional and every locale as able to fail on its own.
- */
-export const OFFICIAL_ARTICLES_API = 'https://admin.starwarsunlimited.com/api/articles'
-
 export const ARTICLE_SITE = 'https://starwarsunlimited.com'
 
 /**

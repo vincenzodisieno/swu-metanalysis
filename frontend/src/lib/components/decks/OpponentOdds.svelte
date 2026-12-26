@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
 	import { archetypePath } from '$lib/archetype';
-	import { heatStyle } from '$lib/heat';
+	import { recordedHeatStyle } from '$lib/heat';
 	import DeckName from '$lib/components/common/DeckName.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import { decimal, percent } from '$lib/figures';
@@ -10,7 +10,7 @@
 		Registry['decks.decks.analyze']['types']['response']['data']['verdict']
 	>;
 
-	/** The decks one is most likely to meet, with the chance of beating each. */
+	/** The decks one is most likely to meet, with how the archetype has done against each. */
 	let { opponents }: { opponents: Verdict['opponents'] } = $props();
 </script>
 
@@ -40,9 +40,11 @@
 				</span>
 				<span
 					class="flex w-16 shrink-0 items-center justify-center text-base font-semibold tabular-nums"
-					style={heatStyle(opponent.expected)}
+					style={opponent.winPercentage === null
+						? ''
+						: recordedHeatStyle(opponent.winPercentage, opponent.matches)}
 				>
-					{percent(opponent.expected, 0)}
+					{opponent.winPercentage === null ? '–' : percent(opponent.winPercentage, 0)}
 				</span>
 			</a>
 		</li>

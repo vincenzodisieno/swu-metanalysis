@@ -7,6 +7,7 @@
 	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
+	import { cardPicture } from '$lib/art';
 	import { aspectDot } from '$lib/aspects';
 	import { cardArtState } from '$lib/cards.svelte';
 	import Button from '$lib/components/common/Button.svelte';
@@ -258,7 +259,7 @@
 				onclick={() => chooseVersion(entry.family)}
 			>
 				<img
-					src={entry.lead.frontArt}
+					src={cardPicture(entry.lead.frontArt)}
 					alt=""
 					decoding="async"
 					class="h-14 w-full rounded object-contain"
@@ -284,7 +285,7 @@
 	<div class="flex flex-col gap-2">
 		{#if front}
 			<img
-				src={showBack ? (back ?? front) : front}
+				src={cardPicture(showBack ? (back ?? front) : front)}
 				alt={fullName}
 				class="mx-auto w-full max-w-72 rounded-lg lg:max-w-none"
 			/>

@@ -4,20 +4,17 @@ import ReadManager from '#managers/read_manager'
 import type { ModifierMap } from '#managers/modifiers'
 import type { ListSort } from '#constants/list_query'
 import transactionService from '#services/transaction_service'
-import { ARTICLE_LOCALES, ARTICLE_SITE, OFFICIAL_ARTICLES_API } from '#constants/articles'
+import { readOfficial } from '#services/official_api'
+import { ARTICLE_LOCALES, ARTICLE_SITE } from '#constants/articles'
 
 type OfficialArticle = {
-  id: number
-  attributes?: {
-    title?: string
-    description?: string | null
-    slug?: string
-    locale?: string
-    /** The day the piece is meant to appear, which is the date the site prints. */
-    publishOn?: string | null
-    publishedAt?: string | null
-  }
+  title?: string | null
+  excerpt?: string | null
+  slug?: string | null
+  publishedAt?: string | null
 }
+
+type NewsPage = { docs?: OfficialArticle[]; totalPages?: number }
 
 /** One page of the publisher's feed; it caps well above this on its own. */
 const PAGE_SIZE = 100
@@ -44,11 +41,9 @@ export default class ArticleManager extends ReadManager<typeof Article> {
   /**
    * The publisher's own article feed, mirrored into `articles`.
    *
-   * There is no RSS to subscribe to, but the site runs on a Strapi whose read
-   * API is public and unauthenticated - the same host the card catalog is
-   * already imported from. It is nobody's documented contract, though, so the
-   * job around this treats a locale that fails as one locale's worth of news
-   * missing rather than as a run that failed.
+   * There is no RSS to subscribe to, so the site's own feed is read. The job around
+   * this treats a locale that fails as one locale's worth of news missing, and only
+   * every locale failing as a run that failed.
    */
   async import(
     locales: readonly string[] = ARTICLE_LOCALES,
@@ -74,49 +69,44 @@ export default class ArticleManager extends ReadManager<typeof Article> {
   }
 
   private async importLocale(locale: string): Promise<ArticleImportResult> {
-    const rows = await fetchArticles(locale)
+    const articles = await fetchArticles(locale)
     const trx = transactionService.getTransaction()
+
+    const known = await Article.query({ client: trx }).where('locale', locale)
+    const bySlug = new Map(known.map((article) => [article.slug, article]))
+    // By title too, for the ones whose address the feed no longer has: the site renamed
+    // many when it moved, and the same piece would come in twice.
+    const published = new Set(articles.map((article) => article.slug?.trim()))
+    const renamed = known.filter((article) => !published.has(article.slug))
+    const byTitle = new Map(renamed.map((article) => [article.title, article]))
 
     let imported = 0
     let unchanged = 0
 
-    for (const row of rows) {
-      const attributes = row.attributes
-      const slug = attributes?.slug?.trim()
-      const title = attributes?.title?.trim()
-      // publishOn is the date the site itself prints; publishedAt is when the
-      // CMS let the row out, which can be days earlier for a scheduled piece.
-      const published = attributes?.publishOn ?? attributes?.publishedAt
-      if (!slug || !title || !published) continue
+    for (const article of articles) {
+      const slug = article.slug?.trim()
+      const title = article.title?.trim()
+      const feedDate = DateTime.fromISO(article.publishedAt ?? '')
+      if (!slug || !title || !feedDate.isValid) continue
 
-      const publishedAt = DateTime.fromISO(published)
-      if (!publishedAt.isValid) continue
-
-      const existing = await Article.query({ client: trx })
-        .where('locale', locale)
-        .where('slug', slug)
-        .first()
-
-      const values = {
+      const existing = bySlug.get(slug) ?? byTitle.get(title)
+      byTitle.delete(title)
+      const row = existing ?? new Article().useTransaction(trx)
+      row.merge({
         locale,
         slug,
         title,
-        description: attributes?.description?.trim() || null,
+        description: withoutMarkdown(article.excerpt),
         url: articleUrl(locale, slug),
-        publishedAt,
-      }
+        // The move re-dated some articles, so a known one keeps the day it came out.
+        publishedAt: existing?.publishedAt ?? feedDate,
+      })
 
-      if (
-        existing &&
-        existing.title === values.title &&
-        existing.description === values.description &&
-        existing.publishedAt.toMillis() === publishedAt.toMillis()
-      ) {
+      if (existing && !row.$isDirty) {
         unchanged += 1
         continue
       }
-
-      await Article.updateOrCreate({ locale, slug }, values, { client: trx })
+      await row.save()
       imported += 1
     }
 
@@ -126,39 +116,26 @@ export default class ArticleManager extends ReadManager<typeof Article> {
 
 /** The address a reader opens, which is not the address the feed is read from. */
 function articleUrl(locale: string, slug: string): string {
-  return locale === 'en'
-    ? `${ARTICLE_SITE}/articles/${slug}`
-    : `${ARTICLE_SITE}/${locale}/articles/${slug}`
+  const language = locale === 'en' ? '' : `/${locale}`
+  return `${ARTICLE_SITE}${language}/news/${slug}`
+}
+
+/** Some excerpts arrive with their emphasis still written as asterisks. */
+function withoutMarkdown(excerpt: string | null | undefined): string | null {
+  return excerpt?.replace(/\*+/g, '').trim() || null
 }
 
 async function fetchArticles(locale: string): Promise<OfficialArticle[]> {
-  const rows: OfficialArticle[] = []
+  const articles: OfficialArticle[] = []
 
   for (let page = 1; ; page += 1) {
-    // Ordered by id, not by date: paging a feed that is free to answer two
-    // pages from two different orderings returns some rows twice and skips
-    // others. The same reason the card import sorts this way.
-    const query = new URLSearchParams({
-      'locale': locale,
-      'sort': 'id:asc',
-      'pagination[page]': String(page),
-      'pagination[pageSize]': String(PAGE_SIZE),
+    const answer = await readOfficial<NewsPage>('news', {
+      locale,
+      sort: 'createdAt',
+      limit: String(PAGE_SIZE),
+      page: String(page),
     })
-
-    const response = await fetch(`${OFFICIAL_ARTICLES_API}?${query}`, {
-      headers: { accept: 'application/json' },
-      signal: AbortSignal.timeout(60_000),
-    })
-    if (!response.ok) {
-      throw new Error(`the official article feed returned HTTP ${response.status}`)
-    }
-
-    const payload = (await response.json()) as {
-      data?: OfficialArticle[]
-      meta?: { pagination?: { pageCount?: number } }
-    }
-
-    rows.push(...(payload.data ?? []))
-    if (page >= (payload.meta?.pagination?.pageCount ?? 0)) return rows
+    articles.push(...(answer.docs ?? []))
+    if (page >= (answer.totalPages ?? 0)) return articles
   }
 }

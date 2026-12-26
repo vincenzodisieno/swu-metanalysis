@@ -1,4 +1,4 @@
-import { cardKey } from '$shared/cards';
+import { cardKey, TURNED_PICTURE } from '$shared/cards';
 import { isAspectArchetype } from '$shared/star_wars';
 import type { CardType } from '$lib/cards.svelte';
 
@@ -36,11 +36,36 @@ export const ANY_TYPE = 'any';
 export const BY_FILE = 'file';
 
 /**
- * Most addresses carry two slashes after the host, and it is not a slip to tidy up: the
- * publisher answers 403 to the same name with one. The second travels as a leading dash.
+ * Where the publisher keeps its pictures, and the mark that tells one place from the
+ * other in our own addresses. The site moved in December 2026; the old place still answers
+ * for whatever has not been imported again since.
+ *
+ * Most addresses of the old one carry two slashes after the host, and it is not a slip to
+ * tidy up: the publisher answers 403 to the same name with one.
  */
-const PUBLISHER_FILE = /^https:\/\/cdn\.starwarsunlimited\.com\/(\/?)([A-Za-z0-9_.-]+)\.png$/;
-export const SECOND_SLASH = '-';
+const NEW_FOLDER = 'https://cdn.svc.asmodee.net/production-payload-swu/card_medias/';
+const PUBLISHER_FOLDERS = [
+	{ mark: '~~', folder: NEW_FOLDER, extension: `.webp${TURNED_PICTURE}` },
+	{ mark: '~', folder: NEW_FOLDER, extension: '.webp' },
+	{ mark: '-', folder: 'https://cdn.starwarsunlimited.com//', extension: '.png' },
+	{ mark: '', folder: 'https://cdn.starwarsunlimited.com/', extension: '.png' }
+];
+
+/** The short name of one of the publisher's files, null for a picture from elsewhere. */
+export function publisherKey(url: string): string | null {
+	for (const { mark, folder, extension } of PUBLISHER_FOLDERS) {
+		if (!url.startsWith(folder) || !url.endsWith(extension)) continue;
+		const name = decodeURIComponent(url.slice(folder.length, -extension.length));
+		return name.includes('/') ? null : mark + name;
+	}
+	return null;
+}
+
+/** The other way round: the address a short name stands for. */
+export function publisherUrl(key: string): string {
+	const { mark, folder, extension } = PUBLISHER_FOLDERS.find(({ mark }) => key.startsWith(mark))!;
+	return folder + encodeURI(key.slice(mark.length)) + extension;
+}
 
 const artPath = (shape: ArtShape, type: string, key: string) => `/art/${shape}/${type}/${key}.webp`;
 
@@ -54,8 +79,12 @@ export function artByName(name: string, shape: ArtShape, type?: CardType): strin
 
 /** The same cut for a printing whose picture the API already named. */
 export function artByUrl(url: string, shape: ArtShape, type?: CardType): string {
-	const [, second, file] = PUBLISHER_FILE.exec(url) ?? [];
-	if (!file) return url;
-	const key = second ? `${SECOND_SLASH}${file}` : file;
-	return artPath(shape, type ? `${BY_FILE}-${type.toLowerCase()}` : BY_FILE, key);
+	const key = publisherKey(url);
+	if (key === null) return url;
+	const by = type ? `${BY_FILE}-${type.toLowerCase()}` : BY_FILE;
+	return artPath(shape, by, encodeURIComponent(key));
 }
+
+/** The whole card for an `<img>`: the publisher's own file, unless it lies on its side. */
+export const cardPicture = (url: string): string =>
+	url.endsWith(TURNED_PICTURE) ? artByUrl(url, 'card') : url;
