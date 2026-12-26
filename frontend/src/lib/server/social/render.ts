@@ -5,7 +5,7 @@ import { SOCIAL_HEIGHT, SOCIAL_WIDTH, STORY_HEIGHT, type SocialSlide } from '$sh
 import { barsPage, stripsPage } from './covers';
 import { listPage } from './lists';
 import { closingPage, spotlightPage, versusPage, winnerPage } from './posters';
-import { cardStory, championStory, duelStory, factStory } from './stories';
+import { cardStory, championStory, duelStory, factStory, weekendStory } from './stories';
 import { agendaPage, cardsPage, choicesPage, rowsPage } from './tables';
 import { loadFonts, type Drawing } from './drawing';
 
@@ -37,6 +37,7 @@ function pageOf(slide: SocialSlide, siteName: string): Promise<Drawing> | Drawin
 	if (slide.kind === 'agenda') return agendaPage(slide, siteName);
 	if (slide.kind === 'versus') return versusPage(slide, siteName);
 	if (slide.kind === 'spotlight') return spotlightPage(slide, siteName);
+	if (slide.kind === 'story-weekend') return weekendStory(slide, siteName);
 	if (slide.kind === 'story-champion') return championStory(slide, siteName);
 	if (slide.kind === 'story-duel') return duelStory(slide, siteName);
 	if (slide.kind === 'story-card') return cardStory(slide, siteName);

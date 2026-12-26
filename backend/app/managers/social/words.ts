@@ -95,6 +95,12 @@ export function daysAfter(day: IsoDate, days: number): IsoDate {
   return date.toISOString().slice(0, 10)
 }
 
+export const dayOfMonth = (day: IsoDate) => Number(day.slice(-2))
+export const monthName = (day: IsoDate) =>
+  new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' }).format(
+    new Date(`${day}T00:00:00Z`)
+  )
+
 /** "Saturday, January 9" */
 export const longDate = (day: IsoDate) =>
   new Intl.DateTimeFormat('en', {

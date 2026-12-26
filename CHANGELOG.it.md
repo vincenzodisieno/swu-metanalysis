@@ -12,6 +12,15 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [2.3.0] - 2026-12-26
+
+### Cambiato
+
+- **metanalysis ora si chiama Starflash**, con un logo nuovo. È lo stesso sito: account, liste e
+  collezione restano dove sono.
+- **Il nuovo indirizzo è starflash.vincenzodisieno.org.** Quello vecchio porta lì, quindi i link
+  già salvati o condivisi funzionano ancora. La prima volta dovrai rifare l'accesso.
+
 ## [2.2.0] - 2026-12-26
 
 ### Aggiunto

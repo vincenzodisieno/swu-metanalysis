@@ -272,7 +272,7 @@ export default class DeckImportManager {
       swudb: {
         metadata: {
           name: leaderLabel && baseLabel ? `${leaderLabel} - ${baseLabel}` : 'Imported list',
-          author: 'metanalysis',
+          author: 'Starflash',
         },
         leader: leaderId ? { id: leaderId, count: 1 } : null,
         base: baseId ? { id: baseId, count: 1 } : null,

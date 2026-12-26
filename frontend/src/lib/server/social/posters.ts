@@ -13,7 +13,9 @@ import {
 	column,
 	CONTENT_WIDTH,
 	corners,
+	DEEP,
 	display,
+	emblem,
 	figure,
 	fitted,
 	MARGIN,
@@ -22,7 +24,6 @@ import {
 	placed,
 	plain,
 	signature,
-	TEAL,
 	type Drawing
 } from './drawing';
 import { leaderPicture } from './pictures';
@@ -172,7 +173,7 @@ export async function spotlightPage(slide: SpotlightSlide, siteName: string): Pr
 
 export function closingPage(slide: ClosingSlide, siteName: string): Drawing {
 	return page(
-		TEAL,
+		DEEP,
 		'#ffffff',
 		placed(
 			MARGIN,
@@ -182,25 +183,18 @@ export function closingPage(slide: ClosingSlide, siteName: string): Drawing {
 			plain(44, slide.text, { width: 780 })
 		),
 		placed(
-			SOCIAL_WIDTH - MARGIN - 3 * CLOSING_BAR - 2 * CLOSING_GAP,
-			SOCIAL_HEIGHT - MARGIN - CLOSING_BARS[2],
-			{ alignItems: 'flex-end', gap: CLOSING_GAP },
-			...CLOSING_BARS.map((height) =>
-				box({
-					width: CLOSING_BAR,
-					height,
-					borderRadius: CLOSING_BAR / 2,
-					backgroundColor: '#ffffff'
-				})
-			)
+			SOCIAL_WIDTH - CLOSING_EMBLEM + 30,
+			SOCIAL_HEIGHT - CLOSING_EMBLEM - 20,
+			{},
+			emblem(CLOSING_EMBLEM)
 		),
 		placed(
 			MARGIN,
-			SOCIAL_HEIGHT - 300,
-			{ width: 430 },
+			SOCIAL_HEIGHT - 310,
+			{ width: 340 },
 			plain(26, 'Unofficial fan project, not affiliated with Lucasfilm or Fantasy Flight Games.')
 		),
-		signature(siteName, '#ffffff', TEAL)
+		signature(siteName, '#ffffff', DEEP)
 	);
 }
 
@@ -219,6 +213,4 @@ const PILL_WIDTH = 460;
 const PILL_HEIGHT = 850;
 const SPOTLIGHT_TEXT = CONTENT_WIDTH - PILL_WIDTH - 40;
 
-const CLOSING_BAR = 120;
-const CLOSING_GAP = 40;
-const CLOSING_BARS = [230, 390, 580];
+const CLOSING_EMBLEM = 700;

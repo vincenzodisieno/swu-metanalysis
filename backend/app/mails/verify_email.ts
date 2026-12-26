@@ -27,7 +27,7 @@ export default class VerifyEmail extends BaseMail {
     super()
 
     const language = siteLanguage(issued.locale)
-    const appName = env.get('MAIL_FROM_NAME', 'metanalysis')
+    const appName = env.get('MAIL_FROM_NAME', 'Starflash')
     const texts = TEXTS[language]
 
     this.subject = texts.subject(appName)

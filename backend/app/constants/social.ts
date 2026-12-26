@@ -36,7 +36,8 @@ export const CURIOSITY_KINDS = [
   'sleeper',
 ] as const
 export type CuriosityKind = (typeof CURIOSITY_KINDS)[number]
-export type StoryKind = 'champion' | CuriosityKind
+/** `weekend` opens the champions of one: it is the cover of their highlight. */
+export type StoryKind = 'weekend' | 'champion' | CuriosityKind
 
 export type SocialKind = FeedKind | StoryKind
 
@@ -217,6 +218,14 @@ export type StoryChampionSlide = Decklist & {
   figures: Figure[]
 }
 
+/** Which weekend the stories after it are about: "19–20", "December". */
+export type StoryWeekendSlide = {
+  kind: 'story-weekend'
+  title: string
+  days: string
+  month: string
+}
+
 /** Two decks, and which one wins when they meet. */
 export type StoryDuelSlide = Omit<VersusSlide, 'kind'> & { kind: 'story-duel'; title: string }
 
@@ -253,7 +262,8 @@ export type FeedSlide =
   | AgendaSlide
   | ClosingSlide
 
-export type StorySlide = StoryChampionSlide | StoryDuelSlide | StoryCardSlide | StoryFactSlide
+export type StorySlide =
+  StoryWeekendSlide | StoryChampionSlide | StoryDuelSlide | StoryCardSlide | StoryFactSlide
 
 export type SocialSlide = FeedSlide | StorySlide
 

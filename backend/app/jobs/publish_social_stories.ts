@@ -1,11 +1,9 @@
 import BaseJob from '#jobs/base_job'
 import type { JobOptions } from '@adonisjs/queue/types'
-import type SocialPost from '#models/social_post'
 import SocialManager from '#managers/social_manager'
 import SocialAccounts from '#managers/social/accounts'
-import { dayAsked, inTransaction, putOut } from '#managers/social/publisher'
+import { dayAsked, inTransaction, putOutAll } from '#managers/social/publisher'
 import { CURIOSITY_SLOTS } from '#constants/social'
-import type { InstagramAccount } from '#services/instagram_service'
 import type { IsoDate } from '#constants/weeks'
 
 type PublishSocialStoriesPayload = {
@@ -31,7 +29,13 @@ export default class PublishSocialStories extends BaseJob<PublishSocialStoriesPa
     if (!account) return { day, written, published: 0, reason: 'no Instagram account connected' }
 
     const waiting = await inTransaction(() => this.#manager.storiesToPublish(day))
-    const refused = await this.publishAll(account, waiting)
+    const refused = await putOutAll(account, waiting, (done) =>
+      this.report({
+        status: 'running',
+        progress: Math.round((done / waiting.length) * 100),
+        message: `story ${done + 1} of ${waiting.length}`,
+      })
+    )
     // The others went out all the same; the run is tried again for the ones left.
     if (refused.length > 0) throw new Error(refused.join('; '))
     return { day, written, published: waiting.length }
@@ -45,23 +49,5 @@ export default class PublishSocialStories extends BaseJob<PublishSocialStoriesPa
     }
     const champions = await this.#manager.prepareChampions(day)
     return champions.length
-  }
-
-  /** Returns what Instagram said of those it did not take. */
-  private async publishAll(account: InstagramAccount, stories: SocialPost[]): Promise<string[]> {
-    const refused: string[] = []
-    for (const [index, story] of stories.entries()) {
-      this.report({
-        status: 'running',
-        progress: Math.round((index / stories.length) * 100),
-        message: `story ${index + 1} of ${stories.length}`,
-      })
-      try {
-        await putOut(account, story)
-      } catch (error) {
-        refused.push(error instanceof Error ? error.message : String(error))
-      }
-    }
-    return refused
   }
 }

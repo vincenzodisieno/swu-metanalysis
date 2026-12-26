@@ -100,7 +100,7 @@ export default class DeckSuggestionManager {
       sideCount: deck.sideCount,
       mainSize,
       swudb: {
-        metadata: { name: `${leader} - ${base}`, author: 'metanalysis' },
+        metadata: { name: `${leader} - ${base}`, author: 'Starflash' },
         leader: leaderId ? { id: leaderId, count: 1 } : null,
         base: baseId ? { id: baseId, count: 1 } : null,
         deck: entries(main),

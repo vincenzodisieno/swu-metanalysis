@@ -53,6 +53,7 @@
 		help={[
 			{ label: m.social_help_week(), note: m.social_help_week_note() },
 			{ label: m.social_help_stories(), note: m.social_help_stories_note() },
+			{ label: m.social_help_highlights(), note: m.social_help_highlights_note() },
 			{ label: m.social_help_hours(), note: m.social_help_hours_note() }
 		]}
 	/>

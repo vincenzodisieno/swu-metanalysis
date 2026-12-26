@@ -27,6 +27,8 @@ const utc = (date: IsoDate): Date => new Date(`${date}T00:00:00Z`)
 
 const iso = (date: Date): IsoDate => date.toISOString().slice(0, 10)
 
+export const today = (): IsoDate => iso(new Date())
+
 /** The Monday of the week the date falls in. */
 export function weekStart(date: IsoDate): IsoDate {
   const at = utc(date)

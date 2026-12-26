@@ -9,7 +9,7 @@ import {
   type InstagramAccount,
 } from '#services/instagram_service'
 import transactionService from '#services/transaction_service'
-import { isIsoDate, type IsoDate } from '#constants/weeks'
+import { isIsoDate, today, type IsoDate } from '#constants/weeks'
 
 /**
  * Puts one post or one story out, once. What happened is written down either way, and a
@@ -26,6 +26,24 @@ export async function putOut(account: InstagramAccount, post: SocialPost): Promi
     await inTransaction(() => manager.markFailed(post.id, reason))
     throw error
   }
+}
+
+/** One after the other. Returns what Instagram said of those it did not take. */
+export async function putOutAll(
+  account: InstagramAccount,
+  posts: SocialPost[],
+  onNext: (done: number) => void
+): Promise<string[]> {
+  const refused: string[] = []
+  for (const [done, post] of posts.entries()) {
+    onNext(done)
+    try {
+      await putOut(account, post)
+    } catch (error) {
+      refused.push(error instanceof Error ? error.message : String(error))
+    }
+  }
+  return refused
 }
 
 async function publish(
@@ -51,7 +69,7 @@ const wentOut = async (account: InstagramAccount, container: string) =>
 /** The day a job was asked about, today when nobody said. */
 export function dayAsked(day: string | undefined): IsoDate {
   const asked = day?.trim()
-  return asked && isIsoDate(asked) ? asked : new Date().toISOString().slice(0, 10)
+  return asked && isIsoDate(asked) ? asked : today()
 }
 
 /** A job runs outside a request, so nothing has opened one; see transaction_service. */

@@ -1,6 +1,7 @@
 import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import encryption from '@adonisjs/core/services/encryption'
+import FillSocialPage from '#jobs/fill_social_page'
 import PublishSocialPosts from '#jobs/publish_social_posts'
 import PublishSocialStories from '#jobs/publish_social_stories'
 import CardTranslation from '#models/card_translation'
@@ -37,6 +38,10 @@ const SATURDAY = '2041-03-02'
 const SUNDAY = '2041-03-03'
 const MONDAY = '2041-03-04'
 const TUESDAY = '2041-03-05'
+/** And years before the game came out, for the days that have to be over. */
+const PAST_MONDAY = '2019-02-25'
+const PAST_SATURDAY = '2019-03-02'
+const PAST_SUNDAY = '2019-03-03'
 const UNPUBLISHED: Deck = { leader: 'Unknown', base: 'Unknown' }
 
 const keeper = () => createUserWithPermission(PERMISSION_SLUGS.SOCIAL_MANAGE)
@@ -64,7 +69,12 @@ const run = (payload: PostsPayload) =>
 const tell = (payload: { day: string; slot?: string }) =>
   perform(new PublishSocialStories(), payload)
 
-async function perform(job: PublishSocialPosts | PublishSocialStories, payload: object) {
+const fill = (payload: { dateFrom?: string; dateTo?: string }) =>
+  perform(new FillSocialPage(), payload)
+
+type SocialJob = PublishSocialPosts | PublishSocialStories | FillSocialPage
+
+async function perform(job: SocialJob, payload: object) {
   Object.defineProperty(job, 'context', { value: { jobId: `social-${Date.now()}` } })
   Object.defineProperty(job, 'payload', { value: payload })
   return job.perform()
@@ -73,7 +83,11 @@ async function perform(job: PublishSocialPosts | PublishSocialStories, payload: 
 const postOf = (day: string, slot: FeedSlot = 'evening') =>
   SocialPost.query().where({ day, slot, place: 'feed' }).firstOrFail()
 
-const storiesOf = (day: string) => SocialPost.query().where({ day, place: 'story' }).orderBy('id')
+/** The one that opens a weekend has tests of its own. */
+const storiesOf = (day: string) =>
+  SocialPost.query().where({ day, place: 'story' }).whereNot('kind', 'weekend').orderBy('id')
+
+const openings = () => SocialPost.query().where('kind', 'weekend').orderBy('id')
 
 async function slidesOf(day: string, slot: FeedSlot = 'evening'): Promise<SocialSlide[]> {
   const post = await postOf(day, slot)
@@ -270,6 +284,28 @@ test.group('Social stories', () => {
     assert.containsSubset(second.figures, [{ value: 'Eternal' }])
   })
 
+  test('one story opens each weekend, before its champions', async ({ assert }) => {
+    await won(SATURDAY, HERA)
+    await tell({ day: SATURDAY })
+    await won(SUNDAY, THRAWN)
+    await tell({ day: SUNDAY })
+
+    const opened = await openings()
+    assert.lengthOf(opened, 1)
+    assert.containsSubset(opened[0].slides, [
+      { kind: 'story-weekend', days: '2–3', month: 'March' },
+    ])
+    const [champion] = await storiesOf(SATURDAY)
+    assert.isBelow(opened[0].id, champion.id)
+  })
+
+  test('a champion of the middle of the week opens no weekend', async ({ assert }) => {
+    await won(TUESDAY, HERA)
+    await tell({ day: TUESDAY })
+    assert.lengthOf(await storiesOf(TUESDAY), 1)
+    assert.lengthOf(await openings(), 0)
+  })
+
   test('the curiosities of a day are about different things', async ({ assert }) => {
     const event = await createEvent('Testland', { date: SATURDAY, players: 32 })
     const champion = await enter(event, HERA, { rank: 1 })
@@ -364,12 +400,12 @@ test.group('Social publishing', (group) => {
     assert,
   }) => {
     await connect(client)
-    await won(SATURDAY, HERA, 90)
-    await won(SATURDAY, THRAWN, 40)
+    await won(TUESDAY, HERA, 90)
+    await won(TUESDAY, THRAWN, 40)
     instagram.refuseOnce('Media could not be fetched')
-    await assert.rejects(() => tell({ day: SATURDAY }), 'Media could not be fetched')
+    await assert.rejects(() => tell({ day: TUESDAY }), 'Media could not be fetched')
 
-    const [first, second] = await storiesOf(SATURDAY)
+    const [first, second] = await storiesOf(TUESDAY)
     assert.equal(first.state, 'failed')
     assert.equal(second.state, 'published')
     const story = instagram.calls.find((call) => call.body?.media_type === 'STORIES')
@@ -377,8 +413,45 @@ test.group('Social publishing', (group) => {
     assert.isUndefined(story!.body!.caption)
 
     // Tried again, only the one left behind goes out.
-    assert.containsSubset(await tell({ day: SATURDAY }), { written: 0, published: 1 })
+    assert.containsSubset(await tell({ day: TUESDAY }), { written: 0, published: 1 })
     assert.lengthOf(instagram.published(), 2)
+  })
+
+  test('a weekend that is over goes out in one go: its posts, then its champions', async ({
+    client,
+    assert,
+  }) => {
+    await connect(client)
+    await won(PAST_SATURDAY, HERA, 90)
+    await won(PAST_SUNDAY, THRAWN, 40)
+    // Written while nobody had connected an account: it lasts a day, so it stays at home.
+    await tell({ day: PAST_SATURDAY, slot: 'morning' })
+
+    const told = await fill({ dateFrom: PAST_SATURDAY, dateTo: PAST_SUNDAY })
+    assert.containsSubset(told, { posts: 2, stories: 3, published: 5 })
+    const kinds = await SocialPost.query()
+      .where('state', 'published')
+      .orderBy('publishedAt')
+      .orderBy('id')
+    assert.deepEqual(
+      kinds.map((post) => post.kind),
+      ['winners', 'winners', 'weekend', 'champion', 'champion']
+    )
+
+    assert.containsSubset(await fill({ dateFrom: PAST_SATURDAY, dateTo: PAST_SUNDAY }), {
+      published: 0,
+    })
+    assert.lengthOf(instagram.published(), 5)
+  })
+
+  test('only days that are over, and a week at most', async ({ assert }) => {
+    const today = new Date().toISOString().slice(0, 10)
+    await assert.rejects(() => fill({ dateFrom: today }), /days that are over/)
+    await assert.rejects(
+      () => fill({ dateFrom: PAST_MONDAY, dateTo: '2019-03-10' }),
+      /Between one and 7 days/
+    )
+    await assert.rejects(() => fill({}), /Say which days/)
   })
 
   test('champions of days ago stay at home when an account is connected late', async ({

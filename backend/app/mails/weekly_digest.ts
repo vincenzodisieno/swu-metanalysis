@@ -34,7 +34,7 @@ export default class WeeklyDigest extends BaseMail {
     const texts = TEXTS[language]
     const weekend = longDate(digest.weekend, language)
 
-    this.subject = texts.subject(weekend, env.get('MAIL_FROM_NAME', 'metanalysis'))
+    this.subject = texts.subject(weekend, env.get('MAIL_FROM_NAME', 'Starflash'))
     this.#content = {
       language,
       heading: texts.heading(weekend),

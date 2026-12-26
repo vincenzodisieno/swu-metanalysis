@@ -4,7 +4,7 @@ import { DateTime } from 'luxon'
 import SocialPost from '#models/social_post'
 import SocialAccounts from '#managers/social/accounts'
 import SocialComposer from '#managers/social/composer'
-import type { Composed } from '#managers/social/words'
+import { daysAfter, type Composed } from '#managers/social/words'
 import { siteUrl } from '#services/site_url'
 import transactionService from '#services/transaction_service'
 import { answerSocialPostValidator, composeSocialPostValidator } from '#validators/social'
@@ -17,6 +17,7 @@ import {
   type SocialPlace,
   type SocialSlide,
   type SocialState,
+  type StoryKind,
 } from '#constants/social'
 import { isIsoDate, type IsoDate } from '#constants/weeks'
 
@@ -87,9 +88,16 @@ export default class SocialManager {
     }
   }
 
-  /** A story for every champion who has none yet. */
-  async prepareChampions(day: IsoDate): Promise<SocialPost[]> {
-    const composed = await this.composer.championStories(day, await this.toldBy('story', day))
+  /**
+   * A story for every champion who has none yet, and one that opens their weekend. The days
+   * before are asked again unless told otherwise, because melee fills in late.
+   */
+  async prepareChampions(
+    day: IsoDate,
+    since: IsoDate = daysAfter(day, -DAYS_CAUGHT_UP)
+  ): Promise<SocialPost[]> {
+    const told = await this.toldBy('story', day)
+    const composed = await this.composer.championStories(since, day, told)
     const stories: SocialPost[] = []
     for (const story of composed) {
       const [slot] = story.subjects
@@ -115,21 +123,34 @@ export default class SocialManager {
   }
 
   /**
-   * What still has to go out, in the order it was written and within what a day allows.
-   * Older than yesterday it is no longer news: an account connected today does not put out
-   * the champions of a month.
+   * Older than yesterday a story is no longer news: an account connected today does not put
+   * out the champions of a month.
    */
-  async storiesToPublish(day: IsoDate): Promise<SocialPost[]> {
+  storiesToPublish(day: IsoDate): Promise<SocialPost[]> {
+    return this.waitingStories(daysAfter(day, -1), day)
+  }
+
+  /** The champions of days that are over, each weekend after the story that opens it. */
+  championsToPublish(from: IsoDate, to: IsoDate): Promise<SocialPost[]> {
+    return this.waitingStories(from, to, ['weekend', 'champion'])
+  }
+
+  /** What still has to go out, in the order it was written and within what a day allows. */
+  private async waitingStories(
+    from: IsoDate,
+    to: IsoDate,
+    kinds?: StoryKind[]
+  ): Promise<SocialPost[]> {
     const out = await this.at('story')
       .where('state', 'published')
       .where('publishedAt', '>', DateTime.now().minus({ hours: 24 }).toSQL())
     const room = STORIES_A_DAY - out.length
     if (room <= 0) return []
 
-    const yesterday = DateTime.fromISO(day).minus({ days: 1 }).toISODate()!
     return this.at('story')
       .whereIn('state', ['ready', 'failed'])
-      .whereBetween('day', [yesterday, day])
+      .whereBetween('day', [from, to])
+      .if(kinds, (query) => query.whereIn('kind', kinds!))
       .orderBy('id')
       .limit(room)
   }
@@ -238,6 +259,7 @@ const summaryOf = (post: SocialPost): SocialPostSummary => ({
 function aboutOf(slide: SocialSlide): string | null {
   if (slide.kind === 'story-champion') return slide.player
   if (slide.kind === 'story-card') return slide.name
+  if (slide.kind === 'story-weekend') return `${slide.month} ${slide.days}`
   if (slide.kind === 'story-fact' || slide.kind === 'story-duel') return slide.title
   return null
 }
@@ -245,3 +267,4 @@ function aboutOf(slide: SocialSlide): string | null {
 const POSTS_SHOWN = 30
 const STORIES_SHOWN = 60
 const REMEMBERED_DAYS = 28
+const DAYS_CAUGHT_UP = 3

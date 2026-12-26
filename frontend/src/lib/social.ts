@@ -18,6 +18,7 @@ export const SOCIAL_KIND_LABELS: Record<SocialKind, () => string> = {
 	countries: m.social_kind_countries,
 	spotlight: m.social_kind_spotlight,
 	calendar: m.social_kind_calendar,
+	weekend: m.social_kind_weekend,
 	champion: m.social_kind_champion,
 	duel: m.social_kind_duel,
 	card: m.social_kind_card,

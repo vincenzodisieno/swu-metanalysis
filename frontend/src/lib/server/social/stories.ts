@@ -5,7 +5,8 @@ import {
 	type StoryCardSlide,
 	type StoryChampionSlide,
 	type StoryDuelSlide,
-	type StoryFactSlide
+	type StoryFactSlide,
+	type StoryWeekendSlide
 } from '$shared/social';
 import {
 	aspectColours,
@@ -14,7 +15,9 @@ import {
 	CONTENT_WIDTH,
 	corners,
 	DARK,
+	DEEP,
 	display,
+	emblem,
 	figure,
 	fitted,
 	MARGIN,
@@ -86,6 +89,36 @@ async function championAlone(slide: StoryChampionSlide, siteName: string): Promi
 			box({ gap: 56, marginTop: 24 }, ...[deck, ...slide.figures].map((entry) => figure(entry, 62)))
 		),
 		storySignature(siteName, ink, ground)
+	);
+}
+
+/**
+ * Opens the champions of a weekend. All of it is in the middle, because it is also the cover
+ * of their highlight, which Instagram cuts to a circle there.
+ */
+export function weekendStory(slide: StoryWeekendSlide, siteName: string): Drawing {
+	const centred = { width: SOCIAL_WIDTH, justifyContent: 'center' };
+	return storyPage(
+		DEEP,
+		'#ffffff',
+		placed(
+			0,
+			WEEKEND_TOP,
+			{ flexDirection: 'column', width: SOCIAL_WIDTH, gap: 24 },
+			plain(56, slide.title, { ...centred, fontWeight: 700 }),
+			display(fitted(slide.days, CONTENT_WIDTH, 340, 200), slide.days, {
+				...centred,
+				letterSpacing: -8
+			}),
+			display(fitted(slide.month, CONTENT_WIDTH, 130, 70), slide.month, centred)
+		),
+		placed(
+			(SOCIAL_WIDTH - WEEKEND_EMBLEM) / 2,
+			WEEKEND_TOP - WEEKEND_EMBLEM,
+			{},
+			emblem(WEEKEND_EMBLEM)
+		),
+		storySignature(siteName, '#ffffff', DEEP)
 	);
 }
 
@@ -265,6 +298,9 @@ const HEAD_BOTTOM = 790;
 
 const POSTER_ART = 1080;
 const POSTER_TOP = 980;
+
+const WEEKEND_TOP = 1010;
+const WEEKEND_EMBLEM = 760;
 
 const DUEL_MIDDLE = 850;
 const DUEL_BAND = 170;

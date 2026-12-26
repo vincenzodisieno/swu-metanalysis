@@ -23,8 +23,8 @@ export default class SocialComposer {
     return inEnglish(() => this.firstPost(day, slot, told))
   }
 
-  championStories(day: IsoDate, told: ReadonlySet<string>): Promise<Composed[]> {
-    return inEnglish(() => this.stories.champions(day, told))
+  championStories(from: IsoDate, to: IsoDate, told: ReadonlySet<string>): Promise<Composed[]> {
+    return inEnglish(() => this.stories.champions(from, to, told))
   }
 
   curiosity(

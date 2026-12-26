@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { SOCIAL_HEIGHT, SOCIAL_WIDTH, STORY_HEIGHT, type Figure } from '$shared/social';
+import emblemFile from '$lib/assets/emblem.svg?raw';
+import flatLogoFile from '$lib/assets/logo-flat.svg?raw';
 
 /** What satori lays out: the objects React would have made, written by hand. */
 export type Drawing = { type: string; props: Record<string, unknown> };
@@ -94,28 +96,18 @@ function signedAt(top: number, siteName: string, ink: string, ground: string): D
 	);
 }
 
-/** Drawn with the page's two colours, so that it sits on every aspect. */
+/** The logo in the page's two colours, so that it sits on every aspect. */
 const logo = (side: number, ink: string, ground: string) =>
-	box(
-		{
-			width: side,
-			height: side,
-			borderRadius: side / 4,
-			backgroundColor: ink,
-			alignItems: 'flex-end',
-			justifyContent: 'center',
-			gap: side * 0.094,
-			paddingBottom: side * 0.21
-		},
-		...LOGO_BARS.map((height) =>
-			box({
-				width: side * 0.125,
-				height: side * height,
-				borderRadius: side / 16,
-				backgroundColor: ground
-			})
-		)
+	picture(
+		inlined(flatLogoFile.replaceAll(LOGO_TILE, ink).replaceAll(LOGO_MARK, ground)),
+		side,
+		side
 	);
+
+/** The logo's drawing alone, lit: made for `DEEP`, the colour behind it in the logo. */
+export const emblem = (side: number) => picture(inlined(emblemFile), side, side);
+
+const inlined = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
 
 export const titled = (title: string, note: string): Drawing =>
 	placed(
@@ -181,7 +173,9 @@ export const CONTENT_WIDTH = SOCIAL_WIDTH - 2 * MARGIN;
 export const STORY_TOP = 250;
 export const STORY_BOTTOM = 1700;
 const LOGO_SIDE = 54;
-const LOGO_BARS = [0.22, 0.375, 0.56];
+/** The two colours `logo-flat.svg` is drawn in. */
+const LOGO_TILE = '#00868c';
+const LOGO_MARK = '#f7fdfd';
 
 /** The site's dark theme, as flat colours: neither satori nor resvg reads `oklch`. */
 export const DARK = {
@@ -195,6 +189,8 @@ export const DARK = {
 
 /** The logo's teal, deep enough to be written on. */
 export const TEAL = '#0b6a74';
+/** What the logo shines on. */
+export const DEEP = '#061519';
 
 const ASPECT_COLOURS: Record<string, { ground: string; ink: string }> = {
 	Vigilance: { ground: '#2355c5', ink: '#ffffff' },

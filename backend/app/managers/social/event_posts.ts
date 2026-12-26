@@ -21,7 +21,7 @@ import {
   type Composed,
 } from '#managers/social/words'
 import type { AgendaSlide, ChoicesSlide, FeedSlide, SocialDeck } from '#constants/social'
-import { previousWeek, weekEnd, weekStart, type IsoDate } from '#constants/weeks'
+import { previousWeek, today, weekEnd, weekStart, type IsoDate } from '#constants/weeks'
 
 /** The posts about tournaments: who won them, with what, and where the next ones are. */
 export default class EventPosts {
@@ -201,8 +201,11 @@ export default class EventPosts {
 
   /** The weekend ahead or, when nothing is on, the next days somebody plays. */
   async calendar(day: IsoDate): Promise<Composed | null> {
-    const upcoming = new UpcomingManager()
     const sunday = weekEnd(day)
+    // Nobody can go to a weekend that is over.
+    if (sunday < today()) return null
+
+    const upcoming = new UpcomingManager()
     const weekend = await upcoming.announcedBetween(daysAfter(day, 1), sunday)
     const events =
       weekend.length > 0

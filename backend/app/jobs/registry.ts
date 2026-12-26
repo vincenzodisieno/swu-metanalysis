@@ -8,6 +8,7 @@ import ImportUpcomingTournaments from '#jobs/import_upcoming_tournaments'
 import AnnounceWeeklyReport from '#jobs/announce_weekly_report'
 import SendSiteReport from '#jobs/send_site_report'
 import SendWeeklyDigest from '#jobs/send_weekly_digest'
+import FillSocialPage from '#jobs/fill_social_page'
 import PublishSocialPosts from '#jobs/publish_social_posts'
 import PublishSocialStories from '#jobs/publish_social_stories'
 import VerifyDecklists from '#jobs/verify_decklists'
@@ -259,6 +260,19 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         label: 'Curiosity',
         type: 'text',
         hint: 'Optional. "morning", "afternoon" or "night" writes a curiosity instead of the champions.',
+      },
+    ],
+  },
+  {
+    key: 'social-fill',
+    label: 'Fill the Instagram page',
+    job: FillSocialPage,
+    fields: [
+      {
+        name: 'dateRange',
+        label: 'Days',
+        type: 'daterange',
+        hint: 'Days that are over, seven at most. Publishes their posts and the story of every champion, from the oldest. Nothing is ever published twice.',
       },
     ],
   },

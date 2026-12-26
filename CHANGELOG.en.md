@@ -6,6 +6,15 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.3.0] - 2026-12-26
+
+### Changed
+
+- **metanalysis is now called Starflash**, with a new logo. It is the same site: accounts,
+  lists and collection are where you left them.
+- **The new address is starflash.vincenzodisieno.org.** The old one takes you there, so links
+  you saved or shared still work. The first time you will have to sign in again.
+
 ## [2.2.0] - 2026-12-26
 
 ### Added

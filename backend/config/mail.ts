@@ -13,7 +13,7 @@ const mailConfig = defineConfig({
 
   from: {
     address: env.get('MAIL_FROM_ADDRESS', 'no-reply@localhost'),
-    name: env.get('MAIL_FROM_NAME', 'metanalysis'),
+    name: env.get('MAIL_FROM_NAME', 'Starflash'),
   },
 
   mailers: {

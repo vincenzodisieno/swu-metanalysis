@@ -1,4 +1,4 @@
-# Guida a metanalysis
+# Guida a Starflash
 
 Come si legge ogni pagina e cosa significano i numeri.
 
@@ -16,7 +16,7 @@ pagina *Metodo*.
 
 ## Cos'è
 
-metanalysis raccoglie i risultati dei tornei di Star Wars: Unlimited da
+Starflash raccoglie i risultati dei tornei di Star Wars: Unlimited da
 swu-competitivehub e melee.gg, li incrocia con il catalogo ufficiale delle carte e
 risponde a tre domande: **cosa si gioca**, **cosa vince** e **se il tuo mazzo va
 bene per il torneo a cui stai per iscriverti**.
@@ -1685,6 +1685,16 @@ aggiornati o *Saltarlo*. Le storie escono appena scritte. I tornei americani del
 ancora in corso alle 23:15 e finiscono nel post dopo. Instagram accetta un numero limitato di
 uscite al giorno: se i vincitori sono di più, le ultime storie aspettano il giro dopo, e i post
 escono comunque.
+
+**Le raccolte in evidenza.** Le storie durano un giorno, ma si possono tenere sul profilo in una
+raccolta per weekend. Prima dei vincitori esce una storia con le date, che fa da copertina. Le
+raccolte si creano solo dall'app di Instagram: dal profilo, *Nuovo*, poi dall'archivio quella
+storia e i vincitori che la seguono, e come nome il weekend.
+
+**Partire con una pagina già piena.** Il job *Fill the Instagram page* pubblica in una volta
+fino a sette giorni già passati: i post di quei giorni, dal più vecchio, e le storie di tutti i
+vincitori. Non pubblica le curiosità né *Dove si gioca*, che parlerebbe di un weekend finito, e
+non pubblica niente due volte.
 
 **Senza un account collegato non esce niente da solo.** Post e storie si scrivono lo stesso:
 con *Prendi le immagini* e *Copia il testo* si pubblicano a mano, e *L'ho pubblicato io* evita

@@ -10,6 +10,13 @@ results from swu-competitivehub.com / melee.gg, persists tournaments → entries
 against the publisher's own card catalog, and ranks deck archetypes (leader + base) by
 a combined meta-share / win-rate score.
 
+**The site is called Starflash** (`app_name` in the message catalogs, `MAIL_FROM_NAME` for the
+mails) since 2.3.0. Everything nobody sees keeps the old name, `metanalysis`: the repository,
+the database, the stack, the images, the browser's storage keys. The logo is three files in
+`frontend/src/lib/assets/`: `logo.svg` for the site and the browser tab (made for small sizes),
+`emblem.svg` for the large lit drawing on the Instagram pictures, and `logo-flat.svg`, whose two
+flat colours those pictures replace with their own to sign themselves.
+
 `README.md` is the project's front page for whoever opens the public copy (see
 "The public copy" below): what the site does, how the numbers work, the
 architecture. Keep it true when one of those changes. `frontend/README.md` is
@@ -250,6 +257,9 @@ stays visible to everybody and opens `AccountPopover` when nobody is signed in.
   again* gives the post a new key. **A new subject** is an entry in `FEED_KINDS` or
   `CURIOSITY_KINDS`, the method that writes it and its label in `frontend/src/lib/social.ts`.
   - Everything is composed in English whatever the reader's language (`inEnglish`).
+  - `FillSocialPage` puts out up to seven days that are over, for a page that has just been
+    opened. Highlights cannot be made through the API: `weekend` stories open each weekend's
+    champions so that whoever runs the page has a cover for theirs.
   - Champions get a story each, any format; curiosities take the kind left alone the longest.
     Instagram takes fifty publications a day, stories included, so `STORIES_A_DAY` stops short
     of it, and a story older than yesterday stays home.

@@ -4,11 +4,16 @@ import { sleepersOf } from '#managers/social/meta_posts'
 import {
   byShare,
   count,
+  dayOfMonth,
   daysAfter,
   deckName,
+  monthName,
   percent,
+  SATURDAY,
   shortName,
   socialDeck,
+  SUNDAY,
+  weekdayOf,
   type Composed,
 } from '#managers/social/words'
 import {
@@ -18,21 +23,26 @@ import {
   type StoryKind,
   type StorySlide,
 } from '#constants/social'
-import { previousWeek, weekEnd, weekStart, type IsoDate } from '#constants/weeks'
+import { previousWeek, today, weekEnd, weekendOf, weekStart, type IsoDate } from '#constants/weeks'
 
 /** One screen each: a champion with their list, or one thing worth knowing. */
 export default class Stories {
   constructor(private sources: SocialSources) {}
 
   /**
-   * A story for everybody who won an event in the last days and has not had one, from the
-   * biggest event down. The days before are asked again because melee fills in late.
+   * A story for everybody who won an event in those days and has not had one, from the
+   * biggest event down, after the one that opens their weekend.
    */
-  async champions(day: IsoDate, told: ReadonlySet<string>): Promise<Composed[]> {
-    const winners = await this.sources.championsBetween(daysAfter(day, -DAYS_CAUGHT_UP), day)
+  async champions(from: IsoDate, to: IsoDate, told: ReadonlySet<string>): Promise<Composed[]> {
+    const finishers = await this.sources.championsBetween(from, to)
+    const winners = finishers.filter((winner) => hasDeck(winner) && !told.has(entryKey(winner)))
+    const weeks = [...new Set(winners.map((winner) => weekStart(winner.date)))].sort()
+
     const stories: Composed[] = []
-    for (const winner of winners) {
-      if (hasDeck(winner) && !told.has(entryKey(winner))) stories.push(await this.champion(winner))
+    for (const week of weeks) {
+      const ofWeek = winners.filter((winner) => weekStart(winner.date) === week)
+      if (ofWeek.some(wonAtTheWeekend) && !told.has(weekendKey(week))) stories.push(opening(week))
+      for (const winner of ofWeek) stories.push(await this.champion(winner))
     }
     return stories
   }
@@ -130,7 +140,7 @@ export default class Stories {
 
   /** What went up in price. The market is only known as it is today, so no other day has one. */
   private async price(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
-    if (day !== new Date().toISOString().slice(0, 10)) return null
+    if (day !== today()) return null
 
     const { filters } = await this.sources.scopeOn(day)
     const { risers, priceWindowDays } = await this.sources.meta.getCardHighlights(
@@ -236,6 +246,20 @@ function longestSilentFirst(recent: SocialKind[]): CuriosityKind[] {
   return [...CURIOSITY_KINDS].sort((a, b) => silence(b) - silence(a))
 }
 
+const wonAtTheWeekend = ({ date }: Finisher) => [SATURDAY, SUNDAY].includes(weekdayOf(date))
+
+function opening(week: IsoDate): Composed {
+  const saturday = weekendOf(week)
+  const sunday = weekEnd(week)
+  const months = [...new Set([monthName(saturday), monthName(sunday)])]
+  return storyOf('weekend', weekendKey(week), {
+    kind: 'story-weekend',
+    title: 'The champions of',
+    days: `${dayOfMonth(saturday)}–${dayOfMonth(sunday)}`,
+    month: months.join(' and '),
+  })
+}
+
 const storyOf = (kind: StoryKind, subject: string, slide: StorySlide): Composed => ({
   kind,
   slides: [slide],
@@ -251,9 +275,9 @@ function isUnbeaten(record: string | null): boolean {
 
 /** The same two decks are one duel, whoever is named first. */
 const duelKey = (one: string, other: string) => `duel:${[one, other].sort().join('|')}`
+const weekendKey = (week: IsoDate) => `weekend:${week}`
 const unbeatenKey = (finisher: Finisher) => `unbeaten:${finisher.entryId}`
 
-const DAYS_CAUGHT_UP = 3
 const POPULAR = 12
 const LOPSIDED = 58
 const CARDS_TO_PICK_FROM = 25

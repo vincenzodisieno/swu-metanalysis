@@ -21,7 +21,7 @@ export default class ResetPassword extends BaseMail {
     const language = siteLanguage(issued.locale)
     const texts = TEXTS[language]
 
-    this.subject = texts.subject(env.get('MAIL_FROM_NAME', 'metanalysis'))
+    this.subject = texts.subject(env.get('MAIL_FROM_NAME', 'Starflash'))
     this.#content = {
       language,
       heading: texts.heading,

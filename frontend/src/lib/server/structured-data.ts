@@ -11,6 +11,8 @@
  * Built on the server so it ships with the document, and typed as a plain
  * object so it survives being serialised into `data`.
  */
+import { m } from '$lib/paraglide/messages';
+
 export type JsonLd = Record<string, unknown>;
 
 export function organization(origin: string, name: string): JsonLd {
@@ -41,7 +43,7 @@ export function dataset(origin: string, path: string, name: string, description:
 		description: description,
 		url: `${origin}${path}`,
 		isAccessibleForFree: true,
-		creator: { '@type': 'Organization', name: 'metanalysis', url: origin }
+		creator: { '@type': 'Organization', name: m.app_name(), url: origin }
 	};
 }
 
