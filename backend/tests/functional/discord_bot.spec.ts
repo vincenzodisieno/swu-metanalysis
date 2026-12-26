@@ -98,6 +98,7 @@ test.group('Discord bot', (group) => {
 
     const matchup = await ask('en-GB', 'matchup', 'hera', 'thrawn')
     assert.include(matchup.description, '**100.0%** win rate for the first deck: 1-0')
+    assert.match(matchup.description, /Overall it wins [\d.]+%: .* is about [\d.]+%/)
 
     const unknown = await ask('it', 'deck', 'Jar Jar Binks')
     assert.equal(unknown.title, 'Mazzo non trovato')

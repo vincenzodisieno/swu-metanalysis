@@ -140,9 +140,12 @@
 			note: m.matchups_help_read_note(),
 			topic: 'matchups' as const
 		},
-		{ label: m.matchups_expected(), note: m.matchups_expected_note(), topic: 'win' as const },
 		{ label: m.matchups_help_pale(), note: m.matchups_help_pale_note() },
-		{ label: m.matchups_help_expected(), note: m.matchups_help_expected_note() },
+		{
+			label: m.matchups_help_expected(),
+			note: m.matchups_help_expected_note(),
+			topic: 'win' as const
+		},
 		{ label: m.matchups_help_mirror(), note: m.matchups_help_mirror_note() }
 	]);
 

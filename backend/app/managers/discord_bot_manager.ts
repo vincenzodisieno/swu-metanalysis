@@ -110,7 +110,7 @@ export default class DiscordBotManager {
     }
     return embed(title, deckUrl(deck, language), [
       texts.record(percent(met.winPercentage), recordOf(met), met.matches),
-      texts.expected(percent(met.expected)),
+      texts.estimate(percent(deck.winPercentage), percent(met.expected)),
       '',
       texts.scope(set),
     ])
@@ -203,7 +203,8 @@ const TEXTS = {
     worst: 'I matchup peggiori',
     record: (wins: string, record: string, matches: number) =>
       `**${wins}** di vittorie per il primo mazzo: ${record} su ${matches} incontri`,
-    expected: (rate: string) => `Con così tanti incontri, ci si può aspettare circa il ${rate}`,
+    estimate: (usual: string, rate: string) =>
+      `In generale vince il ${usual}: mettendo insieme i due dati, la stima per questo scontro è circa il ${rate}`,
     neverMet: 'Nei tornei registrati non si sono mai incontrati.',
     unknownTitle: 'Mazzo non trovato',
     unknownDeck: (asked: string) =>
@@ -222,7 +223,8 @@ const TEXTS = {
     worst: 'Worst matchups',
     record: (wins: string, record: string, matches: number) =>
       `**${wins}** win rate for the first deck: ${record} over ${matches} matches`,
-    expected: (rate: string) => `With this many matches, about ${rate} is what to expect`,
+    estimate: (usual: string, rate: string) =>
+      `Overall it wins ${usual}: putting the two together, the estimate for this matchup is about ${rate}`,
     neverMet: 'They have never met in the tournaments on record.',
     unknownTitle: 'Deck not found',
     unknownDeck: (asked: string) =>

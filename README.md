@@ -18,7 +18,8 @@ Unofficial fan project, not affiliated with Lucasfilm or Fantasy Flight Games.
 - **Meta table and matchup matrix**: every archetype (leader + base) ranked by meta
   share and by a win rate weighted against the field, with confidence intervals,
   and how many times as often as any deck it makes each event's real cut (top cut,
-  or day 2). Matchups are coloured by what to expect, not by what two matches said.
+  or day 2). Matchups show the recorded rate, and their colour fades when few
+  matches are behind it.
 - **Explore**: a pivot over every registered deck. Any two of deck, leader, base,
   card, opponent, player, week, country, organizer, event size and more against any
   figure, with a chart over time and a CSV.

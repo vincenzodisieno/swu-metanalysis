@@ -405,22 +405,24 @@ Da qui la proprietà che rende la matrice controllabile a occhio: **le due metà
 si rispecchiano**. Se A batte B al 60%, la cella di B contro A dice 40%. Se non
 tornano, è la cella a essere sospetta, non il lettore.
 
-La casella mostra di partenza l'**attesa**, che è lo stesso `matchup(A contro B)`
-delle vittorie sul meta: il rendimento smussato del mazzo in riga più lo scarto
-dello scontro diretto, ridotto in proporzione ai match su cui si regge. Un 2-0
-sposta quindi l'attesa di poco, e un avversario mai incontrato la lascia al
-rendimento solito del mazzo. I match vinti e le partite vinte così come sono
-registrati si scelgono sopra la tabella.
+La casella mostra di partenza i **match vinti così come sono registrati**, perché chi si
+prepara deve vedere contro chi perde davvero. Sopra la tabella si possono scegliere le
+partite vinte e l'**attesa**, che è lo stesso `matchup(A contro B)` delle vittorie sul
+meta: il rendimento smussato del mazzo in riga più lo scarto dello scontro diretto, ridotto
+in proporzione ai match su cui si regge. Un 2-0 sposta quindi l'attesa di poco, e un
+avversario mai incontrato la lascia al rendimento solito del mazzo. È il numero giusto per
+stimare un torneo intero, ma con pochi match fa sembrare quasi pari anche uno scontro perso:
+per questo non è quello di partenza.
 
-Il **colore si legge sempre sull'attesa**, qualunque numero sia scritto nella
-casella. Colorando la percentuale registrata, le caselle più accese della matrice
-erano quelle con due match; così invece una casella è accesa solo quando lo scontro
-è netto *e* provato, e non serve una soglia che la spenga.
+Il **colore segue il numero scritto nella casella**. Per i dati registrati la sua forza
+cresce con i match giocati, fino a una soglia oltre la quale è pieno: senza questo freno le
+caselle più accese della matrice sarebbero quelle con due match. L'attesa il freno ce l'ha
+già dentro, e si colora per quello che è.
 
 Nella vista *Un mazzo* e nella scheda di un mazzo la stessa informazione compare come
-**elenco**, e anche i migliori e i peggiori sono ordinati per attesa: ordinando per
-percentuale registrata, un 2-0 contro un mazzo di frontiera starebbe sopra ogni
-matchup su cui si può davvero decidere qualcosa.
+**elenco**. I migliori e i peggiori sono ordinati per percentuale registrata, ma prima
+vengono gli scontri giocati abbastanza da contare: altrimenti un 2-0 contro un mazzo di
+frontiera starebbe sopra ogni matchup su cui si può davvero decidere qualcosa.
 
 ---
 
