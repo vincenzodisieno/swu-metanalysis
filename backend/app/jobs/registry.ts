@@ -8,9 +8,11 @@ import ImportUpcomingTournaments from '#jobs/import_upcoming_tournaments'
 import AnnounceWeeklyReport from '#jobs/announce_weekly_report'
 import SendSiteReport from '#jobs/send_site_report'
 import SendWeeklyDigest from '#jobs/send_weekly_digest'
+import PublishSocialPosts from '#jobs/publish_social_posts'
+import PublishSocialStories from '#jobs/publish_social_stories'
 import VerifyDecklists from '#jobs/verify_decklists'
 import TrackMeleeTournament from '#jobs/track_melee_tournament'
-import { IMPORT_MELEE_KEY } from '#constants/jobs'
+import { IMPORT_MELEE_KEY, SOCIAL_POSTS_KEY, SOCIAL_STORIES_KEY } from '#constants/jobs'
 
 export type JobFieldType = 'text' | 'date' | 'daterange'
 
@@ -213,6 +215,50 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         label: 'Week',
         type: 'date',
         hint: 'Optional. Any day inside the week to write about. Defaults to the week that just closed. Nobody is written to twice about one week.',
+      },
+    ],
+  },
+  {
+    key: SOCIAL_POSTS_KEY,
+    label: 'Instagram posts of the day',
+    job: PublishSocialPosts,
+    fields: [
+      {
+        name: 'day',
+        label: 'Day',
+        type: 'date',
+        hint: 'Optional. The day the posts are about. Defaults to today. Nothing is ever published twice.',
+      },
+      {
+        name: 'slot',
+        label: 'Hour',
+        type: 'text',
+        hint: 'Optional. "midday" or "evening". Both without it.',
+      },
+      {
+        name: 'publish',
+        label: 'Publish',
+        type: 'text',
+        hint: 'Optional. "no" writes the posts without publishing them.',
+      },
+    ],
+  },
+  {
+    key: SOCIAL_STORIES_KEY,
+    label: 'Instagram stories',
+    job: PublishSocialStories,
+    fields: [
+      {
+        name: 'day',
+        label: 'Day',
+        type: 'date',
+        hint: 'Optional. Defaults to today. Tells the champions of the last three days who have no story yet.',
+      },
+      {
+        name: 'slot',
+        label: 'Curiosity',
+        type: 'text',
+        hint: 'Optional. "morning", "afternoon" or "night" writes a curiosity instead of the champions.',
       },
     ],
   },

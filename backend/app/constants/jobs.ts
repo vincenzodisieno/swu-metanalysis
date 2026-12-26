@@ -24,3 +24,7 @@ export type JobName = (typeof JOB_NAMES)[number]
  * registry half-initialised at boot. This file imports nothing.
  */
 export const IMPORT_MELEE_KEY = 'import-melee'
+
+/** Shared with the page that publishes a post by hand. */
+export const SOCIAL_POSTS_KEY = 'social-posts'
+export const SOCIAL_STORIES_KEY = 'social-stories'

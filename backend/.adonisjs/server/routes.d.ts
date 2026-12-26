@@ -134,6 +134,13 @@ export type ScannedRoutes = {
     'feedback.feedback.received': { paramsTuple?: []; params?: {} }
     'feedback.feedback.answer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'feedback.feedback.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'social.social.slides': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
+    'social.social.index': { paramsTuple?: []; params?: {} }
+    'social.social.rewrite': { paramsTuple?: []; params?: {} }
+    'social.social.answer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'social.social.publish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'social.social.connect': { paramsTuple?: []; params?: {} }
+    'social.social.disconnect': { paramsTuple?: []; params?: {} }
     'following.following.index': { paramsTuple?: []; params?: {} }
     'following.following.choices': { paramsTuple?: []; params?: {} }
     'following.following.claim_player': { paramsTuple?: []; params?: {} }
@@ -259,6 +266,8 @@ export type ScannedRoutes = {
     'wishlist.wishlist.goal_missing': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'feedback.feedback.index': { paramsTuple?: []; params?: {} }
     'feedback.feedback.received': { paramsTuple?: []; params?: {} }
+    'social.social.slides': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
+    'social.social.index': { paramsTuple?: []; params?: {} }
     'following.following.index': { paramsTuple?: []; params?: {} }
     'following.following.choices': { paramsTuple?: []; params?: {} }
     'saved_decks.decks.index': { paramsTuple?: []; params?: {} }
@@ -363,6 +372,8 @@ export type ScannedRoutes = {
     'wishlist.wishlist.goal_missing': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'feedback.feedback.index': { paramsTuple?: []; params?: {} }
     'feedback.feedback.received': { paramsTuple?: []; params?: {} }
+    'social.social.slides': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
+    'social.social.index': { paramsTuple?: []; params?: {} }
     'following.following.index': { paramsTuple?: []; params?: {} }
     'following.following.choices': { paramsTuple?: []; params?: {} }
     'saved_decks.decks.index': { paramsTuple?: []; params?: {} }
@@ -408,6 +419,8 @@ export type ScannedRoutes = {
     'wishlist.wishlist.add_many': { paramsTuple?: []; params?: {} }
     'wishlist.wishlist.store_goal': { paramsTuple?: []; params?: {} }
     'feedback.feedback.store': { paramsTuple?: []; params?: {} }
+    'social.social.rewrite': { paramsTuple?: []; params?: {} }
+    'social.social.publish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'weekly_mail.following.unsubscribe': { paramsTuple?: []; params?: {} }
     'saved_decks.decks.store': { paramsTuple?: []; params?: {} }
     'saved_decks.decks.share': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -431,6 +444,8 @@ export type ScannedRoutes = {
     'wishlist.wishlist.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'feedback.feedback.vote': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'feedback.feedback.answer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'social.social.answer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'social.social.connect': { paramsTuple?: []; params?: {} }
     'following.following.claim_player': { paramsTuple?: []; params?: {} }
     'following.following.follow_player': { paramsTuple?: []; params?: {} }
     'following.following.follow_deck': { paramsTuple?: []; params?: {} }
@@ -449,6 +464,7 @@ export type ScannedRoutes = {
     'wishlist.wishlist.destroy_goal': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'wishlist.wishlist.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'feedback.feedback.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'social.social.disconnect': { paramsTuple?: []; params?: {} }
     'saved_decks.decks.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.destroy_schedule': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }

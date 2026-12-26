@@ -67,6 +67,7 @@ const READERS_OWN = new Set([
   'following',
   'loans',
   'saved-decks',
+  'social',
   'usage',
   'wishlist',
 ])

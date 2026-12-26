@@ -786,6 +786,48 @@ const routes = {
     tokens: [{"old":"/api/v1/feedback/:id","type":0,"val":"api","end":""},{"old":"/api/v1/feedback/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/feedback/:id","type":0,"val":"feedback","end":""},{"old":"/api/v1/feedback/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['feedback.feedback.destroy']['types'],
   },
+  'social.social.slides': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/social/slides/:key',
+    tokens: [{"old":"/api/v1/social/slides/:key","type":0,"val":"api","end":""},{"old":"/api/v1/social/slides/:key","type":0,"val":"v1","end":""},{"old":"/api/v1/social/slides/:key","type":0,"val":"social","end":""},{"old":"/api/v1/social/slides/:key","type":0,"val":"slides","end":""},{"old":"/api/v1/social/slides/:key","type":1,"val":"key","end":""}],
+    types: placeholder as Registry['social.social.slides']['types'],
+  },
+  'social.social.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/social',
+    tokens: [{"old":"/api/v1/social","type":0,"val":"api","end":""},{"old":"/api/v1/social","type":0,"val":"v1","end":""},{"old":"/api/v1/social","type":0,"val":"social","end":""}],
+    types: placeholder as Registry['social.social.index']['types'],
+  },
+  'social.social.rewrite': {
+    methods: ["POST"],
+    pattern: '/api/v1/social/posts',
+    tokens: [{"old":"/api/v1/social/posts","type":0,"val":"api","end":""},{"old":"/api/v1/social/posts","type":0,"val":"v1","end":""},{"old":"/api/v1/social/posts","type":0,"val":"social","end":""},{"old":"/api/v1/social/posts","type":0,"val":"posts","end":""}],
+    types: placeholder as Registry['social.social.rewrite']['types'],
+  },
+  'social.social.answer': {
+    methods: ["PUT"],
+    pattern: '/api/v1/social/posts/:id',
+    tokens: [{"old":"/api/v1/social/posts/:id","type":0,"val":"api","end":""},{"old":"/api/v1/social/posts/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/social/posts/:id","type":0,"val":"social","end":""},{"old":"/api/v1/social/posts/:id","type":0,"val":"posts","end":""},{"old":"/api/v1/social/posts/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['social.social.answer']['types'],
+  },
+  'social.social.publish': {
+    methods: ["POST"],
+    pattern: '/api/v1/social/posts/:id/publish',
+    tokens: [{"old":"/api/v1/social/posts/:id/publish","type":0,"val":"api","end":""},{"old":"/api/v1/social/posts/:id/publish","type":0,"val":"v1","end":""},{"old":"/api/v1/social/posts/:id/publish","type":0,"val":"social","end":""},{"old":"/api/v1/social/posts/:id/publish","type":0,"val":"posts","end":""},{"old":"/api/v1/social/posts/:id/publish","type":1,"val":"id","end":""},{"old":"/api/v1/social/posts/:id/publish","type":0,"val":"publish","end":""}],
+    types: placeholder as Registry['social.social.publish']['types'],
+  },
+  'social.social.connect': {
+    methods: ["PUT"],
+    pattern: '/api/v1/social/account',
+    tokens: [{"old":"/api/v1/social/account","type":0,"val":"api","end":""},{"old":"/api/v1/social/account","type":0,"val":"v1","end":""},{"old":"/api/v1/social/account","type":0,"val":"social","end":""},{"old":"/api/v1/social/account","type":0,"val":"account","end":""}],
+    types: placeholder as Registry['social.social.connect']['types'],
+  },
+  'social.social.disconnect': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/social/account',
+    tokens: [{"old":"/api/v1/social/account","type":0,"val":"api","end":""},{"old":"/api/v1/social/account","type":0,"val":"v1","end":""},{"old":"/api/v1/social/account","type":0,"val":"social","end":""},{"old":"/api/v1/social/account","type":0,"val":"account","end":""}],
+    types: placeholder as Registry['social.social.disconnect']['types'],
+  },
   'following.following.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/following',

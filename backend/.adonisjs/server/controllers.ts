@@ -30,6 +30,7 @@ export const controllers = {
   Search: () => import('#controllers/search_controller'),
   SignIns: () => import('#controllers/sign_ins_controller'),
   Sitemap: () => import('#controllers/sitemap_controller'),
+  Social: () => import('#controllers/social_controller'),
   Status: () => import('#controllers/status_controller'),
   Tournaments: () => import('#controllers/tournaments_controller'),
   Upcoming: () => import('#controllers/upcoming_controller'),

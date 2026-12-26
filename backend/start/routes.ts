@@ -490,6 +490,30 @@ router
       .prefix('feedback')
       .as('feedback')
 
+    /*
+     * The Instagram page. The slides of a post are open to whoever knows its key, because
+     * the pictures drawn from them are fetched by Instagram; the rest is for who runs it.
+     */
+    router
+      .group(() => {
+        router.get('slides/:key', [controllers.Social, 'slides'])
+        router
+          .group(() => {
+            router.get('/', [controllers.Social, 'index'])
+            router.post('posts', [controllers.Social, 'rewrite'])
+            router.put('posts/:id', [controllers.Social, 'answer'])
+            router.post('posts/:id/publish', [controllers.Social, 'publish'])
+            router.put('account', [controllers.Social, 'connect'])
+            router.delete('account', [controllers.Social, 'disconnect'])
+          })
+          .use([
+            middleware.auth(),
+            middleware.permission({ permissions: [PERMISSION_SLUGS.SOCIAL_MANAGE] }),
+          ])
+      })
+      .prefix('social')
+      .as('social')
+
     /* What a reader keeps an eye on, and the mail about it: theirs alone. */
     router
       .group(() => {

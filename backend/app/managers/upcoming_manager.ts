@@ -88,8 +88,6 @@ export default class UpcomingManager {
     scope: { format?: string; country?: string } = {},
     weeks: number = CALENDAR_WEEKS
   ): Promise<CalendarWeek[]> {
-    const trx = transactionService.getTransaction()
-
     const today = DateTime.now().toISODate() as string
     const first = weekStart(today)
 
@@ -103,6 +101,25 @@ export default class UpcomingManager {
     const from = first
     const to = weekEnd(buckets[buckets.length - 1].week)
 
+    const byWeek = new Map(buckets.map((bucket) => [bucket.week, bucket]))
+
+    for (const event of await this.announcedBetween(from, to, scope)) {
+      const bucket = byWeek.get(weekStart(event.date))
+      if (!bucket) continue
+
+      bucket.events.push(event)
+      if (event.imported) bucket.imported += 1
+    }
+
+    return buckets
+  }
+
+  /** Every event announced for those days, both included, in the order they are played. */
+  async announcedBetween(
+    from: IsoDate,
+    to: IsoDate,
+    scope: { format?: string; country?: string } = {}
+  ): Promise<UpcomingEvent[]> {
     /*
      * Matched against our own archive in the query rather than in two passes:
      * by the melee event where the listing named one, and otherwise by the day
@@ -112,7 +129,7 @@ export default class UpcomingManager {
      * imported event missing, which is the failure that would make the whole
      * column not worth showing.
      */
-    const rows = await trx.rawQuery(
+    const rows = await transactionService.getTransaction().rawQuery(
       `select u.id, to_char(u."date", 'YYYY-MM-DD') as "date", u.name,
               ${EVENT_FORMAT} as format, ${EVENT_TIER} as tier,
               u.city, u.country, u.players,
@@ -139,32 +156,20 @@ export default class UpcomingManager {
       { from, to, format: scope.format ?? '', country: scope.country ?? '' }
     )
 
-    const byWeek = new Map(buckets.map((bucket) => [bucket.week, bucket]))
-
-    for (const row of rows.rows as Record<string, unknown>[]) {
-      const date = String(row.date)
-      const bucket = byWeek.get(weekStart(date))
-      if (!bucket) continue
-
-      const imported = row.imported === true
-      bucket.events.push({
-        id: Number(row.id),
-        date,
-        name: String(row.name),
-        format: String(row.format),
-        tier: String(row.tier),
-        city: String(row.city),
-        country: String(row.country),
-        players: row.players === null ? null : Number(row.players),
-        meleeLink: row.meleeLink === null ? null : String(row.meleeLink),
-        infoUrl: row.infoUrl === null ? null : String(row.infoUrl),
-        sourceUrl: String(row.sourceUrl),
-        imported,
-      })
-      if (imported) bucket.imported += 1
-    }
-
-    return buckets
+    return (rows.rows as Record<string, unknown>[]).map((row) => ({
+      id: Number(row.id),
+      date: String(row.date),
+      name: String(row.name),
+      format: String(row.format),
+      tier: String(row.tier),
+      city: String(row.city),
+      country: String(row.country),
+      players: row.players === null ? null : Number(row.players),
+      meleeLink: row.meleeLink === null ? null : String(row.meleeLink),
+      infoUrl: row.infoUrl === null ? null : String(row.infoUrl),
+      sourceUrl: String(row.sourceUrl),
+      imported: row.imported === true,
+    }))
   }
 
   /** Replaces the announcements one scrape covered, and only those. */

@@ -31,7 +31,9 @@ const CLOSED = [
 	'/organizers$',
 	'/following',
 	'/unresolved-cards',
-	'/format-changes'
+	'/format-changes',
+	// The admin page; the pictures below it are fetched by Instagram.
+	'/social$'
 ];
 
 export const GET: RequestHandler = ({ url }) => {

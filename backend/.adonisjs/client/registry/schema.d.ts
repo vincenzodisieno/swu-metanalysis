@@ -1567,6 +1567,90 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/feedback_controller').default['destroy']>>>
     }
   }
+  'social.social.slides': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/social/slides/:key'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { key: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_controller').default['slides']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_controller').default['slides']>>>
+    }
+  }
+  'social.social.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/social'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_controller').default['index']>>>
+    }
+  }
+  'social.social.rewrite': {
+    methods: ["POST"]
+    pattern: '/api/v1/social/posts'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/social').composeSocialPostValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/social').composeSocialPostValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_controller').default['rewrite']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_controller').default['rewrite']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'social.social.answer': {
+    methods: ["PUT"]
+    pattern: '/api/v1/social/posts/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/social').answerSocialPostValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/social').answerSocialPostValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_controller').default['answer']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_controller').default['answer']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'social.social.publish': {
+    methods: ["POST"]
+    pattern: '/api/v1/social/posts/:id/publish'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_controller').default['publish']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_controller').default['publish']>>>
+    }
+  }
+  'social.social.connect': {
+    methods: ["PUT"]
+    pattern: '/api/v1/social/account'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/social').connectSocialAccountValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/social').connectSocialAccountValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_controller').default['connect']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_controller').default['connect']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'social.social.disconnect': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/social/account'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_controller').default['disconnect']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_controller').default['disconnect']>>>
+    }
+  }
   'following.following.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/following'

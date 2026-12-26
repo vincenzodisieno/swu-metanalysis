@@ -1634,6 +1634,69 @@ Finché non ha scelto la password, l'account esiste ma non entra. Chi ha perso l
 propria la rifà da sé con *Password dimenticata?* nella pagina di accesso: quel
 link vale un'ora e, una volta usato, chiude tutte le sessioni aperte.
 
+## Pagina Instagram
+
+Il sito scrive da solo i **post** e le **storie** per Instagram, con le immagini e il testo, dai
+dati che ha in quel momento. La pagina è visibile solo a chi ha il permesso. Tutto è in
+inglese, con una riga in italiano in fondo al testo dei post.
+
+**I post** sono due al giorno dal lunedì al venerdì e uno al giorno nel weekend, e parlano di
+Premier.
+
+| Giorno | A pranzo | La sera |
+|---|---|---|
+| Lunedì | La top 8 del torneo più grande del weekend, con le liste dei primi quattro | Il weekend intero: quanti tornei ha vinto ogni leader, poi tutti i vincitori |
+| Martedì | Chi sale e chi scende rispetto al weekend prima | Le liste vincenti carta per carta, e le carte che hanno in comune |
+| Mercoledì | Le carte che fanno vincere uno dei mazzi più giocati | Il meta del set in corso: i più giocati e chi vince davvero contro il campo |
+| Giovedì | Il mazzo preferito di ogni paese | Uno dei mazzi più giocati contro gli altri: chi lo batte e chi batte |
+| Venerdì | Dove si gioca nel weekend | Un mazzo che giocano in pochi e che vince, con la sua lista migliore |
+| Sabato e domenica | | Chi ha vinto quel giorno, più chi ha vinto dopo l'uscita del post prima |
+
+Quando non c'è niente da raccontare, la sera prende un altro argomento e a pranzo non esce
+niente. I post su un solo mazzo non tornano sullo stesso per quattro settimane. Chi ha vinto
+con un mazzo mai pubblicato è nell'elenco, ma non ha un'immagine sua.
+
+**Le storie** sono di due tipi.
+
+- **Una per ogni vincitore di un torneo**, di qualunque formato e dimensione, con la sua lista
+  se è pubblicata. Esce al primo giro dopo che il torneo è finito. Chi ha vinto con un mazzo che
+  nessuno conosce non ne ha una.
+- **Le curiosità**: uno scontro fra due mazzi, una carta, un prezzo, chi ha vinto senza perdere
+  una partita, il mazzo preferito di un paese, chi vinceva un anno fa, un mazzo poco giocato
+  che vince. Ne escono tre al giorno dal lunedì al venerdì e una al giorno nel weekend, e il
+  tipo cambia ogni volta.
+
+**Le liste** nelle immagini hanno sempre lo stesso ordine: unità di terra, unità spaziali,
+eventi e migliorie, ognuna dal costo più basso al più alto. Il numero nel cerchio è il costo,
+quello in fondo alla riga le copie, quello accanto al titolo le copie di tutto il gruppo.
+*What makes it different* mostra le carte che quella lista gioca e le altre dello stesso mazzo
+quasi mai, e quelle che le altre giocano e lei no.
+
+**Quando escono.** Gli orari sono di Roma.
+
+| | Lunedì-venerdì | Sabato e domenica |
+|---|---|---|
+| Post | 13:30 e 18:30, scritti alle 12:15 | 23:15 |
+| Storie dei vincitori | 10:45, 13:45, 16:45, 19:45, 22:45 | gli stessi |
+| Curiosità | 9:00, 16:00, 21:00 | 9:00 |
+
+Fra le 12:15 e l'uscita si può cambiare il testo di un post, *Riscriverlo* con i dati
+aggiornati o *Saltarlo*. Le storie escono appena scritte. I tornei americani del weekend sono
+ancora in corso alle 23:15 e finiscono nel post dopo. Instagram accetta un numero limitato di
+uscite al giorno: se i vincitori sono di più, le ultime storie aspettano il giro dopo, e i post
+escono comunque.
+
+**Senza un account collegato non esce niente da solo.** Post e storie si scrivono lo stesso:
+con *Prendi le immagini* e *Copia il testo* si pubblicano a mano, e *L'ho pubblicato io* evita
+che un post esca una seconda volta. Dal telefono le immagini si passano direttamente all'app di
+Instagram. Quando si collega un account, le storie più vecchie di ieri restano dove sono.
+
+**Collegare l'account** richiede un profilo professionale di tipo business e un token, che si
+genera nel sito di Meta: i passi sono scritti nella pagina. Il token viene conservato cifrato,
+non si può rileggere e si rinnova da solo. Se qualcosa non esce, la pagina dice perché e
+*Pubblica adesso* riprova, senza pubblicarlo due volte. Instagram non permette di mettere un
+link su una storia pubblicata così: chi vuole il sito lo trova nel profilo.
+
 ## Nomi risolti a mano
 
 Ogni tanto una decklist scrive un nome che il catalogo non conosce — una

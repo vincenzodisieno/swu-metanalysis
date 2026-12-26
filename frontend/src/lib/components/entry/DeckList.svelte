@@ -5,7 +5,7 @@
 	import { aspectDot } from '$lib/aspects';
 	import type { CardType } from '$lib/cards.svelte';
 	import { slotArt, slotLabel, type Slot } from '$lib/deck-comparison';
-	import { compareCards, GROUP_ORDER, groupOf, type GroupKey } from '$lib/deck-groups';
+	import { compareCards, inGroups, type GroupKey } from '$shared/deck_groups';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import CardName from '$lib/components/common/CardName.svelte';
 
@@ -32,19 +32,13 @@
 
 	const sorted = $derived([...slots].sort(compareCards));
 
-	const groups = $derived.by(() => {
-		const filled: { key: GroupKey; slots: Slot[]; count: number }[] = [];
-		for (const key of GROUP_ORDER) {
-			const cards = sorted.filter((slot) => groupOf(slot.card) === key);
-			if (cards.length === 0) continue;
-			filled.push({
-				key,
-				slots: cards,
-				count: cards.reduce((sum, card) => sum + card.quantity, 0)
-			});
-		}
-		return filled;
-	});
+	const groups = $derived(
+		inGroups(slots).map(({ group, cards }) => ({
+			key: group,
+			slots: cards,
+			count: cards.reduce((sum, card) => sum + card.quantity, 0)
+		}))
+	);
 
 	const hrefOf = (slot: Slot) =>
 		slot.card ? resolve('/(site)/(public)/cards/[id]', { id: String(slot.card.id) }) : undefined;

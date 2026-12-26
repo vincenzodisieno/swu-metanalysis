@@ -108,6 +108,12 @@ export function navGroups(): NavGroup[] {
 					show: permissionsState.has(PERMISSION_SLUGS.USAGE_VIEW)
 				},
 				{
+					href: resolve('/social'),
+					label: m.nav_social(),
+					icon: SECTION_ICONS['/social'],
+					show: permissionsState.has(PERMISSION_SLUGS.SOCIAL_MANAGE)
+				},
+				{
 					href: resolve('/unresolved-cards'),
 					label: m.nav_unresolved(),
 					icon: SECTION_ICONS['/unresolved-cards'],

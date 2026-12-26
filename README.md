@@ -43,6 +43,8 @@ Unofficial fan project, not affiliated with Lucasfilm or Fantasy Flight Games.
 - **Its own monitoring**: page views without cookies or identifiers, and every error
   from the browser, the page renderer and the API in one list, posted to Discord
   each morning.
+- **Its own Instagram page**: two posts a day and a story for everybody who wins a
+  tournament, written from the same figures as the pages and drawn by the site itself.
 
 The interface is in Italian and English, and every page is built to work on a
 phone at 390px.

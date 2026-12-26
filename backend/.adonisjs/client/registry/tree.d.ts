@@ -246,6 +246,17 @@ export interface ApiDefinition {
       destroy: typeof routes['feedback.feedback.destroy']
     }
   }
+  social: {
+    social: {
+      slides: typeof routes['social.social.slides']
+      index: typeof routes['social.social.index']
+      rewrite: typeof routes['social.social.rewrite']
+      answer: typeof routes['social.social.answer']
+      publish: typeof routes['social.social.publish']
+      connect: typeof routes['social.social.connect']
+      disconnect: typeof routes['social.social.disconnect']
+    }
+  }
   following: {
     following: {
       index: typeof routes['following.following.index']

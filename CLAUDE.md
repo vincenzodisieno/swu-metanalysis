@@ -240,6 +240,30 @@ stays visible to everybody and opens `AccountPopover` when nobody is signed in.
   an answer within three seconds, so a command is acknowledged and filled in afterwards.
   After changing `DISCORD_COMMANDS`, run `node ace discord:register`.
 
+- **The Instagram page** (`/social`, `SocialManager`): two posts a day (`FEED_SLOTS`) and
+  stories, both rows of `social_posts`, told apart by `place`. `app/managers/social/` writes
+  them down as slides of plain figures: `composer.ts` picks the subject (`SOCIAL_WEEK` in
+  `app/constants/social.ts`, the next one tried when the first has nothing to say),
+  `event_posts.ts`, `meta_posts.ts` and `stories.ts` write it, `sources.ts` asks the managers
+  the pages use, up to the day of the post. `frontend/src/lib/server/social/` draws them, at
+  `/social/<key>/<n>.jpg`, which Instagram fetches. So a picture never changes: *write it
+  again* gives the post a new key. **A new subject** is an entry in `FEED_KINDS` or
+  `CURIOSITY_KINDS`, the method that writes it and its label in `frontend/src/lib/social.ts`.
+  - Everything is composed in English whatever the reader's language (`inEnglish`).
+  - Champions get a story each, any format; curiosities take the kind left alone the longest.
+    Instagram takes fifty publications a day, stories included, so `STORIES_A_DAY` stops short
+    of it, and a story older than yesterday stays home.
+  - It takes only JPEG between 4:5 and 1.91:1 for a post, 9:16 for a story, captions within
+    2200 characters, and neither links nor stickers on a story. It writes over the top and the
+    bottom of one: keep between `STORY_TOP` and `STORY_BOTTOM`.
+  - Satori misreads percentages in `clip-path`: use `corners()`. **When a set comes out, add
+    its leaders' faces** to `faces.ts`: a leader who is not there is cut where an algorithm
+    looks, which in a narrow bar is often a shoulder.
+  - The token lives encrypted in `social_accounts` and is renewed by the job; a run that fails
+    after Instagram took the post asks before trying again, through `container_id`.
+- **A decklist has one order** everywhere, `app/constants/deck_groups.ts`: ground units, space
+  units, events, upgrades, each by cost and then name.
+
 Mails to a reader are written in both languages and build their links with
 `site_url.ts`. The job stream (SSE) is opened only for `jobs.view`: one connection for every
 signed-in reader bought nothing but refused requests.

@@ -16,6 +16,7 @@ import ListChecks from '@lucide/svelte/icons/list-checks';
 import LogIn from '@lucide/svelte/icons/log-in';
 import Newspaper from '@lucide/svelte/icons/newspaper';
 import Sigma from '@lucide/svelte/icons/sigma';
+import Camera from '@lucide/svelte/icons/camera';
 import CalendarDays from '@lucide/svelte/icons/calendar-days';
 import Star from '@lucide/svelte/icons/star';
 import Store from '@lucide/svelte/icons/store';
@@ -56,6 +57,7 @@ export const SECTION_ICONS: Record<string, Component> = {
 	'/meta/compare': ArrowLeftRight,
 	'/explore': Telescope,
 	'/usage': Activity,
+	'/social': Camera,
 	'/matchups': Swords,
 	'/method': Sigma,
 	'/weekly': CalendarDays,

@@ -1,4 +1,4 @@
-import { IMPORT_MELEE_KEY } from '#constants/jobs'
+import { IMPORT_MELEE_KEY, SOCIAL_POSTS_KEY, SOCIAL_STORIES_KEY } from '#constants/jobs'
 
 /**
  * When every job runs, declared here rather than clicked into the jobs page.
@@ -88,6 +88,69 @@ export const SCHEDULES: ScheduleDefinition[] = [
     cron: '30 12 * * 1',
     timezone: ROME,
     why: 'Right after the report it links to, for the same reason that one waits until noon.',
+  },
+  {
+    key: SOCIAL_POSTS_KEY,
+    label: 'anteprima',
+    cron: '15 12 * * 1-5',
+    timezone: ROME,
+    payload: { publish: 'no' },
+    why: 'Writes the two posts of the day after the morning import, so that whoever runs the page has time to read them, change a caption or turn one down.',
+  },
+  {
+    key: SOCIAL_POSTS_KEY,
+    label: 'pranzo',
+    cron: '30 13 * * 1-5',
+    timezone: ROME,
+    payload: { slot: 'midday' },
+    why: 'Lunch in Europe and breakfast across the Atlantic. Not at the weekend, when the middle of the day is for the stories of who is winning.',
+  },
+  {
+    key: SOCIAL_POSTS_KEY,
+    label: 'sera',
+    cron: '30 18 * * 1-5',
+    timezone: ROME,
+    payload: { slot: 'evening' },
+    why: 'When people are done with work here and at lunch across the Atlantic.',
+  },
+  {
+    key: SOCIAL_POSTS_KEY,
+    label: 'weekend',
+    cron: '15 23 * * 6,0',
+    timezone: ROME,
+    payload: { slot: 'evening' },
+    why: 'After the last weekend import: the day of tournaments that just ended in Europe. The American ones are told the day after.',
+  },
+  {
+    key: SOCIAL_STORIES_KEY,
+    label: 'campioni',
+    cron: '45 10,13,16,19,22 * * *',
+    timezone: ROME,
+    why: 'Three quarters of an hour after each import: a story for every champion it brought. On most weekdays there is nobody new and nothing goes out.',
+  },
+  {
+    key: SOCIAL_STORIES_KEY,
+    label: 'curiosita-mattina',
+    cron: '0 9 * * *',
+    timezone: ROME,
+    payload: { slot: 'morning' },
+    why: 'A story lasts a day, so three spread over it keep the page alive between a weekend and the next.',
+  },
+  {
+    key: SOCIAL_STORIES_KEY,
+    label: 'curiosita-pomeriggio',
+    cron: '0 16 * * 1-5',
+    timezone: ROME,
+    payload: { slot: 'afternoon' },
+    why: 'Between the two posts. At the weekend the champions have the afternoon.',
+  },
+  {
+    key: SOCIAL_STORIES_KEY,
+    label: 'curiosita-sera',
+    cron: '0 21 * * 1-5',
+    timezone: ROME,
+    payload: { slot: 'night' },
+    why: 'The last look at the phone in Europe, the afternoon in America.',
   },
   {
     key: 'site-report',

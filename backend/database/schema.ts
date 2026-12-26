@@ -863,6 +863,64 @@ export class SignInSchema extends BaseModel {
   declare userId: number
 }
 
+export class SocialAccountSchema extends BaseModel {
+  static $columns = ['createdAt', 'expiresAt', 'id', 'instagramId', 'refreshedAt', 'token', 'updatedAt', 'username'] as const
+  $columns = SocialAccountSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare instagramId: string
+  @column.dateTime()
+  declare refreshedAt: DateTime
+  @column()
+  declare token: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare username: string
+}
+
+export class SocialPostSchema extends BaseModel {
+  static $columns = ['caption', 'containerId', 'createdAt', 'day', 'error', 'id', 'key', 'kind', 'permalink', 'place', 'publishedAt', 'slides', 'slot', 'state', 'subjects', 'updatedAt'] as const
+  $columns = SocialPostSchema.$columns
+  @column()
+  declare caption: string
+  @column()
+  declare containerId: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.date()
+  declare day: DateTime
+  @column()
+  declare error: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare key: string
+  @column()
+  declare kind: string
+  @column()
+  declare permalink: string | null
+  @column()
+  declare place: string
+  @column.dateTime()
+  declare publishedAt: DateTime | null
+  @column()
+  declare slides: any
+  @column()
+  declare slot: string
+  @column()
+  declare state: string
+  @column()
+  declare subjects: any
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class TournamentSchema extends BaseModel {
   static $columns = ['country', 'createdAt', 'cutSize', 'date', 'finished', 'format', 'id', 'location', 'meleeLink', 'organizerId', 'players', 'set', 'structure', 'type', 'updatedAt'] as const
   $columns = TournamentSchema.$columns
