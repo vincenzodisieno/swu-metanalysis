@@ -232,15 +232,29 @@ jobs:
               --format '{{.Name}} {{.Replicas}}' \
               | awk '{ split($2, a, "/"); if (a[1] != a[2]) print $1 }')
 
-            # Services with a rolling update still in progress.
+            # Services with a rolling update still in progress, and those swarm gave
+            # up on. A paused update keeps the old container running, so the
+            # replicas add up and everything looks deployed: 2.2.0 went green while
+            # its backend could not start.
             updating=""
+            failed=""
             for s in $(docker stack services "$STACK" --format '{{.Name}}'); do
               state=$(docker service inspect "$s" \
                 --format '{{ if .UpdateStatus }}{{ .UpdateStatus.State }}{{ end }}')
-              if [ "$state" = "updating" ] || [ "$state" = "rollback_started" ]; then
-                updating="$updating $s"
-              fi
+              case "$state" in
+                updating | rollback_started) updating="$updating $s" ;;
+                paused | rollback_paused | rollback_completed) failed="$failed $s" ;;
+              esac
             done
+
+            if [ -n "$failed" ]; then
+              echo "::error::The new version did not start:$failed. The previous one may still be running."
+              for s in $failed; do
+                docker service inspect "$s" --format '{{ .UpdateStatus.Message }}'
+                docker service ps "$s" --no-trunc
+              done
+              exit 1
+            fi
 
             if [ -z "$pending" ] && [ -z "$updating" ]; then
               echo "Stack '$STACK' converged."
