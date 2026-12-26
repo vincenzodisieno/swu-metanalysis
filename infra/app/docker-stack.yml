@@ -10,6 +10,7 @@
 #   IMAGE_REPO      ghcr.io/<owner>/<repo>, where the CI pushed the images
 #   APP_DOMAIN      metanalysis.example.org
 #   API_DOMAIN      api-metanalysis.example.org
+#   LEGACY_DOMAIN   the site's former name, which redirects; APP_DOMAIN if it has none
 #   SECRET_PREFIX   the repository's name
 #   SECRET_VERSION  a hash of the secrets, so a rotation renames them
 #
@@ -144,7 +145,8 @@ services:
         # The same API under the site's own origin, so the session cookie is
         # first-party: a browser that drops third-party cookies otherwise logs
         # the reader out at every navigation.
-        - traefik.http.routers.backend-${STACK}-samesite.rule=Host(`${APP_DOMAIN}`) && (PathPrefix(`/api`) || PathPrefix(`/__transmit`))
+        # On the former name too: a page left open there keeps asking it for data.
+        - traefik.http.routers.backend-${STACK}-samesite.rule=(Host(`${APP_DOMAIN}`) || Host(`${LEGACY_DOMAIN:?LEGACY_DOMAIN is required}`)) && (PathPrefix(`/api`) || PathPrefix(`/__transmit`))
         - traefik.http.routers.backend-${STACK}-samesite.entrypoints=websecure
         - traefik.http.routers.backend-${STACK}-samesite.priority=100
         - traefik.http.routers.backend-${STACK}-samesite.service=backend-${STACK}
@@ -186,12 +188,25 @@ services:
         - traefik.http.routers.frontend-${STACK}.rule=Host(`${APP_DOMAIN}`)
         - traefik.http.services.frontend-${STACK}.loadbalancer.server.port=3000
         - traefik.http.routers.frontend-${STACK}.entrypoints=websecure
-        # Below the backend's same-site router, which claims /api on this host.
-        - traefik.http.routers.frontend-${STACK}.priority=1
+        # Named because there are two routers on this service.
+        - traefik.http.routers.frontend-${STACK}.service=frontend-${STACK}
+        # Below the backend's same-site router, which claims /api on this host, and
+        # above the redirect, or a site without a former name would redirect to itself.
+        - traefik.http.routers.frontend-${STACK}.priority=2
         # The scripts and styles are compressed at build time; the pages are not,
         # and one carries its whole table.
         - traefik.http.middlewares.compress-frontend-${STACK}.compress=true
         - traefik.http.routers.frontend-${STACK}.middlewares=compress-frontend-${STACK}
+        # The former name sends every page to the same page here, for good: links
+        # already shared keep working, and search engines move what they know.
+        - traefik.http.routers.frontend-${STACK}-legacy.rule=Host(`${LEGACY_DOMAIN}`)
+        - traefik.http.routers.frontend-${STACK}-legacy.entrypoints=websecure
+        - traefik.http.routers.frontend-${STACK}-legacy.priority=1
+        - traefik.http.routers.frontend-${STACK}-legacy.service=frontend-${STACK}
+        - traefik.http.routers.frontend-${STACK}-legacy.middlewares=legacy-${STACK}
+        - traefik.http.middlewares.legacy-${STACK}.redirectregex.regex=^https?://[^/]+/(.*)
+        - traefik.http.middlewares.legacy-${STACK}.redirectregex.replacement=https://${APP_DOMAIN}/$${1}
+        - traefik.http.middlewares.legacy-${STACK}.redirectregex.permanent=true
 
   # The scraping worker. One job at a time, one worker per machine, because a
   # Melee import holds a Chromium of about two gigabytes and these nodes have

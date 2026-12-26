@@ -21,7 +21,7 @@ name: Infrastructure Stack Deploy
 #   Secrets    none
 #
 # Nothing is configured in this repository's settings at all: the credentials come
-# from secret/<repo> and the two hostnames from secret/<repo>/config, so a
+# from secret/<repo> and the hostnames from secret/<repo>/config, so a
 # deployment is described in one place instead of straddling two.
 #
 # Adding a secret means writing it to secret/<repo> in OpenBao and referring to it
@@ -128,6 +128,9 @@ jobs:
 
           APP_DOMAIN=$(printf '%s' "$SETTINGS" | jq -r '.app_domain // empty')
           API_DOMAIN=$(printf '%s' "$SETTINGS" | jq -r '.api_domain // empty')
+          # The name the site had before, which sends its readers to the new one. A
+          # site that never moved has none, and its own name in its place does nothing.
+          LEGACY_DOMAIN=$(printf '%s' "$SETTINGS" | jq -r '.legacy_domain // .app_domain // empty')
 
           # Checked rather than defaulted: a stack deployed on an empty hostname
           # comes up healthy, publishes a router matching nothing, and answers the
@@ -140,6 +143,7 @@ jobs:
 
           echo "APP_DOMAIN=$APP_DOMAIN" >> "$GITHUB_ENV"
           echo "API_DOMAIN=$API_DOMAIN" >> "$GITHUB_ENV"
+          echo "LEGACY_DOMAIN=$LEGACY_DOMAIN" >> "$GITHUB_ENV"
 
       - name: Materialise the application secrets in the swarm
         run: |

@@ -1,7 +1,8 @@
-# metanalysis
+# Starflash
 
 A competitive meta analysis site for the Star Wars: Unlimited trading card game,
-live at **[metanalysis.vincenzodisieno.org](https://metanalysis.vincenzodisieno.org)**.
+live at **[starflash.vincenzodisieno.org](https://starflash.vincenzodisieno.org)**.
+It started out as `metanalysis`, which is still the name of this repository.
 
 It collects tournament results from melee.gg every week, resolves every deck
 against the full card catalog, and answers the questions players ask between
