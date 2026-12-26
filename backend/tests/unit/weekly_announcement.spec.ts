@@ -31,10 +31,10 @@ test.group('Weekly announcement', () => {
   test('leads with the size of the weekend and who won it', ({ assert }) => {
     const text = weeklyDescription(REPORT)
 
-    assert.include(text, '**23** tornei')
-    assert.include(text, '**920** iscrizioni')
+    assert.include(text, '**23** tournaments')
+    assert.include(text, '**920** entries')
     assert.include(text, 'BN_TeeMouse')
-    assert.include(text, '78 iscritti')
+    assert.include(text, '78 players')
   })
 
   test('three decks, not the whole table', ({ assert }) => {
@@ -52,13 +52,13 @@ test.group('Weekly announcement', () => {
 
     assert.include(text, '(+2.4)')
     assert.include(text, '(-1.1)')
-    assert.include(text, '(nuovo)')
+    assert.include(text, '(new)')
   })
 
   test('a week with no winner still reads', ({ assert }) => {
     const text = weeklyDescription({ ...REPORT, winner: null, archetypes: [] })
 
-    assert.include(text, '**23** tornei')
-    assert.notInclude(text, 'Vincitore')
+    assert.include(text, '**23** tournaments')
+    assert.notInclude(text, 'Winner')
   })
 })

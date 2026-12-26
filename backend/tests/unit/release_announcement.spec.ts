@@ -18,11 +18,11 @@ test.group('Release announcement', () => {
     assert.include(text, 'a run on the decklist page')
   })
 
-  test('opens each language with its own flag, primary first', ({ assert }) => {
+  test('opens each language with its own flag, English first', ({ assert }) => {
     const text = releaseDescription(NOTES)
 
-    assert.isBelow(text.indexOf('\u{1F1EE}\u{1F1F9}'), text.indexOf('\u{1F1EC}\u{1F1E7}'))
-    assert.isTrue(text.startsWith('\u{1F1EE}\u{1F1F9}\n'))
+    assert.isBelow(text.indexOf('\u{1F1EC}\u{1F1E7}'), text.indexOf('\u{1F1EE}\u{1F1F9}'))
+    assert.isTrue(text.startsWith('\u{1F1EC}\u{1F1E7}\n'))
   })
 
   test('writes every item of every section as a bullet', ({ assert }) => {

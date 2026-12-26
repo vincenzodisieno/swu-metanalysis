@@ -6,6 +6,13 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.3.1] - 2026-12-26
+
+### Changed
+
+- **The Discord server has been rebuilt in English**, with fewer channels and one, `italiano`,
+  for those who prefer Italian. The Monday report is in English too.
+
 ## [2.3.0] - 2026-12-26
 
 ### Changed

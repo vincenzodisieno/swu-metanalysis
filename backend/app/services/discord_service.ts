@@ -5,12 +5,8 @@ import type { DiscordInteraction } from '#constants/discord'
 import type { FeedbackKind } from '#constants/feedback'
 import type { DiscordEmbed } from '#managers/discord_bot_manager'
 import type { UsageReport } from '#managers/usage_manager'
-import {
-  RELEASE_FALLBACK_LOCALE,
-  RELEASE_LOCALES,
-  type ReleaseLocale,
-  type ReleaseNotes,
-} from '#constants/releases'
+import { count, dayOfMonth, monthName, percent, points } from '#managers/social/words'
+import { RELEASE_LOCALES, type ReleaseLocale, type ReleaseNotes } from '#constants/releases'
 
 /** Discord rejects an embed whose description runs past this. */
 const DESCRIPTION_LIMIT = 4096
@@ -33,6 +29,9 @@ export const EMBEDS_PER_MESSAGE = 10
  */
 const ALERT_DESCRIPTION_LIMIT = 500
 const ALERT_ERROR_LIMIT = 300
+
+/** The server is in English, with one channel in Italian. */
+const SERVER_LOCALE: ReleaseLocale = 'en'
 
 /**
  * How each language announces itself in the channel.
@@ -89,17 +88,16 @@ function clip(text: string, limit: number): string {
 }
 
 /**
- * Every language the release was written in, one block each, primary first.
+ * Every language the release was written in, one block each, the server's first:
+ * a long release is cut at the end, and what is cut must not be the English.
  *
  * Exported for its test: this is the only part of the announcement that has a
  * right and a wrong answer, the rest being one HTTP call.
  */
 export function releaseDescription(notes: ReleaseNotes): string {
-  // Primary first, then the rest in declaration order, so the block a reader
-  // expects on top does not move between releases.
   const ordered: ReleaseLocale[] = [
-    RELEASE_FALLBACK_LOCALE,
-    ...RELEASE_LOCALES.filter((locale) => locale !== RELEASE_FALLBACK_LOCALE),
+    SERVER_LOCALE,
+    ...RELEASE_LOCALES.filter((locale) => locale !== SERVER_LOCALE),
   ]
 
   return ordered
@@ -147,7 +145,7 @@ export async function announceRelease(release: ReleaseAnnouncement): Promise<boo
           // choose.
           title: `v${release.version}`,
           url: site,
-          description: description || 'Nessuna nota per questa versione.',
+          description: description || 'No notes for this version.',
           color: EMBED_COLOR,
         },
       ],
@@ -174,12 +172,12 @@ export async function announceRelease(release: ReleaseAnnouncement): Promise<boo
 export function weeklyDescription(report: WeeklyAnnouncement): string {
   const lines: string[] = []
 
-  lines.push(`**${report.tournaments}** tornei · **${report.entries}** iscrizioni`)
+  lines.push(`**${count(report.tournaments)}** tournaments · **${count(report.entries)}** entries`)
 
   if (report.winner) {
     lines.push(
-      `\nVincitore dell'evento piu grande: **${report.winner.playerName}** con ` +
-        `${report.winner.leader} · ${report.winner.base} (${report.winner.players} iscritti)`
+      `\nWinner of the biggest event: **${report.winner.playerName}** with ` +
+        `${report.winner.leader} · ${report.winner.base} (${count(report.winner.players)} players)`
     )
   }
 
@@ -189,14 +187,11 @@ export function weeklyDescription(report: WeeklyAnnouncement): string {
     for (const [index, deck] of top.entries()) {
       // The change is the point of the line; a share on its own is what the
       // standings already say.
-      const move =
-        deck.metaDelta === null
-          ? 'nuovo'
-          : `${deck.metaDelta >= 0 ? '+' : ''}${deck.metaDelta.toFixed(1)}`
+      const move = deck.metaDelta === null ? 'new' : points(deck.metaDelta)
       lines.push(
         `${index + 1}. **${deck.leader} · ${deck.base}** — ` +
-          `${deck.metaPercentage.toFixed(1)}% del campo (${move}), ` +
-          `${deck.winPercentage.toFixed(1)}% di vittorie`
+          `${percent(deck.metaPercentage)} of the field (${move}), ` +
+          `${percent(deck.winPercentage)} win rate`
       )
     }
   }
@@ -223,7 +218,7 @@ export async function announceWeekly(report: WeeklyAnnouncement): Promise<boolea
     body: JSON.stringify({
       embeds: [
         {
-          title: `Il fine settimana del ${report.weekend}`,
+          title: `The weekend of ${monthName(report.weekend)} ${dayOfMonth(report.weekend)}`,
           url: site ? `${site.replace(/\/$/, '')}/weekly/${report.week}` : undefined,
           description: weeklyDescription(report),
           color: EMBED_COLOR,

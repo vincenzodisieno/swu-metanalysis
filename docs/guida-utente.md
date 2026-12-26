@@ -447,8 +447,8 @@ l'elenco di tutte.
 | **Scontri che si sono mossi** | I matchup diversi da tutto quello giocato **prima**, non dal 50%. Con pochi match è un indizio, non una sentenza |
 | **Carte mai viste prima** | Carte che nessuna lista aveva messo nel mazzo principale prima di questa settimana |
 
-Il lunedì il resoconto arriva anche **sul canale Discord**, il cui invito è in fondo a
-ogni pagina.
+Il lunedì il resoconto arriva anche **sul server Discord**, in inglese, nel canale
+`weekly-meta`. L'invito è in fondo a ogni pagina.
 
 ## Esplora i dati
 
