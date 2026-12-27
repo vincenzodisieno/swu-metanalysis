@@ -6,6 +6,7 @@
 	import DeckName from '$lib/components/common/DeckName.svelte';
 	import Meter from '$lib/components/common/Meter.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
+	import MovementMark from '$lib/components/meta/MovementMark.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import { percent } from '$lib/figures';
 
@@ -20,7 +21,7 @@
 	let { decks, loading = false, limit = 9 }: Props = $props();
 
 	const shown = $derived(decks.slice(0, limit));
-	const peak = $derived(Math.max(1, ...shown.map((deck) => deck.metaPercentage)));
+	const peak = $derived(Math.max(1, ...shown.map((deck) => deck.metaRelevance)));
 </script>
 
 <div class="overflow-hidden rounded-lg border border-border bg-card">
@@ -28,7 +29,7 @@
 		class="flex h-9 items-center gap-3 bg-muted px-3 text-[0.8125rem] font-medium text-muted-foreground"
 	>
 		<span class="flex-1">{m.meta_deck()}</span>
-		<span class="w-12 text-right sm:w-28">{m.meta_share()}</span>
+		<span class="w-18 text-right whitespace-nowrap sm:w-32">{m.meta_relevance()}</span>
 		<span class="w-16 text-right whitespace-nowrap sm:w-20">{m.home_versus_field_short()}</span>
 	</div>
 	<ol class="divide-y divide-border/60">
@@ -49,14 +50,17 @@
 						{index + 1}
 					</span>
 					<DeckName leader={deck.leader} base={deck.base} aspect={deck.aspect} class="flex-1" />
-					<span class="flex w-12 shrink-0 items-center justify-end gap-2.5 sm:w-28">
+					<span class="flex w-18 shrink-0 items-center justify-end gap-2.5 sm:w-32">
 						<Meter
-							value={deck.metaPercentage}
+							value={deck.metaRelevance}
 							{peak}
 							barClass={aspectDot(deck.aspect)}
 							class="hidden flex-1 sm:block"
 						/>
-						<span class="font-semibold tabular-nums">{percent(deck.metaPercentage)}</span>
+						<span class="flex items-center gap-1 font-semibold tabular-nums">
+							<MovementMark {deck} />
+							{percent(deck.metaRelevance)}
+						</span>
 					</span>
 					<span
 						class="w-16 shrink-0 text-right font-semibold tabular-nums sm:w-20 {intervalClass(

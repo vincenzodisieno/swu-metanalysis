@@ -4,6 +4,7 @@ import { DateTime } from 'luxon'
 import SocialPost from '#models/social_post'
 import SocialAccounts from '#managers/social/accounts'
 import { altTextOf } from '#managers/social/alt_text'
+import SocialChannels from '#managers/social/channels'
 import SocialComposer from '#managers/social/composer'
 import { daysAfter, isWeekend, type Composed } from '#managers/social/words'
 import type { InstagramPicture } from '#services/instagram_service'
@@ -42,11 +43,15 @@ export type SocialPostSummary = {
   error: string | null
   permalink: string | null
   publishedAt: string | null
+  /** When it went out on Discord, whatever happened to it on Instagram. */
+  discordAt: string | null
 }
 
 export type SocialPage = {
   /** Null until somebody connects one: posts are written all the same, to be put out by hand. */
   account: { username: string; expiresAt: string } | null
+  /** The Discord channel they go out to as well, or null. */
+  channel: { name: string } | null
   /** From the latest. */
   days: SocialDay[]
 }
@@ -69,7 +74,11 @@ export default class SocialManager {
       )
       .orderBy('day', 'desc')
       .orderBy('id')
-    return { account: await new SocialAccounts().current(), days: byDay(posts) }
+    return {
+      account: await new SocialAccounts().current(),
+      channel: await new SocialChannels().current(),
+      days: byDay(posts),
+    }
   }
 
   /**
@@ -95,9 +104,7 @@ export default class SocialManager {
     const waiting = await SocialPost.query({ client: transactionService.getTransaction() })
       .where('day', day)
       .whereIn('state', ['ready', 'failed'])
-      .orderByRaw(
-        `place = 'story', case slot when 'midday' then 0 when 'evening' then 1 else 2 end`
-      )
+      .orderByRaw(`place = 'story', case when place = 'feed' then ${HOUR_OF_A_POST} else 0 end`)
       .orderBy('id')
     return waiting.map((post) => post.id)
   }
@@ -168,6 +175,19 @@ export default class SocialManager {
     return this.waitingStories(from, to, ['weekend', 'champion'])
   }
 
+  /** The same for Discord, which has no limit a day and does not care what is on Instagram. */
+  storiesForDiscord(day: IsoDate): Promise<SocialPost[]> {
+    return this.at('story')
+      .whereNull('discordAt')
+      .whereBetween('day', [daysAfter(day, -1), day])
+      .whereNot((query) => query.where('day', today()).whereIn('slot', curiositiesToCome()))
+      .orderBy('id')
+  }
+
+  championsOf(from: IsoDate, to: IsoDate): Promise<SocialPost[]> {
+    return this.at('story').where('kind', 'champion').whereBetween('day', [from, to]).orderBy('id')
+  }
+
   /** What still has to go out, in the order it was written and within what a day allows. */
   private async waitingStories(
     from: IsoDate,
@@ -212,6 +232,12 @@ export default class SocialManager {
     await post
       .merge({ state: 'published', error: null, permalink, publishedAt: DateTime.now() })
       .save()
+  }
+
+  async markOnDiscord(ids: number[]): Promise<void> {
+    await SocialPost.query({ client: transactionService.getTransaction() })
+      .whereIn('id', ids)
+      .update({ discordAt: DateTime.now().toSQL() })
   }
 
   async markFailed(id: number, error: string): Promise<void> {
@@ -324,6 +350,7 @@ const summaryOf = (post: SocialPost): SocialPostSummary => ({
   error: post.error,
   permalink: post.permalink,
   publishedAt: post.publishedAt?.toISO() ?? null,
+  discordAt: post.discordAt?.toISO() ?? null,
 })
 
 function aboutOf(slide: SocialSlide): string | null {
@@ -331,8 +358,12 @@ function aboutOf(slide: SocialSlide): string | null {
   if (slide.kind === 'story-card') return slide.name
   if (slide.kind === 'story-weekend') return `${slide.month} ${slide.days}`
   if (slide.kind === 'story-fact' || slide.kind === 'story-duel') return slide.title
+  if (slide.kind === 'story-number') return slide.title
   return null
 }
+
+/** Stories have an afternoon too, and go out in the order they were written. */
+const HOUR_OF_A_POST = `array_position(array['${FEED_SLOTS.join("', '")}'], slot::text)`
 
 const DAYS_SHOWN = 21
 const CURIOSITIES_REMEMBERED = 60

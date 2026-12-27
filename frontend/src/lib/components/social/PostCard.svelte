@@ -54,6 +54,7 @@
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 		<h4 class="font-medium first-letter:uppercase">{postName(post)}</h4>
 		<Badge variant={status.badge}>{status.label()}</Badge>
+		{#if post.discordAt}<Badge variant="outline">{m.social_on_discord()}</Badge>{/if}
 		{#if post.permalink}
 			<a
 				class="inline-flex items-center gap-1 text-sm text-primary hover:underline"

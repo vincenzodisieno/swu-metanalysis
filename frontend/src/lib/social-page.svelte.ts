@@ -33,6 +33,14 @@ export function createSocialPage() {
 		return true;
 	}
 
+	/** Says whether it was taken: a secret that is refused is explained next to its field. */
+	async function connect(answered: Promise<[{ data: SocialPage }, null] | [null, unknown]>) {
+		const [result, error] = await answered;
+		if (error || !result) return false;
+		page = result.data;
+		return true;
+	}
+
 	async function publish(asked: Promise<[{ jobId?: string | null }, null] | [null, unknown]>) {
 		busy = true;
 		const [result, error] = await asked;
@@ -72,9 +80,12 @@ export function createSocialPage() {
 		get connected() {
 			return Boolean(page?.account);
 		},
-		show: (next: SocialPage) => {
-			page = next;
-		},
+		connectAccount: (token: string) =>
+			connect(api.request('social.social.connect', { body: { token } }).safe()),
+		disconnectAccount: () => change(api.request('social.social.disconnect', {}).safe()),
+		connectChannel: (webhook: string) =>
+			connect(api.request('social.social.connect_channel', { body: { webhook } }).safe()),
+		disconnectChannel: () => change(api.request('social.social.disconnect_channel', {}).safe()),
 		writeDay: (day: string) => change(api.request('social.social.write', { body: { day } }).safe()),
 		rewrite: (post: SocialPost) =>
 			change(

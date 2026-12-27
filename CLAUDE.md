@@ -257,24 +257,41 @@ stays visible to everybody and opens `AccountPopover` when nobody is signed in.
   `doneBy`. A feature worth teaching belongs there, not in a tour. Whoever holds `usage.view`
   can try them all in a row from `/missions` (`toTry`): it keeps no answer and is not counted.
 
-- **The Instagram page** (`/social`, `SocialManager`): two posts a day (`FEED_SLOTS`), one on
-  Saturday and none on Sunday, and stories, both rows of `social_posts`, told apart by `place`. `app/managers/social/` writes
-  them down as slides of plain figures: `composer.ts` picks the subject (`SOCIAL_WEEK` in
-  `app/constants/social.ts`, the next one tried when the first has nothing to say),
-  `event_posts.ts`, `meta_posts.ts` and `stories.ts` write it, `sources.ts` asks the managers
-  the pages use, up to the day of the post. `frontend/src/lib/server/social/` draws them, at
-  `/social/<key>/<n>.jpg`, which Instagram fetches. So a picture never changes: *write it
+- **The Instagram page** (`/social`, `SocialManager`): three posts a day (`FEED_SLOTS`), weekends
+  included, and stories, both rows of `social_posts`, told apart by `place`.
+  `app/managers/social/` writes them down as slides of plain figures: `composer.ts` picks the
+  subject (`SOCIAL_WEEK` in `app/constants/social.ts`, the next one tried when the first has
+  nothing to say), the other files write it, each named after what it looks at (events, one
+  winner's tale, the meta, cards, odds, people, the year, stories), and `sources.ts` asks the
+  managers the pages use, up to the day of the post. `frontend/src/lib/server/social/` draws them,
+  at `/social/<key>/<n>.jpg`, which Instagram fetches. So a picture never changes: *write it
   again* gives the post a new key. **A new subject** is an entry in `FEED_KINDS` or
   `CURIOSITY_KINDS`, the method that writes it and its label in `frontend/src/lib/social.ts`.
   - Everything is composed in English whatever the reader's language (`inEnglish`), and read up
     to the day of the post: `scopeOn` takes the set played *that day*, not the newest one.
   - The admin page shows one day at a time, posts and stories together. Writing a day adds what
-    is missing and leaves the rest alone; only *write it again* on a post starts over. The two
-    hours of a day share no subject in `SOCIAL_WEEK`, fallbacks included.
+    is missing and leaves the rest alone; only *write it again* on a post starts over. The hours
+    of a day share no subject in `SOCIAL_WEEK`, fallbacks included.
   - A country is told by the deck it **surely plays more than the others do** (`decksByCountry`):
     its favourite is everybody's favourite. A card marked in a list is one that at most
     `HARDLY_PLAYED` percent of the other lists of that deck play, from `LISTS_TO_COMPARE` up.
     The sideboard stays on the winners' stories, by the owner's decision.
+  - **What everybody knows is not worth a post**, by the owner's decision: look for the leader
+    nobody plays, the way somebody won, who beat the champion. A leader is rare by itself, not by
+    archetype (`unlikelyTopEights`: a usual leader on an odd base surprises nobody), and only once
+    the set has `LISTS_OF_A_FIELD` lists. `journey` goes match by match, one week in two and only
+    when the road holds a tale (`TALES`), a big event always.
+  - Midday and evening follow the tournaments; the afternoon and the weekend are for what does not
+    need last weekend's results. What barely moves rests a month after it was told
+    (`ONCE_A_MONTH` in the composer), the state of the meta a week. `YEAR_CHAPTERS` take midday
+    from 28 to 31 December.
+  - Two players are told as rivals only while neither is ahead, and nobody is ever told for losing:
+    the names are real people's.
+  - A big event reshapes its own week: `preview` and `room` come first in `SOCIAL_WEEK` and say
+    nothing the rest of the year. It is announced by its tier (`BIG_TIER`) and, once played, told by
+    its players (`BIG_ROOM`), because the listing never says how many will come.
+    Premier only: big Limited events never publish their decklists, so there is nothing to tell.
+  - Shares are the recent ones (`byShare`), like the site's relevance; `movers` compares weekends.
   - Posts carry `alt_text` (`alt_text.ts`, a thousand characters); the API takes none for stories.
   - `FillSocialPage` puts out up to seven days that are over, for a page that has just been
     opened. Highlights cannot be made through the API: `weekend` stories open each weekend's
@@ -282,6 +299,11 @@ stays visible to everybody and opens `AccountPopover` when nobody is signed in.
   - Champions get a story each, any format; curiosities take the kind left alone the longest.
     Instagram takes fifty publications a day, stories included, so `STORIES_A_DAY` stops short
     of it, and a story older than yesterday stays home.
+  - The same posts and stories go out on Discord, by the same jobs (`tellDiscord`), in the channel
+    whose webhook is pasted on the admin page and kept encrypted in `social_channels`: not an
+    environment variable, so a deploy does not wait for it. `discord_at` is apart from `state`,
+    which is Instagram's, because the owner publishes there by hand. `feedMessage` cuts the caption
+    at `LINK_IN_BIO` and hides the answer of the quiz, whose pictures Discord shows all at once.
   - It takes only JPEG between 4:5 and 1.91:1 for a post, 9:16 for a story, captions within
     2200 characters, and neither links nor stickers on a story. It writes over the top and the
     bottom of one: keep between `STORY_TOP` and `STORY_BOTTOM`.
@@ -340,10 +362,16 @@ Three data-model facts that decide whether a query is correct:
   expressions fall back to the raw scraped name, so an unresolved deck still
   counts; `MetaManager` drops only entries that are `Unknown`/`Unknown`.
 
-`MetaManager.getDeckScores` ranks archetypes by `metaRelevance`: meta share ×
+`MetaManager.getDeckScores` ranks archetypes by `metaRelevance`: recent share ×
 smoothed win rate, normalised so the column sums to 100. It answers "what will I
-face" and sits close to the share; "what wins" is a sort by
-`metaWinPercentage`. Do not fold the two back into one score: share × (meta win
+face"; "what wins" is a sort by `metaWinPercentage`. The recent share
+(`recentPercentage`) halves a list's weight for each week behind the newest one in
+scope (`KEPT_EACH_WEEK`): over a whole set, a deck dropped after two weeks still led
+the standings. The rate was picked by asking seven past sets to foresee the week
+after; extrapolating the trend added nothing. `metaPercentage` stays the plain share
+of the scope, for pages that say how much a deck **was** played (weekly report, trend,
+Discord, the weekly mail), while whatever says what to prepare for (home, map, prepare, list
+check, Instagram) reads the recent one. `movement` is the arrow, drawn only past chance. Do not fold the two back into one score: share × (meta win
 rate − 50) shipped in 1.23.0 and was withdrawn in 1.24.0, because a popular deck
 at 49% sank to the bottom and nobody could say what the order meant. Win rate is
 Bayesian-smoothed toward 50% with a prior sized from the spread of the field

@@ -1,10 +1,11 @@
 import UpcomingManager, { type UpcomingEvent } from '#managers/upcoming_manager'
 import type SocialSources from '#managers/social/sources'
-import { entryKey, featOf, hasDeck, type Finisher } from '#managers/social/sources'
+import { entryKey, featOf, hasDeck, type Finisher, type SharedCard } from '#managers/social/sources'
 import {
   BARS,
   FEWEST_COVERED,
   ROWS,
+  STRIPS,
   SATURDAY,
   captionOf,
   closed,
@@ -18,7 +19,13 @@ import {
   weekdayOf,
   type Composed,
 } from '#managers/social/words'
-import type { AgendaSlide, ChoicesSlide, FeedSlide, SocialDeck } from '#constants/social'
+import type {
+  AgendaSlide,
+  CardsSlide,
+  ChoicesSlide,
+  FeedSlide,
+  SocialDeck,
+} from '#constants/social'
 import { previousWeek, today, weekEnd, weekStart, type IsoDate } from '#constants/weeks'
 
 /** The posts about tournaments: who won them, with what, and where the next ones are. */
@@ -150,14 +157,16 @@ export default class EventPosts {
     for (const winner of shown) slides.push(await this.sources.listOf(winner, day))
     if (withList.length >= FEWEST_COVERED) {
       const weekend = `${withList.length} lists that won the weekend`
+      const main = await this.sources.sharedCards(withList, 'main')
+      const side = await this.sources.sharedCards(withList, 'side')
       slides.unshift(
-        await this.cardsInCommon(withList, 'main', {
+        sharedCardsSlide(main, withList.length, {
           title: 'The cards behind the wins',
           note: `The most common in the ${weekend}`,
         })
       )
       slides.push(
-        await this.cardsInCommon(withList, 'side', {
+        sharedCardsSlide(side, withList.length, {
           title: 'And in their sideboards',
           note: `What the ${weekend} keep for the second game`,
         })
@@ -173,25 +182,6 @@ export default class EventPosts {
         'Le liste vincenti del weekend, carta per carta. Sul sito si copiano con un tocco.'
       ),
       subjects: shown.map(entryKey),
-    }
-  }
-
-  private async cardsInCommon(
-    winners: Finisher[],
-    zone: 'main' | 'side',
-    { title, note }: { title: string; note: string }
-  ): Promise<FeedSlide> {
-    const entries = winners.map((winner) => winner.entryId)
-    const cards = await this.sources.sharedCards(entries, zone, SHARED_CARDS)
-    return {
-      kind: 'cards',
-      title,
-      note,
-      cards: cards.map(({ name, art, lists }) => ({
-        name,
-        art,
-        figure: `${lists} of ${winners.length} lists`,
-      })),
     }
   }
 
@@ -236,6 +226,21 @@ export default class EventPosts {
     }
   }
 }
+
+export const sharedCardsSlide = (
+  cards: SharedCard[],
+  lists: number,
+  { title, note }: { title: string; note: string }
+): CardsSlide => ({
+  kind: 'cards',
+  title,
+  note,
+  cards: cards.map((card) => ({
+    name: card.name,
+    art: card.art,
+    figure: `${card.lists} of ${lists} lists`,
+  })),
+})
 
 const namesCover = (title: string, winners: Finisher[]): FeedSlide => ({
   kind: 'strips',
@@ -311,7 +316,7 @@ const winnerLine = (winner: Finisher) =>
   `${winner.player} · ${deckName(winner.deck)} · ${winner.place}`
 
 /** "Portland, OR, USA" is Portland to whoever reads a title. */
-const townOf = (finisher: Finisher) => finisher.place.split(',')[0]
+export const townOf = (finisher: Finisher) => finisher.place.split(',')[0]
 
 /** The events of the first weekend, or weekday, that has any. */
 function nextDaysOf(events: UpcomingEvent[]): UpcomingEvent[] {
@@ -337,8 +342,6 @@ function byDay(events: UpcomingEvent[]): AgendaSlide['days'] {
 const townAndCountry = ({ city, country, name }: UpcomingEvent) =>
   [city.replace(' - ', ', ') || name, country].filter(Boolean).join(', ')
 
-const STRIPS = 6
-const SHARED_CARDS = 6
 const POSTERS = 6
 const POSTERS_ON_MONDAY = 3
 const PODIUM_LISTS = 4

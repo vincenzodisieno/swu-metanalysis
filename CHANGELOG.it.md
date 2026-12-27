@@ -12,6 +12,22 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [2.5.0] - 2026-12-27
+
+### Cambiato
+
+- **La Rilevanza guarda quello che si gioca adesso.** Le liste dell'ultima settimana contano per
+  intero, quelle della settimana prima la metà, e così via. Un mazzo portato da tutti all'uscita del
+  set e poi abbandonato scende, uno in crescita sale: la classifica dice contro chi prepararsi al
+  prossimo torneo. La *Meta %* resta la quota di tutto il periodo, per confrontare le due.
+- Seguono la stessa regola la pagina iniziale, la mappa del meta, *Prepara un torneo* e gli avversari
+  mostrati da *Controlla una lista*.
+
+### Aggiunto
+
+- **Una freccia accanto ai mazzi che crescono o calano**, solo quando la differenza è troppo grande
+  per essere un caso.
+
 ## [2.4.0] - 2026-12-27
 
 ### Aggiunto

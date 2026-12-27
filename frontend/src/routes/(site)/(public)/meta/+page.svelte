@@ -255,6 +255,7 @@
 		{ label: m.csv_band(), value: (deck) => BAND_LABEL[deck.band]() },
 		{ label: m.csv_games_win(), value: (deck) => deck.gameWinPercentage },
 		{ label: m.csv_meta(), value: (deck) => deck.metaPercentage },
+		{ label: m.csv_recent(), value: (deck) => deck.recentPercentage },
 		{ label: m.csv_conversion_lift(), value: (deck) => deck.conversionLift },
 		{ label: m.csv_conversion(), value: (deck) => deck.conversionPercentage },
 		{ label: m.csv_conversion_expected(), value: (deck) => deck.expectedConversionPercentage },
@@ -444,7 +445,7 @@
 	{/if}
 
 	{#if view === 'chart'}
-		<MetaBars rows={shown} {loading} href={deckHref} />
+		<MetaBars rows={shown} {loading} {sort} href={deckHref} />
 	{:else if view === 'plot'}
 		<!-- Every deck in scope whatever the search box holds: the map is read by
 			 comparing a deck with the ones around it. -->

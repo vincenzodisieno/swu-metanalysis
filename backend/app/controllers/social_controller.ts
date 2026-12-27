@@ -1,11 +1,13 @@
 import JobManager from '#managers/job_manager'
 import SocialAccounts from '#managers/social/accounts'
+import SocialChannels from '#managers/social/channels'
 import SocialManager from '#managers/social_manager'
 import userService from '#services/user_service'
 import {
   answerSocialPostValidator,
   composeSocialPostValidator,
   connectSocialAccountValidator,
+  connectSocialChannelValidator,
   publishSocialDayValidator,
 } from '#validators/social'
 import { SOCIAL_POSTS_KEY } from '#constants/jobs'
@@ -53,6 +55,17 @@ export default class SocialController {
 
   async disconnect({}: HttpContext) {
     await new SocialAccounts().disconnect()
+    return { data: await new SocialManager().page() }
+  }
+
+  async connectChannel({ request }: HttpContext) {
+    const payload = await request.validateUsing(connectSocialChannelValidator)
+    await new SocialChannels().connect(payload)
+    return { data: await new SocialManager().page() }
+  }
+
+  async disconnectChannel({}: HttpContext) {
+    await new SocialChannels().disconnect()
     return { data: await new SocialManager().page() }
   }
 }

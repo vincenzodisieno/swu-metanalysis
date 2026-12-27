@@ -6,19 +6,23 @@
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import { decimal, percent } from '$lib/figures';
+	import type { ListSort } from '$shared/list_query';
+	import { shareShown } from './columns';
+	import MovementMark from './MovementMark.svelte';
 
 	type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][number];
 
 	interface Props {
 		rows: DeckScore[];
 		loading?: boolean;
+		sort: ListSort[];
 		/** Where a row leads, or null on an axis whose rows are not archetypes. */
 		href?: (deck: DeckScore) => string | null;
 		/** How many bars before the rest are folded away. */
 		limit?: number;
 	}
 
-	let { rows, loading = false, href, limit = 25 }: Props = $props();
+	let { rows, loading = false, sort, href, limit = 25 }: Props = $props();
 
 	const shown = $derived(rows.slice(0, limit));
 
@@ -32,7 +36,10 @@
 	 * of numbers beside them. The numbers are printed anyway, so nothing is
 	 * being hidden by the scaling - only the distances are made legible.
 	 */
-	const peak = $derived(Math.max(...shown.map((deck) => deck.metaPercentage), 1));
+	const share = $derived(shareShown(sort));
+	const shareOf = (deck: DeckScore) =>
+		share === 'relevance' ? deck.metaRelevance : deck.metaPercentage;
+	const peak = $derived(Math.max(...shown.map(shareOf), 1));
 
 	const width = (value: number) => `${Math.max((value / peak) * 100, 1.5)}%`;
 
@@ -87,14 +94,19 @@
 								<span class="block h-2 w-full overflow-hidden rounded-full bg-muted sm:h-2.5">
 									<span
 										class="block h-full rounded-full {aspectDot(deck.aspect)}"
-										style="width: {width(deck.metaPercentage)}"
+										style="width: {width(shareOf(deck))}"
 									></span>
 								</span>
-								<span class="w-24 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-									{m.meta_bars_entries({
-										entries: deck.entries,
-										percent: decimal(deck.metaPercentage)
-									})}
+								<span
+									class="flex w-24 shrink-0 items-center justify-end gap-1 text-xs text-muted-foreground tabular-nums"
+								>
+									<MovementMark {deck} />
+									{share === 'relevance'
+										? percent(deck.metaRelevance)
+										: m.meta_bars_entries({
+												entries: deck.entries,
+												percent: decimal(deck.metaPercentage)
+											})}
 								</span>
 							</span>
 						</span>

@@ -246,7 +246,8 @@ export async function cardStory(slide: StoryCardSlide, site: Site): Promise<Draw
 			{ flexDirection: 'column', width: CONTENT_WIDTH, gap: 10 },
 			box(
 				{ alignItems: 'flex-end', gap: 24 },
-				display(150, slide.figure.value, { letterSpacing: -3 }),
+				// A long label would otherwise push into the figure.
+				display(150, slide.figure.value, { letterSpacing: -3, flexShrink: 0 }),
 				plain(46, slide.figure.label, { paddingBottom: 14 })
 			),
 			plain(34, slide.note, { color: DARK.muted })
@@ -268,7 +269,11 @@ export async function factStory(slide: StoryFactSlide, site: Site): Promise<Draw
 			POSTER_TOP + SLANT + 20,
 			{ flexDirection: 'column', width: CONTENT_WIDTH, gap: 14 },
 			plain(46, slide.title, { fontWeight: 700 }),
-			display(fitted(slide.value, CONTENT_WIDTH, 230, 80), slide.value, { letterSpacing: -3 }),
+			// With room for the tails of a name: the line under it is close.
+			display(fitted(slide.value, CONTENT_WIDTH, 230, 80), slide.value, {
+				letterSpacing: -3,
+				lineHeight: 1.08
+			}),
 			plain(48, slide.text, { lineHeight: 1.2 }),
 			plain(34, slide.note, { marginTop: 8 })
 		),

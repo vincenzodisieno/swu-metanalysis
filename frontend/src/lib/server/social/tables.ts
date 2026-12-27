@@ -237,7 +237,7 @@ const CARDS_TOP = 256;
 const CARD_WIDTH = 290;
 const CARD_HEIGHT = Math.round(CARD_WIDTH / CARD_RATIO);
 
-const CHOICES_TOP = 232;
+const CHOICES_TOP = 248;
 const TALLEST_CHOICE = 260;
 const CHOICE_FIGURE = 270;
 

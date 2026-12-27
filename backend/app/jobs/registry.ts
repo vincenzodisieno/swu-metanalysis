@@ -221,7 +221,7 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
   },
   {
     key: SOCIAL_POSTS_KEY,
-    label: 'Instagram posts of the day',
+    label: 'Posts of the day, on Discord and Instagram',
     job: PublishSocialPosts,
     fields: [
       {
@@ -234,7 +234,7 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         name: 'slot',
         label: 'Hour',
         type: 'text',
-        hint: 'Optional. "midday" or "evening". Both without it.',
+        hint: 'Optional. "midday", "afternoon" or "evening". All three without it.',
       },
       {
         name: 'publish',
@@ -246,7 +246,7 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
   },
   {
     key: SOCIAL_STORIES_KEY,
-    label: 'Instagram stories',
+    label: 'Stories, on Discord and Instagram',
     job: PublishSocialStories,
     fields: [
       {
@@ -259,13 +259,13 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         name: 'slot',
         label: 'Curiosity',
         type: 'text',
-        hint: 'Optional. "morning", "afternoon" or "night" writes a curiosity instead of the champions.',
+        hint: 'Optional. "morning", "noon", "afternoon", "dusk" or "night" writes a curiosity instead of the champions.',
       },
     ],
   },
   {
     key: 'social-fill',
-    label: 'Fill the Instagram page',
+    label: 'Fill the Instagram page and Discord',
     job: FillSocialPage,
     fields: [
       {

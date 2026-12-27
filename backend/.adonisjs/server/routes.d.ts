@@ -142,6 +142,8 @@ export type ScannedRoutes = {
     'social.social.publish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'social.social.connect': { paramsTuple?: []; params?: {} }
     'social.social.disconnect': { paramsTuple?: []; params?: {} }
+    'social.social.connect_channel': { paramsTuple?: []; params?: {} }
+    'social.social.disconnect_channel': { paramsTuple?: []; params?: {} }
     'following.following.index': { paramsTuple?: []; params?: {} }
     'following.following.choices': { paramsTuple?: []; params?: {} }
     'following.following.claim_player': { paramsTuple?: []; params?: {} }
@@ -448,6 +450,7 @@ export type ScannedRoutes = {
     'feedback.feedback.answer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'social.social.answer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'social.social.connect': { paramsTuple?: []; params?: {} }
+    'social.social.connect_channel': { paramsTuple?: []; params?: {} }
     'following.following.claim_player': { paramsTuple?: []; params?: {} }
     'following.following.follow_player': { paramsTuple?: []; params?: {} }
     'following.following.follow_deck': { paramsTuple?: []; params?: {} }
@@ -467,6 +470,7 @@ export type ScannedRoutes = {
     'wishlist.wishlist.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'feedback.feedback.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'social.social.disconnect': { paramsTuple?: []; params?: {} }
+    'social.social.disconnect_channel': { paramsTuple?: []; params?: {} }
     'saved_decks.decks.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.destroy_schedule': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }

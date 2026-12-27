@@ -59,25 +59,34 @@ async function barOf(
 	width: number,
 	trueHeight: number
 ): Promise<Drawing> {
-	// Shorter than wide it would no longer be a bar with round ends.
-	const height = Math.max(width, trueHeight);
+	const height = Math.max(SMALLEST_BAR, trueHeight);
+	// Shorter than wide it is a circle that shrinks with its figure, or 9% would look like 27%.
+	const thickness = Math.min(width, height);
 	return column(
 		{ width, alignItems: 'center', gap: 16 },
 		display(Math.min(76, width * 0.42), figure),
 		box(
 			{
-				width,
+				width: thickness,
 				height,
-				borderRadius: width / 2,
+				borderRadius: thickness / 2,
 				overflow: 'hidden',
 				backgroundColor: aspectColours(deck.aspect).ground
 			},
-			picture(await leaderPicture(deck, width, height), width, height, { borderRadius: width / 2 })
+			picture(await leaderPicture(deck, thickness, height), thickness, height, {
+				borderRadius: thickness / 2
+			})
 		),
 		column(
 			{ height: BAR_NAME, width, alignItems: 'center', textAlign: 'center' },
 			plain(30, name, { fontWeight: 700, lineHeight: 1.15, justifyContent: 'center' }),
-			detail ? plain(26, detail, { color: DARK.muted, justifyContent: 'center' }) : null
+			// A long base takes two lines, and a third would run into the signature.
+			detail
+				? plain(fitted(detail, width, 26, 21), detail, {
+						color: DARK.muted,
+						justifyContent: 'center'
+					})
+				: null
 		)
 	);
 }
@@ -134,6 +143,7 @@ async function stripOf(
 
 const BAR_GAP = 22;
 const TALLEST_BAR = 680;
+const SMALLEST_BAR = 36;
 const BAR_NAME = 104;
 const BARS_BOTTOM = 140;
 

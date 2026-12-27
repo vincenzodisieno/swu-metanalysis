@@ -45,6 +45,7 @@
 			title: m.method_relevance_title(),
 			paragraphs: [
 				m.method_relevance_p1(),
+				m.method_relevance_recent(),
 				m.method_relevance_p2(),
 				m.method_relevance_p3(),
 				m.method_relevance_p4(),

@@ -506,6 +506,8 @@ router
             router.post('posts/:id/publish', [controllers.Social, 'publish'])
             router.put('account', [controllers.Social, 'connect'])
             router.delete('account', [controllers.Social, 'disconnect'])
+            router.put('channel', [controllers.Social, 'connectChannel'])
+            router.delete('channel', [controllers.Social, 'disconnectChannel'])
           })
           .use([
             middleware.auth(),

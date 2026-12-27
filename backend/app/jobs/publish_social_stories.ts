@@ -1,19 +1,19 @@
 import BaseJob from '#jobs/base_job'
 import type { JobOptions } from '@adonisjs/queue/types'
 import SocialManager from '#managers/social_manager'
-import SocialAccounts from '#managers/social/accounts'
-import { dayAsked, inTransaction, putOutAll } from '#managers/social/publisher'
+import { tellDiscord } from '#managers/social/discord'
+import { dayAsked, inTransaction, outcomeOf, putOnInstagram } from '#managers/social/publisher'
 import { CURIOSITY_SLOTS } from '#constants/social'
 import type { IsoDate } from '#constants/weeks'
 
 type PublishSocialStoriesPayload = {
   /** Defaults to today. */
   day?: string
-  /** "morning", "afternoon" or "night" for a curiosity. Without it, the new champions. */
+  /** One of `CURIOSITY_SLOTS` for a curiosity. Without it, the new champions. */
   slot?: string
 }
 
-/** Stories on Instagram: one for everybody who won an event, or one thing worth knowing. */
+/** Stories, on Discord and on Instagram: who won an event, or one thing worth knowing. */
 export default class PublishSocialStories extends BaseJob<PublishSocialStoriesPayload> {
   static options: JobOptions = {
     queue: 'default',
@@ -25,20 +25,13 @@ export default class PublishSocialStories extends BaseJob<PublishSocialStoriesPa
   async perform() {
     const day = dayAsked(this.payload.day)
     const written = await inTransaction(() => this.write(day))
-    const account = await inTransaction(() => new SocialAccounts().publishing())
-    if (!account) return { day, written, published: 0, reason: 'no Instagram account connected' }
 
-    const waiting = await inTransaction(() => this.#manager.storiesToPublish(day))
-    const refused = await putOutAll(account, waiting, (done) =>
-      this.report({
-        status: 'running',
-        progress: Math.round((done / waiting.length) * 100),
-        message: `story ${done + 1} of ${waiting.length}`,
-      })
+    const discord = await tellDiscord(
+      await inTransaction(() => this.#manager.storiesForDiscord(day))
     )
-    // The others went out all the same; the run is tried again for the ones left.
-    if (refused.length > 0) throw new Error(refused.join('; '))
-    return { day, written, published: waiting.length }
+    const waiting = await inTransaction(() => this.#manager.storiesToPublish(day))
+    const instagram = await putOnInstagram(waiting, (step) => this.report(step))
+    return { day, written, ...outcomeOf(discord, instagram) }
   }
 
   private async write(day: IsoDate): Promise<number> {

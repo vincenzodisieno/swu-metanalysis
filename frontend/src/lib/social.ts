@@ -20,6 +20,24 @@ export const SOCIAL_KIND_LABELS: Record<SocialKind, () => string> = {
 	countries: m.social_kind_countries,
 	spotlight: m.social_kind_spotlight,
 	calendar: m.social_kind_calendar,
+	underdogs: m.social_kind_underdogs,
+	journey: m.social_kind_journey,
+	preview: m.social_kind_preview,
+	room: m.social_kind_room,
+	record: m.social_kind_record,
+	roundone: m.social_kind_roundone,
+	sides: m.social_kind_sides,
+	pilots: m.social_kind_pilots,
+	techs: m.social_kind_techs,
+	budget: m.social_kind_budget,
+	sideboards: m.social_kind_sideboards,
+	eternal: m.social_kind_eternal,
+	bases: m.social_kind_bases,
+	trajectory: m.social_kind_trajectory,
+	yearago: m.social_kind_yearago,
+	artist: m.social_kind_artist,
+	quiz: m.social_kind_quiz,
+	year: m.social_kind_year,
 	weekend: m.social_kind_weekend,
 	champion: m.social_kind_champion,
 	duel: m.social_kind_duel,
@@ -28,11 +46,22 @@ export const SOCIAL_KIND_LABELS: Record<SocialKind, () => string> = {
 	unbeaten: m.social_kind_unbeaten,
 	country: m.social_kind_country,
 	throwback: m.social_kind_throwback,
-	sleeper: m.social_kind_sleeper
+	sleeper: m.social_kind_sleeper,
+	underdog: m.social_kind_underdog,
+	nemesis: m.social_kind_nemesis,
+	comeback: m.social_kind_comeback,
+	tech: m.social_kind_tech,
+	odds: m.social_kind_odds,
+	cheap: m.social_kind_cheap,
+	copies: m.social_kind_copies,
+	rivals: m.social_kind_rivals,
+	reveal: m.social_kind_reveal,
+	pilot: m.social_kind_pilot
 };
 
 export const FEED_SLOT_LABELS: Record<FeedSlot, () => string> = {
 	midday: m.social_slot_midday,
+	afternoon: m.social_slot_afternoon,
 	evening: m.social_slot_evening
 };
 

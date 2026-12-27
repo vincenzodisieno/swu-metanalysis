@@ -17,6 +17,15 @@ export const composeSocialPostValidator = vine.create({
 
 export const publishSocialDayValidator = vine.create({ day: day() })
 
+/** Only an address of Discord's: the server is going to call whatever is written here. */
+export const connectSocialChannelValidator = vine.create({
+  webhook: vine
+    .string()
+    .trim()
+    .maxLength(300)
+    .regex(/^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/),
+})
+
 export const connectSocialAccountValidator = vine.create({
   token: vine.string().trim().minLength(20).maxLength(1_000),
 })

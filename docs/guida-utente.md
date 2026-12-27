@@ -113,10 +113,10 @@ significato. La colonna che conta è l'ultima: **contro cosa si legge**.
 
 | Misura | Cosa dice | Contro cosa si legge |
 |---|---|---|
-| **Meta %** (o *Quota*) | La fetta di iscrizioni portata da quel mazzo | Le quote degli altri mazzi. In un formato vario pochi punti sono già tanto |
+| **Meta %** (o *Quota*) | La fetta di iscrizioni portata da quel mazzo in tutto il periodo scelto | Le quote degli altri mazzi. In un formato vario pochi punti sono già tanto |
 | **Vittorie %** | I match vinti contro gli avversari incontrati | Il 50%, che è la media del campo per costruzione. Quasi tutti i mazzi stanno in pochi punti intorno al 50%, quindi due o tre punti sopra sono un buon mazzo, non rumore |
 | **Vittorie sul meta %** (o *Contro il campo*) | Quanto vincerebbe contro tutto il campo, dando a ogni avversario il suo peso | La *Vittorie %* dello stesso mazzo: più alta vuol dire che batte proprio i mazzi che contano |
-| **Rilevanza %** | La quota pesata per le vittorie: per quale parte del campo prepararsi | La *Meta %* dello stesso mazzo: più alta vuol dire che vince più della media |
+| **Rilevanza %** | Quali mazzi incontrerai adesso: la quota con più peso alle ultime settimane, moltiplicata per le vittorie | La *Meta %* dello stesso mazzo: più alta vuol dire che sta crescendo, o che vince più della media |
 | **Taglio** | Quante volte l'atteso il mazzo passa il primo taglio del torneo | 1×, cioè un mazzo qualsiasi negli stessi tornei. 2× è il doppio |
 | **Scarto** | Una differenza fra due letture, in punti e con il segno | Lo zero. Per le carte, gli scarti delle altre carte dello stesso mazzo |
 
@@ -175,10 +175,22 @@ colonna perde senso, perché restano solo i mazzi che il taglio l'hanno passato.
 
 ### Rilevanza e vittorie sul meta
 
-La classifica è ordinata per **Rilevanza %**, cioè quota per vittorie, riportata a
-cento. Siccome le percentuali di vittoria stanno quasi tutte vicine al 50%, la
-rilevanza resta vicina alla quota: **dice cosa incontrerai, non cosa vince**. Un mazzo
-fortissimo che quasi nessuno gioca sta sotto uno buono che gioca mezza sala.
+La classifica è ordinata per **Rilevanza %**: la quota del mazzo, con più peso alle
+ultime settimane, moltiplicata per le vittorie e riportata a cento. **Dice cosa
+incontrerai, non cosa vince**: un mazzo fortissimo che quasi nessuno gioca sta sotto uno
+buono che gioca mezza sala.
+
+**Le settimane non contano tutte uguale.** Una lista dell'ultima settimana conta per
+intero, una della settimana prima la metà, una di due settimane prima un quarto. Serve
+perché i mazzi cambiano in fretta: uno portato da tutti all'uscita del set e poi
+abbandonato avrebbe ancora una *Meta %* alta, e ci si preparerebbe contro un avversario
+che non c'è più. La *Meta %* resta quella di tutto il periodo, quindi le due colonne
+possono dire cose diverse, ed è proprio quello che interessa.
+
+**La freccia** accanto alla rilevanza dice se il mazzo sta **crescendo** o **calando**:
+passandoci sopra si leggono le due quote. Compare solo quando la differenza è troppo
+grande per essere un caso, quindi nella prima settimana di un set, o con pochi tornei nei
+filtri, non ce ne sono quasi.
 
 Per sapere **cosa vince** si ordina per **Vittorie sul meta %**. È la media dei matchup
 del mazzo, ognuno con il peso dell'avversario nel campo. Si legge contro la *Vittorie %*
@@ -338,13 +350,13 @@ tabella.
 | **Molto giocato, vince poco** | Un mazzo comune che contro il campo perde più di quanto vince |
 | **In crescita** | Chi ha guadagnato più presenza nelle ultime due settimane rispetto alle due prima |
 
-**La mappa del meta** mette ogni mazzo su due assi: **in alto i più giocati, a destra
-quelli che vincono contro il campo**. In alto a destra ci sono i mazzi da battere, in
+**La mappa del meta** mette ogni mazzo su due assi: **in alto i più giocati adesso, a
+destra quelli che vincono contro il campo**. In alto a destra ci sono i mazzi da battere, in
 basso a destra le scoperte, in alto a sinistra le abitudini che non rendono. Toccando un
 volto si apre il mazzo; *Ingrandisci* la apre a pagina intera.
 
-**Cosa affronterai** sono i primi mazzi per rilevanza, con la quota e le vittorie contro
-il campo. **Chi si muove** confronta la media delle ultime due settimane concluse con le
+**Cosa affronterai** sono i primi mazzi per rilevanza, con la freccia di chi cresce o cala
+e le vittorie contro il campo. **Chi si muove** confronta la media delle ultime due settimane concluse con le
 due precedenti, così un movimento deve reggere due fine settimana per comparire. **Chi
 ha vinto nel weekend** elenca i vincitori degli eventi più grandi dell'ultimo fine
 settimana di tornei.
@@ -1681,22 +1693,63 @@ diventa *Scrivi quello che manca* e non tocca il resto, nemmeno un testo cambiat
 account collegato, *Pubblica tutto* fa uscire subito tutto quello che resta di quel giorno, prima
 i post e poi le storie.
 
-**I post** sono due al giorno dal lunedì al venerdì e uno il sabato, e parlano di Premier. La
-domenica escono solo le storie, perché il weekend intero lo racconta il lunedì.
+**I post** sono tre al giorno, tutti i giorni, e parlano quasi sempre di Premier. A pranzo e la sera
+seguono i tornei. Il pomeriggio e il weekend, mentre i tornei si stanno giocando, sono per quello
+che si legge volentieri in qualunque momento.
 
-| Giorno | A pranzo | La sera |
-|---|---|---|
-| Lunedì | La top 8 del torneo più grande del weekend, con le liste dei primi quattro | Il weekend intero: quanti tornei ha vinto ogni leader, poi tutti i vincitori |
-| Martedì | Chi sale e chi scende rispetto al weekend prima | Le liste vincenti carta per carta, e le carte che hanno in comune |
-| Mercoledì | Le carte che fanno vincere uno dei mazzi più giocati | Il meta del set in corso: i più giocati e chi vince davvero contro il campo |
-| Giovedì | Il mazzo che ogni paese gioca più degli altri paesi | Uno dei mazzi più giocati contro gli altri: chi lo batte e chi batte |
-| Venerdì | Dove si gioca nel weekend | Un mazzo che giocano in pochi e che vince, con la sua lista migliore |
-| Sabato | | Chi ha vinto quel giorno, più chi ha vinto nel resto della settimana |
+| Giorno | A pranzo | Il pomeriggio | La sera |
+|---|---|---|---|
+| Lunedì | La top 8 del torneo più grande del weekend, con le liste dei primi quattro | Quanto costa una top 8: la lista più economica del weekend e le più care | Il weekend intero: quanti tornei ha vinto ogni leader, poi tutti i vincitori |
+| Martedì | Chi sale e chi scende rispetto al weekend prima | Le carte che nessuno si aspettava nelle liste migliori del weekend, e chi le ha giocate | Le liste vincenti carta per carta, e le carte che hanno in comune |
+| Mercoledì | Una settimana sì e una no, come ha vinto qualcuno, turno per turno. Altrimenti le carte che fanno vincere uno dei mazzi più giocati | Il mazzo che è cambiato di più da quando è uscito il set, weekend dopo weekend | Le top 8 raggiunte con leader che non gioca quasi nessuno, con le liste |
+| Giovedì | Il mazzo che ogni paese gioca più degli altri paesi e, la settimana dopo, il meta del set in corso | Le carte che tutti tengono in sideboard, oppure i vincitori in Eternal | Uno dei mazzi più giocati contro gli altri: chi lo batte e chi batte |
+| Venerdì | Dove si gioca nel weekend | Un leader e tutte le sue basi: quale si gioca e quale vince | Un mazzo che giocano in pochi e che vince, con la sua lista migliore |
+| Sabato | Con che risultato si entra in top 8, oppure quanto costa perdere il primo turno | Chi ha vinto più tornei negli ultimi dodici mesi | Chi ha vinto quel giorno, più chi ha vinto nel resto della settimana |
+| Domenica | Un mazzo da indovinare da sei carte | Lato chiaro contro lato oscuro, oppure com'era il meta un anno fa | Le carte più giocate disegnate dallo stesso illustratore |
 
-Quando un argomento non ha abbastanza dati, al suo posto ne esce un altro, e i due post dello
+I vincitori della domenica escono il lunedì, che racconta il weekend intero.
+
+**Quello che cambia piano non si ripete.** Con che risultato si entra in top 8, il primo turno
+perso, lato chiaro contro lato oscuro, chi ha vinto di più, le sideboard, l'Eternal e il meta di un
+anno fa tornano solo dopo quattro settimane; al loro posto esce il secondo argomento di quell'ora.
+
+**Alla fine dell'anno**, dal 28 al 31 dicembre, a pranzo esce il riassunto dell'anno, un capitolo al
+giorno: i leader, i giocatori, i tornei più grandi e i numeri.
+
+Quando un argomento non ha abbastanza dati, al suo posto ne esce un altro, e i post dello
 stesso giorno non parlano mai della stessa cosa. Nei primi giorni di un set nuovo può non
 esserci ancora niente da dire. I post su un solo mazzo non tornano sullo stesso per quattro settimane. Chi ha vinto
 con un mazzo mai pubblicato è nell'elenco, ma non ha un'immagine sua.
+
+**Intorno a un torneo grande** la settimana cambia da sola. Il venerdì prima esce *What to expect*:
+i mazzi più giocati adesso, quelli che vincono di più e quelli in crescita. Il martedì dopo esce chi
+è passato: quanti hanno portato ogni mazzo e quanti di loro hanno superato il primo taglio. Il
+colore c'è solo dove la differenza è troppo grande per essere fortuna. Il mercoledì esce il percorso
+di chi ha vinto. Prima di giocarlo, un torneo è grande se è un Sector, un Regional o un Galactic in
+Premier; dopo, se i giocatori erano almeno duecento.
+
+**Il percorso di chi ha vinto** mostra ogni turno con l'avversario, il suo mazzo, come si è
+piazzato e il risultato. Fuori dai tornei grandi esce solo se c'è qualcosa da raccontare: un leader
+che non gioca nessuno, chi ha perso il primo turno, chi ha ritrovato l'unico che l'aveva battuto e
+ha vinto.
+
+**Un leader che non gioca nessuno** è in meno di una lista su cento del set, e la top 8 conta solo
+nei tornei da ventiquattro giocatori in su: in quelli più piccoli ci arriva quasi metà della sala.
+
+**Quanto vale un risultato** si legge su dodici mesi di tornei Premier con una top 8, divisi per
+numero di turni. *4-2* sono quattro vittorie e due sconfitte, *4-1-1* quattro vittorie, una sconfitta
+e un pareggio: il pareggio vale un punto, e spesso è quello che decide. I risultati fatti da meno di
+cento giocatori non compaiono.
+
+**Quanto costa una lista** è la somma dei prezzi di mercato di TCGplayer, in dollari, per le
+versioni normali delle carte, con leader, base e sideboard. Una lista con una carta senza prezzo
+resta fuori, perché sembrerebbe più economica di quello che è.
+
+**Lato chiaro e lato oscuro** sono i leader Heroism e i leader Villainy. Il titolo dice che uno dei
+due sta vincendo solo se la differenza fra gli scontri diretti è troppo grande per essere fortuna.
+
+**Le quote dei mazzi** nei post sono quelle recenti, dove le ultime settimane contano di più, come
+nella *Rilevanza* della classifica.
 
 **Il mazzo di un paese** non è il più giocato, che sarebbe lo stesso quasi dappertutto: è quello
 che lì si gioca più che negli altri paesi messi insieme. Accanto alla sua quota c'è quella che ha
@@ -1709,9 +1762,15 @@ resta fuori.
   se è pubblicata. Esce al primo giro dopo che il torneo è finito. Chi ha vinto con un mazzo che
   nessuno conosce non ne ha una.
 - **Le curiosità**: uno scontro fra due mazzi, una carta, un prezzo, chi ha vinto senza perdere
-  una partita, il mazzo che un paese gioca più degli altri, chi vinceva un anno fa, un mazzo poco giocato
-  che vince. Ne escono tre al giorno dal lunedì al venerdì e una al giorno nel weekend, e il
-  tipo cambia ogni volta.
+  una partita, un leader che non gioca nessuno arrivato in top 8, l'unico che ha battuto un campione,
+  chi ha perso il primo turno e ha vinto il torneo, la carta di una lista vincente che le altre dello
+  stesso mazzo non hanno, il mazzo che un paese gioca più degli altri, chi vinceva un anno fa, un
+  mazzo poco giocato che vince, quante probabilità dà un risultato, la top 8 più economica del
+  weekend, una carta su cui i suoi giocatori non sono d'accordo (due copie o tre?), due giocatori che
+  si incontrano sempre, una carta del prossimo set, chi vince più tornei. Ne escono cinque al giorno
+  dal lunedì al venerdì e tre nel weekend, e finché c'è qualcosa da dire il tipo cambia ogni volta.
+  Due giocatori sono raccontati come rivali solo se sono pari: nessuno finisce sulla pagina perché
+  perde.
 
 **Le liste** nelle immagini hanno sempre lo stesso ordine: unità di terra, unità spaziali,
 eventi e migliorie, ognuna dal costo più basso al più alto. Il numero nel cerchio è il costo,
@@ -1727,9 +1786,9 @@ quasi mai, e quelle che le altre giocano e lei no.
 
 | | Lunedì-venerdì | Sabato e domenica |
 |---|---|---|
-| Post | 13:30 e 18:30, scritti alle 12:15 | 23:15, solo il sabato |
+| Post | 13:30, 17:30 e 21:30, scritti alle 12:15 | gli stessi, ma il sabato l'ultimo è alle 23:15 |
 | Storie dei vincitori | 10:45, 13:45, 16:45, 19:45, 22:45 | gli stessi |
-| Curiosità | 9:00, 16:00, 21:00 | 9:00 |
+| Curiosità | 9:00, 12:00, 16:00, 19:00, 22:00 | 9:00, 12:00, 16:00 |
 
 Fra le 12:15 e l'uscita si può cambiare il testo di un post, *Riscriverlo* con i dati
 aggiornati o *Saltarlo*. Le storie dei vincitori escono appena scritte; le curiosità di oggi si
@@ -1743,12 +1802,22 @@ raccolta per weekend. Prima dei vincitori esce una storia con le date, che fa da
 raccolte si creano solo dall'app di Instagram: dal profilo, *Nuovo*, poi dall'archivio quella
 storia e i vincitori che la seguono, e come nome il weekend.
 
-**Partire con una pagina già piena.** Il job *Fill the Instagram page* pubblica in una volta
+**Partire con una pagina già piena.** Il job *Fill the Instagram page and Discord* pubblica in una volta
 fino a sette giorni già passati: i post di quei giorni, dal più vecchio, e le storie di tutti i
 vincitori. Non pubblica le curiosità né *Dove si gioca*, che parlerebbe di un weekend finito, e
-non pubblica niente due volte.
+non pubblica niente due volte. Se le uscite sono più di quelle che Instagram accetta in un giorno,
+le ultime storie restano da pubblicare e si rilancia il job il giorno dopo.
 
-**Senza un account collegato non esce niente da solo.** Post e storie si scrivono lo stesso:
+**Gli stessi post e le stesse storie escono anche su Discord**, da soli e alla stessa ora, nel canale
+collegato in fondo alla pagina. Vale anche quando su Instagram si pubblica a mano: quello che è già
+uscito là esce lo stesso su Discord, una volta sola, e poi porta la scritta *Su Discord*. Quello che
+si salta non esce da nessuna parte. Lì il testo è solo in inglese, con un link alla pagina del sito
+che continua il discorso al posto dell'ultima immagine. I vincitori sono raccolti dieci per
+messaggio, e nel mazzo da indovinare la risposta resta coperta finché non si tocca. Il canale si
+collega con l'indirizzo di un webhook, che si copia dalle sue impostazioni: i passi sono nella
+pagina. Un canale appena aperto si può riempire con il job *Fill the Instagram page and Discord*.
+
+**Senza un account collegato su Instagram non esce niente da solo.** Post e storie si scrivono lo stesso:
 con *Prendi le immagini* e *Copia il testo* si pubblicano a mano, e *L'ho pubblicato io* evita
 che un post o una storia escano una seconda volta. Dal telefono le immagini si passano direttamente all'app di
 Instagram. Quando si collega un account, le storie più vecchie di ieri restano dove sono.

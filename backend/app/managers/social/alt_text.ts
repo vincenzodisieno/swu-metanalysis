@@ -32,6 +32,32 @@ function sentencesOf(slide: SocialSlide): string[] {
           ({ name, detail, figure }) => `${name}, ${detail.toLowerCase()}: ${written(figure)}`
         ),
       ]
+    case 'journey':
+      return [
+        slide.title,
+        slide.note,
+        ...slide.matches.map(
+          ({ round, opponent, detail, result, score }) =>
+            `${round}, ${result} against ${opponent}, ${detail}${score ? `: ${score}` : ''}`
+        ),
+      ]
+    case 'ladder':
+      return [
+        slide.title,
+        slide.note,
+        ...slide.steps.map(({ label, detail, figure }) => `${label}, ${detail}: ${figure}`),
+      ]
+    case 'number':
+    case 'story-number':
+      return [slide.title, `${slide.value} ${slide.text}`, slide.note]
+    case 'tally':
+      return [slide.title, slide.note, ...slide.figures.map(written)]
+    case 'sides':
+      return [
+        slide.title,
+        slide.note,
+        ...slide.sides.map(({ name, figures }) => `${name}: ${labelled(figures, slide.labels)}`),
+      ]
     case 'agenda':
       return [
         slide.title,

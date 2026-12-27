@@ -3,7 +3,9 @@ import satori from 'satori';
 import sharp from 'sharp';
 import { SOCIAL_HEIGHT, SOCIAL_WIDTH, STORY_HEIGHT, type SocialSlide } from '$shared/social';
 import { barsPage, stripsPage } from './covers';
+import { journeyPage } from './journeys';
 import { listPage } from './lists';
+import { ladderPage, numberPage, numberStory, sidesPage, tallyPage } from './numbers';
 import { closingPage, spotlightPage, versusPage, winnerPage } from './posters';
 import { cardStory, championStory, duelStory, factStory, weekendStory } from './stories';
 import { agendaPage, cardsPage, choicesPage, rowsPage } from './tables';
@@ -34,6 +36,11 @@ function pageOf(slide: SocialSlide, site: Site): Promise<Drawing> | Drawing {
 	if (slide.kind === 'cards') return cardsPage(slide, site);
 	if (slide.kind === 'list') return listPage(slide, site);
 	if (slide.kind === 'choices') return choicesPage(slide, site);
+	if (slide.kind === 'journey') return journeyPage(slide, site);
+	if (slide.kind === 'ladder') return ladderPage(slide, site);
+	if (slide.kind === 'number') return numberPage(slide, site);
+	if (slide.kind === 'tally') return tallyPage(slide, site);
+	if (slide.kind === 'sides') return sidesPage(slide, site);
 	if (slide.kind === 'agenda') return agendaPage(slide, site);
 	if (slide.kind === 'versus') return versusPage(slide, site);
 	if (slide.kind === 'spotlight') return spotlightPage(slide, site);
@@ -42,5 +49,6 @@ function pageOf(slide: SocialSlide, site: Site): Promise<Drawing> | Drawing {
 	if (slide.kind === 'story-duel') return duelStory(slide, site);
 	if (slide.kind === 'story-card') return cardStory(slide, site);
 	if (slide.kind === 'story-fact') return factStory(slide, site);
+	if (slide.kind === 'story-number') return numberStory(slide, site);
 	return closingPage(slide, site);
 }

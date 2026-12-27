@@ -358,7 +358,7 @@ export default class EntryManager extends ReadManager<typeof Entry> {
 
   async detail(id: number | string): Promise<EntryDetail> {
     const entry = await this.get(id)
-    const run = await this.run(entry)
+    const run = await this.run(entry.id)
 
     const zone = (name: 'main' | 'side') =>
       entry.cards
@@ -406,9 +406,9 @@ export default class EntryManager extends ReadManager<typeof Entry> {
    * Ordered by round id: the import rebuilds rounds in play order, and `rounds`
    * has only a name, which would sort round 10 between 1 and 2.
    */
-  private async run(entry: Entry): Promise<EntryRunMatch[]> {
+  async run(entryId: number): Promise<EntryRunMatch[]> {
     const matches = await Match.query({ client: transactionService.getTransaction() })
-      .where('entryId', entry.id)
+      .where('entryId', entryId)
       .preload('round')
       .preload('opponentEntry', (opponent) =>
         opponent.preload('player').preload('leaderCard').preload('baseCard')

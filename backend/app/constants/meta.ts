@@ -23,6 +23,19 @@ export type MetaDimension = (typeof META_DIMENSIONS)[number]
 /** The grouping the ranking has always had, and what a reader sees first. */
 export const DEFAULT_META_DIMENSION: MetaDimension = 'leaderBase'
 
+/**
+ * How much of its weight a list keeps for each week behind the newest one in scope.
+ *
+ * Relevance says what the next event will look like, and over a whole set a deck everybody
+ * dropped after two weeks still led it. Asked to foresee the week after on the 66 weeks of
+ * the seven sets then on record, the plain share was off by 32 points in a hundred and this
+ * by 27; pushing the trend further than that added nothing.
+ */
+export const KEPT_EACH_WEEK = 0.5
+
+/** Which way a deck is going: its share of late against its share of the whole scope. */
+export type Movement = 'up' | 'steady' | 'down'
+
 export const isMetaDimension = (value: string): value is MetaDimension =>
   (META_DIMENSIONS as readonly string[]).includes(value)
 

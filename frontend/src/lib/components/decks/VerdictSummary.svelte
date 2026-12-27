@@ -141,7 +141,7 @@
 				m.verdict_figure_rank(),
 				`${verdict.deck.rank}°`,
 				m.verdict_figure_rank_detail({
-					share: decimal(verdict.deck.metaPercentage),
+					share: decimal(verdict.deck.recentPercentage),
 					total: verdict.deck.fieldSize
 				})
 			)}

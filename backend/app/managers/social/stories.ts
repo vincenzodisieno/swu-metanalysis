@@ -1,5 +1,15 @@
+import type CardPosts from '#managers/social/card_posts'
+import type OddsPosts from '#managers/social/odds_posts'
+import type PeoplePosts from '#managers/social/people_posts'
 import type SocialSources from '#managers/social/sources'
-import { entryKey, featOf, hasDeck, type Finisher } from '#managers/social/sources'
+import {
+  PLAYERS_WORTH_TELLING,
+  entryKey,
+  featOf,
+  hasDeck,
+  type Finisher,
+} from '#managers/social/sources'
+import { lostRoundOne } from '#managers/social/tales'
 import { sleepersOf } from '#managers/social/meta_posts'
 import {
   byShare,
@@ -9,23 +19,24 @@ import {
   deckName,
   isWeekend,
   monthName,
+  ordinal,
   percent,
   shortName,
   socialDeck,
+  storyOf,
   type Composed,
 } from '#managers/social/words'
-import {
-  CURIOSITY_KINDS,
-  type CuriosityKind,
-  type SocialKind,
-  type StoryKind,
-  type StorySlide,
-} from '#constants/social'
+import { CURIOSITY_KINDS, type CuriosityKind, type SocialKind } from '#constants/social'
 import { previousWeek, today, weekEnd, weekendOf, weekStart, type IsoDate } from '#constants/weeks'
 
 /** One screen each: a champion with their list, or one thing worth knowing. */
 export default class Stories {
-  constructor(private sources: SocialSources) {}
+  constructor(
+    private sources: SocialSources,
+    private cards: CardPosts,
+    private odds: OddsPosts,
+    private people: PeoplePosts
+  ) {}
 
   /**
    * A story for everybody who won an event in those days and has not had one, from the
@@ -89,6 +100,16 @@ export default class Stories {
     if (kind === 'unbeaten') return this.unbeaten(day, told)
     if (kind === 'country') return this.country(day, told)
     if (kind === 'throwback') return this.throwback(day, told)
+    if (kind === 'underdog') return this.underdog(day, told)
+    if (kind === 'nemesis') return this.nemesis(day, told)
+    if (kind === 'comeback') return this.comeback(day, told)
+    if (kind === 'tech') return this.tech(day, told)
+    if (kind === 'odds') return this.odds.story(day, told)
+    if (kind === 'cheap') return this.cards.cheap(day, told)
+    if (kind === 'copies') return this.cards.copies(day, told)
+    if (kind === 'reveal') return this.cards.reveal(day, told)
+    if (kind === 'pilot') return this.people.pilot(day, told)
+    if (kind === 'rivals') return this.people.rivals(day, told)
     return this.sleeper(day, told)
   }
 
@@ -231,8 +252,97 @@ export default class Stories {
       title: 'Few people play it',
       value: percent(deck.metaWinPercentage),
       text: `is what ${shortName(deck.leader)} ${deck.base} wins against the field`,
-      note: `${percent(deck.metaPercentage)} of the decks in Premier, ${era}`,
+      note: `${percent(deck.recentPercentage)} of the decks in Premier, ${era}`,
     })
+  }
+
+  /** A leader nobody plays, in a top 8 of last weekend. */
+  private async underdog(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
+    const unlikely = await this.sources.unlikelyTopEights(day)
+    const finisher = unlikely.find(({ deck }) => !told.has(`underdog:${deck.leader}`))
+    if (!finisher) return null
+
+    const { era } = await this.sources.scopeOn(day)
+    const { deck, lists, ofAll } = finisher
+    return storyOf('underdog', `underdog:${deck.leader}`, {
+      kind: 'story-fact',
+      deck,
+      title: 'Nobody plays it. Top 8 anyway',
+      value: `${ordinal(finisher.rank)} of ${count(finisher.players)}`,
+      text: `${finisher.player} with ${deck.leader}`,
+      note: `${lists === 1 ? 'The only list' : `One of ${lists} lists`} out of ${count(ofAll)} in Premier, ${era}`,
+    })
+  }
+
+  /** Who beat a champion who lost to nobody else. */
+  private async nemesis(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
+    for (const champion of await this.lastChampions(day)) {
+      if (told.has(nemesisKey(champion))) continue
+      const matches = await this.sources.matchesOf(champion)
+      const losses = matches.filter(({ result }) => result === 'loss')
+      const deck =
+        losses.length === 1 && socialDeck(losses[0].opponent, await this.sources.leaderArt())
+      if (!deck || deck.leader === null) continue
+
+      const [{ round, wins, losses: lost, opponent }] = losses
+      const finish = opponent.rank === null ? '' : `, finished ${ordinal(opponent.rank)}`
+      return storyOf('nemesis', nemesisKey(champion), {
+        kind: 'story-fact',
+        deck,
+        title: 'The only one who beat the champion',
+        value: opponent.playerName,
+        text: `beat ${champion.player}, who then ${featOf(champion)}`,
+        note: `${deckName(deck)}${finish}. ${round}, ${lost}-${wins}`,
+      })
+    }
+    return null
+  }
+
+  /** Who lost the first match of an event and won the event. */
+  private async comeback(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
+    for (const champion of await this.lastChampions(day)) {
+      if (told.has(comebackKey(champion))) continue
+      if (!lostRoundOne(await this.sources.matchesOf(champion))) continue
+
+      return storyOf('comeback', comebackKey(champion), {
+        kind: 'story-fact',
+        deck: champion.deck,
+        title: 'Lost round one. Won it all',
+        value: champion.record!,
+        text: `${champion.player} ${featOf(champion)}`,
+        note: `${deckName(champion.deck)}, ${count(champion.players)} players`,
+      })
+    }
+    return null
+  }
+
+  /** The card that won an event and that hardly anybody else has in the same deck. */
+  private async tech(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
+    for (const champion of await this.lastChampions(day)) {
+      if (!champion.hasList) continue
+      const card = await this.sources.techOf(champion, day)
+      if (!card || told.has(`tech:${card.name}`)) continue
+
+      return storyOf('tech', `tech:${card.name}`, {
+        kind: 'story-card',
+        title: 'The card nobody saw coming',
+        name: card.name,
+        art: card.art,
+        figure: {
+          value: `${Math.round(card.playedBy)}%`,
+          label: `of the other ${deckName(champion.deck)} lists play it`,
+        },
+        note: `${champion.player} had ${card.quantity} and ${featOf(champion)}`,
+      })
+    }
+    return null
+  }
+
+  /** Last weekend's, from the biggest event down, the ones that prove something. */
+  private async lastChampions(day: IsoDate): Promise<Finisher[]> {
+    const week = previousWeek(day)
+    const winners = await this.sources.winnersBetween(week, weekEnd(week))
+    return winners.filter((winner) => hasDeck(winner) && winner.players >= PLAYERS_WORTH_TELLING)
   }
 }
 
@@ -258,13 +368,6 @@ function opening(week: IsoDate): Composed {
   })
 }
 
-const storyOf = (kind: StoryKind, subject: string, slide: StorySlide): Composed => ({
-  kind,
-  slides: [slide],
-  caption: '',
-  subjects: [subject],
-})
-
 /** "8-0-1": the middle one is what was lost. A short event proves little. */
 function isUnbeaten(record: string | null): boolean {
   const [wins, losses] = (record ?? '').split('-').map(Number)
@@ -274,6 +377,8 @@ function isUnbeaten(record: string | null): boolean {
 /** The same two decks are one duel, whoever is named first. */
 const duelKey = (one: string, other: string) => `duel:${[one, other].sort().join('|')}`
 const weekendKey = (week: IsoDate) => `weekend:${week}`
+const nemesisKey = (champion: Finisher) => `nemesis:${champion.entryId}`
+const comebackKey = (champion: Finisher) => `comeback:${champion.entryId}`
 const unbeatenKey = (finisher: Finisher) => `unbeaten:${finisher.entryId}`
 
 const POPULAR = 12

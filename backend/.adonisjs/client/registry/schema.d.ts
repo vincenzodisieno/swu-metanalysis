@@ -1663,6 +1663,30 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_controller').default['disconnect']>>>
     }
   }
+  'social.social.connect_channel': {
+    methods: ["PUT"]
+    pattern: '/api/v1/social/channel'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/social').connectSocialChannelValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/social').connectSocialChannelValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_controller').default['connectChannel']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_controller').default['connectChannel']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'social.social.disconnect_channel': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/social/channel'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_controller').default['disconnectChannel']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_controller').default['disconnectChannel']>>>
+    }
+  }
   'following.following.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/following'

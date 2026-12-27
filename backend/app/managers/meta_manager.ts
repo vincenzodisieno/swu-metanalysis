@@ -23,8 +23,10 @@ import {
   type Band,
   CUT_GROUPS,
   DEFAULT_META_DIMENSION,
+  KEPT_EACH_WEEK,
   type MetaCut,
   type MetaDimension,
+  type Movement,
 } from '#constants/meta'
 
 // Capped: a set-wide scope can miss a hundred small events, and listing them all
@@ -377,6 +379,24 @@ export function bandOf(interval: [number, number], matches: number, bar: number)
 /** z for a two-sided 95% interval. */
 export const Z95 = 1.96
 
+/** Under this a share moves by a list or two, and an arrow would be read as a trend. */
+const FEWEST_LISTS_TO_MOVE = 10
+
+/**
+ * Up or down only where the recent share leaves the whole one by more than drawing the
+ * lists at random would. `spread` is how far apart the two weighings are, the same for
+ * every deck of a scope: zero when it holds a single week.
+ */
+export function movementOf(
+  deck: { lists: number; share: number; recentShare: number },
+  spread: number
+): Movement {
+  const change = deck.recentShare - deck.share
+  const chance = Z95 * Math.sqrt(deck.share * (1 - deck.share) * spread)
+  if (deck.lists < FEWEST_LISTS_TO_MOVE || Math.abs(change) <= chance) return 'steady'
+  return change > 0 ? 'up' : 'down'
+}
+
 /**
  * 95% interval from the same Beta as the shrunk point (prior as pseudo-counts), so a
  * thin deck gets the prior's width, not the width of its three matches.
@@ -459,10 +479,14 @@ export type DeckScore = {
   /** Games rather than matches. Always raw. */
   gameWinPercentage: number
   metaPercentage: number
+  /** The same share with the newest weeks counting most; see KEPT_EACH_WEEK. */
+  recentPercentage: number
+  /** Whether the two shares differ by more than chance; see movementOf. */
+  movement: Movement
   /**
-   * Share x shrunk win rate, normalised to sum to 100: "what will I face", and the rank
-   * order. Share x (win rate - 50) was tried and dropped: a popular deck at 49% sank to
-   * the bottom and nobody could say what the order meant.
+   * Recent share x shrunk win rate, normalised to sum to 100: "what will I face", and the
+   * rank order. Share x (win rate - 50) was tried and dropped: a popular deck at 49% sank
+   * to the bottom and nobody could say what the order meant.
    */
   metaRelevance: number
   /**
@@ -1050,10 +1074,13 @@ export default class MetaManager {
     const group = dimensionSql(dimension, 'player')
 
     // Every axis is just a different group by, which keeps shares summing to 100 on all.
+    // By week first, because an older list weighs less; see KEPT_EACH_WEEK.
     const result = await trx.rawQuery(
-      `select ${group.leader} as leader,
+      `with weekly as (
+       select ${group.leader} as leader,
               ${group.base} as base,
               ${group.aspect} as aspect,
+              date_trunc('week', t."date")::date as week,
               count(distinct e.id)::int as "playCount",
               count(*) filter (where m.opponent_entry_id is not null)::int as "matches",
               count(*) filter (
@@ -1070,6 +1097,22 @@ export default class MetaManager {
                 as "gameDraws"
        ${FROM_PLAYER}
        where ${KNOWN}${scope.sql}
+       group by 1, 2, 3, 4
+       ), weighed as (
+         select *, power(${KEPT_EACH_WEEK}::float8, (max(week) over () - week) / 7) as weight
+         from weekly
+       )
+       select leader, base, aspect,
+              sum("playCount")::int as "playCount",
+              sum("playCount" * weight) as "recentCount",
+              sum("playCount" * weight * weight) as "recentSquares",
+              sum("matches")::int as "matches",
+              sum("matchWins")::int as "matchWins",
+              sum("matchDraws")::int as "matchDraws",
+              sum("gameWins")::int as "gameWins",
+              sum("gameLosses")::int as "gameLosses",
+              sum("gameDraws")::int as "gameDraws"
+       from weighed
        group by 1, 2, 3`,
       scope.bindings
     )
@@ -1083,6 +1126,8 @@ export default class MetaManager {
         base: String(row.base),
         aspect: String(row.aspect ?? ''),
         playCount: Number(row.playCount ?? 0),
+        recentCount: Number(row.recentCount ?? 0),
+        recentSquares: Number(row.recentSquares ?? 0),
         matches: Number(row.matches ?? 0),
         matchWins: Number(row.matchWins ?? 0),
         matchDraws: Number(row.matchDraws ?? 0),
@@ -1094,6 +1139,9 @@ export default class MetaManager {
     })
 
     const totalOccurrences = stats.reduce((sum, s) => sum + s.playCount, 0) || 1
+    const recentTotal = stats.reduce((sum, s) => sum + s.recentCount, 0) || 1
+    const recentSquares = stats.reduce((sum, s) => sum + s.recentSquares, 0)
+    const recentSpread = Math.max(0, recentSquares / recentTotal ** 2 - 1 / totalOccurrences)
 
     const winPrior = shrinkage(
       stats.map((s) => ({ successes: s.matchWins + s.matchDraws / 2, trials: s.matches }))
@@ -1104,6 +1152,7 @@ export default class MetaManager {
       ...s,
       key: archetypeKey(s.leader, s.base),
       metaPct: (s.playCount / totalOccurrences) * 100,
+      recentPct: (s.recentCount / recentTotal) * 100,
       smoothedWin: shrink(s.matchWins + s.matchDraws / 2, s.matches, winPrior) * 100,
       winInterval: shrunkInterval(s.matchWins + s.matchDraws / 2, s.matches, winPrior),
     }))
@@ -1112,11 +1161,11 @@ export default class MetaManager {
     const readingBar = minGamesToRead(stats.map((s) => s.matches).filter((n) => n > 0))
 
     // Smoothed, not raw: one 3-0 entry would weigh as much as two entries that broke even.
-    const relevanceTotal = rated.reduce((sum, s) => sum + s.metaPct * s.smoothedWin, 0)
+    const relevanceTotal = rated.reduce((sum, s) => sum + s.recentPct * s.smoothedWin, 0)
     const relevance = new Map(
       rated.map((s) => [
         s.key,
-        relevanceTotal > 0 ? ((s.metaPct * s.smoothedWin) / relevanceTotal) * 100 : 0,
+        relevanceTotal > 0 ? ((s.recentPct * s.smoothedWin) / relevanceTotal) * 100 : 0,
       ])
     )
 
@@ -1155,6 +1204,11 @@ export default class MetaManager {
         winPercentage: round2(s.smoothedWin),
         gameWinPercentage: round2(rate(s.gameWins, s.gameDraws, s.games) * 100),
         metaPercentage: round2(s.metaPct),
+        recentPercentage: round2(s.recentPct),
+        movement: movementOf(
+          { lists: s.playCount, share: s.metaPct / 100, recentShare: s.recentPct / 100 },
+          recentSpread
+        ),
         metaRelevance: round2(relevanceOf(s.key)),
         metaWinPercentage: round2(metaWinOf(s)),
         winInterval: s.winInterval,
@@ -1463,7 +1517,7 @@ export default class MetaManager {
 
   /**
    * Archetypes per period. Which decks and in what order come from getDeckScores over the
-   * whole range, so a one-week spike cannot displace a steady deck. Share is per period.
+   * whole range, so the decks of the moment come first. Share is per period.
    * Win rate is shrunk, since most periods are too thin to read raw; the raw rate rides along.
    */
   async getDeckTrend(

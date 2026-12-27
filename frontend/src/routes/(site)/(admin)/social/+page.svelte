@@ -11,6 +11,7 @@
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import StateMessage from '$lib/components/common/StateMessage.svelte';
 	import AccountSection from '$lib/components/social/AccountSection.svelte';
+	import DiscordSection from '$lib/components/social/DiscordSection.svelte';
 	import DayStrip from '$lib/components/social/DayStrip.svelte';
 	import PostCard from '$lib/components/social/PostCard.svelte';
 	import StoryStrip from '$lib/components/social/StoryStrip.svelte';
@@ -112,7 +113,8 @@
 			</section>
 		{/if}
 
-		<AccountSection account={social.page.account} onchange={social.show} />
+		<DiscordSection {social} />
+		<AccountSection {social} />
 	{/if}
 </div>
 

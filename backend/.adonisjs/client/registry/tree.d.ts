@@ -256,6 +256,8 @@ export interface ApiDefinition {
       publish: typeof routes['social.social.publish']
       connect: typeof routes['social.social.connect']
       disconnect: typeof routes['social.social.disconnect']
+      connectChannel: typeof routes['social.social.connect_channel']
+      disconnectChannel: typeof routes['social.social.disconnect_channel']
     }
   }
   following: {

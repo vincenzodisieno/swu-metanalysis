@@ -104,7 +104,7 @@
 	/** Asked after the field is known, because which deck to ask about is its answer. */
 	const mostPlayed = $derived(
 		decks.reduce<DeckScore | null>(
-			(best, deck) => (deck.metaPercentage > (best?.metaPercentage ?? 0) ? deck : best),
+			(best, deck) => (deck.recentPercentage > (best?.recentPercentage ?? 0) ? deck : best),
 			null
 		)
 	);

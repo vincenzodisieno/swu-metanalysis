@@ -11,13 +11,14 @@ import {
   closed,
   count,
   deckName,
+  deckRow,
   evenly,
   listedName,
   percent,
   points,
   shortName,
   socialDeck,
-  toneOf,
+  weekKey,
   type Composed,
 } from '#managers/social/words'
 import { compareCards, inGroups } from '#constants/deck_groups'
@@ -48,7 +49,7 @@ export default class MetaPosts {
     const winning = mostPlayed
       .filter((deck) => deck.band === 'above')
       .sort((a, b) => b.metaWinPercentage - a.metaWinPercentage)
-    const note = `${count(decks)} decks in Premier, ${era}`
+    const note = `Premier, ${era}, the latest weeks counting most`
 
     const slides: FeedSlide[] = [
       {
@@ -57,8 +58,8 @@ export default class MetaPosts {
         note,
         bars: mostPlayed.slice(0, BARS).map((deck) => ({
           deck: socialDeck(deck, art),
-          value: deck.metaPercentage,
-          figure: percent(deck.metaPercentage),
+          value: deck.recentPercentage,
+          figure: percent(deck.recentPercentage),
           name: shortName(deck.leader),
           detail: deck.base,
         })),
@@ -68,13 +69,11 @@ export default class MetaPosts {
         title: 'The most played, and how they do',
         note,
         columns: ['of the field', 'wins'],
-        rows: mostPlayed.slice(0, ROWS).map((deck) => ({
-          deck: socialDeck(deck, art),
-          name: shortName(deck.leader),
-          detail: deck.base,
-          figures: [percent(deck.metaPercentage), percent(deck.metaWinPercentage)],
-          tone: toneOf(deck),
-        })),
+        rows: mostPlayed
+          .slice(0, ROWS)
+          .map((deck) =>
+            deckRow(deck, [percent(deck.recentPercentage), percent(deck.metaWinPercentage)], art)
+          ),
       },
     ]
     if (winning.length >= FEWEST_COVERED) {
@@ -83,13 +82,11 @@ export default class MetaPosts {
         title: 'Who really beats the field',
         note: 'Above 50% even at the low end of the margin of error',
         columns: ['matches', 'wins'],
-        rows: winning.slice(0, ROWS).map((deck) => ({
-          deck: socialDeck(deck, art),
-          name: shortName(deck.leader),
-          detail: deck.base,
-          figures: [count(deck.totalMatches), percent(deck.metaWinPercentage)],
-          tone: toneOf(deck),
-        })),
+        rows: winning
+          .slice(0, ROWS)
+          .map((deck) =>
+            deckRow(deck, [count(deck.totalMatches), percent(deck.metaWinPercentage)], art)
+          ),
       })
     }
 
@@ -100,7 +97,7 @@ export default class MetaPosts {
         `The Premier meta right now, from ${count(decks)} tournament decks of ${era}. Is your list ready for it?`,
         mostPlayed
           .slice(0, BARS)
-          .map((deck) => `${deckName(deck)}: ${percent(deck.metaPercentage)} of the field`),
+          .map((deck) => `${deckName(deck)}: ${percent(deck.recentPercentage)} of the field`),
         'Il meta di oggi in numeri. La tua lista va bene? Controllala sul sito, link in bio.'
       ),
       subjects: [],
@@ -195,7 +192,7 @@ export default class MetaPosts {
         headline: 'Build it better.',
         figures: [
           { value: count(subject.entries), label: 'lists read' },
-          { value: percent(subject.metaPercentage), label: 'of the decks' },
+          { value: percent(subject.recentPercentage), label: 'of the decks' },
           { value: percent(subject.metaWinPercentage), label: 'against the field' },
         ],
       },
@@ -280,7 +277,7 @@ export default class MetaPosts {
       kind: 'matchups',
       slides: closed(slides, 'matchups'),
       caption: captionOf(
-        `${deckName(subject)} is ${percent(subject.metaPercentage)} of the field. This is who beats it.`,
+        `${deckName(subject)} is ${percent(subject.recentPercentage)} of the field. This is who beats it.`,
         lost
           .slice(0, MATCHUPS)
           .map(seenFromTheOther)
@@ -294,8 +291,10 @@ export default class MetaPosts {
     }
   }
 
-  /** What each country plays more than the others do. */
-  async countries(day: IsoDate): Promise<Composed | null> {
+  /** What each country plays more than the others do. It changes slowly, so it rests a week. */
+  async countries(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
+    if (told.has(weekKey('countries', previousWeek(day)))) return null
+
     const { era, filters } = await this.sources.scopeOn(day)
     const countries = await this.sources.decksByCountry(filters)
     if (countries.length < FEWEST_COVERED) return null
@@ -352,7 +351,7 @@ export default class MetaPosts {
         headline: 'Few people play it. It wins.',
         figures: [
           { value: percent(subject.metaWinPercentage), label: 'against the field' },
-          { value: percent(subject.metaPercentage), label: 'of the decks' },
+          { value: percent(subject.recentPercentage), label: 'of the decks' },
           { value: count(subject.totalMatches), label: 'matches' },
         ],
       },
@@ -371,7 +370,7 @@ export default class MetaPosts {
       kind: 'spotlight',
       slides: closed(slides, 'spotlight'),
       caption: captionOf(
-        `${deckName(subject)} is only ${percent(subject.metaPercentage)} of the field and wins ${percent(subject.metaWinPercentage)} against it. Would you bring it?`,
+        `${deckName(subject)} is only ${percent(subject.recentPercentage)} of the field and wins ${percent(subject.metaWinPercentage)} against it. Would you bring it?`,
         best && list ? [`${best.player} ${featOf(best)} with this list:`, ...writtenOut(list)] : [],
         'Lo giocano in pochi e vince. Lo porteresti al prossimo torneo?'
       ),
@@ -465,7 +464,7 @@ const countryRows = (countries: CountryDeck[], note: string): RowsSlide[] =>
     })),
   }))
 
-function matchupRows(
+export function matchupRows(
   title: string,
   matchups: DeckMatchup[],
   art: Map<string, string>,
@@ -487,7 +486,7 @@ function matchupRows(
 }
 
 /** Under "who beats it" the rate a reader expects is the opponent's. */
-const seenFromTheOther = (matchup: DeckMatchup): DeckMatchup => ({
+export const seenFromTheOther = (matchup: DeckMatchup): DeckMatchup => ({
   ...matchup,
   winPercentage: 100 - matchup.winPercentage,
 })

@@ -834,6 +834,18 @@ const routes = {
     tokens: [{"old":"/api/v1/social/account","type":0,"val":"api","end":""},{"old":"/api/v1/social/account","type":0,"val":"v1","end":""},{"old":"/api/v1/social/account","type":0,"val":"social","end":""},{"old":"/api/v1/social/account","type":0,"val":"account","end":""}],
     types: placeholder as Registry['social.social.disconnect']['types'],
   },
+  'social.social.connect_channel': {
+    methods: ["PUT"],
+    pattern: '/api/v1/social/channel',
+    tokens: [{"old":"/api/v1/social/channel","type":0,"val":"api","end":""},{"old":"/api/v1/social/channel","type":0,"val":"v1","end":""},{"old":"/api/v1/social/channel","type":0,"val":"social","end":""},{"old":"/api/v1/social/channel","type":0,"val":"channel","end":""}],
+    types: placeholder as Registry['social.social.connect_channel']['types'],
+  },
+  'social.social.disconnect_channel': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/social/channel',
+    tokens: [{"old":"/api/v1/social/channel","type":0,"val":"api","end":""},{"old":"/api/v1/social/channel","type":0,"val":"v1","end":""},{"old":"/api/v1/social/channel","type":0,"val":"social","end":""},{"old":"/api/v1/social/channel","type":0,"val":"channel","end":""}],
+    types: placeholder as Registry['social.social.disconnect_channel']['types'],
+  },
   'following.following.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/following',

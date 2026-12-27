@@ -4,11 +4,14 @@ import {
   MOST_SLIDES,
   type FeedKind,
   type FeedSlide,
+  type RowsSlide,
   type SocialDeck,
   type SocialKind,
   type SocialSlide,
+  type StoryKind,
+  type StorySlide,
 } from '#constants/social'
-import type { IsoDate } from '#constants/weeks'
+import { weekStart, type IsoDate } from '#constants/weeks'
 
 /** A post, or a story, before it is kept. */
 export type Composed = {
@@ -26,6 +29,14 @@ export const closed = (slides: FeedSlide[], kind: FeedKind): FeedSlide[] => [
   { kind: 'closing', ...INVITATIONS[kind] },
 ]
 
+/** A story is one picture about one thing, without a caption. */
+export const storyOf = (kind: StoryKind, subject: string, slide: StorySlide): Composed => ({
+  kind,
+  slides: [slide],
+  caption: '',
+  subjects: [subject],
+})
+
 /** The page speaks English, like most of the people who play, with a line in Italian at the end. */
 export function captionOf(opening: string, lines: string[], italian: string): string {
   const written = captionWith(opening, lines, italian)
@@ -41,7 +52,7 @@ const captionWith = (opening: string, lines: string[], italian: string) =>
   [
     opening,
     ...(lines.length > 0 ? [lines.join('\n')] : []),
-    'Every deck, list and matchup is on the site, link in bio.',
+    LINK_IN_BIO,
     italian,
     'Unofficial fan project, not affiliated with Lucasfilm or Fantasy Flight Games.',
     HASHTAGS,
@@ -70,21 +81,49 @@ export function socialDeck(
   }
 }
 
+/** A leader whatever the base: of the colour people play it in the most. */
+export const leaderAlone = (
+  { leader, aspect }: { leader: string; aspect: string | null },
+  art: Map<string, string>
+): SocialDeck => ({ leader, base: null, aspect: aspect ?? '', art: art.get(leader) ?? null })
+
 export const toneOf = ({ band }: DeckScore) => (band === 'above' || band === 'below' ? band : null)
 
+/** From the most played now: a deck everybody left weeks ago is not what people will meet. */
 export const byShare = (scores: DeckScore[]) =>
-  [...scores].sort((a, b) => b.metaPercentage - a.metaPercentage)
+  [...scores].sort((a, b) => b.recentPercentage - a.recentPercentage)
+
+/** One deck of a table, its last figure coloured where its margin of error agrees. */
+export const deckRow = (
+  score: DeckScore,
+  figures: string[],
+  art: Map<string, string>
+): RowsSlide['rows'][number] => ({
+  deck: socialDeck(score, art),
+  name: shortName(score.leader),
+  detail: score.base,
+  figures,
+  tone: toneOf(score),
+})
 
 export const percent = (value: number) => `${value.toFixed(1)}%`
 export const points = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(1)}`
 export const count = (value: number) => value.toLocaleString('en')
+export const wholePercent = (part: number, whole: number) =>
+  `${Math.round((part / Math.max(whole, 1)) * 100)}%`
+/** "1 in 8" */
+export const oneIn = (part: number, whole: number) => `1 in ${Math.round(whole / part)}`
 
+/** "1st", "22nd", and "11th" all the same. */
 export function ordinal(rank: number): string {
-  if (rank === 1) return '1st'
-  if (rank === 2) return '2nd'
-  if (rank === 3) return '3rd'
-  return `${rank}th`
+  const isTeen = Math.floor(rank / 10) % 10 === 1
+  const ending = isTeen ? undefined : ENDINGS[rank % 10]
+  return `${rank}${ending ?? 'th'}`
 }
+const ENDINGS: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' }
+
+/** For a subject that rests after it was told: the week it was told in. */
+export const weekKey = (kind: FeedKind, day: IsoDate) => `${kind}:${weekStart(day)}`
 
 export const isWeekend = (day: IsoDate) => [SATURDAY, SUNDAY].includes(weekdayOf(day))
 export const weekdayOf = (day: IsoDate) => new Date(`${day}T00:00:00Z`).getUTCDay()
@@ -98,6 +137,12 @@ export function daysAfter(day: IsoDate, days: number): IsoDate {
 export const dayOfMonth = (day: IsoDate) => Number(day.slice(-2))
 export const monthName = (day: IsoDate) =>
   new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' }).format(
+    new Date(`${day}T00:00:00Z`)
+  )
+
+/** "Dec 19" */
+export const shortDate = (day: IsoDate) =>
+  new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
     new Date(`${day}T00:00:00Z`)
   )
 
@@ -124,6 +169,10 @@ export function evenly<T>(items: T[], mostPerPage: number): T[][] {
 export const FEWEST_COVERED = 3
 export const BARS = 5
 export const ROWS = 8
+export const STRIPS = 6
+
+/** Short of a year by a day, so that a Saturday is told of a Saturday. */
+export const aYearBefore = (day: IsoDate) => daysAfter(day, -364)
 
 export const SUNDAY = 0
 export const SATURDAY = 6
@@ -169,7 +218,81 @@ const INVITATIONS: Record<FeedKind, { title: string; text: string }> = {
     title: 'Know what you will face',
     text: 'The meta of every country is on the site, link in bio. Free, no account needed.',
   },
+  underdogs: {
+    title: 'Got a leader nobody plays?',
+    text: 'See who made it work on the site, link in bio. Free, no account needed.',
+  },
+  journey: {
+    title: 'Follow anybody, round by round',
+    text: 'Every match of every event is on the site, link in bio. Free, no account needed.',
+  },
+  preview: {
+    title: 'What are you bringing?',
+    text: 'Try your list against this field on the site, link in bio. Free, no account needed.',
+  },
+  room: {
+    title: 'How did your deck do?',
+    text: 'Every player and every list is on the site, link in bio. Free, no account needed.',
+  },
+  record: {
+    title: 'What is your record worth?',
+    text: 'Every event, round by round, is on the site, link in bio. Free, no account needed.',
+  },
+  roundone: {
+    title: 'It is never over after round one',
+    text: 'Every match of every event is on the site, link in bio. Free, no account needed.',
+  },
+  sides: {
+    title: 'Which side are you on?',
+    text: 'See how your leader is doing on the site, link in bio. Free, no account needed.',
+  },
+  pilots: {
+    title: 'Find yourself',
+    text: 'Every player has a page on the site, link in bio. Free, no account needed.',
+  },
+  techs: {
+    title: 'What is your secret card?',
+    text: 'See who else plays it on the site, link in bio. Free, no account needed.',
+  },
+  budget: {
+    title: 'What would yours cost?',
+    text: 'Paste a list on the site and see what you miss, link in bio. Free, no account needed.',
+  },
+  sideboards: {
+    title: 'Is your sideboard ready?',
+    text: 'See what each deck keeps in it on the site, link in bio. Free, no account needed.',
+  },
+  eternal: {
+    title: 'Every card, every set',
+    text: 'The whole Eternal meta is on the site, link in bio. Free, no account needed.',
+  },
+  bases: {
+    title: 'Which base is yours?',
+    text: 'Compare any two decks on the site, link in bio. Free, no account needed.',
+  },
+  trajectory: {
+    title: 'Where is your deck going?',
+    text: 'The trend of every deck is on the site, link in bio. Free, no account needed.',
+  },
+  yearago: {
+    title: 'Do you miss them?',
+    text: 'Every set ever played is on the site, link in bio. Free, no account needed.',
+  },
+  artist: {
+    title: 'Who drew your favourite?',
+    text: 'Search the whole catalog on the site, link in bio. Free, no account needed.',
+  },
+  quiz: {
+    title: 'Did you get it?',
+    text: 'Study every deck on the site, link in bio. Free, no account needed.',
+  },
+  year: {
+    title: 'See you in the next one',
+    text: 'The whole year is on the site, link in bio. Free, no account needed.',
+  },
 }
 
-const CUT_SHORT = 'And more in the pictures'
+export const CUT_SHORT = 'And more in the pictures'
+/** What comes after it is for Instagram alone. */
+export const LINK_IN_BIO = 'Every deck, list and matchup is on the site, link in bio.'
 const HASHTAGS = '#starwarsunlimited #swu #swutcg #starwarstcg #tcg'

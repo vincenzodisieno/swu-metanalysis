@@ -63,7 +63,7 @@ export type DeckVerdict = {
   deck: {
     rank: number
     fieldSize: number
-    metaPercentage: number
+    recentPercentage: number
     metaWinPercentage: number
     metaWinInterval: [number, number]
     band: Band
@@ -182,7 +182,7 @@ function standingOf(deck: DeckScore, rank: number, fieldSize: number): DeckVerdi
   return {
     rank,
     fieldSize,
-    metaPercentage: deck.metaPercentage,
+    recentPercentage: deck.recentPercentage,
     metaWinPercentage: deck.metaWinPercentage,
     metaWinInterval: deck.metaWinInterval,
     band: deck.band,
@@ -207,7 +207,7 @@ function likelyOpponents(
   const met = new Map(matchups.map((row) => [archetypeKey(row.leader, row.base), row]))
   return [...scores]
     .filter((opponent) => opponent.leader !== '' && opponent.base !== '')
-    .sort((a, b) => b.metaPercentage - a.metaPercentage)
+    .sort((a, b) => b.recentPercentage - a.recentPercentage)
     .slice(0, OPPONENTS_SHOWN)
     .map((opponent) => {
       const matchup = met.get(archetypeKey(opponent.leader, opponent.base))
@@ -216,7 +216,7 @@ function likelyOpponents(
         base: opponent.base,
         aspect: opponent.aspect,
         label: opponent.label,
-        share: opponent.metaPercentage,
+        share: opponent.recentPercentage,
         matches: matchup?.matches ?? 0,
         winPercentage: matchup?.winPercentage ?? null,
         expected: matchup?.expected ?? deck.winPercentage,

@@ -2,14 +2,20 @@ import BaseJob from '#jobs/base_job'
 import type { JobOptions } from '@adonisjs/queue/types'
 import type SocialPost from '#models/social_post'
 import SocialManager from '#managers/social_manager'
-import SocialAccounts from '#managers/social/accounts'
-import { dayAsked, inTransaction, putOutAll } from '#managers/social/publisher'
+import { tellDiscord } from '#managers/social/discord'
+import {
+  dayAsked,
+  inTransaction,
+  isWaiting,
+  outcomeOf,
+  putOnInstagram,
+} from '#managers/social/publisher'
 import { FEED_SLOTS, type FeedSlot } from '#constants/social'
 
 type PublishSocialPostsPayload = {
   /** The day the posts are about. Defaults to today. */
   day?: string
-  /** "midday" or "evening". Both without it. */
+  /** "midday", "afternoon", "evening", or two of them with a comma. All three without it. */
   slot?: string
   /** "no" writes the posts and leaves them to be read. */
   publish?: string
@@ -17,7 +23,7 @@ type PublishSocialPostsPayload = {
   posts?: number[]
 }
 
-/** The day's posts on Instagram: written if nobody has yet, then put out. */
+/** The day's posts: written if nobody has yet, then put out on Discord and on Instagram. */
 export default class PublishSocialPosts extends BaseJob<PublishSocialPostsPayload> {
   static options: JobOptions = {
     queue: 'default',
@@ -32,22 +38,10 @@ export default class PublishSocialPosts extends BaseJob<PublishSocialPostsPayloa
     if (this.payload.publish?.trim().toLowerCase() === 'no') {
       return { ...told, published: 0, reason: 'written, to be read first' }
     }
-    const waiting = posts.filter((post) => post.state === 'ready' || post.state === 'failed')
-    if (waiting.length === 0) return { ...told, published: 0, reason: 'already out, or skipped' }
 
-    const account = await inTransaction(() => new SocialAccounts().publishing())
-    if (!account) return { ...told, published: 0, reason: 'no Instagram account connected' }
-
-    const refused = await putOutAll(account, waiting, (done) =>
-      this.report({
-        status: 'running',
-        progress: Math.round((done / waiting.length) * 100),
-        message: `${done + 1} of ${waiting.length}`,
-      })
-    )
-    // The others went out all the same; the run is tried again for the ones left.
-    if (refused.length > 0) throw new Error(refused.join('; '))
-    return { ...told, published: waiting.length }
+    const discord = await tellDiscord(posts)
+    const instagram = await putOnInstagram(posts.filter(isWaiting), (step) => this.report(step))
+    return { ...told, ...outcomeOf(discord, instagram) }
   }
 
   private async postsAsked(): Promise<SocialPost[]> {
@@ -69,7 +63,8 @@ export default class PublishSocialPosts extends BaseJob<PublishSocialPostsPayloa
   }
 
   private slotsAsked(): readonly FeedSlot[] {
-    const asked = FEED_SLOTS.find((slot) => slot === this.payload.slot?.trim())
-    return asked ? [asked] : FEED_SLOTS
+    const names = (this.payload.slot ?? '').split(',').map((name) => name.trim())
+    const asked = FEED_SLOTS.filter((slot) => names.includes(slot))
+    return asked.length > 0 ? asked : FEED_SLOTS
   }
 }

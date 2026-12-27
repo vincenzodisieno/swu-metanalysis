@@ -884,8 +884,23 @@ export class SocialAccountSchema extends BaseModel {
   declare username: string
 }
 
+export class SocialChannelSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'name', 'updatedAt', 'webhook'] as const
+  $columns = SocialChannelSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare webhook: string
+}
+
 export class SocialPostSchema extends BaseModel {
-  static $columns = ['caption', 'containerId', 'createdAt', 'day', 'error', 'id', 'key', 'kind', 'permalink', 'place', 'publishedAt', 'slides', 'slot', 'state', 'subjects', 'updatedAt'] as const
+  static $columns = ['caption', 'containerId', 'createdAt', 'day', 'discordAt', 'error', 'id', 'key', 'kind', 'permalink', 'place', 'publishedAt', 'slides', 'slot', 'state', 'subjects', 'updatedAt'] as const
   $columns = SocialPostSchema.$columns
   @column()
   declare caption: string
@@ -895,6 +910,8 @@ export class SocialPostSchema extends BaseModel {
   declare createdAt: DateTime
   @column.date()
   declare day: DateTime
+  @column.dateTime()
+  declare discordAt: DateTime | null
   @column()
   declare error: string | null
   @column({ isPrimary: true })

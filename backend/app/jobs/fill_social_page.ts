@@ -2,10 +2,10 @@ import BaseJob from '#jobs/base_job'
 import type { JobOptions } from '@adonisjs/queue/types'
 import type SocialPost from '#models/social_post'
 import SocialManager from '#managers/social_manager'
-import SocialAccounts from '#managers/social/accounts'
-import { inTransaction, putOutAll } from '#managers/social/publisher'
+import { tellDiscord } from '#managers/social/discord'
+import { inTransaction, isWaiting, outcomeOf, putOnInstagram } from '#managers/social/publisher'
 import { daysAfter } from '#managers/social/words'
-import { FEED_SLOTS } from '#constants/social'
+import { FEED_SLOTS, PUBLICATIONS_A_DAY } from '#constants/social'
 import { isIsoDate, today, type IsoDate } from '#constants/weeks'
 
 type FillSocialPagePayload = {
@@ -33,28 +33,21 @@ export default class FillSocialPage extends BaseJob<FillSocialPagePayload> {
     const stories = await this.championsOf(days)
     const written = { posts: posts.length, stories: stories.length }
 
-    const account = await inTransaction(() => new SocialAccounts().publishing())
-    if (!account) return { ...written, published: 0, reason: 'no Instagram account connected' }
-
-    const waiting = [...posts, ...stories]
-    const refused = await putOutAll(account, waiting, (done) =>
-      this.report({
-        status: 'running',
-        progress: Math.round((done / waiting.length) * 100),
-        message: `${done + 1} of ${waiting.length}`,
-      })
-    )
-    if (refused.length > 0) throw new Error(refused.join('; '))
-    return { ...written, published: waiting.length }
+    const champions = await inTransaction(() => this.#manager.championsOf(days[0], days.at(-1)!))
+    const discord = await tellDiscord([...posts, ...champions])
+    // What does not fit today stays ready for another run.
+    const waiting = [...posts.filter(isWaiting), ...stories].slice(0, PUBLICATIONS_A_DAY)
+    const instagram = await putOnInstagram(waiting, (step) => this.report(step))
+    return { ...written, ...outcomeOf(discord, instagram) }
   }
 
-  /** What already went out, or was turned down, stays as it is. */
+  /** One already written stays as it is. */
   private async postsOf(days: IsoDate[]): Promise<SocialPost[]> {
     const posts: SocialPost[] = []
     for (const day of days) {
       for (const slot of FEED_SLOTS) {
         const post = await inTransaction(() => this.#manager.preparePost(day, slot))
-        if (post?.state === 'ready' || post?.state === 'failed') posts.push(post)
+        if (post) posts.push(post)
       }
     }
     return posts

@@ -1,6 +1,6 @@
 import Card from '#models/card'
-import EntryManager, { type EntryCardEntry } from '#managers/entry_manager'
-import MetaManager, { type DeckMatchup, type DeckScore } from '#managers/meta_manager'
+import EntryManager, { type EntryCardEntry, type EntryRunMatch } from '#managers/entry_manager'
+import MetaManager, { MADE_CUT, type DeckMatchup, type DeckScore } from '#managers/meta_manager'
 import { latestOf } from '#managers/tournament_manager'
 import { PILLAR_INCLUSION, evaluateCards } from '#managers/deck_suggestion'
 import { tournamentScope } from '#managers/sql_scope'
@@ -9,7 +9,7 @@ import transactionService from '#services/transaction_service'
 import { aspectSql, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
 import type { ChoicesSlide, Decklist, ListedCard, ListSlide, SocialDeck } from '#constants/social'
 import { DEFAULT_FORMAT } from '#constants/tournaments'
-import type { IsoDate } from '#constants/weeks'
+import { previousWeek, weekEnd, type IsoDate } from '#constants/weeks'
 import type { ListFilter } from '#constants/list_query'
 
 /** Somebody who finished an event high enough to be told. */
@@ -42,6 +42,30 @@ export type CountryDeck = {
   elsewhere: number
 }
 
+/** Somebody in a top 8 with a leader hardly anybody plays. */
+export type Unlikely = Finisher & {
+  /** How many lists have that leader, out of all the lists of the set. */
+  lists: number
+  ofAll: number
+}
+
+/** A match with somebody across the table. */
+export type PlayedMatch = EntryRunMatch & { opponent: NonNullable<EntryRunMatch['opponent']> }
+
+/** What the players of one event brought, and how much of it got through the first cut. */
+export type Room = {
+  cut: number
+  /** From the most brought. */
+  decks: BroughtDeck[]
+}
+export type BroughtDeck = { deck: SocialDeck; brought: number; made: number }
+
+/** A card of a list that hardly any other list of the same deck plays. */
+export type Tech = { name: string; art: string; quantity: number; playedBy: number }
+
+/** A card, and how many of the lists asked about have it. */
+export type SharedCard = { name: string; art: string; lists: number }
+
 /** The other lists of the same deck, and the share of them that plays each card. */
 type OtherLists = {
   count: number
@@ -66,8 +90,10 @@ export default class SocialSources {
   }
 
   /** From the biggest event down. */
-  winnersBetween(from: IsoDate, to: IsoDate): Promise<Finisher[]> {
-    return this.finishersBetween(from, to, 'e.rank = 1', [PREMIER])
+  winnersBetween(from: IsoDate, to: IsoDate, format: string = DEFAULT_FORMAT): Promise<Finisher[]> {
+    return this.finishersBetween(from, to, 'e.rank = 1', [
+      { field: 'format', operator: 'eq', value: format },
+    ])
   }
 
   /** Limited and Eternal too: whoever wins an event has won an event. */
@@ -75,8 +101,91 @@ export default class SocialSources {
     return this.finishersBetween(from, to, 'e.rank = 1', [])
   }
 
+  /**
+   * Who won the big event of that week, when it had one: a few times a year hundreds of
+   * people meet in one place. The big ones in Limited never publish a deck, so they are no
+   * use here.
+   */
+  async bigWinnerOf(week: IsoDate): Promise<Finisher | null> {
+    const [biggest] = await this.winnersBetween(week, weekEnd(week))
+    return biggest && biggest.players >= BIG_ROOM ? biggest : null
+  }
+
   topEightsBetween(from: IsoDate, to: IsoDate): Promise<Finisher[]> {
     return this.finishersBetween(from, to, 'e.rank <= 8', [PREMIER])
+  }
+
+  /** Everybody who got through the first cut of that event, the best first. */
+  throughTheCut(tournamentId: number): Promise<Finisher[]> {
+    return this.readFinishers(`t.id = :tournament and ${MADE_CUT}`, 'e.rank', {
+      tournament: tournamentId,
+    })
+  }
+
+  /** Last weekend's top 8s with a leader hardly anybody plays, once a leader, the rarest first. */
+  async unlikelyTopEights(day: IsoDate): Promise<Unlikely[]> {
+    const { filters } = await this.scopeOn(day)
+    const lists = await this.listsByLeader(filters)
+    const ofAll = [...lists.values()].reduce((sum, ofLeader) => sum + ofLeader, 0)
+    // In the first days of a set every leader is rare.
+    if (ofAll < LISTS_OF_A_FIELD) return []
+
+    const week = previousWeek(day)
+    const byLeader = new Map<string, Unlikely>()
+    for (const finisher of await this.topEightsBetween(week, weekEnd(week))) {
+      const { leader } = finisher.deck
+      if (leader === null || byLeader.has(leader)) continue
+      if (finisher.players < PLAYERS_WORTH_TELLING) continue
+
+      const ofLeader = lists.get(leader) ?? 0
+      if (ofLeader / ofAll > HARDLY_ANYBODY) continue
+      byLeader.set(leader, { ...finisher, lists: ofLeader, ofAll })
+    }
+    return [...byLeader.values()].sort((a, b) => a.lists - b.lists)
+  }
+
+  private async listsByLeader(filters: ListFilter[]): Promise<Map<string, number>> {
+    const scope = tournamentScope(filters)
+    const result = await transactionService.getTransaction().rawQuery(
+      `select ${LEADER} as leader, count(*)::int as lists
+       ${FROM_ENTRIES}
+       where t.finished and ${LEADER} <> 'Unknown'${scope.sql}
+       group by 1`,
+      scope.bindings
+    )
+    const rows = result.rows as { leader: string; lists: number }[]
+    return new Map(rows.map((row) => [row.leader, row.lists]))
+  }
+
+  /** Null where the event had no cut, or never said who made it. */
+  async roomOf(tournamentId: number): Promise<Room | null> {
+    const result = await transactionService.getTransaction().rawQuery(
+      `select ${LEADER} as leader, ${BASE} as base, max(${ASPECT}) as aspect, t.cut_size as cut,
+              count(*)::int as brought, (count(*) filter (where ${MADE_CUT}))::int as made
+       ${FROM_ENTRIES}
+       where t.id = ? and ${LEADER} <> 'Unknown'
+       group by 1, 2, t.cut_size
+       order by brought desc, leader, base`,
+      [tournamentId]
+    )
+    const rows = result.rows as RoomRow[]
+    if (rows.length === 0 || rows[0].cut === null) return null
+
+    const art = await this.leaderArt()
+    return {
+      cut: rows[0].cut,
+      decks: rows.map((row) => ({
+        deck: socialDeck(row, art),
+        brought: row.brought,
+        made: row.made,
+      })),
+    }
+  }
+
+  /** The matches somebody played at their event, byes out, in the order they were played. */
+  async matchesOf(finisher: Finisher): Promise<PlayedMatch[]> {
+    const run = await new EntryManager().run(finisher.entryId)
+    return run.filter((match): match is PlayedMatch => match.opponent !== null)
   }
 
   /** The best finish of the archetype: the biggest event it won, or came closest to. */
@@ -132,7 +241,7 @@ export default class SocialSources {
       player: row.player,
       deck: socialDeck(row, art),
       hasList: row.hasList,
-      event: row.type,
+      event: row.type.replace(/ Q$/, ' Qualifier'),
       format: row.format,
       place: placeOf(row.location, row.country),
       date: row.date,
@@ -224,6 +333,22 @@ export default class SocialSources {
     }
   }
 
+  /** The card of its main deck the fewest others play. One copy may be a whim: it takes two. */
+  async techOf(finisher: Finisher, day: IsoDate): Promise<Tech | null> {
+    const others = await this.otherListsOf(finisher, day)
+    if (!others) return null
+
+    const { mainDeck } = await new EntryManager().detail(finisher.entryId)
+    let rarest: Tech | null = null
+    for (const { name, quantity, card } of mainDeck) {
+      const playedBy = others.playing.get(name) ?? 0
+      if (!card || quantity < 2 || playedBy > HARDLY_PLAYED) continue
+      if (rarest && playedBy >= rarest.playedBy) continue
+      rarest = { name: listedName(name), art: card.frontArt, quantity, playedBy }
+    }
+    return rarest
+  }
+
   /** The matchups with enough matches to be told, from the one it wins most. */
   async toldMatchups(deck: DeckScore, filters: ListFilter[]): Promise<DeckMatchup[]> {
     const matchups = await this.meta.getDeckMatchups(deck.leader, deck.base, filters)
@@ -232,12 +357,8 @@ export default class SocialSources {
       .sort((a, b) => b.winPercentage - a.winPercentage)
   }
 
-  /** What a set of lists has in common, in the main deck or in the sideboard. */
-  async sharedCards(
-    entries: number[],
-    zone: 'main' | 'side',
-    limit: number
-  ): Promise<{ name: string; art: string; lists: number }[]> {
+  /** The cards most of those lists have, in the main deck or in the sideboard. */
+  async sharedCards(finishers: Finisher[], zone: 'main' | 'side'): Promise<SharedCard[]> {
     const result = await transactionService.getTransaction().rawQuery(
       `select c.name, c.front_art as art, count(distinct dc.entry_id)::int as lists,
               sum(dc.quantity)::int as copies
@@ -247,7 +368,7 @@ export default class SocialSources {
        group by c.id, c.name, c.front_art
        order by lists desc, copies desc, c.name
        limit ?`,
-      [zone, entries, limit]
+      [zone, finishers.map((finisher) => finisher.entryId), SHARED_CARDS]
     )
     return result.rows
   }
@@ -332,6 +453,15 @@ type FinisherRow = Omit<Finisher, 'deck' | 'place'> & {
   aspect: string | null
 }
 
+type RoomRow = {
+  leader: string
+  base: string
+  aspect: string | null
+  cut: number | null
+  brought: number
+  made: number
+}
+
 type CountryRow = {
   country: string
   leader: string
@@ -402,10 +532,16 @@ async function readLeaderArt(): Promise<Map<string, string>> {
   )
 }
 
-/** "Mulligan TCG, Hamburg, Germany" without the shop, which means nothing abroad. */
+/**
+ * "Mulligan TCG, Hamburg, Germany" without the shop, which means nothing abroad. A big event
+ * has its organizer there, and at times the town right after it: "FFG Berlin, Germany".
+ */
 function placeOf(location: string, country: string): string {
   const parts = location.split(',').map((part) => part.trim())
   if (parts.length > 2) return parts.slice(1).join(', ').replace(' - ', ', ')
+
+  const town = parts[0].replace(ORGANIZERS, '')
+  if (town !== '' && town !== parts[0]) return [town, ...parts.slice(1)].join(', ')
   return WITH_ARTICLE.includes(country) ? `the ${country}` : country
 }
 
@@ -430,11 +566,15 @@ const copiesOf = (quantity: number) => (quantity === 1 ? '1 copy here' : `${quan
 const isMirror = (deck: DeckScore, matchup: DeckMatchup) =>
   deck.leader === matchup.leader && deck.base === matchup.base
 
-const LEADER = leaderLabelSql('lc', 'e.leader_name')
-const BASE = baseArchetypeSql('bc', 'e.base_name')
-const ASPECT = aspectSql('bc', 'e.base_name')
+/** The archetype of an entry, for the queries written over `FROM_ENTRIES`. */
+export const LEADER = leaderLabelSql('lc', 'e.leader_name')
+export const BASE = baseArchetypeSql('bc', 'e.base_name')
+export const ASPECT = aspectSql('bc', 'e.base_name')
 
-const FROM_ENTRIES = `
+/** The colour a leader is played in the most: some bases have none. */
+export const USUAL_ASPECT = `mode() within group (order by ${ASPECT}) filter (where ${ASPECT} <> '')`
+
+export const FROM_ENTRIES = `
   from entries e
   join tournaments t on t.id = e.tournament_id
   join players p on p.id = e.player_id
@@ -452,10 +592,15 @@ const RECORD = `(
   where m.entry_id = e.id and m.opponent_entry_id is not null
 )`
 
+const ORGANIZERS = /^(?:(?:FFG|OPE|Fanfinity|Star City Games|Organized Play Events)[\s-]*)+/
+
 /** On its own, "in USA" is not English. */
 const WITH_ARTICLE = ['USA', 'UK', 'Netherlands', 'Philippines', 'Czech Republic']
 
 const LIMITED = 'Limited'
+
+/** Three rooms' worth of a top 8: at a smaller event nearly half of who comes is in it. */
+export const PLAYERS_WORTH_TELLING = 24
 
 const PREMIER: ListFilter = { field: 'format', operator: 'eq', value: DEFAULT_FORMAT }
 
@@ -467,6 +612,12 @@ const LISTS_TO_COMPARE = 15
 const RARE_INCLUSION = 30
 /** At most one list in ten: what a list marks as nobody else's idea. */
 const HARDLY_PLAYED = 10
+/** At most one list in a hundred has that leader. */
+const HARDLY_ANYBODY = 0.01
+const LISTS_OF_A_FIELD = 500
+const BIG_ROOM = 200
+/** A page of whole cards. */
+export const SHARED_CARDS = 6
 const RARE_TOLD = 4
 const LEFT_OUT_TOLD = 2
 /** Two shops' worth: with fewer, a country plays what one group of friends plays. */

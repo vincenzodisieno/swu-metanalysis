@@ -13,6 +13,8 @@ const STRONG = { leader: 'Han Solo', base: 'Vigilance' }
 const FARMER = { leader: 'Boba Fett', base: 'Data Vault' }
 const WEAK = { leader: 'Jyn Erso', base: 'Echo Base' }
 const IDLE = { leader: 'Sabine Wren', base: 'Command' }
+const FADING = { leader: 'Mace Windu', base: 'Vigilance' }
+const RISING = { leader: 'Mace Windu', base: 'Aggression' }
 
 /**
  * One event shaped so each figure has something to show:
@@ -23,15 +25,15 @@ const IDLE = { leader: 'Sabine Wren', base: 'Command' }
  *   WEAK     loses to FARMER, splits with POPULAR 2-6
  *   IDLE     a bye and nothing else
  */
-async function seed() {
+async function seed(date = '2026-06-01') {
   const tournament = await Tournament.create({
     type: 'Planetary Qualifier',
     players: 11,
     set: 'ASH',
-    date: DateTime.fromISO('2026-06-01'),
+    date: DateTime.fromISO(date),
     location: 'Relevance',
     structure: '4 Rounds Swiss',
-    meleeLink: `https://melee.gg/Tournament/View/${Date.now()}`,
+    meleeLink: `https://melee.gg/Tournament/View/${Date.now()}-${date}`,
     country: COUNTRY,
     format: 'Premier',
   })
@@ -119,10 +121,48 @@ async function seed() {
   })
 }
 
+/** Lists that played nobody else in particular: a bye each is enough to be counted. */
+async function bring(archetype: { leader: string; base: string }, lists: number, date: string) {
+  const tournament = await Tournament.create({
+    type: 'Store Showdown',
+    players: lists,
+    set: 'ASH',
+    date: DateTime.fromISO(date),
+    location: 'Relevance',
+    structure: '1 Round Swiss',
+    meleeLink: `https://melee.gg/Tournament/View/${archetype.base}-${date}`,
+    country: COUNTRY,
+    format: 'Premier',
+  })
+  const round = await Round.create({ tournamentId: tournament.id, name: 'Round 1' })
+
+  for (let seat = 0; seat < lists; seat++) {
+    const player = await Player.create({ name: `Relevance ${tournament.id}-${seat}` })
+    const entry = await Entry.create({
+      tournamentId: tournament.id,
+      playerId: player.id,
+      leaderName: archetype.leader,
+      baseName: archetype.base,
+    })
+    await Match.create({
+      roundId: round.id,
+      entryId: entry.id,
+      opponentEntryId: null,
+      winner: 'player',
+      wins: 2,
+      losses: 0,
+      draws: 0,
+      original: true,
+    })
+  }
+}
+
 type Row = {
   leader: string
   base: string
   metaPercentage: number
+  recentPercentage: number
+  movement: 'up' | 'steady' | 'down'
   winPercentage: number
   metaRelevance: number
   metaWinPercentage: number
@@ -162,6 +202,31 @@ test.group('Meta relevance and meta win rate', () => {
     for (const row of rows) {
       assert.closeTo(row.metaRelevance, (product(row) / total) * 100, 0.05, row.leader)
     }
+  })
+
+  test('a week that passes halves what its lists weigh, and leaves the share alone', async ({
+    client,
+    assert,
+  }) => {
+    await seed('2026-06-06')
+    await bring(FADING, 20, '2026-05-30')
+    await bring(RISING, 20, '2026-06-07')
+
+    const response = await client.get('/api/v1/meta/deck-scores').qs(q())
+    const rows = response.body().data as Row[]
+    const [fading, rising] = [rowOf(rows, FADING), rowOf(rows, RISING)]
+
+    // Eleven lists and twenty this week, twenty the week before at half weight.
+    assert.closeTo(fading.metaPercentage, (20 / 51) * 100, 0.01)
+    assert.closeTo(rising.metaPercentage, (20 / 51) * 100, 0.01)
+    assert.closeTo(fading.recentPercentage, (10 / 41) * 100, 0.01)
+    assert.closeTo(rising.recentPercentage, (20 / 41) * 100, 0.01)
+
+    const product = (row: Row) => row.recentPercentage * row.winPercentage
+    const total = rows.reduce((sum, row) => sum + product(row), 0)
+    assert.closeTo(rising.metaRelevance, (product(rising) / total) * 100, 0.05)
+    assert.isAbove(rising.metaRelevance, fading.metaRelevance)
+    assert.deepEqual([fading.movement, rising.movement], ['down', 'up'])
   })
 
   test('every deck carries its interval and a band read off it', async ({ client, assert }) => {

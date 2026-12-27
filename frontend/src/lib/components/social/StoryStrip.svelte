@@ -51,7 +51,10 @@
 				<p class="truncate font-medium" title={name}>{name}</p>
 				<p class="truncate text-sm text-muted-foreground first-letter:uppercase">{kind}</p>
 			</div>
-			<div><Badge variant={status.badge}>{status.label()}</Badge></div>
+			<div class="flex flex-wrap gap-1">
+				<Badge variant={status.badge}>{status.label()}</Badge>
+				{#if story.discordAt}<Badge variant="outline">{m.social_on_discord()}</Badge>{/if}
+			</div>
 			{#if story.state === 'failed' && story.error}
 				<p class="line-clamp-3 text-sm text-destructive" title={story.error}>{story.error}</p>
 			{/if}

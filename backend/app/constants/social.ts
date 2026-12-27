@@ -1,4 +1,5 @@
 import type { GroupKey } from '#constants/deck_groups'
+import type { MatchResult } from '#constants/matches'
 
 /**
  * What goes on the Instagram page: what each day talks about and what its pictures hold.
@@ -22,6 +23,24 @@ export const FEED_KINDS = [
   'countries',
   'spotlight',
   'calendar',
+  'underdogs',
+  'journey',
+  'preview',
+  'room',
+  'record',
+  'roundone',
+  'sides',
+  'pilots',
+  'techs',
+  'budget',
+  'sideboards',
+  'eternal',
+  'bases',
+  'trajectory',
+  'yearago',
+  'artist',
+  'quiz',
+  'year',
 ] as const
 export type FeedKind = (typeof FEED_KINDS)[number]
 
@@ -34,6 +53,16 @@ export const CURIOSITY_KINDS = [
   'country',
   'throwback',
   'sleeper',
+  'underdog',
+  'nemesis',
+  'comeback',
+  'tech',
+  'odds',
+  'cheap',
+  'copies',
+  'rivals',
+  'reveal',
+  'pilot',
 ] as const
 export type CuriosityKind = (typeof CURIOSITY_KINDS)[number]
 /** `weekend` opens the champions of one: it is the cover of their highlight. */
@@ -48,38 +77,86 @@ export type SocialKind = FeedKind | StoryKind
 export const SOCIAL_STATES = ['ready', 'published', 'skipped', 'failed'] as const
 export type SocialState = (typeof SOCIAL_STATES)[number]
 
-/** The two hours a day the feed gets a post. */
-export const FEED_SLOTS = ['midday', 'evening'] as const
+/** The three hours a day the feed gets a post. */
+export const FEED_SLOTS = ['midday', 'afternoon', 'evening'] as const
 export type FeedSlot = (typeof FEED_SLOTS)[number]
 
 /** The hours a day has a story that is not about a champion. */
-export const CURIOSITY_SLOTS = ['morning', 'afternoon', 'night'] as const
+export const CURIOSITY_SLOTS = ['morning', 'noon', 'afternoon', 'dusk', 'night'] as const
 export type CuriositySlot = (typeof CURIOSITY_SLOTS)[number]
 /** When each goes out, in Rome: one written before then waits for it. */
 export const CURIOSITY_HOURS: Record<CuriositySlot, number> = {
   morning: 9,
+  noon: 12,
   afternoon: 16,
-  night: 21,
+  dusk: 19,
+  night: 22,
 }
 /** At the weekend the champions have the rest of the day. */
-export const WEEKEND_CURIOSITIES: readonly CuriositySlot[] = ['morning']
+export const WEEKEND_CURIOSITIES: readonly CuriositySlot[] = ['morning', 'noon', 'afternoon']
 
 /**
  * What each day is about, Sunday first as `getUTCDay` counts, and what to fall back on when
- * there is nothing to say: a weekend without tournaments still gets its post. The two hours
- * of a day share no subject, or a quiet day would say the same thing twice. At the weekend
- * the middle of the day belongs to the stories, while the events are being played, and
- * Sunday has no post: Monday tells the weekend whole.
+ * there is nothing to say: a weekend without tournaments still gets its posts. The hours of
+ * a day share no subject, or a quiet day would say the same thing twice.
+ *
+ * Midday and evening follow the tournaments. The afternoon, and the weekend while the events
+ * are being played, belong to what does not need last weekend's results: what a record is
+ * worth, a deck to guess, how a year ago looked. Saturday's winners wait for the evening.
+ *
+ * `preview` and `room` speak only around a big event, so its weeks change shape by
+ * themselves: Friday says what to expect there, Tuesday who got through and Wednesday how it
+ * was won. How long a subject rests after it was told is in the composer.
  */
 export const SOCIAL_WEEK: readonly Record<FeedSlot, readonly FeedKind[]>[] = [
-  { midday: [], evening: [] },
-  { midday: ['podium', 'spotlight'], evening: ['winners', 'meta'] },
-  { midday: ['movers', 'matchups'], evening: ['lists', 'spotlight'] },
-  { midday: ['cards', 'spotlight', 'matchups'], evening: ['meta'] },
-  { midday: ['countries', 'cards'], evening: ['matchups', 'spotlight'] },
-  { midday: ['calendar', 'cards', 'matchups'], evening: ['spotlight', 'meta'] },
-  { midday: [], evening: ['winners', 'spotlight'] },
+  {
+    midday: ['quiz'],
+    afternoon: ['sides', 'yearago', 'bases'],
+    evening: ['artist', 'trajectory', 'matchups'],
+  },
+  {
+    midday: ['podium', 'spotlight'],
+    afternoon: ['budget', 'bases'],
+    evening: ['winners', 'meta', 'quiz'],
+  },
+  {
+    midday: ['room', 'movers', 'matchups'],
+    afternoon: ['techs', 'trajectory'],
+    evening: ['lists', 'spotlight', 'bases', 'quiz'],
+  },
+  {
+    midday: ['journey', 'cards', 'spotlight', 'matchups'],
+    afternoon: ['trajectory', 'bases', 'artist'],
+    evening: ['underdogs', 'meta', 'movers', 'quiz'],
+  },
+  {
+    midday: ['countries', 'meta', 'cards'],
+    afternoon: ['sideboards', 'eternal', 'artist'],
+    evening: ['matchups', 'spotlight', 'bases'],
+  },
+  {
+    midday: ['preview', 'calendar', 'cards', 'matchups'],
+    afternoon: ['bases', 'quiz'],
+    evening: ['spotlight', 'meta', 'movers', 'artist'],
+  },
+  {
+    midday: ['record', 'roundone', 'quiz'],
+    afternoon: ['pilots', 'eternal', 'artist'],
+    evening: ['winners', 'spotlight', 'trajectory', 'matchups'],
+  },
 ]
+
+/**
+ * The last days of the year look back at it, a chapter a day at midday, whatever the weekday:
+ * nobody plays between Christmas and New Year, and everybody has time to read.
+ */
+export const YEAR_CHAPTERS = {
+  '12-28': 'leaders',
+  '12-29': 'players',
+  '12-30': 'events',
+  '12-31': 'numbers',
+} as const
+export type YearChapter = (typeof YEAR_CHAPTERS)[keyof typeof YEAR_CHAPTERS]
 
 /** Portrait, the tallest Instagram takes from its API for a post. */
 export const SOCIAL_WIDTH = 1080
@@ -92,9 +169,10 @@ export const MOST_SLIDES = 20
 export const CAPTION_LIMIT = 2_200
 /**
  * Instagram takes fifty publications in twenty-four hours, stories included. Stories stop
- * short of it, so that a weekend with fifty champions never costs the evening its post.
+ * short of it, so that a weekend with fifty champions never costs a day its posts.
  */
 export const STORIES_A_DAY = 42
+export const PUBLICATIONS_A_DAY = 50
 
 export type SocialDeck = {
   /** "Mace Windu, Here With Backup", or null where the list was never published. */
@@ -213,6 +291,54 @@ export type ChoicesSlide = {
   choices: { name: string; art: string; detail: string; figure: Figure; isIn: boolean }[]
 }
 
+/** The matches of one event as they were played, with who sat across the table. */
+export type JourneySlide = {
+  kind: 'journey'
+  title: string
+  note: string
+  matches: {
+    /** "R3", or "QF" once the bracket starts. */
+    round: string
+    deck: SocialDeck
+    opponent: string
+    detail: string
+    result: MatchResult
+    /** "2–1", or null for a draw, whose games say nothing. */
+    score: string | null
+  }[]
+}
+
+/** How often something happens, a bar a case: nobody's face is on it, so the figures are. */
+export type LadderSlide = {
+  kind: 'ladder'
+  title: string
+  note: string
+  steps: { label: string; detail: string; percentage: number; figure: string }[]
+}
+
+/** One figure large enough to stop a thumb, and what it means. */
+export type NumberSlide = {
+  kind: 'number'
+  title: string
+  value: string
+  text: string
+  note: string
+}
+
+/** A few large figures, one under the other. */
+export type TallySlide = { kind: 'tally'; title: string; note: string; figures: Figure[] }
+
+/** The two halves of the galaxy, a leader each, and the same figures for both. */
+export type SidesSlide = {
+  kind: 'sides'
+  title: string
+  note: string
+  sides: [Side, Side]
+  /** What each figure of the two sides is, in their order. */
+  labels: string[]
+}
+export type Side = { name: string; deck: SocialDeck; figures: string[] }
+
 /** Where to play: a town a line, under the day it plays on. */
 export type AgendaSlide = {
   kind: 'agenda'
@@ -263,6 +389,9 @@ export type StoryFactSlide = {
   note: string
 }
 
+/** One figure that is about no leader in particular. */
+export type StoryNumberSlide = Omit<NumberSlide, 'kind'> & { kind: 'story-number' }
+
 export type FeedSlide =
   | BarsSlide
   | StripsSlide
@@ -271,13 +400,23 @@ export type FeedSlide =
   | CardsSlide
   | ListSlide
   | ChoicesSlide
+  | JourneySlide
+  | LadderSlide
+  | NumberSlide
+  | TallySlide
+  | SidesSlide
   | VersusSlide
   | SpotlightSlide
   | AgendaSlide
   | ClosingSlide
 
 export type StorySlide =
-  StoryWeekendSlide | StoryChampionSlide | StoryDuelSlide | StoryCardSlide | StoryFactSlide
+  | StoryWeekendSlide
+  | StoryChampionSlide
+  | StoryDuelSlide
+  | StoryCardSlide
+  | StoryFactSlide
+  | StoryNumberSlide
 
 export type SocialSlide = FeedSlide | StorySlide
 

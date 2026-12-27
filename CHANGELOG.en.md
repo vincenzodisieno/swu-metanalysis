@@ -6,6 +6,22 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.5.0] - 2026-12-27
+
+### Changed
+
+- **Relevance looks at what is being played now.** The lists of the latest week count in full, those
+  of the week before by half, and so on. A deck everybody brought when the set came out and then
+  dropped goes down, one that is growing goes up: the standings tell you what to prepare for at your
+  next event. *Meta %* is still the share of the whole period, so you can compare the two.
+- The home page, the meta map, *Prepare an event* and the opponents shown by *Check a list* follow
+  the same rule.
+
+### Added
+
+- **An arrow beside the decks that are growing or fading**, only when the difference is too large to
+  be chance.
+
 ## [2.4.0] - 2026-12-27
 
 ### Added

@@ -1,6 +1,8 @@
 import db from '@adonisjs/lucid/services/db'
 import type SocialPost from '#models/social_post'
 import SocialManager, { publicPicturesOf } from '#managers/social_manager'
+import SocialAccounts from '#managers/social/accounts'
+import type { DiscordRun } from '#managers/social/discord'
 import {
   containerState,
   prepareCarousel,
@@ -10,6 +12,48 @@ import {
 } from '#services/instagram_service'
 import transactionService from '#services/transaction_service'
 import { isIsoDate, today, type IsoDate } from '#constants/weeks'
+
+export type InstagramRun = { published: number; refused: string[]; reason?: string }
+
+/** One after the other, on the account that is connected. Does nothing without one. */
+export async function putOnInstagram(
+  posts: SocialPost[],
+  onNext: (step: { status: 'running'; progress: number; message: string }) => void
+): Promise<InstagramRun> {
+  if (posts.length === 0) return { published: 0, refused: [], reason: 'nothing left to publish' }
+
+  const account = await inTransaction(() => new SocialAccounts().publishing())
+  if (!account) return { published: 0, refused: [], reason: 'no Instagram account connected' }
+
+  const refused: string[] = []
+  for (const [done, post] of posts.entries()) {
+    onNext({
+      status: 'running',
+      progress: Math.round((done / posts.length) * 100),
+      message: `${done + 1} of ${posts.length}`,
+    })
+    try {
+      await putOut(account, post)
+    } catch (error) {
+      refused.push(error instanceof Error ? error.message : String(error))
+    }
+  }
+  return { published: posts.length - refused.length, refused }
+}
+
+/**
+ * What a job says it did. A place that refused something does not cost the other its posts,
+ * so this comes after both: it fails the run, which is tried again for what is left.
+ */
+export function outcomeOf(discord: DiscordRun, instagram: InstagramRun) {
+  const refused = [...discord.refused, ...instagram.refused]
+  if (refused.length > 0) throw new Error(refused.join('; '))
+  const { published, reason } = instagram
+  return { discord: discord.told, published, ...(reason ? { reason } : {}) }
+}
+
+/** What already went out on Instagram, or was turned down, is not put out again. */
+export const isWaiting = ({ state }: SocialPost) => state === 'ready' || state === 'failed'
 
 /**
  * Puts one post or one story out, once. What happened is written down either way, and a
@@ -25,24 +69,6 @@ async function putOut(account: InstagramAccount, post: SocialPost): Promise<void
     await inTransaction(() => manager.markFailed(post.id, reason))
     throw error
   }
-}
-
-/** One after the other. Returns what Instagram said of those it did not take. */
-export async function putOutAll(
-  account: InstagramAccount,
-  posts: SocialPost[],
-  onNext: (done: number) => void
-): Promise<string[]> {
-  const refused: string[] = []
-  for (const [done, post] of posts.entries()) {
-    onNext(done)
-    try {
-      await putOut(account, post)
-    } catch (error) {
-      refused.push(error instanceof Error ? error.message : String(error))
-    }
-  }
-  return refused
 }
 
 async function publish(

@@ -20,7 +20,8 @@
 	import { confidenceFloor, weakClass } from '$lib/confidence';
 	import { createReveal } from '$lib/viewport.svelte';
 	import { formatCount } from '$lib/utils';
-	import { META_COLUMN_LABELS } from './columns';
+	import { META_COLUMN_LABELS, shareShown } from './columns';
+	import MovementMark from './MovementMark.svelte';
 	import DeckName from '$lib/components/common/DeckName.svelte';
 	import IntervalBar from '$lib/components/common/IntervalBar.svelte';
 	import Meter from '$lib/components/common/Meter.svelte';
@@ -71,6 +72,11 @@
 
 	const ranks = $derived(new Map(all.map((deck, index) => [deck.label, index + 1])));
 	const peakShare = $derived(Math.max(...all.map((deck) => deck.metaPercentage), 1));
+
+	const phoneShare = $derived(shareShown(sort));
+	const phoneShareOf = (deck: DeckScore) =>
+		phoneShare === 'relevance' ? deck.metaRelevance : deck.metaPercentage;
+	const phonePeak = $derived(Math.max(...all.map(phoneShareOf), 1));
 
 	/** Read off the scope rather than fixed: see confidenceFloor. */
 	const minConversionEntries = $derived(
@@ -149,7 +155,10 @@
 {/snippet}
 
 {#snippet relevanceCell(deck: DeckScore)}
-	<span class="tabular-nums">{percent(deck.metaRelevance)}</span>
+	<span class="flex items-center justify-end gap-1">
+		<MovementMark {deck} />
+		<span class="tabular-nums">{percent(deck.metaRelevance)}</span>
+	</span>
 {/snippet}
 
 {#snippet shareCell(deck: DeckScore)}
@@ -258,7 +267,7 @@
 		class="flex h-9 items-center gap-2 border-b border-border text-[0.8125rem] text-muted-foreground"
 	>
 		<span class="flex-1 pl-8">{m.meta_deck()}</span>
-		<span class="w-13 text-right">{m.meta_share()}</span>
+		<span class="w-20 text-right">{META_COLUMN_LABELS[phoneShare]()}</span>
 		<span class="w-20 truncate text-right text-foreground">{META_COLUMN_LABELS[phoneFigure]()}</span
 		>
 	</div>
@@ -291,9 +300,12 @@
 							{ranks.get(deck.label)}
 						</span>
 						<DeckName leader={deck.leader} base={deck.base} aspect={deck.aspect} class="flex-1" />
-						<span class="flex w-13 shrink-0 flex-col items-end gap-1 text-[0.95rem] tabular-nums">
-							{percent(deck.metaPercentage)}
-							<Meter value={deck.metaPercentage} peak={peakShare} class="h-1 w-10" />
+						<span class="flex w-15 shrink-0 flex-col items-end gap-1 text-[0.95rem] tabular-nums">
+							<span class="flex items-center gap-0.5">
+								<MovementMark {deck} />
+								{percent(phoneShareOf(deck))}
+							</span>
+							<Meter value={phoneShareOf(deck)} peak={phonePeak} class="h-1 w-10" />
 						</span>
 						<span class="flex w-20 shrink-0 flex-col items-end tabular-nums">
 							<span class="text-base leading-5 font-semibold">{@render phoneFigureCell(deck)}</span>
