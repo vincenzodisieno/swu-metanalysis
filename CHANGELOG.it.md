@@ -12,6 +12,25 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [2.3.2] - 2026-12-27
+
+### Cambiato
+
+- **La lista consigliata ti fa scegliere da quali liste nascere**: tutte, solo le Top 8 o solo i
+  vincitori. La scelta c'era già, ma soltanto sopra le tabelle delle carte.
+
+### Corretto
+
+- **I filtri sotto "Altri filtri" non facevano nulla.** Paese, tipo di torneo, livello,
+  piazzamento, *Contiene la carta* e tutti gli altri di quel pannello ignoravano la scelta, su ogni
+  pagina. Ora la applicano.
+- **La griglia dei matchup non finiva mai di caricare** quando ci si arrivava da un'altra pagina o
+  si cambiava un filtro: chiedeva gli stessi numeri di continuo. Ora li chiede una volta, resta
+  sullo schermo mentre arrivano quelli nuovi, e senza un set scelto risponde in un terzo del tempo.
+- Passando sopra un filtro attivo si illuminava solo metà del suo bordo.
+- Sul telefono gli avvisi comparivano sopra la barra in basso e non si leggevano. Ora stanno appena
+  più su.
+
 ## [2.3.1] - 2026-12-26
 
 ### Cambiato

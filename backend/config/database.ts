@@ -23,6 +23,12 @@ const postgresSession = {
    * waits on melee.
    */
   idle_in_transaction_session_timeout: env.get('DB_IDLE_IN_TRANSACTION_TIMEOUT'),
+  /*
+   * Postgres compiles a query it expects to be long, and it expects that of every
+   * reading over the whole archive. Compiling took 0.4 seconds of each, more than the
+   * reading itself: the matchup grid waited for it twice.
+   */
+  options: '-c jit=off',
 }
 
 const dbConfig = defineConfig({

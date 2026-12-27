@@ -6,6 +6,25 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.3.2] - 2026-12-27
+
+### Changed
+
+- **The suggested list lets you choose which lists it is built from**: every list, Top 8 only or
+  winners only. The choice was already there, but only above the card tables.
+
+### Fixed
+
+- **The filters under "More filters" did nothing.** Country, tournament type, level, placement,
+  *Has the card* and all the others in that panel ignored what was picked, on every page. They
+  apply it now.
+- **The matchup grid never finished loading** when opened from another page or after a change of
+  filter: it kept asking for the same figures. It asks once now, stays on screen while the new
+  ones arrive, and without a set chosen answers in a third of the time.
+- Moving over an active filter lit only half of its border.
+- On a phone the notices came up over the bar at the bottom and could not be read. They now sit just
+  above it.
+
 ## [2.3.1] - 2026-12-26
 
 ### Changed

@@ -755,7 +755,11 @@ export type PairRecord = {
   opponent: string
   matches: number
   wins: number
+  losses: number
   draws: number
+  gameWins: number
+  gameLosses: number
+  gameDraws: number
   /** Wins plus half the draws, the numerator every rate here is taken over. */
   successes: number
 }
@@ -791,6 +795,92 @@ export function matchupExpectation(
     (pair.matches / (pair.matches + model.strength)) *
     (pair.successes / pair.matches - model.recordRate(pair.player))
   return clamp(own + departure, 0, 1)
+}
+
+/** Every deck that met another, with its whole record, in the order of the ranking. */
+function matrixDecks(pairs: PairRecord[], { scores, ownRate }: ScoredField): MatrixDeck[] {
+  const records = new Map<string, PairRecord>()
+  for (const pair of pairs) {
+    const record = records.get(pair.player)
+    records.set(pair.player, record ? addedUp(record, pair) : pair)
+  }
+
+  const decks: MatrixDeck[] = []
+  for (const score of scores) {
+    const key = archetypeKey(score.leader, score.base)
+    const record = records.get(key)
+    if (!record) continue
+
+    const { matches, wins, losses, draws } = record
+    const winPercentage = round2(rate(wins, draws, matches) * 100)
+    decks.push({
+      leader: score.leader,
+      base: score.base,
+      aspect: score.aspect,
+      label: score.label,
+      share: score.metaPercentage,
+      shrunkWinPercentage: round2((ownRate.get(key) ?? winPercentage / 100) * 100),
+      matches,
+      wins,
+      losses,
+      draws,
+      winPercentage,
+      ...gameRecord(record),
+    })
+  }
+  return decks
+}
+
+/** A deck's record over one opponent and the next. */
+function addedUp(record: PairRecord, pair: PairRecord): PairRecord {
+  return {
+    ...record,
+    matches: record.matches + pair.matches,
+    wins: record.wins + pair.wins,
+    losses: record.losses + pair.losses,
+    draws: record.draws + pair.draws,
+    gameWins: record.gameWins + pair.gameWins,
+    gameLosses: record.gameLosses + pair.gameLosses,
+    gameDraws: record.gameDraws + pair.gameDraws,
+    successes: record.successes + pair.successes,
+  }
+}
+
+/** The decks with the most matches, left in the order they came in. */
+function decksWithMostMatches(decks: MatrixDeck[], limit: number | null): MatrixDeck[] {
+  if (limit === null) return decks
+  const kept = new Set([...decks].sort((a, b) => b.matches - a.matches).slice(0, limit))
+  return decks.filter((deck) => kept.has(deck))
+}
+
+/** What happened between the decks of the matrix, each named by its place in it. */
+function matrixCells(
+  pairs: PairRecord[],
+  decks: MatrixDeck[],
+  { model, ownRate }: ScoredField
+): MatchupCell[] {
+  const placeOf = new Map(decks.map((deck, i) => [archetypeKey(deck.leader, deck.base), i]))
+
+  const cells: MatchupCell[] = []
+  for (const pair of pairs) {
+    const player = placeOf.get(pair.player)
+    const opponent = placeOf.get(pair.opponent)
+    if (player === undefined || opponent === undefined) continue
+
+    const { matches, wins, losses, draws } = pair
+    cells.push({
+      expected: round2(matchupExpectation(model, pair, ownRate.get(pair.player) ?? 0.5) * 100),
+      player,
+      opponent,
+      matches,
+      wins,
+      losses,
+      draws,
+      winPercentage: round2(rate(wins, draws, matches) * 100),
+      ...gameRecord(pair),
+    })
+  }
+  return cells
 }
 
 /**
@@ -1031,7 +1121,7 @@ export default class MetaManager {
     )
 
     const ownRate = new Map(rated.map((s) => [s.key, s.smoothedWin / 100]))
-    const model = await this.matchupModel(scope, dimension)
+    const model = await this.matchupModel(filters, dimension)
     const metaWin = weighMatchups(model, ownRate, relevance)
 
     const relevanceOf = (key: string) => relevance.get(key) ?? 0
@@ -1121,37 +1211,11 @@ export default class MetaManager {
    * matchup is trusted: most cells rest on two or three matches, and unshrunk a 2-0
    * against the most played deck would carry 100% at the largest weight.
    */
-  private async matchupModel(scope: SqlScope, dimension: MetaDimension): Promise<MatchupModel> {
-    const trx = transactionService.getTransaction()
-    const mine = dimensionSql(dimension, 'player')
-    const theirs = dimensionSql(dimension, 'opponent')
-
-    const result = await trx.rawQuery(
-      `select ${mine.leader} as leader,
-              ${mine.base} as base,
-              ${theirs.leader} as opp_leader,
-              ${theirs.base} as opp_base,
-              count(*)::int as matches,
-              count(*) filter (where m.winner = 'player')::int as wins,
-              count(*) filter (where m.winner = 'draw')::int as draws
-       ${FROM_BOTH}
-       where ${KNOWN} and ${OPP_KNOWN}${scope.sql}
-       group by 1, 2, 3, 4`,
-      scope.bindings
-    )
-
-    const pairs: PairRecord[] = (result.rows as Record<string, unknown>[]).map((row) => {
-      const wins = Number(row.wins ?? 0)
-      const draws = Number(row.draws ?? 0)
-      return {
-        player: archetypeKey(String(row.leader), String(row.base)),
-        opponent: archetypeKey(String(row.opp_leader), String(row.opp_base)),
-        matches: Number(row.matches ?? 0),
-        wins,
-        draws,
-        successes: wins + draws / 2,
-      }
-    })
+  private async matchupModel(
+    filters: ListFilter[],
+    dimension: MetaDimension
+  ): Promise<MatchupModel> {
+    const pairs = await this.pairRecords(filters, dimension)
 
     // The raw record over these pairs, not the shrunk rate, which is already pulled inward.
     const rowRecord = new Map<string, { successes: number; matches: number }>()
@@ -1175,6 +1239,75 @@ export default class MetaManager {
     )
 
     return { pairs, recordRate, strength }
+  }
+
+  /**
+   * What every deck did against every other. A placement filter always narrows the players,
+   * and their opponents too with `cutOpponents`.
+   *
+   * A deck's name is worked out once per list and the matches are grouped by its number:
+   * spelled out on both sides of every match, over the whole archive, it took seconds.
+   */
+  private async pairRecords(
+    filters: ListFilter[],
+    dimension: MetaDimension,
+    { cutOpponents = false }: { cutOpponents?: boolean } = {}
+  ): Promise<PairRecord[]> {
+    const group = dimensionSql(dimension, 'player')
+    const played = tournamentScope(filters)
+    const placed = entryScope(filters)
+
+    const result = await transactionService.getTransaction().rawQuery(
+      `with lists as (
+         select e.id, ${group.leader} as leader, ${group.base} as base, (true${placed.sql}) as placed
+         from entries e
+         join tournaments t on t.id = e.tournament_id
+         left join cards lc on lc.id = e.leader_card_id
+         left join cards bc on bc.id = e.base_card_id
+         where ${KNOWN}${played.sql}${cutOpponents ? placed.sql : ''}
+       ),
+       numbered as materialized (
+         select id, leader, base, placed, dense_rank() over (order by leader, base) as deck
+         from lists
+       ),
+       decks as (select distinct deck, leader, base from numbered),
+       met as (
+         select player.deck, opponent.deck as opp_deck,
+                count(*)::int as matches,
+                count(*) filter (where m.winner = 'player')::int as wins,
+                count(*) filter (where m.winner = 'opponent')::int as losses,
+                count(*) filter (where m.winner = 'draw')::int as draws,
+                coalesce(sum(m.wins), 0)::int as "gameWins",
+                coalesce(sum(m.losses), 0)::int as "gameLosses",
+                coalesce(sum(m.draws), 0)::int as "gameDraws"
+         from matches m
+         join numbered player on player.id = m.entry_id and player.placed
+         join numbered opponent on opponent.id = m.opponent_entry_id
+         group by player.deck, opponent.deck
+       )
+       select mine.leader, mine.base, theirs.leader as opp_leader, theirs.base as opp_base, met.*
+       from met
+       join decks mine on mine.deck = met.deck
+       join decks theirs on theirs.deck = met.opp_deck`,
+      { ...played.bindings, ...placed.bindings }
+    )
+
+    return (result.rows as Record<string, unknown>[]).map((row) => {
+      const wins = Number(row.wins)
+      const draws = Number(row.draws)
+      return {
+        player: archetypeKey(String(row.leader), String(row.base)),
+        opponent: archetypeKey(String(row.opp_leader), String(row.opp_base)),
+        matches: Number(row.matches),
+        wins,
+        losses: Number(row.losses),
+        draws,
+        gameWins: Number(row.gameWins),
+        gameLosses: Number(row.gameLosses),
+        gameDraws: Number(row.gameDraws),
+        successes: wins + draws / 2,
+      }
+    })
   }
 
   /**
@@ -1456,128 +1589,18 @@ export default class MetaManager {
     filters: ListFilter[] = [],
     dimension: MetaDimension = DEFAULT_META_DIMENSION
   ): Promise<MatchupReport> {
-    const trx = transactionService.getTransaction()
+    const field = await this.scoreDecks(filters, dimension)
+
     // The cut applies to both sides here: cut rows against uncut columns would stop the
-    // matrix mirroring, and the mirror is how a reader checks a cell.
-    const scope = mergeScopes(
-      tournamentScope(filters),
-      entryScope(filters),
-      entryScope(filters, 'oe')
-    )
+    // matrix mirroring, and the mirror is how a reader checks a cell. Without a cut the
+    // ranking has already read these very pairs.
+    const isCut = entryScope(filters).sql !== ''
+    const pairs = isCut
+      ? await this.pairRecords(filters, dimension, { cutOpponents: true })
+      : field.model.pairs
 
-    // Interpolated, not bound: Postgres cannot infer a null parameter's type. The value
-    // is a validated integer through Math.trunc, so only digits reach the SQL.
-    const limitClause = limit === null ? '' : `limit ${Math.trunc(limit)}`
-
-    const mine = dimensionSql(dimension, 'player')
-    const theirs = dimensionSql(dimension, 'opponent')
-
-    const rows = await trx.rawQuery(
-      `with played as (
-         select ${mine.leader} as leader,
-                ${mine.base} as base,
-                ${theirs.leader} as opp_leader,
-                ${theirs.base} as opp_base,
-                m.winner, m.wins as game_wins, m.losses as game_losses, m.draws as game_draws
-         ${FROM_BOTH}
-         where ${KNOWN} and ${OPP_KNOWN}${scope.sql}
-       ),
-       ranked as (
-         select leader, base, count(*) as matches
-         from played
-         group by leader, base
-         order by matches desc
-         ${limitClause}
-       )
-       select p.leader, p.base, p.opp_leader, p.opp_base,
-              count(*)::int as matches,
-              count(*) filter (where p.winner = 'player')::int as wins,
-              count(*) filter (where p.winner = 'opponent')::int as losses,
-              count(*) filter (where p.winner = 'draw')::int as draws,
-              coalesce(sum(p.game_wins), 0)::int as "gameWins",
-              coalesce(sum(p.game_losses), 0)::int as "gameLosses",
-              coalesce(sum(p.game_draws), 0)::int as "gameDraws"
-       from played p
-       join ranked r1 on r1.leader = p.leader and r1.base = p.base
-       join ranked r2 on r2.leader = p.opp_leader and r2.base = p.opp_base
-       group by p.leader, p.base, p.opp_leader, p.opp_base`,
-      scope.bindings
-    )
-
-    const totals = await trx.rawQuery(
-      `select ${mine.leader} as leader,
-              ${mine.base} as base,
-              ${mine.aspect} as aspect,
-              count(*)::int as matches,
-              count(*) filter (where m.winner = 'player')::int as wins,
-              count(*) filter (where m.winner = 'opponent')::int as losses,
-              count(*) filter (where m.winner = 'draw')::int as draws,
-              coalesce(sum(m.wins), 0)::int as "gameWins",
-              coalesce(sum(m.losses), 0)::int as "gameLosses",
-              coalesce(sum(m.draws), 0)::int as "gameDraws"
-       ${FROM_BOTH}
-       where ${KNOWN} and ${OPP_KNOWN}${scope.sql}
-       group by 1, 2, 3
-       order by matches desc
-       ${limitClause}`,
-      scope.bindings
-    )
-
-    const { scores, model, ownRate } = await this.scoreDecks(filters, dimension)
-    const shareOf = new Map(scores.map((s) => [archetypeKey(s.leader, s.base), s.metaPercentage]))
-
-    const archetypes: MatrixDeck[] = (totals.rows as Record<string, unknown>[]).map((row) => {
-      const matches = Number(row.matches)
-      const draws = Number(row.draws)
-      const key = archetypeKey(String(row.leader), String(row.base))
-      const winPercentage = round2(rate(Number(row.wins), draws, matches) * 100)
-      return {
-        share: shareOf.get(key) ?? 0,
-        shrunkWinPercentage: round2((ownRate.get(key) ?? winPercentage / 100) * 100),
-        leader: String(row.leader),
-        base: String(row.base),
-        aspect: String(row.aspect ?? ''),
-        label: [String(row.leader), String(row.base)].filter(Boolean).join(' · ') || UNKNOWN_LABEL,
-        matches,
-        wins: Number(row.wins),
-        losses: Number(row.losses),
-        draws,
-        winPercentage,
-        ...gameRecord(row),
-      }
-    })
-
-    // Meta order, so the matrix reads like /meta; opponent-only archetypes sort last.
-    const rankOf = new Map(scores.map((score, i) => [archetypeKey(score.leader, score.base), i]))
-    const rank = (a: MatchupArchetype) =>
-      rankOf.get(archetypeKey(a.leader, a.base)) ?? Number.MAX_SAFE_INTEGER
-    archetypes.sort((a, b) => rank(a) - rank(b) || b.matches - a.matches)
-
-    const indexOf = new Map(archetypes.map((a, i) => [archetypeKey(a.leader, a.base), i]))
-
-    const cells: MatchupCell[] = []
-    for (const row of rows.rows as Record<string, unknown>[]) {
-      const player = indexOf.get(archetypeKey(String(row.leader), String(row.base)))
-      const opponent = indexOf.get(archetypeKey(String(row.opp_leader), String(row.opp_base)))
-      if (player === undefined || opponent === undefined) continue
-      const matches = Number(row.matches)
-      const draws = Number(row.draws)
-      const key = archetypeKey(String(row.leader), String(row.base))
-      const pair = { player: key, matches, successes: Number(row.wins) + draws / 2 }
-      cells.push({
-        expected: round2(matchupExpectation(model, pair, ownRate.get(key) ?? 0.5) * 100),
-        player,
-        opponent,
-        matches,
-        wins: Number(row.wins),
-        losses: Number(row.losses),
-        draws,
-        winPercentage: round2(rate(Number(row.wins), draws, matches) * 100),
-        ...gameRecord(row),
-      })
-    }
-
-    return { archetypes, cells }
+    const decks = decksWithMostMatches(matrixDecks(pairs, field), limit)
+    return { archetypes: decks, cells: matrixCells(pairs, decks, field) }
   }
 
   /**

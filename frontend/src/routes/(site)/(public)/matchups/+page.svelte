@@ -152,9 +152,10 @@
 	$effect(() => {
 		const axis = dimension;
 		if (!ready || view !== 'matrix') return;
-		// Skipped while the server's answer still stands; see createServerSeed -
-		// which answered for the default axis and for no other.
-		if (axis === DEFAULT_META_DIMENSION && report && seed.covers(query.param)) return;
+		// Skipped while the server's answer still stands; see createServerSeed - which
+		// answered for the default axis and for no other. `report` is not read here: it
+		// is what the load writes, and reading it asked for the same grid for ever.
+		if (axis === DEFAULT_META_DIMENSION && seed.covers(query.param)) return;
 		void loadMatrix(query.param, axis);
 	});
 
@@ -163,6 +164,8 @@
 		const [result, error] = await api
 			.request('meta.meta.matchups', { query: { q, dimension: axis, limit: MATRIX_LIMIT } })
 			.safe();
+		// The reader has moved on, and this answer would cover the one they asked for since.
+		if (q !== query.param || axis !== dimension) return;
 		loading = false;
 		loadError = Boolean(error);
 		if (!error) report = result.data;
@@ -328,12 +331,14 @@
 	{#if view === 'matrix'}
 		{#if loadError}
 			<p class="text-destructive"><StateMessage state="error" /></p>
-		{:else if loading || !report}
+		{:else if !report}
 			<Skeleton class="h-128 w-full" rounded="md" />
 		{:else if report.archetypes.length === 0}
 			<p class="py-6 text-muted-foreground"><StateMessage state="empty" /></p>
 		{:else}
-			<MatchupMatrix {report} {rows} {columns} {figure} />
+			<div class="transition-opacity {loading ? 'opacity-50' : ''}" aria-busy={loading}>
+				<MatchupMatrix {report} {rows} {columns} {figure} />
+			</div>
 		{/if}
 	{:else}
 		<div class="flex flex-wrap items-center justify-between gap-3">

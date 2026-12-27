@@ -166,13 +166,14 @@
 
 {#snippet choicePill(descriptor: Choice)}
 	{@const on = applied(descriptor)}
-	<span class="inline-flex shrink-0 items-center">
+	<!-- Two buttons that read as one, so the border answers to the pointer on either. -->
+	<span class="group/pill inline-flex shrink-0 items-center">
 		<Popover title={descriptor.label}>
 			{#snippet trigger({ open, toggle })}
 				<button
 					type="button"
 					class="{PILL} {on ? '' : 'text-muted-foreground'} {on && !descriptor.pinned
-						? 'rounded-r-none border-r-0 pr-2'
+						? 'rounded-r-none border-r-0 pr-2 group-hover/pill:border-muted-foreground/50'
 						: ''}"
 					aria-expanded={open}
 					aria-label="{descriptor.label}: {describe(descriptor)}"
@@ -199,7 +200,7 @@
 		{#if on && !descriptor.pinned}
 			<button
 				type="button"
-				class="flex h-10 w-9 items-center justify-center rounded-r-md border border-l-0 border-border bg-card text-muted-foreground hover:text-foreground sm:h-9 sm:w-8"
+				class="flex h-10 w-9 items-center justify-center rounded-r-md border border-l-0 border-border bg-card text-muted-foreground transition-colors group-hover/pill:border-muted-foreground/50 hover:text-foreground sm:h-9 sm:w-8"
 				aria-label={m.filters_remove({ filter: descriptor.label })}
 				onclick={() => query.clear(descriptor.field)}
 			>
@@ -286,8 +287,9 @@
 									multiple={descriptor.multiple}
 									selected={valuesOf(descriptor)}
 									onpick={(values, option) => {
-										close();
+										// In this order: closing forgets which filter the panel was about.
 										choose(descriptor, values, option);
+										close();
 									}}
 								/>
 							{:else}

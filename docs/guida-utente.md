@@ -544,8 +544,11 @@ una carta con due aspetti conta in entrambi.
 
 ## Lista consigliata
 
-Una lista **costruita dai risultati** del mazzo, con gli stessi filtri e la stessa scelta
-di *Fra* e *Solo contro*. Si costruisce in tre passi:
+Una lista **costruita dai risultati** del mazzo, con gli stessi filtri del resto della
+pagina. Sopra la lista, **Fra** sceglie da quali liste ricavarla: tutte, solo le Top 8 o solo
+i vincitori. È la stessa scelta della vista *Carte*, quindi cambiarla da una parte la cambia
+anche dall'altra. *Solo contro* invece qui non conta: un mazzo si costruisce per il campo
+intero, non per un avversario. Si costruisce in tre passi:
 
 1. **i pilastri**, cioè le carte che almeno l'80% delle liste gioca;
 2. **le scelte per il rendimento**: i posti che restano vanno alle carte con cui le liste

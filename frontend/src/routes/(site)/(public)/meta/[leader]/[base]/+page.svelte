@@ -247,6 +247,16 @@
 	{/if}
 </svelte:head>
 
+<!-- One choice for the card tables and the suggested list, which are read off the same lists. -->
+{#snippet among()}
+	<Select
+		label={m.archetype_among()}
+		options={populations}
+		value={data.population}
+		onchange={(id) => setParam('among', id === 'all' ? null : id)}
+	/>
+{/snippet}
+
 {#snippet pilotRows(limit: number)}
 	<ul class="divide-y divide-border/60 overflow-hidden rounded-lg border border-border bg-card">
 		{#each (body.current.pilots?.pilots ?? []).slice(0, limit) as pilot (pilot.playerId)}
@@ -395,12 +405,7 @@
 			</div>
 		{:else if tab === 'cards'}
 			<div class="flex flex-wrap items-center gap-2">
-				<Select
-					label={m.archetype_among()}
-					options={populations}
-					value={data.population}
-					onchange={(id) => setParam('among', id === 'all' ? null : id)}
-				/>
+				{@render among()}
 				<DeckPicker
 					label={m.cards_versus_label()}
 					placeholder={m.cards_versus_label()}
@@ -433,6 +438,10 @@
 			{/if}
 		{:else if tab === 'list'}
 			{@const suggestion = body.current.suggestion}
+			<!-- Outside the check: a choice that finds no list must be there to be undone. -->
+			<div class="flex flex-wrap items-center gap-2">{@render among()}</div>
+			<BiasNotice cut={populationCut} />
+
 			{#if suggestion && suggestion.mainCount > 0}
 				<DeckSuggestion {suggestion}>
 					{#snippet extra()}

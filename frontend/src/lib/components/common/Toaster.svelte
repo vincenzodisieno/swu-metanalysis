@@ -13,8 +13,9 @@
 		// Tinted rather than plain card: the job stream emits `info` for queued
 		// and running, so this is what a long-running import looks like the whole
 		// time it runs. The progress bar inherits currentColor, so tinting the
-		// text is what gives the bar its fill.
-		info: 'border-primary/30 bg-primary/10 text-primary'
+		// text is what gives the bar its fill. Mixed into the popover's colour, not left
+		// see-through: what scrolls under it could be read through the notice.
+		info: 'border-primary/30 bg-[color-mix(in_oklab,var(--primary)_12%,var(--popover))] text-primary'
 	};
 
 	// So the outcome is not carried by background color alone.
@@ -26,7 +27,7 @@
 </script>
 
 <div
-	class="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-center gap-2 p-4 sm:items-end"
+	class="pointer-events-none fixed inset-x-0 bottom-[var(--app-bottom-inset)] z-50 flex flex-col items-center gap-2 p-4 sm:items-end"
 >
 	{#each toastState.toasts as toast (toast.id)}
 		{@const Icon = variantIcons[toast.variant] ?? Info}
