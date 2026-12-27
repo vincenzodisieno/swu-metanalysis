@@ -33,11 +33,19 @@ const optedOut = () =>
 	(navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
 
 export function track(name: UsageEventName, event: Omit<UsageEvent, 'name'> = {}) {
-	if (typeof window === 'undefined' || optedOut()) return;
+	if (typeof window === 'undefined') return;
+	for (const listener of listeners) listener(name, event.route);
+	if (optedOut()) return;
 	queue.push({ name, ...event, detail: event.detail?.slice(0, 160) });
 	if (queue.length >= LARGEST_BATCH) flush();
 	else timer ??= setTimeout(flush, FLUSH_MS);
 }
+
+type Listener = (name: UsageEventName, route: string | undefined) => void;
+const listeners: Listener[] = [];
+
+/** For what the browser keeps to itself: it hears what is used even where nothing is sent. */
+export const whenUsed = (listener: Listener) => listeners.push(listener);
 
 /** A beacon, because the last batch leaves while the page is closing. */
 function flush() {

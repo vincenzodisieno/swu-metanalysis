@@ -1,3 +1,4 @@
+import { missionsState } from '$lib/missions.svelte';
 import type { Registry } from '$api-registry/schema';
 
 export type FieldReport = Registry['meta.meta.field']['types']['response']['data'];
@@ -63,6 +64,7 @@ export function createExpectedField(start: { spec: FieldSpec | null; country: st
 		setWeight(deck: Deck, value: number) {
 			if (!Number.isFinite(value)) return;
 			const weight = Math.max(0, Math.min(100, round1(value)));
+			missionsState.used('field');
 			const decks = editable().decks;
 			const named = decks.some((row) => keyOf(row) === keyOf(deck));
 			spec = {

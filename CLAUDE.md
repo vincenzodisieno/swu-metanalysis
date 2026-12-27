@@ -247,6 +247,16 @@ stays visible to everybody and opens `AccountPopover` when nobody is signed in.
   an answer within three seconds, so a command is acknowledged and filled in afterwards.
   After changing `DISCORD_COMMANDS`, run `node ace discord:register`.
 
+- **Missions** (`/missions`, `app/constants/missions.ts`): one feature the reader has not used,
+  proposed now and then in a corner. The rules are pure functions over `Habits`, tested in
+  `tests/unit/missions.spec.ts`; `missions.svelte.ts` keeps the habits in `localStorage` and
+  **they are never sent**, because the server links nobody's days together. What counts as used is
+  heard from `track()` through `whenUsed`, or said with `missionsState.used(...)` where the thing
+  is done. A new mission is an entry in `MISSIONS`, its words in `$lib/missions.ts` (the buttons
+  are named with their own messages, so they never drift) and, if it can be seen being done, its
+  `doneBy`. A feature worth teaching belongs there, not in a tour. Whoever holds `usage.view`
+  can try them all in a row from `/missions` (`toTry`): it keeps no answer and is not counted.
+
 - **The Instagram page** (`/social`, `SocialManager`): two posts a day (`FEED_SLOTS`), one on
   Saturday and none on Sunday, and stories, both rows of `social_posts`, told apart by `place`. `app/managers/social/` writes
   them down as slides of plain figures: `composer.ts` picks the subject (`SOCIAL_WEEK` in

@@ -6,6 +6,22 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.4.0] - 2026-12-27
+
+### Added
+
+- **Missions: the site shows you one thing at a time.** Now and then, in a corner of the screen,
+  something you have not tried yet turns up, picked from what you use: getting ready for an event
+  with the deck you open most, checking your list, following a deck. It takes you to the right page
+  with two or three steps to follow, or you skip it and it does not come back. What you already use
+  is never suggested.
+- *Missions*, in the menu, has them all, and there you can tell the site to stop suggesting them.
+  What you have used is remembered by your browser only.
+
+### Fixed
+
+- From a player's page, opening one of their opponents left the previous player's figures on screen.
+
 ## [2.3.2] - 2026-12-27
 
 ### Changed

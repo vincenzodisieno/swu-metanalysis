@@ -8,6 +8,10 @@ export const USAGE_EVENTS = [
   'export',
   'deck_check',
   'explore',
+  'mission_shown',
+  'mission_started',
+  'mission_skipped',
+  'mission_done',
 ] as const
 
 /** The one the others are read against: a page somebody opened. */

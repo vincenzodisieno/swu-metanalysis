@@ -12,6 +12,22 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [2.4.0] - 2026-12-27
+
+### Aggiunto
+
+- **Missioni: il sito ti mostra una cosa alla volta.** Ogni tanto, in un angolo dello schermo,
+  compare qualcosa che non hai ancora provato, scelto da quello che usi: preparare un torneo con il
+  mazzo che apri più spesso, controllare la tua lista, seguire un mazzo. Ti porta sulla pagina
+  giusta con due o tre passi da seguire, oppure la salti e non torna. Quello che sai già fare non ti
+  viene proposto.
+- In *Missioni*, nel menu, le trovi tutte e puoi dire al sito di non proportele più. Cosa hai usato
+  lo ricorda solo il tuo browser.
+
+### Corretto
+
+- Dalla scheda di un giocatore, premendo un suo avversario restavano sullo schermo i dati di prima.
+
 ## [2.3.2] - 2026-12-27
 
 ### Cambiato

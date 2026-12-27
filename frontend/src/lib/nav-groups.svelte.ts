@@ -63,6 +63,7 @@ export function navGroups(): NavGroup[] {
 		group('about', m.nav_group_about(), [
 			link('/changes', m.nav_changes()),
 			link('/method', m.nav_method()),
+			link('/missions', m.nav_missions()),
 			link('/news', m.news_title()),
 			link('/releases', m.releases_title()),
 			link('/feedback', m.nav_feedback())

@@ -7,6 +7,7 @@
 	import type { CsvColumn } from '$lib/csv';
 	import { createSettled } from '$lib/deferred.svelte';
 	import { createScopedListQuery, tournamentFilters } from '$lib/facets.svelte';
+	import { missionsState } from '$lib/missions.svelte';
 	import { deckLabel, formatDate } from '$lib/utils';
 	import CardStatsTable from '$lib/components/archetype/CardStatsTable.svelte';
 	import DeckHeader from '$lib/components/archetype/DeckHeader.svelte';
@@ -37,6 +38,11 @@
 	let { data }: PageProps = $props();
 
 	const deck = $derived(data.deck);
+
+	/** By name: every filter brings the same deck back as a new object. */
+	const leader = $derived(deck.leader);
+	const base = $derived(deck.base);
+	$effect(() => missionsState.openedDeck({ leader, base }));
 
 	const scoped = createScopedListQuery();
 	const query = scoped.query;

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { page } from '$app/state';
 	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
@@ -9,6 +8,7 @@
 	import { cardArtState } from '$lib/cards.svelte';
 	import { localDate } from '$lib/chart';
 	import { createCareerListQuery, tournamentFilters } from '$lib/facets.svelte';
+	import { missionsState } from '$lib/missions.svelte';
 	import { recordsBySet } from '$lib/players';
 	import { createServerSeed } from '$lib/ssr';
 	import { formatCount } from '$lib/utils';
@@ -29,14 +29,19 @@
 
 	let { data }: PageProps = $props();
 
-	const id = Number(page.params.id);
-
-	/* The server answered the address's own question, and its answer is the initial value. */
-	const server = untrack(() => data);
-	let player = $state.raw<Player>(server.player);
+	/* Followed, not read once: an opponent's link opens this same page on somebody else. */
+	const id = $derived(data.player.id);
+	const name = $derived(data.player.name);
+	/* The server's answer, until a filter asks for another. */
+	let player = $derived<Player>(data.player);
 	let insights = $state.raw<Insights | null>(null);
 	let loadError = $state(false);
-	const seed = createServerSeed(server.q);
+	const seed = createServerSeed(untrack(() => data.q));
+
+	$effect(() => {
+		missionsState.openedPlayer({ id, name });
+		insights = null;
+	});
 
 	/**
 	 * A career page: it starts unscoped and stays out of the stored scope. The sticky
@@ -47,29 +52,34 @@
 	const filters = $derived(tournamentFilters(query));
 
 	$effect(() => {
-		const q = query.param;
+		const asked: Question = { id, q: query.param };
 		cardArtState.load();
 		untrack(() => {
-			void loadInsights(q);
-			if (!seed.covers(q)) void loadPlayer(q);
+			void loadInsights(asked);
+			if (!seed.covers(asked.q)) void loadPlayer(asked);
 		});
 	});
 
-	async function loadPlayer(q: string) {
+	type Question = { id: number; q: string };
+	const isStillAsked = (asked: Question) => asked.id === id && asked.q === query.param;
+
+	async function loadPlayer(asked: Question) {
+		const { id, q } = asked;
 		const [result, error] = await api
 			.request('players.players.show', { params: { id }, query: { q } })
 			.safe();
-		if (q !== query.param) return;
+		if (!isStillAsked(asked)) return;
 		loadError = Boolean(error);
 		if (!error) player = result.data;
 	}
 
 	/** Four aggregates over every match somebody ever played: asked once the page is drawn. */
-	async function loadInsights(q: string) {
+	async function loadInsights(asked: Question) {
+		const { id, q } = asked;
 		const [result, error] = await api
 			.request('players.players.insights', { params: { id }, query: { q } })
 			.safe();
-		if (q === query.param && !error) insights = result.data;
+		if (isStillAsked(asked) && !error) insights = result.data;
 	}
 
 	const bySet = $derived(recordsBySet(player.tournaments));

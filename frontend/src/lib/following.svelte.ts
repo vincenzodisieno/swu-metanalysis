@@ -1,4 +1,5 @@
 import { authState } from '$lib/auth.svelte';
+import { missionsState } from '$lib/missions.svelte';
 import { m } from '$lib/paraglide/messages';
 import { api } from '$lib/services/client';
 import { toastState } from '$lib/toast.svelte';
@@ -30,13 +31,19 @@ function createFollowingState() {
 		const [result, error] = await api.request('following.following.choices', {}).safe();
 		if (loadedFor !== reader) return;
 		if (error) loadedFor = null;
-		else choices = result.data;
+		else keep(result.data, missionsState.usedBefore);
+	}
+
+	function keep(answer: Choices, note: (use: 'claim' | 'follow') => void) {
+		choices = answer;
+		if (answer.playerId !== null) note('claim');
+		if (answer.players.length + answer.decks.length > 0) note('follow');
 	}
 
 	/** True when the change was taken; a guest has already been told why it was not. */
 	function take([result, error]: Answer): boolean {
 		if (!error) {
-			choices = result.data;
+			keep(result.data, missionsState.used);
 			return true;
 		}
 		if (!authState.user?.isGuest) {

@@ -1,3 +1,4 @@
+import { missionsState } from '$lib/missions.svelte';
 import { api } from '$lib/services/client';
 import { printingFamily } from '$shared/star_wars';
 
@@ -33,6 +34,7 @@ function createOwnedState() {
 					byVariant = result.data.byVariant;
 					byFamily = result.data.byFamily;
 					byPrinting = result.data.byPrinting;
+					if (Object.keys(byCard).length > 0) missionsState.usedBefore('collection');
 				}
 				loaded = true;
 				inFlight = null;
@@ -81,6 +83,7 @@ function createOwnedState() {
 			byVariant = { ...byVariant, [variantId]: Math.max(0, (byVariant[variantId] ?? 0) + delta) };
 			byCard = { ...byCard, [cardId]: Math.max(0, (byCard[cardId] ?? 0) + delta) };
 			byFamily = { ...byFamily, [key]: Math.max(0, (byFamily[key] ?? 0) + delta) };
+			missionsState.used('collection');
 		}
 	};
 }

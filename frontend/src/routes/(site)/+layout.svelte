@@ -5,6 +5,7 @@
 	import GuestBanner from '$lib/components/layout/GuestBanner.svelte';
 	import SiteSearch from '$lib/components/layout/SiteSearch.svelte';
 	import CardPreviewLayer from '$lib/components/common/CardPreviewLayer.svelte';
+	import MissionCard from '$lib/components/missions/MissionCard.svelte';
 	import ReleaseNotice from '$lib/components/releases/ReleaseNotice.svelte';
 	import { releaseState } from '$lib/releases.svelte';
 	import { PERMISSION_SLUGS } from '$shared/permissions';
@@ -61,3 +62,6 @@
 
 <!-- What changed since this browser last looked; see releases.svelte.ts. -->
 <ReleaseNotice />
+
+<!-- Now and then, one thing the reader has not used yet; see missions.svelte.ts. -->
+<MissionCard />

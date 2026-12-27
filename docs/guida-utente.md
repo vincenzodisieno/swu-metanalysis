@@ -268,7 +268,7 @@ viene a fare:
 | **Il meta** | Panoramica, Classifica, Scontri, Andamento, Settimana, Esplora i dati |
 | **Preparati** | Prepara un torneo, Controlla una lista, Confronta periodi, Dove si gioca e, con un account, Le mie liste e Quello che segui |
 | **Archivio** | Tornei, Decklist, Giocatori, Carte e, con un account, Desiderati |
-| **Formato e sito** | Ban e rotazioni, Metodo, Notizie, Novità, Segnalazioni e idee |
+| **Formato e sito** | Ban e rotazioni, Metodo, Missioni, Notizie, Novità, Segnalazioni e idee |
 
 Il pulsante in cima alla colonna la riduce a sole icone, e la scelta resta. In fondo ci
 sono l'accesso, la lingua e il tema chiaro o scuro. Da telefono in basso c'è una
@@ -837,6 +837,26 @@ percentuali sono prudenti e di quanto, da dove viene la soglia del grigio, come 
 rilevanza e vittorie sul meta, cosa entra nel Taglio, cosa non facciamo di proposito e in
 cosa siamo diversi dagli altri siti.
 
+## Missioni
+
+Il sito fa molte cose e nessuno le scopre tutte il primo giorno. Le missioni te ne mostrano una
+alla volta: dalla seconda giornata in cui lo apri, ogni tanto in un angolo dello schermo compare
+una cosa che non hai ancora provato, **scelta da quello che usi**. Chi apre spesso lo stesso mazzo
+si vede proporre di prepararci un torneo, chi guarda molte decklist di controllare la propria.
+
+- **Fammi vedere** ti porta sulla pagina giusta e lascia lì due o tre passi da seguire. Quasi tutte
+  si chiudono da sole appena hai fatto la cosa; le altre con *Fatto*. Se il riquadro copre quello
+  che ti serve, premi il titolo e si riduce a una riga.
+- **Salta** la toglie e non torna più. Dopo una saltata il sito tace per qualche giorno, dopo tre di
+  fila per un mese.
+- Se non rispondi, sparisce quando cambi pagina e quel giorno non ne arrivano altre.
+
+Quello che hai già usato per conto tuo non ti viene proposto. In *Missioni*, nel menu, le trovi
+tutte, con la spunta su quelle fatte, e puoi dire al sito di **non proportele più**.
+
+Cosa hai usato e cosa no lo ricorda soltanto il browser che stai usando: per questo telefono e
+computer vanno ognuno per conto suo.
+
 ## Notizie
 
 Gli articoli pubblicati dall'editore, dal più recente, nella tua lingua quando sono
@@ -889,6 +909,10 @@ con un codice che non contiene il tuo indirizzo e che cambia ogni giorno, quindi
 possibile seguire una persona da un giorno all'altro. Gli indirizzi privati, come i link
 delle liste condivise, non vengono scritti. Se nel browser hai attivato *Non tenere
 traccia*, le tue visite non vengono contate.
+
+Per scegliere le *Missioni* serve sapere cosa hai già usato, e quali mazzi e giocatori apri più
+spesso: quell'elenco **resta nel tuo browser** e al sito non arriva. Il sito conta soltanto quante
+volte una missione viene mostrata, seguita, saltata o completata, come per ogni altra funzione.
 
 **Con una segnalazione** arrivano il testo, la pagina da cui scrivi, il tipo di browser e,
 se la lasci, la tua email; se sei entrato, anche il tuo account. Servono a capire il
@@ -1604,6 +1628,11 @@ mazzi più visti, da dove si arriva, funzioni usate, **pagine che non esistono**
 aspettare più di qualche secondo. Una visita è una persona in un giorno: chi torna
 domani conta di nuovo, perché il sito di proposito non collega un giorno all'altro. Le
 tue visite si tolgono scegliendo *Senza account* o *Con un account*.
+
+Tra le funzioni usate ci sono anche le **missioni**, con quante volte ognuna è stata mostrata,
+seguita, saltata e completata: una che tutti saltano va riscritta o tolta. Per leggerle come le
+vedono gli altri, in fondo alla pagina *Missioni* chi gestisce il sito trova **Provale tutte**: le
+propone una dopo l'altra, anche quelle già fatte, e quelle prove non entrano nel conteggio.
 
 In cima ci sono gli **errori aperti**. Ogni problema è una riga sola, con quante volte
 è successo, la prima e l'ultima, e se è capitato nel browser, nel server delle pagine o
