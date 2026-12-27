@@ -6,6 +6,7 @@ import {
   answerSocialPostValidator,
   composeSocialPostValidator,
   connectSocialAccountValidator,
+  publishSocialDayValidator,
 } from '#validators/social'
 import { SOCIAL_POSTS_KEY } from '#constants/jobs'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -20,9 +21,9 @@ export default class SocialController {
     return { data: await new SocialManager().slides(params.key) }
   }
 
-  async rewrite({ request }: HttpContext) {
+  async write({ request }: HttpContext) {
     const payload = await request.validateUsing(composeSocialPostValidator)
-    await new SocialManager().rewrite(payload)
+    await new SocialManager().write(payload)
     return { data: await new SocialManager().page() }
   }
 
@@ -35,7 +36,13 @@ export default class SocialController {
   /** Handed to the queue: Instagram takes its time to fetch ten pictures. */
   async publish({ params }: HttpContext) {
     const post = await new SocialManager().find(params.id)
-    return new JobManager().dispatch(SOCIAL_POSTS_KEY, { post: post.id }, userService.getUserId())
+    return publishing([post.id])
+  }
+
+  /** Whatever the day still has to put out, posts and stories. */
+  async publishDay({ request }: HttpContext) {
+    const { day } = await request.validateUsing(publishSocialDayValidator)
+    return publishing(await new SocialManager().waitingOn(day))
   }
 
   async connect({ request }: HttpContext) {
@@ -49,3 +56,6 @@ export default class SocialController {
     return { data: await new SocialManager().page() }
   }
 }
+
+const publishing = (posts: number[]) =>
+  new JobManager().dispatch(SOCIAL_POSTS_KEY, { posts }, userService.getUserId())

@@ -28,6 +28,7 @@ import {
   type ListSlide,
   type RowsSlide,
 } from '#constants/social'
+import type { ListFilter } from '#constants/list_query'
 import { DEFAULT_FORMAT } from '#constants/tournaments'
 import { previousWeek, weekEnd, type IsoDate } from '#constants/weeks'
 
@@ -238,13 +239,23 @@ export default class MetaPosts {
   async matchups(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
     const { era, filters } = await this.sources.scopeOn(day)
     const popular = byShare(await this.sources.meta.getDeckScores(filters)).slice(0, POPULAR)
-    const subject = popular.find((deck) => !told.has(matchupKey(deck))) ?? popular[0]
-    if (!subject) return null
+    for (const subject of popular) {
+      if (told.has(matchupKey(subject))) continue
+      const post = await this.matchupsOf(subject, filters, era)
+      if (post) return post
+    }
+    return null
+  }
 
+  private async matchupsOf(
+    subject: DeckScore,
+    filters: ListFilter[],
+    era: string
+  ): Promise<Composed | null> {
     const met = await this.sources.toldMatchups(subject, filters)
     const lost = met.filter((matchup) => matchup.winPercentage < 50).reverse()
     const won = met.filter((matchup) => matchup.winPercentage > 50)
-    if (lost.length === 0) return null
+    if (lost.length === 0 || Math.max(lost.length, won.length) < FEWEST_COVERED) return null
 
     const art = await this.sources.leaderArt()
     const nemesis = lost[0]
@@ -283,42 +294,40 @@ export default class MetaPosts {
     }
   }
 
-  /** The deck each country brings the most. */
+  /** What each country plays more than the others do. */
   async countries(day: IsoDate): Promise<Composed | null> {
     const { era, filters } = await this.sources.scopeOn(day)
     const countries = await this.sources.decksByCountry(filters)
     if (countries.length < FEWEST_COVERED) return null
 
-    const note = `The favourite deck of each, Premier, ${era}`
+    const shown = countries.slice(0, COUNTRIES)
     const slides: FeedSlide[] = [
       {
         kind: 'bars',
-        title: 'What each country plays',
-        note: `Decks brought to tournaments, Premier, ${era}`,
-        bars: countries.slice(0, BARS).map(({ country, decks, deck }) => ({
-          deck,
-          value: decks,
-          figure: count(decks),
-          name: country,
+        title: 'Every country has its deck',
+        note: `Points of the field above everywhere else, Premier, ${era}`,
+        bars: widestGaps(shown).map((row) => ({
+          deck: row.deck,
+          value: gapOf(row),
+          figure: points(gapOf(row)),
+          name: row.country,
           // The base is on the next pictures: a bar has two lines for its name.
-          detail: shortName(deck.leader ?? ''),
+          detail: shortName(row.deck.leader ?? ''),
         })),
       },
-      ...countryRows(countries.slice(0, COUNTRIES), note),
+      ...countryRows(shown, `Share of the decks, Premier, ${era}`),
     ]
 
     return {
       kind: 'countries',
       slides: closed(slides, 'countries'),
       caption: captionOf(
-        'Every country has its favourite. Is yours what you see at your local store?',
-        countries
-          .slice(0, COUNTRIES)
-          .map(
-            ({ country, deck, share }) =>
-              `${country}: ${deckName(deck)}, ${percent(share)} of the decks`
-          ),
-        'Ogni paese ha il suo mazzo preferito. Nel tuo negozio cosa si vede?'
+        'The same game, and every country has its own deck. Is yours what you see at your local store?',
+        shown.map(
+          ({ country, deck, share, elsewhere }) =>
+            `${country}: ${deckName(deck)}, ${percent(share)} of the decks, ${percent(elsewhere)} elsewhere`
+        ),
+        'Ogni paese ha un mazzo che gioca più degli altri. Nel tuo negozio cosa si vede?'
       ),
       subjects: [],
     }
@@ -348,10 +357,10 @@ export default class MetaPosts {
         ],
       },
     ]
-    const list = best && (await this.sources.listOf(best))
+    const list = best && (await this.sources.listOf(best, day))
     if (best && list) {
       slides.push(list)
-      const choices = await this.sources.choicesOf(best, filters)
+      const choices = await this.sources.choicesOf(best, day)
       if (choices) slides.push(choices)
     }
     if (won.length >= FEWEST_COVERED) {
@@ -427,17 +436,31 @@ const moveRows = (title: string, moves: Move[], art: Map<string, string>): RowsS
   })),
 })
 
+const gapOf = ({ share, elsewhere }: CountryDeck) => share - elsewhere
+
+/** The widest first, each leader once: a cover of four Mace Windu says one thing four times. */
+function widestGaps(countries: CountryDeck[]): CountryDeck[] {
+  const leaders = new Set<string | null>()
+  const widest: CountryDeck[] = []
+  for (const row of [...countries].sort((a, b) => gapOf(b) - gapOf(a))) {
+    if (leaders.has(row.deck.leader)) continue
+    leaders.add(row.deck.leader)
+    widest.push(row)
+  }
+  return widest.slice(0, BARS)
+}
+
 const countryRows = (countries: CountryDeck[], note: string): RowsSlide[] =>
   evenly(countries, ROWS).map((page) => ({
     kind: 'rows',
     title: 'Country by country',
     note,
-    columns: ['decks', 'favourite'],
+    columns: ['here', 'elsewhere'],
     rows: page.map((row) => ({
       deck: row.deck,
       name: row.country,
       detail: deckName(row.deck),
-      figures: [count(row.decks), percent(row.share)],
+      figures: [percent(row.share), percent(row.elsewhere)],
       tone: null,
     })),
   }))

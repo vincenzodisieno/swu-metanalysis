@@ -15,12 +15,11 @@ import { isIsoDate, today, type IsoDate } from '#constants/weeks'
  * Puts one post or one story out, once. What happened is written down either way, and a
  * failure is thrown again for the job that asked.
  */
-export async function putOut(account: InstagramAccount, post: SocialPost): Promise<string | null> {
+async function putOut(account: InstagramAccount, post: SocialPost): Promise<void> {
   const manager = new SocialManager()
   try {
     const permalink = await publish(account, post, manager)
     await inTransaction(() => manager.markPublished(post.id, permalink))
-    return permalink
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
     await inTransaction(() => manager.markFailed(post.id, reason))

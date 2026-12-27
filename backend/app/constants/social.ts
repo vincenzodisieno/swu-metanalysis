@@ -55,19 +55,29 @@ export type FeedSlot = (typeof FEED_SLOTS)[number]
 /** The hours a day has a story that is not about a champion. */
 export const CURIOSITY_SLOTS = ['morning', 'afternoon', 'night'] as const
 export type CuriositySlot = (typeof CURIOSITY_SLOTS)[number]
+/** When each goes out, in Rome: one written before then waits for it. */
+export const CURIOSITY_HOURS: Record<CuriositySlot, number> = {
+  morning: 9,
+  afternoon: 16,
+  night: 21,
+}
+/** At the weekend the champions have the rest of the day. */
+export const WEEKEND_CURIOSITIES: readonly CuriositySlot[] = ['morning']
 
 /**
  * What each day is about, Sunday first as `getUTCDay` counts, and what to fall back on when
- * there is nothing to say: a weekend without tournaments still gets its post. At the
- * weekend the middle of the day belongs to the stories, while the events are being played.
+ * there is nothing to say: a weekend without tournaments still gets its post. The two hours
+ * of a day share no subject, or a quiet day would say the same thing twice. At the weekend
+ * the middle of the day belongs to the stories, while the events are being played, and
+ * Sunday has no post: Monday tells the weekend whole.
  */
 export const SOCIAL_WEEK: readonly Record<FeedSlot, readonly FeedKind[]>[] = [
-  { midday: [], evening: ['winners', 'spotlight'] },
-  { midday: ['podium'], evening: ['winners', 'meta'] },
-  { midday: ['movers'], evening: ['lists', 'spotlight'] },
-  { midday: ['cards'], evening: ['meta'] },
-  { midday: ['countries'], evening: ['matchups', 'spotlight'] },
-  { midday: ['calendar'], evening: ['spotlight', 'meta'] },
+  { midday: [], evening: [] },
+  { midday: ['podium', 'spotlight'], evening: ['winners', 'meta'] },
+  { midday: ['movers', 'matchups'], evening: ['lists', 'spotlight'] },
+  { midday: ['cards', 'spotlight', 'matchups'], evening: ['meta'] },
+  { midday: ['countries', 'cards'], evening: ['matchups', 'spotlight'] },
+  { midday: ['calendar', 'cards', 'matchups'], evening: ['spotlight', 'meta'] },
   { midday: [], evening: ['winners', 'spotlight'] },
 ]
 
@@ -152,6 +162,8 @@ export type ListedCard = {
   art: string | null
   /** Null when the name matches no printing in the catalog. */
   card: { type: string; arenas: string[]; cost: number | null } | null
+  /** How many of the other lists play it, in percent, where hardly any does; else null. */
+  playedBy: number | null
 }
 
 export type CardsSlide = {
@@ -167,6 +179,8 @@ export type Decklist = {
   baseCard: string | null
   main: ListedCard[]
   side: ListedCard[]
+  /** The other lists of the same deck; null where they are too few to call a card rare. */
+  others: number | null
 }
 
 export type ListSlide = Decklist & {

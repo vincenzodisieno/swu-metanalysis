@@ -9,6 +9,9 @@ import { setTimeout as wait } from 'node:timers/promises'
  */
 export type InstagramAccount = { id: string; token: string }
 
+/** `alt` is what Instagram reads to who cannot see the picture; a story has none. */
+export type InstagramPicture = { address: string; alt: string }
+
 export async function whoIs(token: string): Promise<{ id: string; username: string }> {
   const profile = await read<{ user_id: string; username: string }>(`${VERSION}/me`, token, {
     fields: 'user_id,username',
@@ -30,24 +33,28 @@ export async function renewToken(token: string): Promise<{ token: string; second
 /** Hands the pictures over; what comes back is published with `publishContainer`. */
 export async function prepareCarousel(
   account: InstagramAccount,
-  pictures: string[],
+  pictures: InstagramPicture[],
   caption: string
 ): Promise<string> {
   if (pictures.length === 1) {
-    return createContainer(account, { image_url: pictures[0], caption })
+    const [{ address, alt }] = pictures
+    return createContainer(account, { image_url: address, alt_text: alt, caption })
   }
 
   const children: string[] = []
-  for (const picture of pictures) {
-    children.push(await createContainer(account, { image_url: picture, is_carousel_item: true }))
+  for (const { address, alt } of pictures) {
+    const item = { image_url: address, alt_text: alt, is_carousel_item: true }
+    children.push(await createContainer(account, item))
   }
   for (const child of children) await untilReady(account, child)
   return createContainer(account, { media_type: 'CAROUSEL', children: children.join(','), caption })
 }
 
 /** One picture, gone after a day. Instagram takes neither a caption nor a link on it. */
-export const prepareStory = (account: InstagramAccount, picture: string): Promise<string> =>
-  createContainer(account, { image_url: picture, media_type: 'STORIES' })
+export const prepareStory = (
+  account: InstagramAccount,
+  { address }: InstagramPicture
+): Promise<string> => createContainer(account, { image_url: address, media_type: 'STORIES' })
 
 /** Returns the address of the post, or null where Instagram does not say it. */
 export async function publishContainer(

@@ -22,11 +22,12 @@ import {
 	signature,
 	TEAL,
 	titled,
-	type Drawing
+	type Drawing,
+	type Site
 } from './drawing';
 import { cardPicture, leaderPicture } from './pictures';
 
-export async function rowsPage(slide: RowsSlide, siteName: string): Promise<Drawing> {
+export async function rowsPage(slide: RowsSlide, site: Site): Promise<Drawing> {
 	const room = SOCIAL_HEIGHT - ROWS_TOP - ROWS_BOTTOM;
 	const height = Math.min(TALLEST_ROW, room / slide.rows.length - ROW_GAP);
 	const rows = await Promise.all(slide.rows.map((row) => rowOf(row, height)));
@@ -49,7 +50,7 @@ export async function rowsPage(slide: RowsSlide, siteName: string): Promise<Draw
 			),
 			column({ gap: ROW_GAP }, ...rows)
 		),
-		signature(siteName, DARK.ink, DARK.ground)
+		signature(site, DARK.ink, DARK.ground)
 	);
 }
 
@@ -97,7 +98,7 @@ async function rowOf(row: RowsSlide['rows'][number], height: number): Promise<Dr
 }
 
 /** Whole cards, large enough to be read on a phone. */
-export async function cardsPage(slide: CardsSlide, siteName: string): Promise<Drawing> {
+export async function cardsPage(slide: CardsSlide, site: Site): Promise<Drawing> {
 	const cards = await Promise.all(
 		slide.cards.map(async (card) =>
 			column(
@@ -124,12 +125,12 @@ export async function cardsPage(slide: CardsSlide, siteName: string): Promise<Dr
 			},
 			...cards
 		),
-		signature(siteName, DARK.ink, DARK.ground)
+		signature(site, DARK.ink, DARK.ground)
 	);
 }
 
 /** What a list plays and the others do not, and the other way round. */
-export async function choicesPage(slide: ChoicesSlide, siteName: string): Promise<Drawing> {
+export async function choicesPage(slide: ChoicesSlide, site: Site): Promise<Drawing> {
 	const room = SOCIAL_HEIGHT - CHOICES_TOP - ROWS_BOTTOM + ROW_GAP;
 	const height = Math.min(TALLEST_CHOICE, room / slide.choices.length - ROW_GAP);
 	const rows = await Promise.all(slide.choices.map((choice) => choiceOf(choice, height)));
@@ -138,7 +139,7 @@ export async function choicesPage(slide: ChoicesSlide, siteName: string): Promis
 		DARK.ink,
 		titled(slide.title, slide.note),
 		placed(MARGIN, CHOICES_TOP, { flexDirection: 'column', gap: ROW_GAP }, ...rows),
-		signature(siteName, DARK.ink, DARK.ground)
+		signature(site, DARK.ink, DARK.ground)
 	);
 }
 
@@ -170,7 +171,7 @@ async function choiceOf(
 }
 
 /** Where to play, a town a line. */
-export function agendaPage(slide: AgendaSlide, siteName: string): Drawing {
+export function agendaPage(slide: AgendaSlide, site: Site): Drawing {
 	const events = slide.days.reduce((sum, day) => sum + day.events.length, 0);
 	const room = SOCIAL_HEIGHT - AGENDA_TOP - AGENDA_BOTTOM - slide.days.length * AGENDA_DAY;
 	const height = Math.min(TALLEST_EVENT, room / events);
@@ -200,7 +201,7 @@ export function agendaPage(slide: AgendaSlide, siteName: string): Drawing {
 				...day.events.map((event) => eventOf(event, height))
 			])
 		),
-		signature(siteName, DARK.ink, DARK.ground)
+		signature(site, DARK.ink, DARK.ground)
 	);
 }
 

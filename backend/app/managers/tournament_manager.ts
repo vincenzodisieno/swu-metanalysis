@@ -212,9 +212,6 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     )
 
     const sets = of('set')
-    const latestSet =
-      [...SET_IN_ORDER].reverse().find((set) => sets.includes(set)) ?? sets.at(-1) ?? null
-
     return {
       formats: [...FORMATS],
       sets: [...sets].sort(
@@ -223,7 +220,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
       countries: of('country'),
       types: of('type'),
       levels: levels.rows,
-      latestSet,
+      latestSet: latestOf(sets),
       // Here rather than its own endpoint: the filter bar loads its values once per session.
       periods: await new FormatChangeManager().periods(),
     }
@@ -630,3 +627,7 @@ function pairingsOf(data: ScrapedTournamentData): Pairing<string>[][] {
     }))
   )
 }
+
+/** The last set of the game among these; the catalog knows the next one months before. */
+export const latestOf = (sets: string[]): string | null =>
+  [...SET_IN_ORDER].reverse().find((set) => sets.includes(set)) ?? sets.at(-1) ?? null

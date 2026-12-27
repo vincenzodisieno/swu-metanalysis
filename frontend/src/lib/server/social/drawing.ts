@@ -7,6 +7,9 @@ import flatLogoFile from '$lib/assets/logo-flat.svg?raw';
 /** What satori lays out: the objects React would have made, written by hand. */
 export type Drawing = { type: string; props: Record<string, unknown> };
 type Child = Drawing | string | null;
+
+/** Who signs a picture: whoever sees it shared knows where it comes from. */
+export type Site = { name: string; address: string };
 type Style = Record<string, string | number>;
 
 export const box = (style: Style, ...children: Child[]): Drawing => ({
@@ -78,23 +81,31 @@ const sheet = (height: number, ground: string, ink: string, ...children: Child[]
 		...children
 	);
 
-/** The logo and the site's name, in the same place on every picture. */
-export const signature = (siteName: string, ink: string, ground: string) =>
-	signedAt(SOCIAL_HEIGHT - MARGIN - LOGO_SIDE, siteName, ink, ground);
+/** The logo, the site's name and its address, in the same place on every picture. */
+export const signature = (site: Site, ink: string, ground: string) =>
+	signedAt(SOCIAL_HEIGHT - MARGIN - LOGO_SIDE, site, ink, ground);
 
 /** Higher up on a story: Instagram writes over its last inch. */
-export const storySignature = (siteName: string, ink: string, ground: string) =>
-	signedAt(STORY_BOTTOM - LOGO_SIDE, siteName, ink, ground);
+export const storySignature = (site: Site, ink: string, ground: string) =>
+	signedAt(STORY_BOTTOM - LOGO_SIDE, site, ink, ground);
 
-function signedAt(top: number, siteName: string, ink: string, ground: string): Drawing {
+function signedAt(top: number, site: Site, ink: string, ground: string): Drawing {
 	return placed(
 		MARGIN,
 		top,
-		{ alignItems: 'center', gap: 16 },
+		{ alignItems: 'center', gap: SIGNATURE_GAP },
 		logo(LOGO_SIDE, ink, ground),
-		display(38, siteName, { fontWeight: 700 })
+		column(
+			{ gap: 2 },
+			display(36, site.name, { fontWeight: 700 }),
+			plain(ADDRESS_SIZE, site.address, { lineHeight: 1.1 })
+		)
 	);
 }
+
+/** What the signature takes from the left edge, for whoever has to draw a ground under it. */
+export const signatureWidth = ({ address }: Site) =>
+	MARGIN + LOGO_SIDE + SIGNATURE_GAP + ADDRESS_SIZE * emsOf(address);
 
 /** The logo in the page's two colours, so that it sits on every aspect. */
 const logo = (side: number, ink: string, ground: string) =>
@@ -127,9 +138,10 @@ export const figure = ({ value, label }: Figure, size: number): Drawing =>
  * text comes out, so the width is added up from what the letters of the face measure.
  */
 export function fitted(content: string, width: number, largest: number, smallest: number): number {
-	const ems = [...content].reduce((sum, letter) => sum + widthOf(letter), 0);
-	return Math.round(Math.min(largest, Math.max(smallest, width / ems)));
+	return Math.round(Math.min(largest, Math.max(smallest, width / emsOf(content))));
 }
+
+const emsOf = (content: string) => [...content].reduce((sum, letter) => sum + widthOf(letter), 0);
 
 function widthOf(letter: string): number {
 	if ("iljI.,:;'’|!()[] ".includes(letter)) return 0.29;
@@ -172,7 +184,9 @@ export const CONTENT_WIDTH = SOCIAL_WIDTH - 2 * MARGIN;
 /** Between these two Instagram leaves a story alone: above it writes who posted it, below the reply. */
 export const STORY_TOP = 250;
 export const STORY_BOTTOM = 1700;
-const LOGO_SIDE = 54;
+const LOGO_SIDE = 64;
+const SIGNATURE_GAP = 16;
+const ADDRESS_SIZE = 26;
 /** The two colours `logo-flat.svg` is drawn in. */
 const LOGO_TILE = '#00868c';
 const LOGO_MARK = '#f7fdfd';

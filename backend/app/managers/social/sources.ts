@@ -1,7 +1,7 @@
 import Card from '#models/card'
 import EntryManager, { type EntryCardEntry } from '#managers/entry_manager'
 import MetaManager, { type DeckMatchup, type DeckScore } from '#managers/meta_manager'
-import TournamentManager from '#managers/tournament_manager'
+import { latestOf } from '#managers/tournament_manager'
 import { PILLAR_INCLUSION, evaluateCards } from '#managers/deck_suggestion'
 import { tournamentScope } from '#managers/sql_scope'
 import { FEWEST_COVERED, listedName, ordinal, socialDeck } from '#managers/social/words'
@@ -31,22 +31,38 @@ export type Finisher = {
 
 export type Scope = { era: string; filters: ListFilter[] }
 
-/** Which deck a country brings the most, out of all it brings. */
-export type CountryDeck = { country: string; decks: number; deck: SocialDeck; share: number }
+/** The deck a country brings more than the others do, out of all it brings. */
+export type CountryDeck = {
+  country: string
+  /** Every deck the country brought, whichever it is. */
+  decks: number
+  deck: SocialDeck
+  /** The deck's share there and in all the other countries together, in percent. */
+  share: number
+  elsewhere: number
+}
+
+/** The other lists of the same deck, and the share of them that plays each card. */
+type OtherLists = {
+  count: number
+  /** In the main deck or in the sideboard, in percent. */
+  playing: Map<string, number>
+  inMainDeck: Map<string, number>
+}
 
 /** What the posts are written from. Every figure comes from where the pages take theirs. */
 export default class SocialSources {
   readonly meta = new MetaManager()
 
-  /** The current set in Premier, up to that day: written again later, it says the same thing. */
-  async scopeOn(day: IsoDate): Promise<Scope> {
-    const { latestSet } = await new TournamentManager().facets()
+  /** The set played on that day, up to that day: written again later, it says the same thing. */
+  async scopeOn(day: IsoDate, format: string = DEFAULT_FORMAT): Promise<Scope> {
+    const set = await setPlayedOn(day)
     const filters: ListFilter[] = [
-      { field: 'format', operator: 'eq', value: DEFAULT_FORMAT },
+      { field: 'format', operator: 'eq', value: format },
       { field: 'date', operator: 'lte', value: day },
     ]
-    if (latestSet) filters.unshift({ field: 'set', operator: 'eq', value: latestSet })
-    return { era: latestSet ? await nameOfSet(latestSet) : 'every set', filters }
+    if (set) filters.unshift({ field: 'set', operator: 'eq', value: set })
+    return { era: set ? await nameOfSet(set) : 'every set', filters }
   }
 
   /** From the biggest event down. */
@@ -125,23 +141,44 @@ export default class SocialSources {
     }))
   }
 
-  async listOf(finisher: Finisher): Promise<ListSlide> {
+  async listOf(finisher: Finisher, day: IsoDate): Promise<ListSlide> {
     return {
       kind: 'list',
       player: finisher.player,
       feat: featOf(finisher),
       record: finisher.record,
-      ...(await this.decklistOf(finisher)),
+      ...(await this.decklistOf(finisher, day)),
     }
   }
 
-  async decklistOf(finisher: Finisher): Promise<Decklist> {
+  async decklistOf(finisher: Finisher, day: IsoDate): Promise<Decklist> {
     const entry = await new EntryManager().detail(finisher.entryId)
+    const others = await this.otherListsOf(finisher, day)
     return {
       deck: finisher.deck,
       baseCard: entry.baseCard?.name ?? null,
-      main: listed(entry.mainDeck),
-      side: listed(entry.sideboard),
+      main: listed(entry.mainDeck, others),
+      side: listed(entry.sideboard, others),
+      others: others?.count ?? null,
+    }
+  }
+
+  /** Null where they are too few to say what is usual, and for a pool nobody chose. */
+  private async otherListsOf(finisher: Finisher, day: IsoDate): Promise<OtherLists | null> {
+    if (finisher.format === LIMITED) return null
+
+    const { leader, base } = finisher.deck
+    const { filters } = await this.scopeOn(day, finisher.format)
+    const report = await this.meta.getDeckCards(leader!, base!, filters, null, {
+      excludeEntry: finisher.entryId,
+    })
+    const count = report.baseline.decks
+    if (count < LISTS_TO_COMPARE) return null
+
+    return {
+      count,
+      playing: new Map(report.cards.map((card) => [card.name, (card.decks / count) * 100])),
+      inMainDeck: new Map(evaluateCards(report).main.map((card) => [card.name, card.inclusion])),
     }
   }
 
@@ -150,23 +187,20 @@ export default class SocialSources {
    * plays, and the ones almost everybody does and it left out. Null where it plays what
    * they all play, or where there are too few others to say.
    */
-  async choicesOf(finisher: Finisher, filters: ListFilter[]): Promise<ChoicesSlide | null> {
-    const { leader, base } = finisher.deck
-    const report = await this.meta.getDeckCards(leader!, base!, filters, null, {
-      excludeEntry: finisher.entryId,
-    })
-    if (report.baseline.decks < LISTS_TO_COMPARE) return null
+  async choicesOf(finisher: Finisher, day: IsoDate): Promise<ChoicesSlide | null> {
+    const others = await this.otherListsOf(finisher, day)
+    if (!others) return null
 
-    const { mainDeck } = await new EntryManager().detail(finisher.entryId)
+    const { mainDeck, sideboard } = await new EntryManager().detail(finisher.entryId)
     const played = new Map(mainDeck.map((card) => [card.name, card.quantity]))
-    const known = new Map(evaluateCards(report).main.map((card) => [card.name, card.inclusion]))
+    const inEither = new Set([...mainDeck, ...sideboard].map((card) => card.name))
     const rare = [...played.keys()]
-      .map((name) => ({ name, inclusion: known.get(name) ?? 0, isIn: true }))
+      .map((name) => ({ name, inclusion: others.playing.get(name) ?? 0, isIn: true }))
       .filter((card) => card.inclusion <= RARE_INCLUSION)
       .sort((a, b) => a.inclusion - b.inclusion)
-    const leftOut = [...known]
+    const leftOut = [...others.inMainDeck]
       .map(([name, inclusion]) => ({ name, inclusion, isIn: false }))
-      .filter((card) => card.inclusion >= PILLAR_INCLUSION && !played.has(card.name))
+      .filter((card) => card.inclusion >= PILLAR_INCLUSION && !inEither.has(card.name))
       .sort((a, b) => b.inclusion - a.inclusion)
 
     const told = [...rare.slice(0, RARE_TOLD), ...leftOut.slice(0, LEFT_OUT_TOLD)]
@@ -185,7 +219,7 @@ export default class SocialSources {
     return {
       kind: 'choices',
       title: 'What makes it different',
-      note: `${finisher.player} against ${report.baseline.decks} other lists of the same deck`,
+      note: `${finisher.player} against ${others.count} other lists of the same deck`,
       choices,
     }
   }
@@ -237,29 +271,43 @@ export default class SocialSources {
     return card?.frontArt ?? null
   }
 
-  /** The countries with enough decks to have a taste of their own, from the busiest. */
+  /**
+   * What each country plays more than the others, from the busiest. Its favourite would be
+   * the favourite of nearly everybody. Without a deck that surely stands out it is left out.
+   */
   async decksByCountry(filters: ListFilter[]): Promise<CountryDeck[]> {
     const scope = tournamentScope(filters)
     const result = await transactionService.getTransaction().rawQuery(
-      `select distinct on (total, country) country, leader, base, aspect, decks, total
+      `select country, leader, base, aspect, decks,
+              (sum(decks) over (partition by country))::int as "ofCountry",
+              (sum(decks) over (partition by leader, base))::int as "ofDeck",
+              (sum(decks) over ())::int as "ofAll"
        from (
          select t.country, ${LEADER} as leader, ${BASE} as base, max(${ASPECT}) as aspect,
-                count(*)::int as decks,
-                (sum(count(*)) over (partition by t.country))::int as total
+                count(*)::int as decks
          ${FROM_ENTRIES}
          where t.country <> '' and ${LEADER} <> 'Unknown'${scope.sql}
          group by 1, 2, 3
        ) played
-       where total >= ${DECKS_OF_A_COUNTRY}
-       order by total desc, country, decks desc, leader`,
+       order by "ofCountry" desc, country, leader, base`,
       scope.bindings
     )
+
+    const standouts = new Map<string, CountryRow & { gap: number }>()
+    for (const row of result.rows as CountryRow[]) {
+      if (row.ofCountry < DECKS_OF_A_COUNTRY || row.decks < DECKS_TO_STAND_OUT) continue
+      const gap = surelyMore(row)
+      const best = standouts.get(row.country)
+      if (gap > (best?.gap ?? 0)) standouts.set(row.country, { ...row, gap })
+    }
+
     const art = await this.leaderArt()
-    return (result.rows as CountryRow[]).map((row) => ({
+    return [...standouts.values()].map((row) => ({
       country: row.country,
-      decks: row.total,
+      decks: row.ofCountry,
       deck: socialDeck(row, art),
-      share: (row.decks / row.total) * 100,
+      share: shareAtHome(row) * 100,
+      elsewhere: shareElsewhere(row) * 100,
     }))
   }
 
@@ -290,7 +338,25 @@ type CountryRow = {
   base: string
   aspect: string | null
   decks: number
-  total: number
+  ofCountry: number
+  ofDeck: number
+  ofAll: number
+}
+
+const shareAtHome = (row: CountryRow) => row.decks / row.ofCountry
+
+const shareElsewhere = (row: CountryRow) =>
+  (row.ofDeck - row.decks) / Math.max(row.ofAll - row.ofCountry, 1)
+
+/** How much larger the share is at home, less what two samples this size leave uncertain. */
+function surelyMore(row: CountryRow): number {
+  const home = shareAtHome(row)
+  const away = shareElsewhere(row)
+  const uncertain = Math.sqrt(
+    (home * (1 - home)) / row.ofCountry +
+      (away * (1 - away)) / Math.max(row.ofAll - row.ofCountry, 1)
+  )
+  return home - away - uncertain
 }
 
 export const featOf = ({ rank, event, place }: Finisher) =>
@@ -301,6 +367,13 @@ export const featOf = ({ rank, event, place }: Finisher) =>
 export const hasDeck = (finisher: Finisher) => finisher.deck.leader !== null
 
 export const entryKey = (finisher: Finisher) => `entry:${finisher.entryId}`
+
+async function setPlayedOn(day: IsoDate): Promise<string | null> {
+  const result = await transactionService
+    .getTransaction()
+    .rawQuery(`select distinct "set" from tournaments where "set" <> '' and date <= ?`, [day])
+  return latestOf((result.rows as { set: string }[]).map((row) => row.set))
+}
 
 async function nameOfSet(code: string): Promise<string> {
   const card = await Card.query()
@@ -337,15 +410,17 @@ function placeOf(location: string, country: string): string {
 }
 
 /** Two cards of the same name are told apart by their second one, as "Sabine Wren" often is. */
-function listed(cards: EntryCardEntry[]): ListedCard[] {
+function listed(cards: EntryCardEntry[], others: OtherLists | null): ListedCard[] {
   const names = cards.map(({ name, card }) => card?.name ?? name)
-  return cards.map(({ quantity, card }, index) => {
+  return cards.map(({ name: written, quantity, card }, index) => {
+    const playedBy = others && (others.playing.get(written) ?? 0)
     const isShared = names.filter((name) => name === names[index]).length > 1
     return {
       name: isShared && card?.subtitle ? `${names[index]}, ${card.subtitle}` : names[index],
       quantity,
       art: card?.frontArt ?? null,
       card: card && { type: card.type, arenas: card.arenas, cost: card.cost },
+      playedBy: playedBy !== null && playedBy <= HARDLY_PLAYED ? playedBy : null,
     }
   })
 }
@@ -380,6 +455,8 @@ const RECORD = `(
 /** On its own, "in USA" is not English. */
 const WITH_ARTICLE = ['USA', 'UK', 'Netherlands', 'Philippines', 'Czech Republic']
 
+const LIMITED = 'Limited'
+
 const PREMIER: ListFilter = { field: 'format', operator: 'eq', value: DEFAULT_FORMAT }
 
 /** Under this many matches a matchup is an anecdote, and a picture travels without its context. */
@@ -388,7 +465,11 @@ const MATCHES_TO_TELL = 20
 const LISTS_TO_COMPARE = 15
 /** At most three lists in ten play it: a choice, and not a habit. */
 const RARE_INCLUSION = 30
+/** At most one list in ten: what a list marks as nobody else's idea. */
+const HARDLY_PLAYED = 10
 const RARE_TOLD = 4
 const LEFT_OUT_TOLD = 2
 /** Two shops' worth: with fewer, a country plays what one group of friends plays. */
 const DECKS_OF_A_COUNTRY = 60
+/** And with fewer of one deck, it is one group of friends that plays it. */
+const DECKS_TO_STAND_OUT = 5

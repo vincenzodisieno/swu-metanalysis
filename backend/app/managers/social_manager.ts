@@ -3,14 +3,19 @@ import { Exception } from '@adonisjs/core/exceptions'
 import { DateTime } from 'luxon'
 import SocialPost from '#models/social_post'
 import SocialAccounts from '#managers/social/accounts'
+import { altTextOf } from '#managers/social/alt_text'
 import SocialComposer from '#managers/social/composer'
-import { daysAfter, type Composed } from '#managers/social/words'
+import { daysAfter, isWeekend, type Composed } from '#managers/social/words'
+import type { InstagramPicture } from '#services/instagram_service'
 import { siteUrl } from '#services/site_url'
 import transactionService from '#services/transaction_service'
 import { answerSocialPostValidator, composeSocialPostValidator } from '#validators/social'
 import {
+  CURIOSITY_HOURS,
+  CURIOSITY_SLOTS,
   FEED_SLOTS,
   STORIES_A_DAY,
+  WEEKEND_CURIOSITIES,
   type CuriositySlot,
   type FeedSlot,
   type SocialKind,
@@ -19,7 +24,7 @@ import {
   type SocialState,
   type StoryKind,
 } from '#constants/social'
-import { isIsoDate, type IsoDate } from '#constants/weeks'
+import { isIsoDate, today, type IsoDate } from '#constants/weeks'
 
 /** A post, or a story, as whoever runs the page sees it. */
 export type SocialPostSummary = {
@@ -42,6 +47,13 @@ export type SocialPostSummary = {
 export type SocialPage = {
   /** Null until somebody connects one: posts are written all the same, to be put out by hand. */
   account: { username: string; expiresAt: string } | null
+  /** From the latest. */
+  days: SocialDay[]
+}
+
+/** Everything that belongs to one day, in the order it goes out. */
+export type SocialDay = {
+  day: IsoDate
   posts: SocialPostSummary[]
   stories: SocialPostSummary[]
 }
@@ -51,13 +63,43 @@ export default class SocialManager {
   private composer = new SocialComposer()
 
   async page(): Promise<SocialPage> {
-    const posts = await this.at('feed').orderBy('day', 'desc').orderBy('slot').limit(POSTS_SHOWN)
-    const stories = await this.at('story').orderBy('id', 'desc').limit(STORIES_SHOWN)
-    return {
-      account: await new SocialAccounts().current(),
-      posts: posts.map(summaryOf),
-      stories: stories.map(summaryOf),
+    const posts = await SocialPost.query({ client: transactionService.getTransaction() })
+      .whereIn('day', (query) =>
+        query.from('social_posts').distinct('day').orderBy('day', 'desc').limit(DAYS_SHOWN)
+      )
+      .orderBy('day', 'desc')
+      .orderBy('id')
+    return { account: await new SocialAccounts().current(), days: byDay(posts) }
+  }
+
+  /**
+   * Everything a day has to say that nobody has written yet, posts and stories. With an hour,
+   * that post alone and from the beginning, with the figures of now.
+   */
+  async write(payload: unknown): Promise<void> {
+    const { day, slot } = await composeSocialPostValidator.validate(payload)
+    if (!isIsoDate(day)) {
+      throw new Exception(`${day} is not a day`, { status: 422, code: 'E_NOT_A_DAY' })
     }
+    if (slot) return this.rewriteAt(day, slot)
+
+    for (const hour of FEED_SLOTS) await this.preparePost(day, hour)
+    await this.prepareChampions(day)
+    for (const hour of isWeekend(day) ? WEEKEND_CURIOSITIES : CURIOSITY_SLOTS) {
+      await this.prepareCuriosity(day, hour)
+    }
+  }
+
+  /** What a day still has to put out: its posts, then its stories. */
+  async waitingOn(day: IsoDate): Promise<number[]> {
+    const waiting = await SocialPost.query({ client: transactionService.getTransaction() })
+      .where('day', day)
+      .whereIn('state', ['ready', 'failed'])
+      .orderByRaw(
+        `place = 'story', case slot when 'midday' then 0 when 'evening' then 1 else 2 end`
+      )
+      .orderBy('id')
+    return waiting.map((post) => post.id)
   }
 
   /** The post of an hour, written the first time it is asked for. Null with nothing to say. */
@@ -69,15 +111,7 @@ export default class SocialManager {
     return composed && this.save(new SocialPost(), { day, place: 'feed', slot }, composed)
   }
 
-  /** Written again with the figures of now, under a new address: Instagram keeps the old one. */
-  async rewrite(payload: unknown): Promise<void> {
-    const { day, slot } = await composeSocialPostValidator.validate(payload)
-    if (!isIsoDate(day)) {
-      throw new Exception(`${day} is not a day`, { status: 422, code: 'E_NOT_A_DAY' })
-    }
-    for (const hour of slot ? [slot] : FEED_SLOTS) await this.rewriteAt(day, hour)
-  }
-
+  /** Under a new address: Instagram keeps the old one. */
   private async rewriteAt(day: IsoDate, slot: FeedSlot): Promise<void> {
     const written = await this.at('feed').where({ day, slot }).first()
     if (written?.state === 'published') return
@@ -96,8 +130,7 @@ export default class SocialManager {
     day: IsoDate,
     since: IsoDate = daysAfter(day, -DAYS_CAUGHT_UP)
   ): Promise<SocialPost[]> {
-    const told = await this.toldBy('story', day)
-    const composed = await this.composer.championStories(since, day, told)
+    const composed = await this.composer.championStories(since, day, await this.championsTold(day))
     const stories: SocialPost[] = []
     for (const story of composed) {
       const [slot] = story.subjects
@@ -113,7 +146,7 @@ export default class SocialManager {
     const before = await this.at('story')
       .where('day', '<=', day)
       .orderBy('id', 'desc')
-      .limit(STORIES_SHOWN)
+      .limit(CURIOSITIES_REMEMBERED)
     const composed = await this.composer.curiosity(
       day,
       await this.toldBy('story', day),
@@ -151,6 +184,7 @@ export default class SocialManager {
       .whereIn('state', ['ready', 'failed'])
       .whereBetween('day', [from, to])
       .if(kinds, (query) => query.whereIn('kind', kinds!))
+      .whereNot((query) => query.where('day', today()).whereIn('slot', curiositiesToCome()))
       .orderBy('id')
       .limit(room)
   }
@@ -217,6 +251,18 @@ export default class SocialManager {
   }
 
   /**
+   * The champions who have their story, on whatever day: a day that is over can be written
+   * after the ones that follow it. One that was turned down is not written again either.
+   */
+  private async championsTold(day: IsoDate): Promise<Set<string>> {
+    const since = DateTime.fromISO(day).minus({ days: REMEMBERED_DAYS }).toISODate()!
+    const stories = await this.at('story')
+      .where('day', '>=', since)
+      .whereIn('kind', ['weekend', 'champion'])
+    return new Set(stories.flatMap((story) => story.subjects))
+  }
+
+  /**
    * What the last weeks were about, the post being written left out. One that was turned
    * down told nobody anything. Posts and stories do not count for each other: a champion
    * has a story and is in the evening's post too.
@@ -236,11 +282,35 @@ export default class SocialManager {
 }
 
 /** The pictures where Instagram can fetch them. */
-export const publicPicturesOf = (post: SocialPost): string[] =>
-  picturesOf(post).map((path) => siteUrl(path, 'en'))
+export const publicPicturesOf = (post: SocialPost): InstagramPicture[] =>
+  picturesOf(post).map((path, index) => ({
+    address: siteUrl(path, 'en'),
+    alt: altTextOf(post.slides[index]),
+  }))
 
 const picturesOf = (post: SocialPost): string[] =>
   post.slides.map((_, index) => `/social/${post.key}/${index + 1}.jpg`)
+
+function byDay(posts: SocialPost[]): SocialDay[] {
+  const days = new Map<IsoDate, SocialDay>()
+  for (const post of posts) {
+    const summary = summaryOf(post)
+    const known = days.get(summary.day) ?? { day: summary.day, posts: [], stories: [] }
+    if (post.place === 'feed') known.posts.push(summary)
+    else known.stories.push(summary)
+    days.set(summary.day, known)
+  }
+
+  const hourOf = (post: SocialPostSummary) => FEED_SLOTS.findIndex((slot) => slot === post.slot)
+  for (const { posts: ofDay } of days.values()) ofDay.sort((a, b) => hourOf(a) - hourOf(b))
+  return [...days.values()]
+}
+
+/** Today's curiosities may be written in the morning, to be read; each goes out at its hour. */
+function curiositiesToCome(): CuriositySlot[] {
+  const { hour } = DateTime.now().setZone('Europe/Rome')
+  return CURIOSITY_SLOTS.filter((slot) => CURIOSITY_HOURS[slot] > hour)
+}
 
 const summaryOf = (post: SocialPost): SocialPostSummary => ({
   id: post.id,
@@ -264,7 +334,7 @@ function aboutOf(slide: SocialSlide): string | null {
   return null
 }
 
-const POSTS_SHOWN = 30
-const STORIES_SHOWN = 60
+const DAYS_SHOWN = 21
+const CURIOSITIES_REMEMBERED = 60
 const REMEMBERED_DAYS = 28
 const DAYS_CAUGHT_UP = 3

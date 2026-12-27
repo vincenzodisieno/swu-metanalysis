@@ -247,8 +247,8 @@ stays visible to everybody and opens `AccountPopover` when nobody is signed in.
   an answer within three seconds, so a command is acknowledged and filled in afterwards.
   After changing `DISCORD_COMMANDS`, run `node ace discord:register`.
 
-- **The Instagram page** (`/social`, `SocialManager`): two posts a day (`FEED_SLOTS`) and
-  stories, both rows of `social_posts`, told apart by `place`. `app/managers/social/` writes
+- **The Instagram page** (`/social`, `SocialManager`): two posts a day (`FEED_SLOTS`), one on
+  Saturday and none on Sunday, and stories, both rows of `social_posts`, told apart by `place`. `app/managers/social/` writes
   them down as slides of plain figures: `composer.ts` picks the subject (`SOCIAL_WEEK` in
   `app/constants/social.ts`, the next one tried when the first has nothing to say),
   `event_posts.ts`, `meta_posts.ts` and `stories.ts` write it, `sources.ts` asks the managers
@@ -256,7 +256,16 @@ stays visible to everybody and opens `AccountPopover` when nobody is signed in.
   `/social/<key>/<n>.jpg`, which Instagram fetches. So a picture never changes: *write it
   again* gives the post a new key. **A new subject** is an entry in `FEED_KINDS` or
   `CURIOSITY_KINDS`, the method that writes it and its label in `frontend/src/lib/social.ts`.
-  - Everything is composed in English whatever the reader's language (`inEnglish`).
+  - Everything is composed in English whatever the reader's language (`inEnglish`), and read up
+    to the day of the post: `scopeOn` takes the set played *that day*, not the newest one.
+  - The admin page shows one day at a time, posts and stories together. Writing a day adds what
+    is missing and leaves the rest alone; only *write it again* on a post starts over. The two
+    hours of a day share no subject in `SOCIAL_WEEK`, fallbacks included.
+  - A country is told by the deck it **surely plays more than the others do** (`decksByCountry`):
+    its favourite is everybody's favourite. A card marked in a list is one that at most
+    `HARDLY_PLAYED` percent of the other lists of that deck play, from `LISTS_TO_COMPARE` up.
+    The sideboard stays on the winners' stories, by the owner's decision.
+  - Posts carry `alt_text` (`alt_text.ts`, a thousand characters); the API takes none for stories.
   - `FillSocialPage` puts out up to seven days that are over, for a page that has just been
     opened. Highlights cannot be made through the API: `weekend` stories open each weekend's
     champions so that whoever runs the page has a cover for theirs.

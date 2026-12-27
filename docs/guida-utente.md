@@ -1641,23 +1641,38 @@ link vale un'ora e, una volta usato, chiude tutte le sessioni aperte.
 
 Il sito scrive da solo i **post** e le **storie** per Instagram, con le immagini e il testo, dai
 dati che ha in quel momento. La pagina è visibile solo a chi ha il permesso. Tutto è in
-inglese, con una riga in italiano in fondo al testo dei post.
+inglese, con una riga in italiano in fondo al testo dei post. Ogni immagine porta in fondo il
+nome del sito e il suo indirizzo, e quelle dei post hanno anche una descrizione a parole per chi
+non le può vedere.
 
-**I post** sono due al giorno dal lunedì al venerdì e uno al giorno nel weekend, e parlano di
-Premier.
+**Un giorno alla volta.** In alto ci sono i giorni, ognuno con quanti post e quante storie ha e
+quanti sono ancora da pubblicare. Scegliendone uno si vedono insieme i suoi post e le sue storie.
+*Scrivi post e storie* prepara tutto quello che quel giorno ha da dire; se qualcosa c'è già
+diventa *Scrivi quello che manca* e non tocca il resto, nemmeno un testo cambiato a mano. Con un
+account collegato, *Pubblica tutto* fa uscire subito tutto quello che resta di quel giorno, prima
+i post e poi le storie.
+
+**I post** sono due al giorno dal lunedì al venerdì e uno il sabato, e parlano di Premier. La
+domenica escono solo le storie, perché il weekend intero lo racconta il lunedì.
 
 | Giorno | A pranzo | La sera |
 |---|---|---|
 | Lunedì | La top 8 del torneo più grande del weekend, con le liste dei primi quattro | Il weekend intero: quanti tornei ha vinto ogni leader, poi tutti i vincitori |
 | Martedì | Chi sale e chi scende rispetto al weekend prima | Le liste vincenti carta per carta, e le carte che hanno in comune |
 | Mercoledì | Le carte che fanno vincere uno dei mazzi più giocati | Il meta del set in corso: i più giocati e chi vince davvero contro il campo |
-| Giovedì | Il mazzo preferito di ogni paese | Uno dei mazzi più giocati contro gli altri: chi lo batte e chi batte |
+| Giovedì | Il mazzo che ogni paese gioca più degli altri paesi | Uno dei mazzi più giocati contro gli altri: chi lo batte e chi batte |
 | Venerdì | Dove si gioca nel weekend | Un mazzo che giocano in pochi e che vince, con la sua lista migliore |
-| Sabato e domenica | | Chi ha vinto quel giorno, più chi ha vinto dopo l'uscita del post prima |
+| Sabato | | Chi ha vinto quel giorno, più chi ha vinto nel resto della settimana |
 
-Quando non c'è niente da raccontare, la sera prende un altro argomento e a pranzo non esce
-niente. I post su un solo mazzo non tornano sullo stesso per quattro settimane. Chi ha vinto
+Quando un argomento non ha abbastanza dati, al suo posto ne esce un altro, e i due post dello
+stesso giorno non parlano mai della stessa cosa. Nei primi giorni di un set nuovo può non
+esserci ancora niente da dire. I post su un solo mazzo non tornano sullo stesso per quattro settimane. Chi ha vinto
 con un mazzo mai pubblicato è nell'elenco, ma non ha un'immagine sua.
+
+**Il mazzo di un paese** non è il più giocato, che sarebbe lo stesso quasi dappertutto: è quello
+che lì si gioca più che negli altri paesi messi insieme. Accanto alla sua quota c'è quella che ha
+altrove, ed è il confronto fra le due che conta. Un paese dove la differenza può essere un caso
+resta fuori.
 
 **Le storie** sono di due tipi.
 
@@ -1665,27 +1680,32 @@ con un mazzo mai pubblicato è nell'elenco, ma non ha un'immagine sua.
   se è pubblicata. Esce al primo giro dopo che il torneo è finito. Chi ha vinto con un mazzo che
   nessuno conosce non ne ha una.
 - **Le curiosità**: uno scontro fra due mazzi, una carta, un prezzo, chi ha vinto senza perdere
-  una partita, il mazzo preferito di un paese, chi vinceva un anno fa, un mazzo poco giocato
+  una partita, il mazzo che un paese gioca più degli altri, chi vinceva un anno fa, un mazzo poco giocato
   che vince. Ne escono tre al giorno dal lunedì al venerdì e una al giorno nel weekend, e il
   tipo cambia ogni volta.
 
 **Le liste** nelle immagini hanno sempre lo stesso ordine: unità di terra, unità spaziali,
 eventi e migliorie, ognuna dal costo più basso al più alto. Il numero nel cerchio è il costo,
 quello in fondo alla riga le copie, quello accanto al titolo le copie di tutto il gruppo.
-*What makes it different* mostra le carte che quella lista gioca e le altre dello stesso mazzo
+Accanto alle carte che quasi nessun altro gioca c'è un segno con una percentuale: è la parte delle
+altre liste dello stesso mazzo che ha quella carta, nel mazzo o nella sideboard, e in fondo
+all'immagine c'è scritto quante sono. `0%` vuol dire che quella carta la gioca solo chi ha fatto
+la lista. Il segno manca quando le altre liste sono troppo poche per dire che cosa è normale, e
+in Limited, dove nessuno sceglie le carte che apre. *What makes it different* mostra le carte che quella lista gioca e le altre dello stesso mazzo
 quasi mai, e quelle che le altre giocano e lei no.
 
 **Quando escono.** Gli orari sono di Roma.
 
 | | Lunedì-venerdì | Sabato e domenica |
 |---|---|---|
-| Post | 13:30 e 18:30, scritti alle 12:15 | 23:15 |
+| Post | 13:30 e 18:30, scritti alle 12:15 | 23:15, solo il sabato |
 | Storie dei vincitori | 10:45, 13:45, 16:45, 19:45, 22:45 | gli stessi |
 | Curiosità | 9:00, 16:00, 21:00 | 9:00 |
 
 Fra le 12:15 e l'uscita si può cambiare il testo di un post, *Riscriverlo* con i dati
-aggiornati o *Saltarlo*. Le storie escono appena scritte. I tornei americani del weekend sono
-ancora in corso alle 23:15 e finiscono nel post dopo. Instagram accetta un numero limitato di
+aggiornati o *Saltarlo*. Le storie dei vincitori escono appena scritte; le curiosità di oggi si
+possono scrivere prima, per leggerle, ed escono comunque alla loro ora. I tornei americani del
+sabato sono ancora in corso alle 23:15 e finiscono nel post del lunedì. Instagram accetta un numero limitato di
 uscite al giorno: se i vincitori sono di più, le ultime storie aspettano il giro dopo, e i post
 escono comunque.
 
@@ -1701,7 +1721,7 @@ non pubblica niente due volte.
 
 **Senza un account collegato non esce niente da solo.** Post e storie si scrivono lo stesso:
 con *Prendi le immagini* e *Copia il testo* si pubblicano a mano, e *L'ho pubblicato io* evita
-che un post esca una seconda volta. Dal telefono le immagini si passano direttamente all'app di
+che un post o una storia escano una seconda volta. Dal telefono le immagini si passano direttamente all'app di
 Instagram. Quando si collega un account, le storie più vecchie di ieri restano dove sono.
 
 **Collegare l'account** richiede un profilo professionale di tipo business e un token, che si

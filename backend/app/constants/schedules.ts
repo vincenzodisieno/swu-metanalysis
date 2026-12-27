@@ -1,4 +1,5 @@
 import { IMPORT_MELEE_KEY, SOCIAL_POSTS_KEY, SOCIAL_STORIES_KEY } from '#constants/jobs'
+import { CURIOSITY_HOURS } from '#constants/social'
 
 /**
  * When every job runs, declared here rather than clicked into the jobs page.
@@ -116,10 +117,10 @@ export const SCHEDULES: ScheduleDefinition[] = [
   {
     key: SOCIAL_POSTS_KEY,
     label: 'weekend',
-    cron: '15 23 * * 6,0',
+    cron: '15 23 * * 6',
     timezone: ROME,
     payload: { slot: 'evening' },
-    why: 'After the last weekend import: the day of tournaments that just ended in Europe. The American ones are told the day after.',
+    why: 'After the last import of the day: the tournaments that just ended in Europe. Not on Sunday, because Monday tells the weekend whole, American events included.',
   },
   {
     key: SOCIAL_STORIES_KEY,
@@ -131,7 +132,7 @@ export const SCHEDULES: ScheduleDefinition[] = [
   {
     key: SOCIAL_STORIES_KEY,
     label: 'curiosita-mattina',
-    cron: '0 9 * * *',
+    cron: `0 ${CURIOSITY_HOURS.morning} * * *`,
     timezone: ROME,
     payload: { slot: 'morning' },
     why: 'A story lasts a day, so three spread over it keep the page alive between a weekend and the next.',
@@ -139,7 +140,7 @@ export const SCHEDULES: ScheduleDefinition[] = [
   {
     key: SOCIAL_STORIES_KEY,
     label: 'curiosita-pomeriggio',
-    cron: '0 16 * * 1-5',
+    cron: `0 ${CURIOSITY_HOURS.afternoon} * * 1-5`,
     timezone: ROME,
     payload: { slot: 'afternoon' },
     why: 'Between the two posts. At the weekend the champions have the afternoon.',
@@ -147,7 +148,7 @@ export const SCHEDULES: ScheduleDefinition[] = [
   {
     key: SOCIAL_STORIES_KEY,
     label: 'curiosita-sera',
-    cron: '0 21 * * 1-5',
+    cron: `0 ${CURIOSITY_HOURS.night} * * 1-5`,
     timezone: ROME,
     payload: { slot: 'night' },
     why: 'The last look at the phone in Europe, the afternoon in America.',

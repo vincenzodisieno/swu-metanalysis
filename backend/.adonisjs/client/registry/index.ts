@@ -798,11 +798,17 @@ const routes = {
     tokens: [{"old":"/api/v1/social","type":0,"val":"api","end":""},{"old":"/api/v1/social","type":0,"val":"v1","end":""},{"old":"/api/v1/social","type":0,"val":"social","end":""}],
     types: placeholder as Registry['social.social.index']['types'],
   },
-  'social.social.rewrite': {
+  'social.social.write': {
     methods: ["POST"],
     pattern: '/api/v1/social/posts',
     tokens: [{"old":"/api/v1/social/posts","type":0,"val":"api","end":""},{"old":"/api/v1/social/posts","type":0,"val":"v1","end":""},{"old":"/api/v1/social/posts","type":0,"val":"social","end":""},{"old":"/api/v1/social/posts","type":0,"val":"posts","end":""}],
-    types: placeholder as Registry['social.social.rewrite']['types'],
+    types: placeholder as Registry['social.social.write']['types'],
+  },
+  'social.social.publish_day': {
+    methods: ["POST"],
+    pattern: '/api/v1/social/days/publish',
+    tokens: [{"old":"/api/v1/social/days/publish","type":0,"val":"api","end":""},{"old":"/api/v1/social/days/publish","type":0,"val":"v1","end":""},{"old":"/api/v1/social/days/publish","type":0,"val":"social","end":""},{"old":"/api/v1/social/days/publish","type":0,"val":"days","end":""},{"old":"/api/v1/social/days/publish","type":0,"val":"publish","end":""}],
+    types: placeholder as Registry['social.social.publish_day']['types'],
   },
   'social.social.answer': {
     methods: ["PUT"],

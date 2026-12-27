@@ -22,12 +22,13 @@ import {
 	plain,
 	signature,
 	titled,
-	type Drawing
+	type Drawing,
+	type Site
 } from './drawing';
 import { leaderPicture } from './pictures';
 
 /** The logo's rising bars, with a leader in each and its figure on top. */
-export async function barsPage(slide: BarsSlide, siteName: string): Promise<Drawing> {
+export async function barsPage(slide: BarsSlide, site: Site): Promise<Drawing> {
 	const largest = Math.max(...slide.bars.map((bar) => bar.value));
 	const width = (CONTENT_WIDTH - BAR_GAP * (slide.bars.length - 1)) / slide.bars.length;
 	const bars = await Promise.all(
@@ -49,7 +50,7 @@ export async function barsPage(slide: BarsSlide, siteName: string): Promise<Draw
 			},
 			...bars
 		),
-		signature(siteName, DARK.ink, DARK.ground)
+		signature(site, DARK.ink, DARK.ground)
 	);
 }
 
@@ -82,7 +83,7 @@ async function barOf(
 }
 
 /** A strip a winner: their name on the colour of the deck, the leader beside it. */
-export async function stripsPage(slide: StripsSlide, siteName: string): Promise<Drawing> {
+export async function stripsPage(slide: StripsSlide, site: Site): Promise<Drawing> {
 	const room = SOCIAL_HEIGHT - STRIPS_TOP - STRIPS_BOTTOM;
 	const height = Math.min(TALLEST_STRIP, room / slide.strips.length - STRIP_GAP);
 	const strips = await Promise.all(slide.strips.map((strip) => stripOf(strip, height)));
@@ -92,7 +93,7 @@ export async function stripsPage(slide: StripsSlide, siteName: string): Promise<
 		DARK.ink,
 		titled(slide.title, slide.note),
 		placed(0, STRIPS_TOP, { flexDirection: 'column', gap: STRIP_GAP }, ...strips),
-		signature(siteName, DARK.ink, DARK.ground)
+		signature(site, DARK.ink, DARK.ground)
 	);
 }
 

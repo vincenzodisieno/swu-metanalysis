@@ -6,7 +6,6 @@ import {
   FEWEST_COVERED,
   ROWS,
   SATURDAY,
-  SUNDAY,
   captionOf,
   closed,
   count,
@@ -16,7 +15,6 @@ import {
   longDate,
   ordinal,
   shortName,
-  weekdayName,
   weekdayOf,
   type Composed,
 } from '#managers/social/words'
@@ -28,20 +26,19 @@ export default class EventPosts {
   constructor(private sources: SocialSources) {}
 
   /**
-   * Saturday and Sunday tell who won that day, plus whoever was not in the post before:
-   * American events end after ours is out. Monday tells the weekend whole.
+   * Saturday tells who won so far in the week and was in no post yet. Monday tells the
+   * weekend whole, with the American events that ended after Saturday's post was out.
    */
   async winners(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
-    const isWeekend = weekdayOf(day) === SATURDAY || weekdayOf(day) === SUNDAY
-    if (!isWeekend) return this.wholeWeekend(previousWeek(day))
+    if (weekdayOf(day) !== SATURDAY) return this.wholeWeekend(previousWeek(day))
 
     const soFar = await this.sources.winnersBetween(weekStart(day), day)
     const fresh = soFar.filter((winner) => !told.has(entryKey(winner)))
     if (fresh.length === 0) return null
 
-    // Whoever won after yesterday's post left is told today, and today's name would be wrong.
+    // An event of the middle of the week is told with them, and the day's name would be wrong.
     const isAllToday = fresh.every((winner) => winner.date === day)
-    const title = isAllToday ? `${weekdayName(day)}’s winners` : 'The weekend’s winners'
+    const title = isAllToday ? 'Saturday’s winners' : 'The week’s winners'
     const posters = fresh.filter(hasDeck).slice(0, POSTERS)
     const slides: FeedSlide[] = []
     if (fresh.length >= FEWEST_COVERED) slides.push(namesCover(title, fresh))
@@ -128,15 +125,14 @@ export default class EventPosts {
 
   /** Each list, and after the first that is unlike the others of its deck, what is unlike in it. */
   private async bestLists(finishers: Finisher[], day: IsoDate): Promise<FeedSlide[]> {
-    const { filters } = await this.sources.scopeOn(day)
     const slides: FeedSlide[] = []
     let different: ChoicesSlide | null = null
     for (const finisher of finishers) {
       if (!finisher.hasList) continue
-      slides.push(await this.sources.listOf(finisher))
+      slides.push(await this.sources.listOf(finisher, day))
 
       if (different) continue
-      different = await this.sources.choicesOf(finisher, filters)
+      different = await this.sources.choicesOf(finisher, day)
       if (different) slides.push(different)
     }
     return slides
@@ -151,7 +147,7 @@ export default class EventPosts {
 
     const shown = withList.slice(0, LISTS)
     const slides: FeedSlide[] = []
-    for (const winner of shown) slides.push(await this.sources.listOf(winner))
+    for (const winner of shown) slides.push(await this.sources.listOf(winner, day))
     if (withList.length >= FEWEST_COVERED) {
       const weekend = `${withList.length} lists that won the weekend`
       slides.unshift(

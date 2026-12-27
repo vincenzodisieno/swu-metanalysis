@@ -33,7 +33,7 @@ async function draw(event: Parameters<RequestHandler>[0], key: string, index: nu
 	const slides = await apiGet<SocialSlide[]>(`social/slides/${key}`, optionsFrom(event));
 	const slide = slides?.[index];
 	if (!slide) error(404, 'Not found');
-	return renderSlide(slide, m.app_name({}, { locale: 'en' }));
+	return renderSlide(slide, { name: m.app_name({}, { locale: 'en' }), address: event.url.host });
 }
 
 /**

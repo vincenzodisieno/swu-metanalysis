@@ -220,6 +220,9 @@ export function trackJob(jobId: string, jobName: string) {
 	handle({ jobId, jobName, status: 'queued' });
 }
 
+/** Whether a run is over, for a page that shows what it changed. */
+export const jobHasSettled = (jobId: string): boolean => settledJobs.has(jobId);
+
 export function startJobStream(userId: number) {
 	if (transmit || typeof window === 'undefined') return;
 	transmit = new Transmit({ baseUrl: window.location.origin });

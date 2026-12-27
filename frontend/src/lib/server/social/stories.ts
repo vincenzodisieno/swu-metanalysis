@@ -27,18 +27,20 @@ import {
 	STORY_BOTTOM,
 	STORY_TOP,
 	storyPage,
+	signatureWidth,
 	storySignature,
-	type Drawing
+	type Drawing,
+	type Site
 } from './drawing';
-import { decklist, namesOf } from './lists';
+import { decklist, namesOf, rareLegend } from './lists';
 import { cardPicture, leaderPicture } from './pictures';
 
 /** Who won an event and with what: the whole list under the name, where there is one. */
-export function championStory(slide: StoryChampionSlide, siteName: string): Promise<Drawing> {
-	return slide.main.length > 0 ? championWithList(slide, siteName) : championAlone(slide, siteName);
+export function championStory(slide: StoryChampionSlide, site: Site): Promise<Drawing> {
+	return slide.main.length > 0 ? championWithList(slide, site) : championAlone(slide, site);
 }
 
-async function championWithList(slide: StoryChampionSlide, siteName: string): Promise<Drawing> {
+async function championWithList(slide: StoryChampionSlide, site: Site): Promise<Drawing> {
 	const { ground, ink } = aspectColours(slide.deck.aspect);
 	const facts = [
 		namesOf(slide),
@@ -68,11 +70,12 @@ async function championWithList(slide: StoryChampionSlide, siteName: string): Pr
 			{},
 			await decklist(slide, STORY_BOTTOM - LOGO_ROOM - HEAD_BOTTOM - 14)
 		),
-		storySignature(siteName, DARK.ink, DARK.ground)
+		rareLegend(slide, STORY_BOTTOM),
+		storySignature(site, DARK.ink, DARK.ground)
 	);
 }
 
-async function championAlone(slide: StoryChampionSlide, siteName: string): Promise<Drawing> {
+async function championAlone(slide: StoryChampionSlide, site: Site): Promise<Drawing> {
 	const { ground, ink } = aspectColours(slide.deck.aspect);
 	const deck = { value: (slide.deck.leader ?? '').split(',')[0], label: slide.deck.base ?? '' };
 	return storyPage(
@@ -88,7 +91,7 @@ async function championAlone(slide: StoryChampionSlide, siteName: string): Promi
 			plain(44, slide.feat),
 			box({ gap: 56, marginTop: 24 }, ...[deck, ...slide.figures].map((entry) => figure(entry, 62)))
 		),
-		storySignature(siteName, ink, ground)
+		storySignature(site, ink, ground)
 	);
 }
 
@@ -96,7 +99,7 @@ async function championAlone(slide: StoryChampionSlide, siteName: string): Promi
  * Opens the champions of a weekend. All of it is in the middle, because it is also the cover
  * of their highlight, which Instagram cuts to a circle there.
  */
-export function weekendStory(slide: StoryWeekendSlide, siteName: string): Drawing {
+export function weekendStory(slide: StoryWeekendSlide, site: Site): Drawing {
 	const centred = { width: SOCIAL_WIDTH, justifyContent: 'center' };
 	return storyPage(
 		DEEP,
@@ -118,12 +121,12 @@ export function weekendStory(slide: StoryWeekendSlide, siteName: string): Drawin
 			{},
 			emblem(WEEKEND_EMBLEM)
 		),
-		storySignature(siteName, '#ffffff', DEEP)
+		storySignature(site, '#ffffff', DEEP)
 	);
 }
 
 /** Two leaders face to face, the question between them. */
-export async function duelStory(slide: StoryDuelSlide, siteName: string): Promise<Drawing> {
+export async function duelStory(slide: StoryDuelSlide, site: Site): Promise<Drawing> {
 	const [above, below] = slide.decks;
 	const middleEnd = DUEL_MIDDLE + DUEL_BAND;
 	const lowerArt = middleEnd + SIDE_HEIGHT - SIDE_SLANT;
@@ -156,13 +159,13 @@ export async function duelStory(slide: StoryDuelSlide, siteName: string): Promis
 		sideBelow(below, slide.rates[1], middleEnd),
 		// On a ground of its own: what is under it is a picture.
 		placed(0, STORY_BOTTOM - LOGO_ROOM, {
-			width: SIGNED_WIDTH,
+			width: signatureWidth(site) + 24,
 			height: SIGNED_HEIGHT,
 			backgroundColor: DARK.ground,
 			borderTopRightRadius: 24,
 			borderBottomRightRadius: 24
 		}),
-		storySignature(siteName, DARK.ink, DARK.ground)
+		storySignature(site, DARK.ink, DARK.ground)
 	);
 }
 
@@ -219,7 +222,7 @@ function side(
 }
 
 /** One card, as large as a phone allows. */
-export async function cardStory(slide: StoryCardSlide, siteName: string): Promise<Drawing> {
+export async function cardStory(slide: StoryCardSlide, site: Site): Promise<Drawing> {
 	return storyPage(
 		DARK.ground,
 		DARK.ink,
@@ -248,12 +251,12 @@ export async function cardStory(slide: StoryCardSlide, siteName: string): Promis
 			),
 			plain(34, slide.note, { color: DARK.muted })
 		),
-		storySignature(siteName, DARK.ink, DARK.ground)
+		storySignature(site, DARK.ink, DARK.ground)
 	);
 }
 
 /** One figure, or one name, under the leader it is about. */
-export async function factStory(slide: StoryFactSlide, siteName: string): Promise<Drawing> {
+export async function factStory(slide: StoryFactSlide, site: Site): Promise<Drawing> {
 	const { ground, ink } = aspectColours(slide.deck.aspect);
 	return storyPage(
 		ground,
@@ -269,7 +272,7 @@ export async function factStory(slide: StoryFactSlide, siteName: string): Promis
 			plain(48, slide.text, { lineHeight: 1.2 }),
 			plain(34, slide.note, { marginTop: 8 })
 		),
-		storySignature(siteName, ink, ground)
+		storySignature(site, ink, ground)
 	);
 }
 
@@ -289,12 +292,12 @@ const shortName = (deck: SocialDeck) => (deck.leader ?? '').split(',')[0];
 
 const SLANT = 80;
 /** What the site's name takes at the bottom, with some air above it. */
-const LOGO_ROOM = 74;
+const LOGO_ROOM = 84;
 
 const FACTS_GAP = 32;
-const HEAD_ART = 560;
-const HEAD_TOP = 470;
-const HEAD_BOTTOM = 790;
+const HEAD_ART = 410;
+const HEAD_TOP = 310;
+const HEAD_BOTTOM = 630;
 
 const POSTER_ART = 1080;
 const POSTER_TOP = 980;
@@ -307,8 +310,7 @@ const DUEL_BAND = 170;
 const SIDE_HEIGHT = 230;
 const SIDE_SLANT = 60;
 const SIDE_TEXT = 600;
-const SIGNED_WIDTH = 350;
-const SIGNED_HEIGHT = 94;
+const SIGNED_HEIGHT = 104;
 
 const CARD_WIDTH = 640;
 const CARD_HEIGHT = Math.round(CARD_WIDTH / 0.716);

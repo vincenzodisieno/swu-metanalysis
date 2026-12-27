@@ -1,15 +1,20 @@
 import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
+import { DateTime } from 'luxon'
 import encryption from '@adonisjs/core/services/encryption'
 import FillSocialPage from '#jobs/fill_social_page'
 import PublishSocialPosts from '#jobs/publish_social_posts'
 import PublishSocialStories from '#jobs/publish_social_stories'
+import type Card from '#models/card'
 import CardTranslation from '#models/card_translation'
 import DeckCard from '#models/deck_card'
+import type Entry from '#models/entry'
 import SocialAccount from '#models/social_account'
 import SocialPost from '#models/social_post'
-import type { SocialPage } from '#managers/social_manager'
+import { inTransaction } from '#managers/social/publisher'
+import SocialManager, { type SocialDay, type SocialPage } from '#managers/social_manager'
 import type {
+  BarsSlide,
   FeedSlot,
   ListSlide,
   RowsSlide,
@@ -18,7 +23,14 @@ import type {
   StripsSlide,
   WinnerSlide,
 } from '#constants/social'
-import { CAPTION_LIMIT, CURIOSITY_KINDS, FEED_KINDS } from '#constants/social'
+import {
+  CAPTION_LIMIT,
+  CURIOSITY_HOURS,
+  CURIOSITY_KINDS,
+  CURIOSITY_SLOTS,
+  FEED_KINDS,
+  SOCIAL_WEEK,
+} from '#constants/social'
 import { PERMISSION_SLUGS } from '#constants/permissions'
 import { createUserWithPermission } from './helpers.js'
 import {
@@ -35,6 +47,7 @@ import {
 const SOCIAL = '/api/v1/social'
 /** Years after anything the development database holds, so only these tournaments are told. */
 const SATURDAY = '2041-03-02'
+const FRIDAY = '2041-03-01'
 const SUNDAY = '2041-03-03'
 const MONDAY = '2041-03-04'
 const TUESDAY = '2041-03-05'
@@ -42,6 +55,8 @@ const TUESDAY = '2041-03-05'
 const PAST_MONDAY = '2019-02-25'
 const PAST_SATURDAY = '2019-03-02'
 const PAST_SUNDAY = '2019-03-03'
+const PAST_TUESDAY = '2019-03-05'
+const PAST_THURSDAY = '2019-03-07'
 const UNPUBLISHED: Deck = { leader: 'Unknown', base: 'Unknown' }
 
 const keeper = () => createUserWithPermission(PERMISSION_SLUGS.SOCIAL_MANAGE)
@@ -60,7 +75,7 @@ async function won(
   return enter(event, deck, { rank: 1 })
 }
 
-type PostsPayload = { day?: string; slot?: string; publish?: string; post?: number }
+type PostsPayload = { day?: string; slot?: string; publish?: string; posts?: number[] }
 
 /** The evening's post, unless a test asks for another. */
 const run = (payload: PostsPayload) =>
@@ -94,24 +109,47 @@ async function slidesOf(day: string, slot: FeedSlot = 'evening'): Promise<Social
   return post.slides
 }
 
+const listIn = (slides: SocialSlide[]) =>
+  slides.find((slide): slide is ListSlide => slide.kind === 'list')!
+
+/** Its list, published, with these cards. */
+async function listed(entry: Entry, ...cards: Card[]) {
+  await entry.merge({ deckState: 'complete' }).save()
+  for (const card of cards) await lists(entry, card)
+}
+
 const winnersIn = (slides: SocialSlide[]) =>
   slides.filter((slide): slide is WinnerSlide => slide.kind === 'winner')
 
 test.group('Social posts', () => {
-  test('Saturday tells who won, and Sunday only who was not told yet', async ({ assert }) => {
-    const early = await won(SATURDAY, HERA)
+  test('Saturday tells who won so far, and Sunday has no post', async ({ assert }) => {
+    await won(SATURDAY, HERA)
     await run({ day: SATURDAY, publish: 'no' })
-    const late = await won(SATURDAY, THRAWN)
-    await run({ day: SUNDAY, publish: 'no' })
+    await won(SUNDAY, THRAWN)
+    assert.containsSubset(await run({ day: SUNDAY, publish: 'no' }), { reason: 'nothing to say' })
 
-    const [first] = winnersIn(await slidesOf(SATURDAY))
+    const saturday = await postOf(SATURDAY)
+    const [first] = winnersIn(saturday.slides)
     assert.equal(first.deck.leader, 'Hera Syndulla')
     assert.equal(first.feat, 'won the Planetary Qualifier in Piccolo Town, PT, Testland')
-    const sunday = await postOf(SUNDAY)
-    assert.deepEqual(sunday.subjects, [`entry:${late.id}`])
-    assert.notInclude(sunday.subjects, `entry:${early.id}`)
-    // The late winner played on Saturday, so the post cannot call it Sunday's.
-    assert.include(sunday.caption, 'The weekend’s winners')
+    assert.include(saturday.caption, 'Saturday’s winners')
+    assert.lengthOf(await SocialPost.query().where({ day: SUNDAY, place: 'feed' }), 0)
+  })
+
+  test('a winner of the middle of the week is not called Saturday’s', async ({ assert }) => {
+    await won(FRIDAY, THRAWN)
+    await won(SATURDAY, HERA)
+    await run({ day: SATURDAY, publish: 'no' })
+
+    const { caption } = await postOf(SATURDAY)
+    assert.include(caption, 'The week’s winners')
+    assert.notInclude(caption, 'Saturday')
+  })
+
+  test('the two posts of a day never have a subject in common', async ({ assert }) => {
+    for (const { midday, evening } of SOCIAL_WEEK) {
+      assert.isEmpty(midday.filter((kind) => evening.includes(kind)))
+    }
   })
 
   test('a winner whose list was never published is named, without a poster', async ({ assert }) => {
@@ -151,6 +189,63 @@ test.group('Social posts', () => {
     const list = slides.find((slide): slide is ListSlide => slide.kind === 'list')
     assert.containsSubset(list!.main, [{ name: 'Ghost Crew', quantity: 3 }])
     assert.containsSubset(list!.side, [{ name: 'Spare Part', quantity: 2 }])
+  })
+
+  test('a list says which of its cards hardly anybody else plays', async ({ assert }) => {
+    const usual = await createCard('Usual Trooper')
+    const odd = await createCard('Odd Trooper')
+    const event = await createEvent('Testland', { date: PAST_MONDAY })
+    const beaten = await enter(event, THRAWN)
+    for (let others = 0; others < 15; others += 1) {
+      const entry = await enter(event, HERA)
+      await listed(entry, usual)
+      await beats(event, entry, beaten)
+    }
+    await listed(await won(PAST_SATURDAY, HERA), usual, odd)
+    await run({ day: PAST_TUESDAY, publish: 'no' })
+
+    const list = listIn(await slidesOf(PAST_TUESDAY))
+    assert.equal(list.others, 15)
+    assert.deepEqual(Object.fromEntries(list.main.map(({ name, playedBy }) => [name, playedBy])), {
+      'Usual Trooper': null,
+      'Odd Trooper': 0,
+    })
+  })
+
+  test('with few other lists of the deck, none of its cards is called rare', async ({ assert }) => {
+    const odd = await createCard('Odd Trooper')
+    await listed(await won(PAST_SATURDAY, HERA), odd)
+    await run({ day: PAST_TUESDAY, publish: 'no' })
+
+    const list = listIn(await slidesOf(PAST_TUESDAY))
+    assert.isNull(list.others)
+    assert.deepEqual(
+      list.main.map(({ playedBy }) => playedBy),
+      [null]
+    )
+  })
+
+  test('a country is told by what it plays more than the others, not by what everybody plays', async ({
+    assert,
+  }) => {
+    const own: [string, Deck][] = [
+      ['Testland', THRAWN],
+      ['Otherland', { leader: 'Zeb', base: 'Echo Base' }],
+      ['Farland', { leader: 'Kanan', base: 'Echo Base' }],
+    ]
+    for (const [country, deck] of own) {
+      const event = await createEvent(country, { date: PAST_SATURDAY })
+      for (let seat = 0; seat < 60; seat += 1) await enter(event, seat < 40 ? HERA : deck)
+    }
+    await run({ day: PAST_THURSDAY, slot: 'midday', publish: 'no' })
+
+    const post = await postOf(PAST_THURSDAY, 'midday')
+    assert.equal(post.kind, 'countries')
+    const [cover] = post.slides as BarsSlide[]
+    assert.sameMembers(
+      cover.bars.map((bar) => `${bar.name}: ${bar.deck.leader} ${bar.figure}`),
+      ['Testland: Grand Admiral Thrawn +33.3', 'Otherland: Zeb +33.3', 'Farland: Kanan +33.3']
+    )
   })
 
   test('at midday on Monday the biggest event of the weekend tells its top 8', async ({
@@ -227,9 +322,10 @@ test.group('Social posts', () => {
     const stranger = await client.get(SOCIAL)
     stranger.assertStatus(401)
     const page = await client.get(SOCIAL).loginAs(await keeper())
-    const { posts } = dataOf<SocialPage>(page.body())
-    assert.include(FEED_KINDS, posts[0].kind)
-    assert.lengthOf(posts[0].pictures, post.slides.length)
+    const [latest] = dataOf<SocialPage>(page.body()).days
+    assert.equal(latest.day, SATURDAY)
+    assert.include(FEED_KINDS, latest.posts[0].kind)
+    assert.lengthOf(latest.posts[0].pictures, post.slides.length)
   })
 
   test('a post is reworded, skipped, and written again under another address', async ({
@@ -248,16 +344,41 @@ test.group('Social posts', () => {
     assert.equal(post.state, 'skipped')
     assert.containsSubset(await run({ day: SATURDAY }), { published: 0 })
 
-    // Turned down, it told nobody anything: Sunday may still name its winner.
-    await run({ day: SUNDAY, publish: 'no' })
-    const sunday = await postOf(SUNDAY)
-    assert.deepEqual(sunday.subjects, post.subjects)
-
     const { key } = post
-    await client.post(`${SOCIAL}/posts`).json({ day: SATURDAY }).loginAs(user)
+    await client.post(`${SOCIAL}/posts`).json({ day: SATURDAY, slot: 'evening' }).loginAs(user)
     await post.refresh()
     assert.notEqual(post.key, key)
     assert.equal(post.state, 'ready')
+  })
+
+  test('a day is written whole from the page, and again only for what is missing', async ({
+    client,
+    assert,
+  }) => {
+    const user = await keeper()
+    const writeSaturday = async () => {
+      const response = await client.post(`${SOCIAL}/posts`).json({ day: SATURDAY }).loginAs(user)
+      response.assertStatus(200)
+      return dataOf<SocialPage>(response.body()).days.find(({ day }) => day === SATURDAY)!
+    }
+    const championsOf = ({ stories }: SocialDay) =>
+      stories.filter((story) => story.kind === 'champion')
+
+    await won(SATURDAY, HERA)
+    const written = await writeSaturday()
+    assert.deepEqual(
+      written.posts.map((post) => post.kind),
+      ['winners']
+    )
+    assert.lengthOf(championsOf(written), 1)
+
+    const [post] = written.posts
+    await client.put(`${SOCIAL}/posts/${post.id}`).json({ caption: 'Mine' }).loginAs(user)
+    await won(SATURDAY, THRAWN)
+    const again = await writeSaturday()
+    assert.equal(again.posts[0].caption, 'Mine')
+    assert.deepEqual(again.posts[0].pictures, post.pictures)
+    assert.lengthOf(championsOf(again), 2)
   })
 })
 
@@ -282,6 +403,41 @@ test.group('Social stories', () => {
     assert.containsSubset(first.main, [{ name: 'Ghost Crew', quantity: 3 }])
     assert.lengthOf(second.main, 0)
     assert.containsSubset(second.figures, [{ value: 'Eternal' }])
+  })
+
+  test('a champion has one story, turned down or written for a later day', async ({ assert }) => {
+    await won(SATURDAY, HERA)
+    await tell({ day: SUNDAY })
+    const [story] = await storiesOf(SUNDAY)
+    await story.merge({ state: 'skipped' }).save()
+
+    assert.containsSubset(await tell({ day: SUNDAY }), { written: 0 })
+    assert.containsSubset(await tell({ day: SATURDAY }), { written: 0 })
+  })
+
+  test('today’s curiosities can be written early, and wait for their hour', async ({ assert }) => {
+    const today = DateTime.utc().toISODate()
+    await SocialPost.query().delete()
+    for (const slot of CURIOSITY_SLOTS) {
+      await SocialPost.create({
+        day: DateTime.fromISO(today),
+        slot,
+        place: 'story',
+        kind: 'price',
+        state: 'ready',
+        key: slot.padEnd(32, '0'),
+        subjects: [],
+        slides: [],
+        caption: '',
+      })
+    }
+
+    const { hour } = DateTime.now().setZone('Europe/Rome')
+    const waiting = await inTransaction(() => new SocialManager().storiesToPublish(today))
+    assert.deepEqual(
+      waiting.map((story) => story.slot),
+      CURIOSITY_SLOTS.filter((slot) => CURIOSITY_HOURS[slot] <= hour)
+    )
   })
 
   test('one story opens each weekend, before its champions', async ({ assert }) => {
@@ -370,6 +526,7 @@ test.group('Social publishing', (group) => {
     const pictures = instagram.calls.filter((call) => call.body?.is_carousel_item)
     assert.lengthOf(pictures, post.slides.length)
     assert.isTrue(String(pictures[0].body!.image_url).endsWith(`/social/${post.key}/1.jpg`))
+    assert.include(pictures[0].body!.alt_text, 'Hera Syndulla')
     const carousel = instagram.calls.find((call) => call.body?.media_type === 'CAROUSEL')
     assert.equal(carousel?.body?.caption, post.caption)
 
@@ -411,13 +568,14 @@ test.group('Social publishing', (group) => {
     const story = instagram.calls.find((call) => call.body?.media_type === 'STORIES')
     assert.isTrue(String(story!.body!.image_url).endsWith(`/social/${first.key}/1.jpg`))
     assert.isUndefined(story!.body!.caption)
+    assert.isUndefined(story!.body!.alt_text)
 
     // Tried again, only the one left behind goes out.
     assert.containsSubset(await tell({ day: TUESDAY }), { written: 0, published: 1 })
     assert.lengthOf(instagram.published(), 2)
   })
 
-  test('a weekend that is over goes out in one go: its posts, then its champions', async ({
+  test('a weekend that is over goes out in one go: its post, then its champions', async ({
     client,
     assert,
   }) => {
@@ -428,20 +586,20 @@ test.group('Social publishing', (group) => {
     await tell({ day: PAST_SATURDAY, slot: 'morning' })
 
     const told = await fill({ dateFrom: PAST_SATURDAY, dateTo: PAST_SUNDAY })
-    assert.containsSubset(told, { posts: 2, stories: 3, published: 5 })
+    assert.containsSubset(told, { posts: 1, stories: 3, published: 4 })
     const kinds = await SocialPost.query()
       .where('state', 'published')
       .orderBy('publishedAt')
       .orderBy('id')
     assert.deepEqual(
       kinds.map((post) => post.kind),
-      ['winners', 'winners', 'weekend', 'champion', 'champion']
+      ['winners', 'weekend', 'champion', 'champion']
     )
 
     assert.containsSubset(await fill({ dateFrom: PAST_SATURDAY, dateTo: PAST_SUNDAY }), {
       published: 0,
     })
-    assert.lengthOf(instagram.published(), 5)
+    assert.lengthOf(instagram.published(), 4)
   })
 
   test('only days that are over, and a week at most', async ({ assert }) => {
@@ -475,9 +633,33 @@ test.group('Social publishing', (group) => {
     const response = await client.post(`${SOCIAL}/posts/${post.id}/publish`).loginAs(user)
     response.assertStatus(200)
 
-    await run({ post: post.id })
+    await run({ posts: [post.id] })
     await post.refresh()
     assert.equal(post.state, 'published')
+  })
+
+  test('a whole day is published from the page: posts first, and nothing turned down', async ({
+    client,
+    assert,
+  }) => {
+    const user = await connect(client)
+    await won(SATURDAY, HERA)
+    await won(SATURDAY, THRAWN)
+    const manager = new SocialManager()
+    const stories = await inTransaction(() => manager.prepareChampions(SATURDAY))
+    await stories.at(-1)!.merge({ state: 'skipped' }).save()
+    const post = await inTransaction(() => manager.preparePost(SATURDAY, 'evening'))
+
+    const waiting = await inTransaction(() => manager.waitingOn(SATURDAY))
+    assert.deepEqual(waiting, [post!.id, ...stories.slice(0, -1).map((story) => story.id)])
+    const response = await client
+      .post(`${SOCIAL}/days/publish`)
+      .json({ day: SATURDAY })
+      .loginAs(user)
+    response.assertStatus(200)
+
+    assert.containsSubset(await run({ posts: waiting }), { published: waiting.length })
+    assert.isEmpty(await inTransaction(() => manager.waitingOn(SATURDAY)))
   })
 })
 

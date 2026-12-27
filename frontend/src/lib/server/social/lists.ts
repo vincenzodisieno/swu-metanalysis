@@ -23,12 +23,14 @@ import {
 	placed,
 	plain,
 	signature,
-	type Drawing
+	TEAL,
+	type Drawing,
+	type Site
 } from './drawing';
 import { cardStrip, leaderPicture } from './pictures';
 
 /** A whole decklist on one picture, to be saved and copied from at the table. */
-export async function listPage(slide: ListSlide, siteName: string): Promise<Drawing> {
+export async function listPage(slide: ListSlide, site: Site): Promise<Drawing> {
 	const { ground, ink } = aspectColours(slide.deck.aspect);
 	const headArt = SOCIAL_WIDTH - LIST_NAME + LIST_SLANT;
 	const nameWidth = LIST_NAME - LIST_SLANT - MARGIN;
@@ -67,9 +69,48 @@ export async function listPage(slide: ListSlide, siteName: string): Promise<Draw
 			line(28, nameWidth - 10, namesOf(slide), { fontWeight: 700 })
 		),
 		placed(MARGIN, LIST_TOP, {}, await decklist(slide, SOCIAL_HEIGHT - LIST_TOP - LIST_BOTTOM)),
-		signature(siteName, DARK.ink, DARK.ground)
+		rareLegend(slide, SOCIAL_HEIGHT - MARGIN),
+		signature(site, DARK.ink, DARK.ground)
 	);
 }
+
+/** What the marked percentages are, beside the signature. Null where the list has none. */
+export function rareLegend({ main, side, others }: Decklist, bottom: number): Drawing | null {
+	const isMarked = [...main, ...side].some(isRare);
+	if (!others || !isMarked) return null;
+	return placed(
+		SOCIAL_WIDTH - MARGIN - LEGEND_WIDTH,
+		bottom - LEGEND_HEIGHT,
+		{ width: LEGEND_WIDTH, height: LEGEND_HEIGHT, alignItems: 'center', gap: 14 },
+		rareMark('%', 26),
+		plain(24, `of the ${others} other lists of this deck play it`, {
+			width: LEGEND_WIDTH - 70,
+			lineHeight: 1.15,
+			color: DARK.muted
+		})
+	);
+}
+
+/** Pictures drawn from a post of before the marks have no figure at all. */
+const isRare = ({ playedBy }: ListedCard) => typeof playedBy === 'number';
+
+const rareMark = (content: string, size: number) =>
+	box(
+		{
+			height: size * 1.36,
+			paddingLeft: size * 0.36,
+			paddingRight: size * 0.36,
+			alignItems: 'center',
+			borderRadius: size,
+			backgroundColor: TEAL,
+			color: '#ffffff'
+		},
+		display(size, content, { fontWeight: 700 })
+	);
+
+/** A single list among hundreds is not nobody. */
+const shareOf = (playedBy: number) =>
+	playedBy > 0 && playedBy < 1 ? '<1%' : `${Math.round(playedBy)}%`;
 
 /** "Wicket, Imperial Command Complex": the leader, and the very base in the box. */
 export const namesOf = ({ deck, baseCard }: Decklist) =>
@@ -175,9 +216,11 @@ function headingOf({ title, copies }: Section, height: number): Drawing {
 
 /** The cost where the card itself has it, the copies at the other end. */
 async function entryOf(card: ListedCard, height: number): Promise<Drawing> {
-	const stripWidth = height * 2.1;
-	const nameWidth = COLUMN_WIDTH - height - stripWidth - COPIES_WIDTH - 20;
-	const size = Math.min(28, height * 0.56);
+	const stripWidth = height * 1.4;
+	const size = Math.min(32, height * 0.6);
+	const mark = isRare(card) ? shareOf(card.playedBy!) : null;
+	const markWidth = mark ? size * 0.8 * (0.8 + 0.6 * mark.length) : 0;
+	const nameWidth = COLUMN_WIDTH - height - stripWidth - markWidth - COPIES_WIDTH - 20;
 	const cost = card.card?.cost;
 	return box(
 		{
@@ -203,7 +246,8 @@ async function entryOf(card: ListedCard, height: number): Promise<Drawing> {
 				display(size * 0.98, cost === null || cost === undefined ? '' : String(cost))
 			)
 		),
-		line(fitted(card.name, nameWidth, size, size * 0.74), nameWidth, card.name, { marginLeft: 6 }),
+		line(fitted(card.name, nameWidth, size, size * 0.66), nameWidth, card.name, { marginLeft: 6 }),
+		mark ? box({ width: markWidth, justifyContent: 'flex-end' }, rareMark(mark, size * 0.8)) : null,
 		box(
 			{ marginLeft: 14, width: stripWidth, height, overflow: 'hidden' },
 			picture(await cardStrip(card), stripWidth, height, { objectFit: 'cover' })
@@ -216,13 +260,15 @@ const LIST_HEAD = 250;
 const LIST_NAME = 690;
 const LIST_SLANT = 80;
 const LIST_TOP = LIST_HEAD + 14;
-const LIST_BOTTOM = 130;
+const LIST_BOTTOM = 140;
 
 const COLUMN_GAP = 20;
 const COLUMN_WIDTH = (CONTENT_WIDTH - COLUMN_GAP) / 2;
-const TALLEST_ENTRY = 58;
+const TALLEST_ENTRY = 60;
 const ENTRY_GAP = 5;
 const COPIES_WIDTH = 52;
+const LEGEND_WIDTH = 330;
+const LEGEND_HEIGHT = 64;
 /** How tall a heading is, and what cutting a section in two is worth, in rows of cards. */
 const HEADING_ROWS = 1;
 const CUT_COST = 1.5;

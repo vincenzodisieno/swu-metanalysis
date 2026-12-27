@@ -500,7 +500,8 @@ router
         router
           .group(() => {
             router.get('/', [controllers.Social, 'index'])
-            router.post('posts', [controllers.Social, 'rewrite'])
+            router.post('posts', [controllers.Social, 'write'])
+            router.post('days/publish', [controllers.Social, 'publishDay'])
             router.put('posts/:id', [controllers.Social, 'answer'])
             router.post('posts/:id/publish', [controllers.Social, 'publish'])
             router.put('account', [controllers.Social, 'connect'])

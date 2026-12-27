@@ -136,7 +136,8 @@ export type ScannedRoutes = {
     'feedback.feedback.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'social.social.slides': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
     'social.social.index': { paramsTuple?: []; params?: {} }
-    'social.social.rewrite': { paramsTuple?: []; params?: {} }
+    'social.social.write': { paramsTuple?: []; params?: {} }
+    'social.social.publish_day': { paramsTuple?: []; params?: {} }
     'social.social.answer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'social.social.publish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'social.social.connect': { paramsTuple?: []; params?: {} }
@@ -419,7 +420,8 @@ export type ScannedRoutes = {
     'wishlist.wishlist.add_many': { paramsTuple?: []; params?: {} }
     'wishlist.wishlist.store_goal': { paramsTuple?: []; params?: {} }
     'feedback.feedback.store': { paramsTuple?: []; params?: {} }
-    'social.social.rewrite': { paramsTuple?: []; params?: {} }
+    'social.social.write': { paramsTuple?: []; params?: {} }
+    'social.social.publish_day': { paramsTuple?: []; params?: {} }
     'social.social.publish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'weekly_mail.following.unsubscribe': { paramsTuple?: []; params?: {} }
     'saved_decks.decks.store': { paramsTuple?: []; params?: {} }

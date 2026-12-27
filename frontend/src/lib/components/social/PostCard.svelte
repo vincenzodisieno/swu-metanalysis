@@ -5,74 +5,37 @@
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Send from '@lucide/svelte/icons/send';
 	import { copyText } from '$lib/deck-export';
-	import { trackJob } from '$lib/jobs.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { api } from '$lib/services/client';
 	import {
+		isWaiting,
 		postName,
 		SOCIAL_STATE_BADGES,
 		takePictures,
-		type SocialPage,
 		type SocialPost
 	} from '$lib/social';
+	import type { SocialPageState } from '$lib/social-page.svelte';
 	import { toastState } from '$lib/toast.svelte';
-	import { formatDate } from '$lib/utils';
 	import Badge from '$lib/components/common/Badge.svelte';
 	import Button from '$lib/components/common/Button.svelte';
-	import { CAPTION_LIMIT, type FeedSlot, type SocialState } from '$shared/social';
+	import { CAPTION_LIMIT } from '$shared/social';
 
-	/**
-	 * One post: its pictures, its caption, and what can still be done with it. `titled`
-	 * is off where the row that opens it already says which day it is.
-	 */
-	let {
-		post,
-		connected,
-		titled = false,
-		onchange
-	}: {
-		post: SocialPost;
-		connected: boolean;
-		titled?: boolean;
-		onchange: (page: SocialPage) => void;
-	} = $props();
+	/** One post: its pictures, its caption, and what can still be done with it. */
+	let { post, social }: { post: SocialPost; social: SocialPageState } = $props();
 
 	let edited = $state<string | null>(null);
-	let busy = $state(false);
+	let taking = $state(false);
 
+	const busy = $derived(social.busy || taking);
 	const caption = $derived(edited ?? post.caption);
 	const isOut = $derived(post.state === 'published');
 	const status = $derived(SOCIAL_STATE_BADGES[post.state]);
 
-	async function answer(body: { caption?: string; state?: Exclude<SocialState, 'failed'> }) {
-		await change(api.request('social.social.answer', { params: { id: post.id }, body }).safe());
+	async function saveCaption() {
+		if (await social.answer(post, { caption: caption.trim() })) edited = null;
 	}
 
 	async function rewrite() {
-		const body = { day: post.day, slot: post.slot as FeedSlot };
-		await change(api.request('social.social.rewrite', { body }).safe());
-	}
-
-	async function change(answered: Promise<[{ data: SocialPage }, null] | [null, unknown]>) {
-		busy = true;
-		const [result, error] = await answered;
-		busy = false;
-		if (error || !result) {
-			toastState.error(m.common_error_generic());
-			return;
-		}
-		edited = null;
-		onchange(result.data);
-	}
-
-	async function publish() {
-		busy = true;
-		const [result, error] = await api
-			.request('social.social.publish', { params: { id: post.id } })
-			.safe();
-		busy = false;
-		if (error) toastState.error(m.common_error_generic());
-		else if (result.jobId) trackJob(result.jobId, m.social_publishing());
+		if (await social.rewrite(post)) edited = null;
 	}
 
 	async function copy() {
@@ -81,20 +44,16 @@
 	}
 
 	async function take() {
-		busy = true;
+		taking = true;
 		await takePictures(post).catch(() => toastState.error(m.common_error_generic()));
-		busy = false;
+		taking = false;
 	}
 </script>
 
 <div class="flex flex-col gap-4 p-4">
-	<div class="flex flex-wrap items-center gap-x-3 gap-y-1 empty:hidden">
-		{#if titled}
-			<h3 class="font-display text-lg font-semibold">
-				{formatDate(post.day)}, {postName(post)}
-			</h3>
-			<Badge variant={status.badge}>{status.label()}</Badge>
-		{/if}
+	<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+		<h4 class="font-medium first-letter:uppercase">{postName(post)}</h4>
+		<Badge variant={status.badge}>{status.label()}</Badge>
 		{#if post.permalink}
 			<a
 				class="inline-flex items-center gap-1 text-sm text-primary hover:underline"
@@ -139,12 +98,12 @@
 
 	<div class="flex flex-wrap gap-2">
 		{#if edited !== null && edited !== post.caption}
-			<Button disabled={busy || !edited.trim()} onclick={() => answer({ caption: caption.trim() })}>
+			<Button disabled={busy || !edited.trim()} onclick={saveCaption}>
 				{m.common_save()}
 			</Button>
 		{/if}
-		{#if connected && !isOut && post.state !== 'skipped'}
-			<Button disabled={busy} onclick={publish}>
+		{#if social.connected && isWaiting(post)}
+			<Button disabled={busy || social.publishing} onclick={() => social.publish(post)}>
 				<Send class="size-4" aria-hidden="true" />
 				{m.social_publish()}
 			</Button>
@@ -163,14 +122,26 @@
 				{m.social_rewrite()}
 			</Button>
 			{#if post.state === 'skipped'}
-				<Button variant="ghost" disabled={busy} onclick={() => answer({ state: 'ready' })}>
+				<Button
+					variant="ghost"
+					disabled={busy}
+					onclick={() => social.answer(post, { state: 'ready' })}
+				>
 					{m.social_restore()}
 				</Button>
 			{:else}
-				<Button variant="ghost" disabled={busy} onclick={() => answer({ state: 'published' })}>
+				<Button
+					variant="ghost"
+					disabled={busy}
+					onclick={() => social.answer(post, { state: 'published' })}
+				>
 					{m.social_by_hand()}
 				</Button>
-				<Button variant="ghost" disabled={busy} onclick={() => answer({ state: 'skipped' })}>
+				<Button
+					variant="ghost"
+					disabled={busy}
+					onclick={() => social.answer(post, { state: 'skipped' })}
+				>
 					{m.social_skip()}
 				</Button>
 			{/if}

@@ -1591,7 +1591,7 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_controller').default['index']>>>
     }
   }
-  'social.social.rewrite': {
+  'social.social.write': {
     methods: ["POST"]
     pattern: '/api/v1/social/posts'
     types: {
@@ -1599,8 +1599,20 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: ExtractQuery<InferInput<(typeof import('#validators/social').composeSocialPostValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_controller').default['rewrite']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_controller').default['rewrite']>>> | { status: 422; response: { errors: SimpleError[] } }
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_controller').default['write']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_controller').default['write']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'social.social.publish_day': {
+    methods: ["POST"]
+    pattern: '/api/v1/social/days/publish'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/social').publishSocialDayValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/social').publishSocialDayValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_controller').default['publishDay']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_controller').default['publishDay']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'social.social.answer': {

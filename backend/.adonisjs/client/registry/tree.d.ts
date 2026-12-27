@@ -250,7 +250,8 @@ export interface ApiDefinition {
     social: {
       slides: typeof routes['social.social.slides']
       index: typeof routes['social.social.index']
-      rewrite: typeof routes['social.social.rewrite']
+      write: typeof routes['social.social.write']
+      publishDay: typeof routes['social.social.publish_day']
       answer: typeof routes['social.social.answer']
       publish: typeof routes['social.social.publish']
       connect: typeof routes['social.social.connect']

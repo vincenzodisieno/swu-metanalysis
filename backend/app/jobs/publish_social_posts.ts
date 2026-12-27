@@ -3,7 +3,7 @@ import type { JobOptions } from '@adonisjs/queue/types'
 import type SocialPost from '#models/social_post'
 import SocialManager from '#managers/social_manager'
 import SocialAccounts from '#managers/social/accounts'
-import { dayAsked, inTransaction, putOut } from '#managers/social/publisher'
+import { dayAsked, inTransaction, putOutAll } from '#managers/social/publisher'
 import { FEED_SLOTS, type FeedSlot } from '#constants/social'
 
 type PublishSocialPostsPayload = {
@@ -13,8 +13,8 @@ type PublishSocialPostsPayload = {
   slot?: string
   /** "no" writes the posts and leaves them to be read. */
   publish?: string
-  /** One post already written, or one story, by its id; the rest is then ignored. */
-  post?: number | string
+  /** Posts and stories already written, by their ids; the rest is then ignored. */
+  posts?: number[]
 }
 
 /** The day's posts on Instagram: written if nobody has yet, then put out. */
@@ -38,19 +38,29 @@ export default class PublishSocialPosts extends BaseJob<PublishSocialPostsPayloa
     const account = await inTransaction(() => new SocialAccounts().publishing())
     if (!account) return { ...told, published: 0, reason: 'no Instagram account connected' }
 
-    this.report({ status: 'running', progress: 20, message: 'publishing on Instagram' })
-    const links: (string | null)[] = []
-    for (const post of waiting) links.push(await putOut(account, post))
-    return { ...told, published: links.length, links }
+    const refused = await putOutAll(account, waiting, (done) =>
+      this.report({
+        status: 'running',
+        progress: Math.round((done / waiting.length) * 100),
+        message: `${done + 1} of ${waiting.length}`,
+      })
+    )
+    // The others went out all the same; the run is tried again for the ones left.
+    if (refused.length > 0) throw new Error(refused.join('; '))
+    return { ...told, published: waiting.length }
   }
 
   private async postsAsked(): Promise<SocialPost[]> {
     const manager = new SocialManager()
-    const { post: id } = this.payload
-    if (id) return [await inTransaction(() => manager.find(id))]
+    const posts: SocialPost[] = []
+    if (this.payload.posts) {
+      for (const id of this.payload.posts) {
+        posts.push(await inTransaction(() => manager.find(id)))
+      }
+      return posts
+    }
 
     const day = dayAsked(this.payload.day)
-    const posts: SocialPost[] = []
     for (const slot of this.slotsAsked()) {
       const post = await inTransaction(() => manager.preparePost(day, slot))
       if (post) posts.push(post)

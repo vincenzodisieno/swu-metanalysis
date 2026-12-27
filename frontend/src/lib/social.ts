@@ -1,11 +1,13 @@
 import { m } from '$lib/paraglide/messages';
+import { getLocale } from '$lib/paraglide/runtime';
 import type { BadgeVariant } from '$lib/components/common/Badge.svelte';
 import type { FeedSlot, SocialKind, SocialState } from '$shared/social';
 import type { Registry } from '$api-registry/schema';
 
 export type SocialPage = Registry['social.social.index']['types']['response']['data'];
+export type SocialDay = SocialPage['days'][number];
 /** A post or a story: they are told apart by the list they come in. */
-export type SocialPost = SocialPage['posts'][number];
+export type SocialPost = SocialDay['posts'][number];
 
 export const SOCIAL_KIND_LABELS: Record<SocialKind, () => string> = {
 	winners: m.social_kind_winners,
@@ -37,6 +39,34 @@ export const FEED_SLOT_LABELS: Record<FeedSlot, () => string> = {
 /** "il meta di adesso, sera" */
 export const postName = (post: SocialPost): string =>
 	`${SOCIAL_KIND_LABELS[post.kind]()}, ${FEED_SLOT_LABELS[post.slot as FeedSlot]()}`;
+
+/** What a day still has to put out: neither published nor turned down. */
+export const waitingOn = ({ posts, stories }: SocialDay): SocialPost[] =>
+	[...posts, ...stories].filter(isWaiting);
+
+export const isWaiting = ({ state }: SocialPost): boolean =>
+	state === 'ready' || state === 'failed';
+
+/** "2 post, 5 storie" */
+export function contentsOf(posts: number, stories: number): string {
+	const counted: string[] = [];
+	if (posts === 1) counted.push(m.social_count_post());
+	if (posts > 1) counted.push(m.social_count_posts({ count: posts }));
+	if (stories === 1) counted.push(m.social_count_story());
+	if (stories > 1) counted.push(m.social_count_stories({ count: stories }));
+	return counted.join(', ');
+}
+
+/** "sabato 26 dicembre", or "sab 26 dic" where there is little room. */
+export function dayName(day: string, width: 'long' | 'short'): string {
+	const format = new Intl.DateTimeFormat(getLocale(), {
+		weekday: width,
+		day: 'numeric',
+		month: width,
+		timeZone: 'UTC'
+	});
+	return format.format(new Date(`${day}T00:00:00Z`));
+}
 
 export const SOCIAL_STATE_BADGES: Record<
 	SocialState,

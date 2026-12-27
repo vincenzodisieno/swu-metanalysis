@@ -86,8 +86,8 @@ export function ordinal(rank: number): string {
   return `${rank}th`
 }
 
+export const isWeekend = (day: IsoDate) => [SATURDAY, SUNDAY].includes(weekdayOf(day))
 export const weekdayOf = (day: IsoDate) => new Date(`${day}T00:00:00Z`).getUTCDay()
-export const weekdayName = (day: IsoDate) => WEEKDAY_NAMES[weekdayOf(day)]
 
 export function daysAfter(day: IsoDate, days: number): IsoDate {
   const date = new Date(`${day}T00:00:00Z`)
@@ -127,7 +127,6 @@ export const ROWS = 8
 
 export const SUNDAY = 0
 export const SATURDAY = 6
-const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 const INVITATIONS: Record<FeedKind, { title: string; text: string }> = {
   winners: {

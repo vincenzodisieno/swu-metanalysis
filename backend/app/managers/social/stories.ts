@@ -7,13 +7,11 @@ import {
   dayOfMonth,
   daysAfter,
   deckName,
+  isWeekend,
   monthName,
   percent,
-  SATURDAY,
   shortName,
   socialDeck,
-  SUNDAY,
-  weekdayOf,
   type Composed,
 } from '#managers/social/words'
 import {
@@ -31,7 +29,7 @@ export default class Stories {
 
   /**
    * A story for everybody who won an event in those days and has not had one, from the
-   * biggest event down, after the one that opens their weekend.
+   * biggest event down, after the one that opens their weekend. `to` is the day they go out.
    */
   async champions(from: IsoDate, to: IsoDate, told: ReadonlySet<string>): Promise<Composed[]> {
     const finishers = await this.sources.championsBetween(from, to)
@@ -42,15 +40,15 @@ export default class Stories {
     for (const week of weeks) {
       const ofWeek = winners.filter((winner) => weekStart(winner.date) === week)
       if (ofWeek.some(wonAtTheWeekend) && !told.has(weekendKey(week))) stories.push(opening(week))
-      for (const winner of ofWeek) stories.push(await this.champion(winner))
+      for (const winner of ofWeek) stories.push(await this.champion(winner, to))
     }
     return stories
   }
 
-  private async champion(winner: Finisher): Promise<Composed> {
+  private async champion(winner: Finisher, day: IsoDate): Promise<Composed> {
     const list = winner.hasList
-      ? await this.sources.decklistOf(winner)
-      : { deck: winner.deck, baseCard: null, main: [], side: [] }
+      ? await this.sources.decklistOf(winner, day)
+      : { deck: winner.deck, baseCard: null, main: [], side: [], others: null }
     return storyOf('champion', entryKey(winner), {
       kind: 'story-champion',
       player: winner.player,
@@ -185,7 +183,7 @@ export default class Stories {
     })
   }
 
-  /** What one country brings to its tournaments. */
+  /** What one country plays more than the others. */
   private async country(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
     const { era, filters } = await this.sources.scopeOn(day)
     const countries = await this.sources.decksByCountry(filters)
@@ -195,10 +193,10 @@ export default class Stories {
     return storyOf('country', `country:${choice.country}`, {
       kind: 'story-fact',
       deck: choice.deck,
-      title: `${choice.country}: the favourite deck`,
+      title: `${choice.country} loves this deck`,
       value: percent(choice.share),
-      text: `play ${deckName(choice.deck)}`,
-      note: `${count(choice.decks)} decks in Premier, ${era}`,
+      text: `of its decks are ${deckName(choice.deck)}`,
+      note: `Everywhere else it is ${percent(choice.elsewhere)}. Premier, ${era}`,
     })
   }
 
@@ -246,7 +244,7 @@ function longestSilentFirst(recent: SocialKind[]): CuriosityKind[] {
   return [...CURIOSITY_KINDS].sort((a, b) => silence(b) - silence(a))
 }
 
-const wonAtTheWeekend = ({ date }: Finisher) => [SATURDAY, SUNDAY].includes(weekdayOf(date))
+const wonAtTheWeekend = ({ date }: Finisher) => isWeekend(date)
 
 function opening(week: IsoDate): Composed {
   const saturday = weekendOf(week)

@@ -7,11 +7,15 @@ export const answerSocialPostValidator = vine.create({
   caption: vine.string().trim().minLength(1).maxLength(CAPTION_LIMIT).optional(),
 })
 
-/** Without an hour, every post of the day. */
+const day = () => vine.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+
+/** Without an hour, everything the day has to say: its posts and its stories. */
 export const composeSocialPostValidator = vine.create({
-  day: vine.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  day: day(),
   slot: vine.enum(FEED_SLOTS).optional(),
 })
+
+export const publishSocialDayValidator = vine.create({ day: day() })
 
 export const connectSocialAccountValidator = vine.create({
   token: vine.string().trim().minLength(20).maxLength(1_000),

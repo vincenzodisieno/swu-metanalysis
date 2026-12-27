@@ -24,12 +24,13 @@ import {
 	placed,
 	plain,
 	signature,
-	type Drawing
+	type Drawing,
+	type Site
 } from './drawing';
 import { leaderPicture } from './pictures';
 
 /** One champion: the leader above, and below it their name on the colour of the deck. */
-export async function winnerPage(slide: WinnerSlide, siteName: string): Promise<Drawing> {
+export async function winnerPage(slide: WinnerSlide, site: Site): Promise<Drawing> {
 	const { ground, ink } = aspectColours(slide.deck.aspect);
 	const figures = [
 		{ value: shortName(slide.deck), label: slide.deck.base ?? '' },
@@ -64,12 +65,12 @@ export async function winnerPage(slide: WinnerSlide, siteName: string): Promise<
 			plain(42, slide.feat),
 			box({ gap: 64, marginTop: 26 }, ...figures.map((entry) => figure(entry, 66)))
 		),
-		signature(siteName, ink, ground)
+		signature(site, ink, ground)
 	);
 }
 
 /** Two decks, one above the other, each with its share of the matches they played. */
-export async function versusPage(slide: VersusSlide, siteName: string): Promise<Drawing> {
+export async function versusPage(slide: VersusSlide, site: Site): Promise<Drawing> {
 	const [above, below] = slide.decks;
 	const top = aspectColours(above.aspect);
 	const bottom = aspectColours(below.aspect);
@@ -120,7 +121,7 @@ export async function versusPage(slide: VersusSlide, siteName: string): Promise<
 			},
 			side(below, slide.rates[1], slide.note)
 		),
-		signature(siteName, bottom.ink, bottom.ground)
+		signature(site, bottom.ink, bottom.ground)
 	);
 }
 
@@ -137,7 +138,7 @@ const side = (deck: SocialDeck, rate: string, note?: string) =>
 	);
 
 /** A deck worth a second look, in one great bar of the logo. */
-export async function spotlightPage(slide: SpotlightSlide, siteName: string): Promise<Drawing> {
+export async function spotlightPage(slide: SpotlightSlide, site: Site): Promise<Drawing> {
 	const { ground, ink } = aspectColours(slide.deck.aspect);
 	return page(
 		ground,
@@ -167,11 +168,11 @@ export async function spotlightPage(slide: SpotlightSlide, siteName: string): Pr
 			),
 			...slide.figures.map((entry, index) => figure(entry, index === 0 ? 132 : 76))
 		),
-		signature(siteName, ink, ground)
+		signature(site, ink, ground)
 	);
 }
 
-export function closingPage(slide: ClosingSlide, siteName: string): Drawing {
+export function closingPage(slide: ClosingSlide, site: Site): Drawing {
 	return page(
 		DEEP,
 		'#ffffff',
@@ -194,7 +195,7 @@ export function closingPage(slide: ClosingSlide, siteName: string): Drawing {
 			{ width: 340 },
 			plain(26, 'Unofficial fan project, not affiliated with Lucasfilm or Fantasy Flight Games.')
 		),
-		signature(siteName, '#ffffff', DEEP)
+		signature(site, '#ffffff', DEEP)
 	);
 }
 
@@ -206,7 +207,7 @@ const PANEL_HEIGHT = SOCIAL_HEIGHT - PANEL_TOP;
 const PANEL_SLANT = 90;
 
 const HALF = 660;
-const RATE_WIDTH = 560;
+const RATE_WIDTH = 600;
 const RATE_SLANT = 90;
 
 const PILL_WIDTH = 460;
