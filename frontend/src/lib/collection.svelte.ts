@@ -73,3 +73,14 @@ export function errorOf(error: unknown): string | null {
 	const response = (error as { response?: { errors?: { message: string }[] } }).response;
 	return response?.errors?.[0]?.message ?? null;
 }
+
+const UNPROCESSABLE = 422;
+
+/**
+ * Whether the API could make nothing of what it was sent, where trying again is no use.
+ *
+ * Asked of the status: these refusals carry a bare message and no list of errors, so
+ * `errorOf` finds nothing in them and the reader was told to try again.
+ */
+export const couldNotBeRead = (error: unknown): boolean =>
+	(error as { status?: number } | null)?.status === UNPROCESSABLE;

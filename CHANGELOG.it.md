@@ -12,6 +12,16 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [2.6.3] - 2026-12-28
+
+### Corretto
+
+- **Controlla una lista, dal telefono, mostra subito i pulsanti.** Il riquadro dove si incolla
+  riempiva lo schermo e nascondeva sia *Controlla* sia *Prova con la lista di un vincitore*: ora è
+  più corto e si vedono senza scorrere.
+- **Se una lista non si riesce a leggere, la pagina lo dice.** Prima invitava a riprovare, che non
+  serviva a niente. Lo stesso vale per il file di Karabast in *Prepara un torneo*.
+
 ## [2.6.2] - 2026-12-28
 
 ### Cambiato

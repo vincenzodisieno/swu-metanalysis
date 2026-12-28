@@ -6,6 +6,16 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.6.3] - 2026-12-28
+
+### Fixed
+
+- **Check a list shows its buttons straight away on a phone.** The box you paste into filled the
+  screen and hid both *Check it* and *Try a winner’s list*: it is shorter now, and you see them
+  without scrolling.
+- **When a list cannot be read, the page says so.** It used to ask you to try again, which was no
+  help. The same goes for the Karabast file in *Prepare for an event*.
+
 ## [2.6.2] - 2026-12-28
 
 ### Changed

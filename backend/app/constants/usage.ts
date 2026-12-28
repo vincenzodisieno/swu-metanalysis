@@ -7,6 +7,8 @@ export const USAGE_EVENTS = [
   'search_empty',
   'export',
   'deck_check',
+  /** A pasted list nobody could read. Only that it happened: the list stays with the reader. */
+  'deck_unreadable',
   'explore',
   'year_shared',
   'mission_shown',

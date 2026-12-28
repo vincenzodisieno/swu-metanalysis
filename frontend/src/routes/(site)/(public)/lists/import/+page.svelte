@@ -13,7 +13,7 @@
 	import { copyText, deckText } from '$lib/deck-export';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
 	import { toastState } from '$lib/toast.svelte';
-	import { errorOf } from '$lib/collection.svelte';
+	import { couldNotBeRead, errorOf } from '$lib/collection.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import CoverageNote from '$lib/components/common/CoverageNote.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
@@ -102,7 +102,9 @@
 		if (error) {
 			analysis = null;
 			editing = true;
-			failure = errorOf(error) ? m.import_unreadable() : m.common_error_generic();
+			const unreadable = couldNotBeRead(error);
+			failure = unreadable ? m.import_unreadable() : m.common_error_generic();
+			if (unreadable) track('deck_unreadable');
 			return;
 		}
 		analysis = result.data;
@@ -203,16 +205,21 @@
 				submit();
 			}}
 		>
+			<!-- Six rows on a phone: with twelve the buttons were below the first screen, and people
+				 left without finding them. -->
 			<label class="flex flex-col gap-1.5">
 				<span class="text-sm font-medium">{m.import_paste_label()}</span>
 				<textarea
 					bind:value={source}
-					rows="12"
-					class="w-full rounded-lg border border-input bg-card p-3 font-mono text-base leading-relaxed outline-none focus:border-ring sm:text-sm"
+					rows="6"
+					aria-describedby="list-formats"
+					class="w-full rounded-lg border border-input bg-card p-3 font-mono text-base leading-relaxed outline-none focus:border-ring sm:h-75 sm:text-sm"
 					placeholder={m.import_placeholder()}
 					spellcheck="false"></textarea>
-				<span class="text-sm text-muted-foreground">{m.import_formats()}</span>
 			</label>
+			{#if failure}
+				<p role="alert" class="text-sm text-destructive">{failure}</p>
+			{/if}
 			<div class="flex flex-wrap items-center gap-2">
 				<Button type="submit" disabled={analyzing || !source.trim()}>
 					{analyzing ? m.common_loading() : m.import_analyze()}
@@ -221,10 +228,8 @@
 					<FlaskConical class="size-4" aria-hidden="true" />
 					{m.import_example()}
 				</Button>
-				{#if failure}
-					<span class="text-sm text-destructive">{failure}</span>
-				{/if}
 			</div>
+			<p id="list-formats" class="text-sm text-muted-foreground">{m.import_formats()}</p>
 		</form>
 	{:else}
 		<div class="flex flex-wrap items-end gap-2">

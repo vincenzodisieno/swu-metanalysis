@@ -18,7 +18,9 @@ const handleParaglide: Handle = ({ event, resolve }) =>
 export const handle: Handle = handleParaglide;
 
 export const handleError: HandleServerError = ({ error, event, status, message }) => {
-	if (status !== 404) {
+	// Below 500 it is the request that was wrong, not the page: an address that does not exist,
+	// or a robot posting a form to a site that has none.
+	if (status >= 500) {
 		console.error(error);
 		void reportRenderError(error, event);
 	}

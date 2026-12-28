@@ -4,7 +4,7 @@
 	import { untrack } from 'svelte';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
-	import { errorOf } from '$lib/collection.svelte';
+	import { couldNotBeRead } from '$lib/collection.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import DeckName from '$lib/components/common/DeckName.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
@@ -78,7 +78,7 @@
 		loading = false;
 		if (error) {
 			report = null;
-			failure = errorOf(error) ? m.practice_unreadable() : m.common_error_generic();
+			failure = couldNotBeRead(error) ? m.practice_unreadable() : m.common_error_generic();
 			return;
 		}
 		failure = null;
