@@ -9,7 +9,7 @@
 	import type { ExportDeck } from '$lib/deck-export';
 	import type { Registry } from '$api-registry/schema';
 	import type { Band } from '$shared/meta';
-	import { decimal, percent } from '$lib/figures';
+	import { decimal, percent, place } from '$lib/figures';
 
 	type Analysis = Registry['decks.decks.analyze']['types']['response']['data'];
 	type Verdict = NonNullable<Analysis['verdict']>;
@@ -139,7 +139,7 @@
 			)}
 			{@render figure(
 				m.verdict_figure_rank(),
-				`${verdict.deck.rank}°`,
+				place(verdict.deck.rank),
 				m.verdict_figure_rank_detail({
 					share: decimal(verdict.deck.recentPercentage),
 					total: verdict.deck.fieldSize

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$lib/paths';
 	import { m } from '$lib/paraglide/messages';
+	import { place } from '$lib/figures';
 	import { formatDate } from '$lib/utils';
 	import type { Registry } from '$api-registry/schema';
 
@@ -19,8 +20,8 @@
 				href={resolve('/(site)/(public)/entries/[id]', { id: String(list.entryId) })}
 				class="flex items-center gap-3 px-3 py-2 hover:bg-accent/40"
 			>
-				<span class="w-10 shrink-0 font-display text-lg font-semibold tabular-nums">
-					{list.rank ? `${list.rank}°` : '—'}
+				<span class="w-12 shrink-0 font-display text-lg font-semibold tabular-nums">
+					{place(list.rank)}
 				</span>
 				<span class="min-w-0 flex-1 leading-tight">
 					<span class="block truncate text-sm font-medium">{list.playerName}</span>

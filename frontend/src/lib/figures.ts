@@ -30,6 +30,16 @@ export function decimal(value: number, digits = 1): string {
 	return decimalFormat(getLocale(), digits).format(value);
 }
 
+/** A finishing position: "3°" to an Italian reader and "3rd" to an English one. */
+export function place(rank: number | Missing): string {
+	if (!rank) return NO_FIGURE;
+	if (getLocale() === 'it') return `${rank}°`;
+	return `${rank}${ENGLISH_ENDINGS[englishOrdinals.select(rank)]}`;
+}
+
+const englishOrdinals = new Intl.PluralRules('en', { type: 'ordinal' });
+const ENGLISH_ENDINGS: Record<string, string> = { one: 'st', two: 'nd', few: 'rd', other: 'th' };
+
 export function money(price: { amount: number; currency: string }, digits = 2): string {
 	return new Intl.NumberFormat(getLocale(), {
 		style: 'currency',

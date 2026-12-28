@@ -33,7 +33,7 @@
 	import { SIGNATURE_LIFT, SIGNATURE_MIN_INCLUSION } from '$shared/meta';
 	import type { ArchetypeExtra } from './+page.server';
 	import type { PageProps } from './$types';
-	import { percent } from '$lib/figures';
+	import { percent, place } from '$lib/figures';
 
 	let { data }: PageProps = $props();
 
@@ -300,8 +300,8 @@
 					class="flex items-center gap-3 px-3 py-2 hover:bg-accent/40"
 					href={resolve('/(site)/(public)/entries/[id]', { id: String(entry.id) })}
 				>
-					<span class="w-9 shrink-0 font-display text-lg font-semibold tabular-nums">
-						{entry.rank ? `${entry.rank}°` : '—'}
+					<span class="w-12 shrink-0 font-display text-lg font-semibold tabular-nums">
+						{place(entry.rank)}
 					</span>
 					<span class="min-w-0 flex-1">
 						<span class="block truncate font-medium">{entry.playerName}</span>
