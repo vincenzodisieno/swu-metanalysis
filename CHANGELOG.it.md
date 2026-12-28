@@ -12,6 +12,14 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [2.6.1] - 2026-12-28
+
+### Corretto
+
+- **Controlla una lista dice quali pilastri ti mancano**, non solo quanti: sotto i numeri trovi il
+  nome di ogni carta, quante liste dell'archetipo la giocano e in quante copie di solito. Ce l'ha
+  fatto notare chi il sito lo usa: continuate a scriverci.
+
 ## [2.6.0] - 2026-12-28
 
 ### Aggiunto

@@ -665,6 +665,9 @@ I primi due parlano **dell'archetipo**, non della tua lista: due liste dello ste
 possono essere molto diverse. Gli altri due dicono quanto quei risultati parlano anche di
 te. Se ti mancano molti pilastri il giudizio lo dice e va preso con cautela.
 
+Subito sotto i numeri ci sono **i pilastri che ti mancano**, uno per uno: il nome della carta,
+quante liste la giocano e in quante copie di solito. Se li hai tutti, questa parte non compare.
+
 Sotto trovi:
 
 - **Chi ti troverai davanti**: i mazzi più giocati e la probabilità di batterli;

@@ -6,6 +6,14 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.6.1] - 2026-12-28
+
+### Fixed
+
+- **Check a list tells you which pillars you are missing**, not just how many: under the figures you
+  find the name of each card, how many of the archetype's lists run it and in how many copies, usually.
+  A reader pointed it out: keep writing to us.
+
 ## [2.6.0] - 2026-12-28
 
 ### Added

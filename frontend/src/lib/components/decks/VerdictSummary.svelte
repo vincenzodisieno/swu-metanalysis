@@ -6,6 +6,7 @@
 	import { BAND_CLASS, formatInterval } from '$lib/bands';
 	import CardImage from '$lib/components/common/CardImage.svelte';
 	import DeckExportBar from '$lib/components/decks/DeckExportBar.svelte';
+	import MissingPillars from '$lib/components/decks/MissingPillars.svelte';
 	import type { ExportDeck } from '$lib/deck-export';
 	import type { Registry } from '$api-registry/schema';
 	import type { Band } from '$shared/meta';
@@ -164,6 +165,9 @@
 						})
 			)}
 		</dl>
+		{#if analysis.missingPillars.length > 0}
+			<MissingPillars pillars={analysis.missingPillars} />
+		{/if}
 	{/if}
 
 	<DeckExportBar swudb={analysis.swudb} deck={exportDeck} {name} />
