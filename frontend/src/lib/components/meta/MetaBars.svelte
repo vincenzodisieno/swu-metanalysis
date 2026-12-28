@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot } from '$lib/aspects';
+	import { deckColour } from '$lib/leader-colours';
 	import { intervalClass } from '$lib/bands';
 	import DeckName from '$lib/components/common/DeckName.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
@@ -93,7 +94,7 @@
 							<span class="flex min-w-0 flex-1 items-center gap-2.5">
 								<span class="block h-2 w-full overflow-hidden rounded-full bg-muted sm:h-2.5">
 									<span
-										class="block h-full rounded-full {aspectDot(deck.aspect)}"
+										class="block h-full rounded-full {aspectDot(deckColour(deck))}"
 										style="width: {width(shareOf(deck))}"
 									></span>
 								</span>

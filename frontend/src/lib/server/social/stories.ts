@@ -9,7 +9,6 @@ import {
 	type StoryWeekendSlide
 } from '$shared/social';
 import {
-	aspectColours,
 	box,
 	column,
 	CONTENT_WIDTH,
@@ -33,6 +32,7 @@ import {
 	type Site
 } from './drawing';
 import { decklist, namesOf, rareLegend } from './lists';
+import { baseName, deckColours, deckFigure, shortName } from './decks';
 import { cardPicture, leaderPicture } from './pictures';
 
 /** Who won an event and with what: the whole list under the name, where there is one. */
@@ -41,7 +41,7 @@ export function championStory(slide: StoryChampionSlide, site: Site): Promise<Dr
 }
 
 async function championWithList(slide: StoryChampionSlide, site: Site): Promise<Drawing> {
-	const { ground, ink } = aspectColours(slide.deck.aspect);
+	const { ground, ink } = await deckColours(slide.deck);
 	const facts = [
 		namesOf(slide),
 		...slide.figures.map(({ value, label }) => (label === 'players' ? `${value} players` : value))
@@ -76,8 +76,7 @@ async function championWithList(slide: StoryChampionSlide, site: Site): Promise<
 }
 
 async function championAlone(slide: StoryChampionSlide, site: Site): Promise<Drawing> {
-	const { ground, ink } = aspectColours(slide.deck.aspect);
-	const deck = { value: (slide.deck.leader ?? '').split(',')[0], label: slide.deck.base ?? '' };
+	const { ground, ink } = await deckColours(slide.deck);
 	return storyPage(
 		ground,
 		ink,
@@ -89,7 +88,11 @@ async function championAlone(slide: StoryChampionSlide, site: Site): Promise<Dra
 			{ flexDirection: 'column', width: CONTENT_WIDTH, gap: 16 },
 			display(fitted(slide.player, CONTENT_WIDTH, 160, 64), slide.player),
 			plain(44, slide.feat),
-			box({ gap: 56, marginTop: 24 }, ...[deck, ...slide.figures].map((entry) => figure(entry, 62)))
+			box(
+				{ gap: 56, marginTop: 24 },
+				deckFigure(slide.deck, 62, ink),
+				...slide.figures.map((entry) => figure(entry, 62))
+			)
 		),
 		storySignature(site, ink, ground)
 	);
@@ -145,7 +148,7 @@ export async function duelStory(slide: StoryDuelSlide, site: Site): Promise<Draw
 				lowerArtHeight
 			)
 		),
-		sideAbove(above, slide.rates[0]),
+		await sideAbove(above, slide.rates[0]),
 		placed(
 			0,
 			DUEL_MIDDLE,
@@ -156,7 +159,7 @@ export async function duelStory(slide: StoryDuelSlide, site: Site): Promise<Draw
 				plain(32, slide.note, { color: DARK.muted })
 			)
 		),
-		sideBelow(below, slide.rates[1], middleEnd),
+		await sideBelow(below, slide.rates[1], middleEnd),
 		// On a ground of its own: what is under it is a picture.
 		placed(0, STORY_BOTTOM - LOGO_ROOM, {
 			width: signatureWidth(site) + 24,
@@ -192,13 +195,13 @@ const sideBelow = (deck: SocialDeck, rate: string, top: number) =>
 	});
 
 /** A deck's name and its share of the matches, on its colour, between its leader and the question. */
-function side(
+async function side(
 	deck: SocialDeck,
 	rate: string,
 	top: number,
 	shape: { clipPath: string; paddingTop?: number; paddingBottom?: number }
-): Drawing {
-	const { ground, ink } = aspectColours(deck.aspect);
+): Promise<Drawing> {
+	const { ground, ink } = await deckColours(deck);
 	return placed(
 		0,
 		top,
@@ -216,7 +219,7 @@ function side(
 		column(
 			{ gap: 4 },
 			display(fitted(shortName(deck), SIDE_TEXT, 72, 40), shortName(deck)),
-			plain(34, deck.base ?? '')
+			baseName(deck, 34, ink)
 		)
 	);
 }
@@ -258,7 +261,7 @@ export async function cardStory(slide: StoryCardSlide, site: Site): Promise<Draw
 
 /** One figure, or one name, under the leader it is about. */
 export async function factStory(slide: StoryFactSlide, site: Site): Promise<Drawing> {
-	const { ground, ink } = aspectColours(slide.deck.aspect);
+	const { ground, ink } = await deckColours(slide.deck);
 	return storyPage(
 		ground,
 		ink,
@@ -292,8 +295,6 @@ const slantedPanel = (top: number, height: number, ground: string) =>
 		backgroundColor: ground,
 		clipPath: corners([0, SLANT], [SOCIAL_WIDTH, 0], [SOCIAL_WIDTH, height], [0, height])
 	});
-
-const shortName = (deck: SocialDeck) => (deck.leader ?? '').split(',')[0];
 
 const SLANT = 80;
 /** What the site's name takes at the bottom, with some air above it. */

@@ -2,7 +2,6 @@
 	import { m } from '$lib/paraglide/messages';
 	import { resolve } from '$lib/paths';
 	import { leaderParts } from '$lib/archetype';
-	import { aspectDot } from '$lib/aspects';
 	import { matchesSearch } from '$lib/search';
 	import Button from '$lib/components/common/Button.svelte';
 	import DeckName from '$lib/components/common/DeckName.svelte';
@@ -82,17 +81,12 @@
 				{#if entry.leader !== 'Unknown'}
 					<a
 						href={resolve('/(site)/(public)/entries/[id]', { id: String(entry.id) })}
-						class="flex min-w-0 items-center gap-1 text-xs text-muted-foreground hover:underline {mirrored
-							? 'flex-row-reverse'
-							: ''}"
+						class="truncate text-xs text-muted-foreground hover:underline"
 						title="{entry.leader} · {entry.base}"
 					>
-						<span class="size-1.5 shrink-0 rounded-full {aspectDot(entry.aspect)}"></span>
-						<span class="truncate">
-							{leaderParts(entry.leader).character}<span class="max-sm:hidden">
-								· {entry.base}</span
-							>
-						</span>
+						{leaderParts(entry.leader).character}<span class="max-sm:hidden"
+							>&nbsp;· {entry.base}</span
+						>
 					</a>
 				{/if}
 			</span>

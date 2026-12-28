@@ -7,6 +7,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import { m } from '$lib/paraglide/messages';
 	import { aspectDot } from '$lib/aspects';
+	import { deckColour } from '$lib/leader-colours';
 	import { leaderParts } from '$lib/archetype';
 	import { deckId } from '$lib/deck-options';
 	import { facetsState } from '$lib/facets.svelte';
@@ -97,7 +98,7 @@
 		<!-- The whole room in one line: each deck as wide as its share. -->
 		<div class="flex h-3 gap-px overflow-hidden rounded-full bg-muted" aria-hidden="true">
 			{#each named as deck (keyOf(deck))}
-				<span class="h-full {aspectDot(deck.aspect)}" style="width: {deck.weight}%"></span>
+				<span class="h-full {aspectDot(deckColour(deck))}" style="width: {deck.weight}%"></span>
 			{/each}
 		</div>
 		<button

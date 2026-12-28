@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { aspectDot } from '$lib/aspects';
 	import { archetypePath } from '$lib/archetype';
 	import { m } from '$lib/paraglide/messages';
 	import DeckName from '$lib/components/common/DeckName.svelte';
@@ -91,9 +90,9 @@
 						aria-hidden="true"
 					>
 						<!-- Where the deck stood a week ago, kept faint so the move reads against the
-							 size of the deck. -->
+							 size of the deck, and grey because green and red are the move here. -->
 						<span
-							class="absolute inset-y-0 left-0 rounded-full {aspectDot(row.aspect)} opacity-35"
+							class="absolute inset-y-0 left-0 rounded-full bg-muted-foreground/35"
 							style="width: {along(arrived ? now : before)}"
 						></span>
 						<!-- A deck nobody registered last week did not move from zero: painting its

@@ -41,6 +41,7 @@ import {
 import {
   isMainSet,
   borrowedByExpansionSql,
+  coloursOf,
   catalogGroupSql,
   cardSectionSql,
   cardTierSql,
@@ -57,6 +58,7 @@ import {
   isYearPromoSet,
   CATALOG_GROUP_NAMES,
   SET_IN_ORDER,
+  type Aspect,
 } from '#constants/star_wars'
 
 /** swudb.com's own JSON endpoints, the ones its set and card pages call. */
@@ -364,6 +366,8 @@ export type CardArtEntry = {
   b: string | null
   /** Leader, Base, Unit, Event, Upgrade. */
   t: string
+  /** A leader's colours, under its full name only: see coloursOf. */
+  c?: Aspect[]
 }
 
 /**
@@ -1764,7 +1768,7 @@ export default class CardManager extends ReadManager<typeof Card> {
     const trx = transactionService.getTransaction()
     const cards = await Card.query({ client: trx })
       .where('mainSet', true)
-      .select('id', 'set', 'number', 'key', 'nameKey', 'type', 'frontArt', 'backArt')
+      .select('id', 'set', 'number', 'key', 'nameKey', 'type', 'aspects', 'frontArt', 'backArt')
       // The first printing draws the card, as it answers for it; see resolveNamesWith.
       .orderBy('setSort', 'asc')
       .orderBy('id', 'asc')
@@ -1807,7 +1811,9 @@ export default class CardManager extends ReadManager<typeof Card> {
         if (!key || seen.has(dedupe)) continue
         if (key === card.nameKey && (cardsPerName.get(dedupe)?.size ?? 0) > 1) continue
         seen.add(dedupe)
-        entries.push({ k: key, f: card.frontArt, b: card.backArt, t: card.type })
+        const entry: CardArtEntry = { k: key, f: card.frontArt, b: card.backArt, t: card.type }
+        if (card.type === 'Leader' && key === card.key) entry.c = coloursOf(card.aspects)
+        entries.push(entry)
       }
     }
 

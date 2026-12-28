@@ -2,7 +2,6 @@
 	import { m } from '$lib/paraglide/messages';
 	import { resolve } from '$lib/paths';
 	import { leaderParts } from '$lib/archetype';
-	import { aspectDot } from '$lib/aspects';
 	import DeckName from '$lib/components/common/DeckName.svelte';
 	import type { Entry } from '$lib/deck-comparison';
 
@@ -51,9 +50,8 @@
 					>
 						<span class="truncate text-sm font-medium">{match.opponent.playerName}</span>
 						{#if leader !== 'Unknown'}
-							<span class="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-								<span class="size-1.5 shrink-0 rounded-full {aspectDot(aspect)}"></span>
-								<span class="truncate">{leaderParts(leader).character} · {base}</span>
+							<span class="truncate text-xs text-muted-foreground">
+								{leaderParts(leader).character} · {base}
 							</span>
 						{/if}
 					</a>

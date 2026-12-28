@@ -178,7 +178,8 @@
 		help={[
 			{ label: m.meta_share(), note: m.meta_help_share(), topic: 'share' },
 			{ label: m.home_versus_field(), note: m.meta_help_meta_win(), topic: 'win' },
-			{ label: m.home_help_findings(), note: m.home_help_findings_note(), topic: 'sample' }
+			{ label: m.home_help_findings(), note: m.home_help_findings_note(), topic: 'sample' },
+			{ label: m.deck_help_colours_label(), note: m.deck_help_colours() }
 		]}
 	/>
 

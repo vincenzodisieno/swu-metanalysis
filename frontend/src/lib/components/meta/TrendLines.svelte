@@ -13,8 +13,9 @@
 	import { m } from '$lib/paraglide/messages';
 	import { leaderParts } from '$lib/archetype';
 	import { aspectDot, aspectText } from '$lib/aspects';
+	import { deckColour } from '$lib/leader-colours';
 	import { createScale, dayMonth, linePath, localDate, niceDomain } from '$lib/chart';
-	import CardImage from '$lib/components/common/CardImage.svelte';
+	import LeaderFace from '$lib/components/common/LeaderFace.svelte';
 
 	/**
 	 * A handful of decks on one plot, week by week.
@@ -229,7 +230,7 @@
 			{/if}
 			{#each lines as line (line.id)}
 				<g
-					class="{aspectText(line.aspect)} transition-opacity duration-150"
+					class="{aspectText(deckColour(line))} transition-opacity duration-150"
 					opacity={active && active !== line.id ? 0.18 : 1}
 				>
 					<path
@@ -244,9 +245,9 @@
 						<circle
 							cx={x(pointed.index)}
 							cy={y(line.values[pointed.index]!)}
-							r="4"
+							r="4.5"
 							fill="currentColor"
-							class="stroke-card"
+							class="stroke-card {aspectText(line.aspect)}"
 							stroke-width="2"
 						/>
 					{/if}
@@ -258,10 +259,20 @@
 					y1={end.at}
 					x2={width - face - 4}
 					y2={end.top}
-					class={aspectText(end.line.aspect)}
+					class={aspectText(deckColour(end.line))}
 					stroke="currentColor"
 					stroke-dasharray="2 3"
 					opacity={active && active !== end.line.id ? 0.1 : 0.55}
+				/>
+				<!-- Two decks of one leader are two lines of one colour: the base tells them apart. -->
+				<circle
+					cx={x(end.index)}
+					cy={end.at}
+					r="4.5"
+					fill="currentColor"
+					class="stroke-card {aspectText(end.line.aspect)}"
+					stroke-width="2"
+					opacity={active && active !== end.line.id ? 0.18 : 1}
 				/>
 			{/each}
 		</svg>
@@ -275,15 +286,14 @@
 				style="top: {end.top}px; width: {face}px; height: {face}px"
 				title="{end.line.leader} · {end.line.base}"
 			>
-				<CardImage
-					name={end.line.leader}
-					type="Leader"
-					shape="face"
-					class="size-full rounded-none"
-					alt=""
+				<LeaderFace
+					leader={end.line.leader}
+					base={end.line.base}
+					aspect={end.line.aspect}
+					baseDot
 					preview={false}
+					class="size-full"
 				/>
-				<span class="absolute inset-x-0 bottom-0 h-[3px] {aspectDot(end.line.aspect)}"></span>
 			</span>
 		{/each}
 
@@ -300,9 +310,12 @@
 								? 'font-semibold'
 								: ''}"
 						>
-							<span class="size-1.5 shrink-0 rounded-full {aspectDot(reading.line.aspect)}"></span>
-							<span class="min-w-0 flex-1 truncate font-display">
-								{leaderParts(reading.line.leader).character} · {reading.line.base}
+							<!-- The line it reads first, then the base as everywhere else. -->
+							<span class="h-0.5 w-3 shrink-0 {aspectDot(deckColour(reading.line))}"></span>
+							<span class="flex min-w-0 flex-1 items-center gap-1.5 font-display">
+								<span class="truncate">{leaderParts(reading.line.leader).character}</span>
+								<span class="size-2 shrink-0 rounded-full {aspectDot(reading.line.aspect)}"></span>
+								<span class="truncate">{reading.line.base}</span>
 							</span>
 							{reading.value === null ? m.trend_absent() : format(reading.value)}
 						</li>

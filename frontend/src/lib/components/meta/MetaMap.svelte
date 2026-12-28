@@ -4,7 +4,7 @@
 	import { aspectDot } from '$lib/aspects';
 	import { BAND_LABEL, formatInterval } from '$lib/bands';
 	import { formatCount } from '$lib/utils';
-	import CardImage from '$lib/components/common/CardImage.svelte';
+	import LeaderFace from '$lib/components/common/LeaderFace.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import { decimal, percent } from '$lib/figures';
@@ -276,18 +276,17 @@
 						style="width: {mark.size}px; height: {mark.size}px"
 					>
 						{#if mark.deck.leader}
-							<CardImage
-								name={mark.deck.leader}
-								type="Leader"
-								shape="face"
-								class="size-full cursor-pointer rounded-none"
-								alt=""
+							<LeaderFace
+								leader={mark.deck.leader}
+								base={mark.deck.base}
+								aspect={mark.deck.aspect}
+								baseDot
 								preview={false}
+								class="size-full cursor-pointer rounded-none"
 							/>
 						{:else}
 							<span class="block size-full {aspectDot(mark.deck.aspect)}"></span>
 						{/if}
-						<span class="absolute inset-x-0 bottom-0 h-1 {aspectDot(mark.deck.aspect)}"></span>
 					</span>
 					{#if named.has(mark.deck.label)}
 						<span

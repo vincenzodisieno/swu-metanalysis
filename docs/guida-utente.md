@@ -93,7 +93,12 @@ base è comune, cioè una base generica di aspetto, l'archetipo prende il nome
 dell'aspetto: `Capital City` diventa `Vigilance`. Se è più rara, dà lei il nome:
 `Security Complex`. Le comuni di Legends of the Force e di A Lawless Time aggiungono
 `Force` o `Splash`. Nel sito un archetipo è scritto con il volto del leader, il suo
-nome e, sotto, la base con un pallino del colore dell'aspetto.
+nome e, sotto, la base. I colori sono due: la **riga sotto il volto** è quella del
+**leader** (metà e metà per i pochi leader che ne hanno due), il **pallino** è quello
+della **base**. Dove il nome della base non ci sta, come nella mappa del meta o nel
+tabellone di un torneo, il pallino è nell'angolo del volto. Le barre della quota nella
+Panoramica e nella vista a barre della classifica, e le linee nel tempo, hanno il colore
+del leader.
 
 **Match e partita.** Un *match* è uno scontro fra due giocatori. Una *partita* è un
 singolo gioco dentro quel match: un 2-1 sono tre partite. Dove non è specificato, le
@@ -149,8 +154,8 @@ un mazzo da 50%.
 La soglia del grigio **non è un numero fisso**: si ricava dai dati a schermo, quindi è
 bassa in un set appena uscito e si alza da sola dopo qualche mese di tornei.
 
-I colori degli aspetti (blu, verde, rosso, giallo) compaiono solo sui mazzi, nel
-pallino della base e nella riga sotto il volto del leader, e non significano mai
+I colori degli aspetti (blu, verde, rosso, giallo) dicono solo di che colore è una carta:
+sui mazzi la riga sotto il volto è il leader e il pallino è la base. Non significano mai
 "bene" o "male".
 
 ### Come leggere il Taglio

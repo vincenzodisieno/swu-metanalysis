@@ -1280,6 +1280,8 @@
 	"meta_help_win": "How often it wins against whoever it met, pulled towards the field's average when matches are few. Hover to see the raw one.",
 	"meta_help_meta_win": "How often it would win against the whole field, each opponent at its own weight. Above Win %, the deck beats precisely the decks that matter. The line is where the true value may fall, the mark in the middle is 50%.",
 	"meta_help_conversion": "How many times the expected rate the deck makes the event's first cut, be it the top cut or day 2. 1× is any deck, 2× is twice that.",
+	"deck_help_colours_label": "The colours of a deck",
+	"deck_help_colours": "The bar under the face is the leader’s colour, the dot is the base’s. Where the base is not named, its dot is in the corner of the face.",
 	"meta_help_colours_label": "The colours",
 	"meta_help_colours": "Green: above 50% even at worst. Red: below it even at best. Plain: cannot be told. Grey: too few matches.",
 	"matchups_corner": "Row deck against",

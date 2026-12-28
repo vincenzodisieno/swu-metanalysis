@@ -2,6 +2,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { archetypePath } from '$lib/archetype';
 	import { aspectDot } from '$lib/aspects';
+	import { deckColour } from '$lib/leader-colours';
 	import { intervalClass } from '$lib/bands';
 	import DeckName from '$lib/components/common/DeckName.svelte';
 	import Meter from '$lib/components/common/Meter.svelte';
@@ -54,7 +55,7 @@
 						<Meter
 							value={deck.metaRelevance}
 							{peak}
-							barClass={aspectDot(deck.aspect)}
+							barClass={aspectDot(deckColour(deck))}
 							class="hidden flex-1 sm:block"
 						/>
 						<span class="flex items-center gap-1 font-semibold tabular-nums">

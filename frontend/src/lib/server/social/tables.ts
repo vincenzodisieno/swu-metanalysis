@@ -6,7 +6,6 @@ import {
 	type RowsSlide
 } from '$shared/social';
 import {
-	aspectColours,
 	box,
 	column,
 	CONTENT_WIDTH,
@@ -25,7 +24,8 @@ import {
 	type Drawing,
 	type Site
 } from './drawing';
-import { cardPicture, leaderPicture } from './pictures';
+import { deckFace } from './decks';
+import { cardPicture } from './pictures';
 
 export async function rowsPage(slide: RowsSlide, site: Site): Promise<Drawing> {
 	const room = SOCIAL_HEIGHT - ROWS_TOP - ROWS_BOTTOM;
@@ -60,26 +60,10 @@ async function rowOf(row: RowsSlide['rows'][number], height: number): Promise<Dr
 	const faceWidth = Math.min(WIDEST_FACE, height * FACE_RATIO);
 	const figureWidth = figureWidthFor(row.figures.length);
 	const textWidth = CONTENT_WIDTH - faceWidth - 24 - row.figures.length * figureWidth;
-	const face = await leaderPicture(row.deck, faceWidth, height);
+	const face = await deckFace(row.deck, faceWidth, height);
 	return box(
 		{ height, alignItems: 'center' },
-		// The aspect runs under the leader's face, as it does beside every deck of the site.
-		column(
-			{
-				width: faceWidth,
-				height,
-				borderRadius: 12,
-				overflow: 'hidden',
-				position: 'relative',
-				backgroundColor: DARK.raised
-			},
-			picture(face, faceWidth, height),
-			placed(0, height - 9, {
-				width: faceWidth,
-				height: 9,
-				backgroundColor: aspectColours(row.deck.aspect).ground
-			})
-		),
+		face,
 		column(
 			{ width: textWidth, marginLeft: 24, gap: 2 },
 			display(fitted(row.name, textWidth, 48 * scale, 30), row.name, { lineHeight: 1.1 }),

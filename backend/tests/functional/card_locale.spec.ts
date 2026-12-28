@@ -71,6 +71,33 @@ test.group('Card language', () => {
     assert.equal(artFor(italian.body()), 'https://example.org/it-front.png')
   })
 
+  test('a leader carries its colours, two where it prints two and none where it has none', async ({
+    client,
+    assert,
+  }) => {
+    const leaders = {
+      one: ['Heroism', 'Cunning'],
+      two: ['Vigilance', 'Aggression'],
+      none: ['Villainy'],
+    }
+    const keys: Record<string, string> = {}
+    for (const [name, aspects] of Object.entries(leaders)) {
+      const leader = await card(`Leader ${name}`, `Coloured ${seq}`)
+      await leader.merge({ type: 'Leader', aspects }).save()
+      keys[name] = leader.key
+    }
+    const unit = await card('Jawa', `Colourless ${seq}`)
+
+    const response = await client.get('/api/v1/cards/art')
+    const coloursOf = (key: string) =>
+      response.body().data.find((entry: { k: string }) => entry.k === key)?.c
+
+    assert.deepEqual(coloursOf(keys.one), ['Cunning'])
+    assert.deepEqual(coloursOf(keys.two), ['Vigilance', 'Aggression'])
+    assert.deepEqual(coloursOf(keys.none), [])
+    assert.isUndefined(coloursOf(unit.key))
+  })
+
   test('the type stays English, because the client looks cards up by it', async ({
     client,
     assert,

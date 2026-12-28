@@ -8,7 +8,6 @@ import {
 	type ListSlide
 } from '$shared/social';
 import {
-	aspectColours,
 	box,
 	column,
 	CONTENT_WIDTH,
@@ -27,11 +26,12 @@ import {
 	type Drawing,
 	type Site
 } from './drawing';
+import { deckColours } from './decks';
 import { cardStrip, leaderPicture } from './pictures';
 
 /** A whole decklist on one picture, to be saved and copied from at the table. */
 export async function listPage(slide: ListSlide, site: Site): Promise<Drawing> {
-	const { ground, ink } = aspectColours(slide.deck.aspect);
+	const { ground, ink } = await deckColours(slide.deck);
 	const headArt = SOCIAL_WIDTH - LIST_NAME + LIST_SLANT;
 	const nameWidth = LIST_NAME - LIST_SLANT - MARGIN;
 	const feat = slide.record ? `${slide.feat} (${slide.record})` : slide.feat;

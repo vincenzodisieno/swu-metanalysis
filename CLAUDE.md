@@ -524,7 +524,13 @@ What every data page is made of, so that a new one looks like the others:
   what a sticky table header must offset by. `inline` is for two scopes side by side
   (`/meta/compare`) and publishes nothing.
 - `Select`, `Segmented` and `Popover` for the choices above a table; no tab strips.
-- `DeckName` for an archetype anywhere: the leader's face with its aspect bar, the name,
+- A deck has two colours, each with one mark everywhere: **the bar under the face, a length and
+  a line are the leader's, the dot is the base's** (`$lib/leader-colours.ts`, `LeaderFace`; on the
+  server's pictures `social/decks.ts`). While both wore the base's, a week of blue bases painted
+  every deck blue. The API says the base's only (`aspect`); the leaders' come with the card index
+  through the root layout, so a new answer needs nothing. A face without the base's name beside it
+  takes `baseDot`, or two decks of one leader look the same.
+- `DeckName` for an archetype anywhere: the leader's face over their bar, the name,
   the base. Sections are an `h2` and one bordered list; no cards inside cards.
 - `$lib/figures.ts` for every number: `percent`, `signed`, `decimal`, `money`, next to
   `formatCount`. Never `toFixed` in a page: it writes a point, which groups thousands in

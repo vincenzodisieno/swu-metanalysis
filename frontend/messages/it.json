@@ -1280,6 +1280,8 @@
 	"meta_help_win": "Quanto vince contro chi ha incontrato, avvicinata alla media del campo quando i match sono pochi. Passaci sopra per vedere quella grezza.",
 	"meta_help_meta_win": "Quanto vincerebbe contro il campo intero, dando a ogni avversario il suo peso. Se è più alta di Vittorie %, il mazzo batte proprio i mazzi che contano. La linea è l'intervallo in cui può cadere il valore vero, il segno al centro è il 50%.",
 	"meta_help_conversion": "Quante volte l'atteso il mazzo passa il primo taglio del torneo, che sia la top cut o il day 2. 1× è come un mazzo qualsiasi, 2× il doppio.",
+	"deck_help_colours_label": "I colori di un mazzo",
+	"deck_help_colours": "La riga sotto il volto è del colore del leader, il pallino è quello della base. Dove la base non è scritta, il suo pallino è nell’angolo del volto.",
 	"meta_help_colours_label": "I colori",
 	"meta_help_colours": "Verde: sopra il 50% anche nell'ipotesi peggiore. Rosso: sotto anche nella migliore. Bianco o nero: non si può dire. Grigio: troppi pochi match.",
 	"matchups_corner": "Mazzo in riga contro",

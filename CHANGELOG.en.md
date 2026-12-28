@@ -6,6 +6,15 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.6.2] - 2026-12-28
+
+### Changed
+
+- **Every deck shows two colours, not one.** The bar under the face is now the leader's colour and the
+  dot is still the base's: before, both were the base's, and with so many blue bases every deck looked
+  the same. It holds everywhere, down to the bars of the standings, the lines over time, the meta map
+  and the pictures to share. The idea came from a reader.
+
 ## [2.6.1] - 2026-12-28
 
 ### Fixed

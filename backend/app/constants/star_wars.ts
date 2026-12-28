@@ -37,6 +37,14 @@ export function baseColor(aspect: string | null | undefined): BaseColor {
 }
 
 /**
+ * The colours of a card, in the order it prints them. Heroism and Villainy are not among
+ * them: a leader who has only those has no colour, one with two aspects may have two.
+ */
+export function coloursOf(aspects: string[]): Aspect[] {
+  return aspects.filter((aspect): aspect is Aspect => ASPECTS.includes(aspect as Aspect))
+}
+
+/**
  * Sets whose common bases are a variant (Force, splash) of the plain aspect base,
  * kept as separate archetypes. The catalog has no field for it, but it holds set-wide.
  */

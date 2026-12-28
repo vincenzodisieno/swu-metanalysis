@@ -4,7 +4,7 @@
 	import { archetypePath, leaderParts } from '$lib/archetype';
 	import { aspectDot } from '$lib/aspects';
 	import { BAND_CLASS, formatInterval } from '$lib/bands';
-	import CardImage from '$lib/components/common/CardImage.svelte';
+	import LeaderFace from '$lib/components/common/LeaderFace.svelte';
 	import DeckExportBar from '$lib/components/decks/DeckExportBar.svelte';
 	import MissingPillars from '$lib/components/decks/MissingPillars.svelte';
 	import type { ExportDeck } from '$lib/deck-export';
@@ -75,16 +75,13 @@
 <section class="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
 	<div class="flex items-start gap-4">
 		{#if leader}
-			<span class="relative w-24 shrink-0 overflow-hidden rounded-lg sm:w-36">
-				<CardImage
-					name={leader}
-					type="Leader"
-					shape="scene"
-					class="aspect-[3/2] w-full rounded-none"
-					alt=""
-				/>
-				<span class="absolute inset-x-0 bottom-0 h-1 {aspectDot(aspect)}"></span>
-			</span>
+			<LeaderFace
+				{leader}
+				base={base ?? ''}
+				{aspect}
+				shape="scene"
+				class="aspect-[3/2] w-24 rounded-lg sm:w-36"
+			/>
 		{/if}
 		<div class="flex min-w-0 flex-col gap-1">
 			<p class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">

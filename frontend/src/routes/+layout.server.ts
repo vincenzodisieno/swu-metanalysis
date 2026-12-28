@@ -1,5 +1,6 @@
 import { m } from '$lib/paraglide/messages';
 import { apiGet, isSignedIn } from '$lib/server/api';
+import { leaderColours } from '$lib/server/art';
 import { organization, website } from '$lib/server/structured-data';
 import type { Registry } from '$api-registry/schema';
 import type { LayoutServerLoad } from './$types';
@@ -33,10 +34,14 @@ export const load: LayoutServerLoad = async ({ request, cookies, fetch, url }) =
 		website(url.origin, m.app_name(), m.seo_default_description())
 	];
 
+	const colours = await leaderColours();
+
 	// Not "no cookie at all": everybody carries the language one from the second page
 	// on, and asking for it put a round trip that can only answer 401 in front of
 	// every page of every anonymous reader.
-	if (!isSignedIn(cookies)) return { user: null, permissions: [], siteJsonLd };
+	if (!isSignedIn(cookies)) {
+		return { user: null, permissions: [], siteJsonLd, leaderColours: colours };
+	}
 
 	// Null when the API is down too: the public pages then say so themselves, where
 	// an error thrown here takes the whole site with it.
@@ -48,6 +53,7 @@ export const load: LayoutServerLoad = async ({ request, cookies, fetch, url }) =
 	return {
 		user: profile?.user ?? null,
 		permissions: profile?.permissions ?? [],
-		siteJsonLd
+		siteJsonLd,
+		leaderColours: colours
 	};
 };

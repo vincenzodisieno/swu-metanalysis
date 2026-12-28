@@ -8,11 +8,11 @@ import {
 	type WinnerSlide
 } from '$shared/social';
 import {
-	aspectColours,
 	box,
 	column,
 	CONTENT_WIDTH,
 	corners,
+	DARK,
 	DEEP,
 	display,
 	emblem,
@@ -27,16 +27,12 @@ import {
 	type Drawing,
 	type Site
 } from './drawing';
+import { baseName, deckColours, deckFigure, shortName } from './decks';
 import { leaderPicture } from './pictures';
 
 /** One champion: the leader above, and below it their name on the colour of the deck. */
 export async function winnerPage(slide: WinnerSlide, site: Site): Promise<Drawing> {
-	const { ground, ink } = aspectColours(slide.deck.aspect);
-	const figures = [
-		{ value: shortName(slide.deck), label: slide.deck.base ?? '' },
-		...slide.figures
-	];
-
+	const { ground, ink } = await deckColours(slide.deck);
 	return page(
 		ground,
 		ink,
@@ -63,7 +59,11 @@ export async function winnerPage(slide: WinnerSlide, site: Site): Promise<Drawin
 			{ flexDirection: 'column', width: CONTENT_WIDTH, gap: 14 },
 			display(fitted(slide.player, CONTENT_WIDTH, 146, 60), slide.player),
 			plain(42, slide.feat),
-			box({ gap: 64, marginTop: 26 }, ...figures.map((entry) => figure(entry, 66)))
+			box(
+				{ gap: 64, marginTop: 26 },
+				deckFigure(slide.deck, 66, ink),
+				...slide.figures.map((entry) => figure(entry, 66))
+			)
 		),
 		signature(site, ink, ground)
 	);
@@ -72,8 +72,8 @@ export async function winnerPage(slide: WinnerSlide, site: Site): Promise<Drawin
 /** Two decks, one above the other, each with its share of the matches they played. */
 export async function versusPage(slide: VersusSlide, site: Site): Promise<Drawing> {
 	const [above, below] = slide.decks;
-	const top = aspectColours(above.aspect);
-	const bottom = aspectColours(below.aspect);
+	const top = await deckColours(above);
+	const bottom = await deckColours(below);
 	const artWidth = SOCIAL_WIDTH - RATE_WIDTH + RATE_SLANT;
 	const lowHeight = SOCIAL_HEIGHT - HALF;
 
@@ -93,7 +93,7 @@ export async function versusPage(slide: VersusSlide, site: Site): Promise<Drawin
 				clipPath: corners([RATE_SLANT, 0], [RATE_WIDTH, 0], [RATE_WIDTH, HALF], [0, HALF]),
 				alignItems: 'center'
 			},
-			side(above, slide.rates[0])
+			side(above, slide.rates[0], top.ink)
 		),
 		placed(
 			RATE_WIDTH - RATE_SLANT,
@@ -119,13 +119,19 @@ export async function versusPage(slide: VersusSlide, site: Site): Promise<Drawin
 				),
 				alignItems: 'center'
 			},
-			side(below, slide.rates[1], slide.note)
+			side(below, slide.rates[1], bottom.ink, slide.note)
 		),
+		// Two leaders of one colour would be one deck: the line keeps them two.
+		placed(0, HALF - DIVIDER / 2, {
+			width: SOCIAL_WIDTH,
+			height: DIVIDER,
+			backgroundColor: DARK.ground
+		}),
 		signature(site, bottom.ink, bottom.ground)
 	);
 }
 
-const side = (deck: SocialDeck, rate: string, note?: string) =>
+const side = (deck: SocialDeck, rate: string, ink: string, note?: string) =>
 	column(
 		{ width: RATE_WIDTH - RATE_SLANT - MARGIN - 20, gap: 12 },
 		display(206, rate, { letterSpacing: -4 }),
@@ -133,13 +139,13 @@ const side = (deck: SocialDeck, rate: string, note?: string) =>
 			fitted(shortName(deck), RATE_WIDTH - RATE_SLANT - MARGIN - 30, 62, 40),
 			shortName(deck)
 		),
-		plain(36, deck.base ?? ''),
+		baseName(deck, 36, ink),
 		note ? plain(28, note, { marginTop: 10 }) : null
 	);
 
 /** A deck worth a second look, in one great bar of the logo. */
 export async function spotlightPage(slide: SpotlightSlide, site: Site): Promise<Drawing> {
-	const { ground, ink } = aspectColours(slide.deck.aspect);
+	const { ground, ink } = await deckColours(slide.deck);
 	return page(
 		ground,
 		ink,
@@ -164,7 +170,7 @@ export async function spotlightPage(slide: SpotlightSlide, site: Site): Promise<
 			column(
 				{ gap: 8 },
 				display(fitted(shortName(slide.deck), SPOTLIGHT_TEXT, 76, 44), shortName(slide.deck)),
-				plain(38, slide.deck.base ?? '')
+				baseName(slide.deck, 38, ink)
 			),
 			...slide.figures.map((entry, index) => figure(entry, index === 0 ? 132 : 76))
 		),
@@ -199,8 +205,6 @@ export function closingPage(slide: ClosingSlide, site: Site): Drawing {
 	);
 }
 
-const shortName = (deck: SocialDeck) => (deck.leader ?? '').split(',')[0];
-
 const ART_HEIGHT = 790;
 const PANEL_TOP = 700;
 const PANEL_HEIGHT = SOCIAL_HEIGHT - PANEL_TOP;
@@ -208,6 +212,7 @@ const PANEL_SLANT = 90;
 
 const HALF = 660;
 const RATE_WIDTH = 600;
+const DIVIDER = 14;
 const RATE_SLANT = 90;
 
 const PILL_WIDTH = 460;

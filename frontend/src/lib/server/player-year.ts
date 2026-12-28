@@ -13,7 +13,6 @@ import {
 	DEEP,
 	MARGIN,
 	TEAL,
-	aspectColours,
 	box,
 	column,
 	corners,
@@ -30,12 +29,13 @@ import {
 	type Drawing,
 	type Site
 } from './social/drawing';
+import { deckColours } from './social/decks';
 import { leaderPicture } from './social/pictures';
 import { jpegOf } from './social/render';
 
 /** The picture a player shares: tall, the way Instagram shows it largest. */
 export async function yearPicture(year: PlayerYear, site: Site): Promise<Buffer> {
-	const { ground, ink } = coloursOf(year);
+	const { ground, ink } = await coloursOf(year);
 	const figures = yearFigures(year);
 	const panelTop = figures.length > 3 ? PANEL_TOP : PANEL_TOP + FIGURES_ROW;
 	const artHeight = panelTop + PANEL_SLANT;
@@ -77,7 +77,7 @@ export async function yearPicture(year: PlayerYear, site: Site): Promise<Buffer>
 
 /** The same year lying down, for the chat windows that draw a picture under a link. */
 export async function yearPreview(year: PlayerYear, site: Site): Promise<Buffer> {
-	const { ground, ink } = coloursOf(year);
+	const { ground, ink } = await coloursOf(year);
 	const drawing = box(
 		{
 			position: 'relative',
@@ -153,8 +153,8 @@ async function artOf({ deck }: PlayerYear, width: number, height: number): Promi
 	);
 }
 
-const coloursOf = ({ deck }: PlayerYear) =>
-	deck ? aspectColours(deck.aspect) : { ground: TEAL, ink: '#ffffff' };
+const coloursOf = async ({ deck }: PlayerYear) =>
+	deck ? await deckColours(deck) : { ground: TEAL, ink: '#ffffff' };
 
 const PANEL_TOP = 410;
 const PANEL_SLANT = 100;

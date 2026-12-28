@@ -6,7 +6,6 @@ import {
 	type StripsSlide
 } from '$shared/social';
 import {
-	aspectColours,
 	box,
 	column,
 	CONTENT_WIDTH,
@@ -25,6 +24,7 @@ import {
 	type Drawing,
 	type Site
 } from './drawing';
+import { deckColours } from './decks';
 import { leaderPicture } from './pictures';
 
 /** The logo's rising bars, with a leader in each and its figure on top. */
@@ -71,7 +71,7 @@ async function barOf(
 				height,
 				borderRadius: thickness / 2,
 				overflow: 'hidden',
-				backgroundColor: aspectColours(deck.aspect).ground
+				backgroundColor: (await deckColours(deck)).ground
 			},
 			picture(await leaderPicture(deck, thickness, height), thickness, height, {
 				borderRadius: thickness / 2
@@ -110,7 +110,7 @@ async function stripOf(
 	{ deck, name, detail }: { deck: SocialDeck; name: string; detail: string },
 	height: number
 ): Promise<Drawing> {
-	const { ground, ink } = aspectColours(deck.aspect);
+	const { ground, ink } = await deckColours(deck);
 	const artWidth = SOCIAL_WIDTH - STRIP_NAME + STRIP_SLANT;
 	const textWidth = STRIP_NAME - STRIP_SLANT - MARGIN - 10;
 	return box(

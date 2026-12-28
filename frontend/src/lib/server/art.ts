@@ -3,6 +3,8 @@ import { env } from '$env/dynamic/private';
 import { env as publicEnv } from '$env/dynamic/public';
 import { TURNED_PICTURE } from '$shared/cards';
 import { ANY_TYPE, BY_FILE, publisherUrl, type ArtShape } from '$lib/art';
+import type { LeaderColours } from '$lib/leader-colours';
+import type { Aspect } from '$shared/star_wars';
 
 /** The cut of a card's picture, or null where no card answers to that name. */
 export async function artwork(shape: ArtShape, type: string, key: string): Promise<Buffer | null> {
@@ -102,47 +104,68 @@ const rounded = (left: number, top: number, width: number, height: number): Box 
 
 type Layout = 'leader' | 'base' | 'unit' | 'event';
 
-type IndexEntry = { k: string; f: string; b: string | null; t: string };
-type ArtIndex = { byKey: Map<string, IndexEntry[]>; typeByUrl: Map<string, string> };
+/** Every leader's colours, by card key. Empty while the API is down: a page never waits on it. */
+export async function leaderColours(): Promise<LeaderColours> {
+	try {
+		return (await loadIndex()).leaderColours;
+	} catch {
+		return {};
+	}
+}
 
-let index: Promise<ArtIndex> | null = null;
+type IndexEntry = { k: string; f: string; b: string | null; t: string; c?: Aspect[] };
+type ArtIndex = {
+	byKey: Map<string, IndexEntry[]>;
+	typeByUrl: Map<string, string>;
+	leaderColours: LeaderColours;
+};
+
+let index: ArtIndex | null = null;
 let indexLoadedAt = 0;
+let loading: Promise<ArtIndex> | null = null;
 
 /**
  * Held by this process and asked for again every so often: a card imported this
- * morning has to be drawn this morning, without a request per picture.
+ * morning has to be drawn this morning, without a request per picture. Every page
+ * reads it too, so whoever comes when it is old gets the old one and does not wait.
  */
-function loadIndex(): Promise<ArtIndex> {
-	if (index && Date.now() - indexLoadedAt < INDEX_LIFE_MS) return index;
-	indexLoadedAt = Date.now();
+async function loadIndex(): Promise<ArtIndex> {
+	const isRecent = Date.now() - indexLoadedAt < INDEX_LIFE_MS;
+	if (index && isRecent) return index;
 
-	const next = fetchIndex();
-	const previous = index;
-	index = next.catch((error) => {
-		// The old index still answers for every card it has; the next request retries.
-		indexLoadedAt = 0;
-		if (previous) return previous;
-		index = null;
-		throw error;
-	});
+	loading ??= renewIndex().finally(() => (loading = null));
+	if (!index) return loading;
+
+	// The old index still answers for every card it has; the next request retries.
+	loading.catch(() => undefined);
+	return index;
+}
+
+async function renewIndex(): Promise<ArtIndex> {
+	index = await fetchIndex();
+	indexLoadedAt = Date.now();
 	return index;
 }
 
 async function fetchIndex(): Promise<ArtIndex> {
 	const base = env.INTERNAL_API_URL || publicEnv.PUBLIC_API_URL;
-	const response = await fetch(`${base}/api/v1/cards/art`);
+	const response = await fetch(`${base}/api/v1/cards/art`, {
+		signal: AbortSignal.timeout(INDEX_TIMEOUT_MS)
+	});
 	if (!response.ok) throw new Error(`cards/art answered ${response.status}`);
 
 	const { data } = (await response.json()) as { data: IndexEntry[] };
 	const byKey = new Map<string, IndexEntry[]>();
 	const typeByUrl = new Map<string, string>();
+	const leaderColours: LeaderColours = {};
 	for (const entry of data) {
 		const printings = byKey.get(entry.k) ?? [];
 		printings.push(entry);
 		byKey.set(entry.k, printings);
 		typeByUrl.set(entry.f, entry.t);
+		if (entry.c) leaderColours[entry.k] = entry.c;
 	}
-	return { byKey, typeByUrl };
+	return { byKey, typeByUrl, leaderColours };
 }
 
 const cuts = new Map<string, Buffer>();
@@ -168,6 +191,7 @@ function remember(key: string, cut: Buffer) {
 
 const PUBLISHER_TIMEOUT_MS = 10_000;
 const INDEX_LIFE_MS = 10 * 60 * 1000;
+const INDEX_TIMEOUT_MS = 5_000;
 const CACHE_BYTES = 48 * 1024 * 1024;
 
 const STRIP_RATIO = 3;

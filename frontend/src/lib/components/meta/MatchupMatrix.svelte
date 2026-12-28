@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
 	import { archetypePath, leaderParts } from '$lib/archetype';
-	import { aspectDot, aspectSurface } from '$lib/aspects';
 	import { heatStyle, recordedHeatStyle } from '$lib/heat';
 	import { fitViewport } from '$lib/viewport.svelte';
-	import CardImage from '$lib/components/common/CardImage.svelte';
 	import DeckName from '$lib/components/common/DeckName.svelte';
+	import LeaderFace from '$lib/components/common/LeaderFace.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import { decimal, percent } from '$lib/figures';
 
@@ -100,17 +99,14 @@
 						title={deck.label}
 					>
 						<span class="flex w-14 flex-col items-center gap-1">
-							<span class="relative size-9 overflow-hidden rounded-[5px]">
-								<CardImage
-									name={deck.leader || deck.base}
-									type={deck.leader ? 'Leader' : 'Base'}
-									shape="face"
-									tint={aspectSurface(deck.aspect)}
-									class="size-full rounded-none"
-									alt=""
-								/>
-								<span class="absolute inset-x-0 bottom-0 h-[3px] {aspectDot(deck.aspect)}"></span>
-							</span>
+							<!-- No room for a dot beside a base this narrow: it goes on the face. -->
+							<LeaderFace
+								leader={deck.leader}
+								base={deck.base}
+								aspect={deck.aspect}
+								baseDot
+								class="size-9"
+							/>
 							<span
 								class="line-clamp-2 h-[1.9rem] w-full text-center font-display text-xs leading-[0.95rem] font-medium break-words"
 							>

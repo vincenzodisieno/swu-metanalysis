@@ -12,6 +12,15 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [2.6.2] - 2026-12-28
+
+### Cambiato
+
+- **Ogni mazzo mostra due colori, non uno.** La riga sotto il volto ora è del colore del leader e il
+  pallino resta quello della base: prima erano tutti e due della base, e con tante basi blu i mazzi
+  sembravano tutti uguali. Vale ovunque, anche per le barre della classifica, le linee nel tempo, la
+  mappa del meta e le immagini da condividere. L'idea è di chi il sito lo usa.
+
 ## [2.6.1] - 2026-12-28
 
 ### Corretto

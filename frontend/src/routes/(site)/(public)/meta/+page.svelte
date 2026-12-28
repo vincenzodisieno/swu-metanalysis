@@ -182,7 +182,8 @@
 		{ label: m.meta_win_rate(), note: m.meta_help_win(), topic: 'win' as const },
 		{ label: m.meta_meta_win_rate(), note: m.meta_help_meta_win(), topic: 'relevance' as const },
 		{ label: m.meta_conversion(), note: m.meta_help_conversion(), topic: 'conversion' as const },
-		{ label: m.meta_help_colours_label(), note: m.meta_help_colours(), topic: 'sample' as const }
+		{ label: m.meta_help_colours_label(), note: m.meta_help_colours(), topic: 'sample' as const },
+		{ label: m.deck_help_colours_label(), note: m.deck_help_colours() }
 	]);
 
 	/**

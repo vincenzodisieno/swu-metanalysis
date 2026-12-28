@@ -7,7 +7,7 @@
 	import { BAND_CLASS, BAND_LABEL, formatInterval, intervalClass } from '$lib/bands';
 	import { followingState } from '$lib/following.svelte';
 	import { formatCount } from '$lib/utils';
-	import CardImage from '$lib/components/common/CardImage.svelte';
+	import LeaderFace from '$lib/components/common/LeaderFace.svelte';
 	import FollowButton from '$lib/components/following/FollowButton.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import { decimal, percent, signed } from '$lib/figures';
@@ -60,16 +60,13 @@
 
 	<div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-6">
 		<div class="flex min-w-0 items-center gap-4 lg:w-96 lg:shrink-0">
-			<span class="relative w-32 shrink-0 overflow-hidden rounded-lg sm:w-40">
-				<CardImage
-					name={deck.leader}
-					type="Leader"
-					shape="scene"
-					class="aspect-[3/2] w-full rounded-none"
-					alt=""
-				/>
-				<span class="absolute inset-x-0 bottom-0 h-1 {aspectDot(deck.aspect)}"></span>
-			</span>
+			<LeaderFace
+				leader={deck.leader}
+				base={deck.base}
+				aspect={deck.aspect}
+				shape="scene"
+				class="aspect-[3/2] w-32 rounded-lg sm:w-40"
+			/>
 			<div class="min-w-0">
 				<h1 class="font-display text-2xl leading-7 font-semibold text-balance sm:text-3xl">
 					{parts.character}

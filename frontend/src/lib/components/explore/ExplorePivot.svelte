@@ -2,7 +2,6 @@
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import { m } from '$lib/paraglide/messages';
 	import { leaderParts } from '$lib/archetype';
-	import { aspectDot, aspectSurface } from '$lib/aspects';
 	import {
 		DIMENSION_LABELS,
 		groupName,
@@ -15,8 +14,8 @@
 		type ExploreRow
 	} from '$lib/explore';
 	import { fitViewport } from '$lib/viewport.svelte';
-	import CardImage from '$lib/components/common/CardImage.svelte';
 	import CountryFlag from '$lib/components/common/CountryFlag.svelte';
+	import LeaderFace from '$lib/components/common/LeaderFace.svelte';
 	import type { ExploreDimension, ExploreMetric } from '$shared/explore';
 	import type { ListFilter } from '$shared/list_query';
 	import GroupName from './GroupName.svelte';
@@ -71,17 +70,13 @@
 
 {#snippet columnName(column: ExploreColumn)}
 	{#if isDeck(column)}
-		<span class="relative size-8 overflow-hidden rounded-[5px]">
-			<CardImage
-				name={column.leader || column.base}
-				type={column.leader ? 'Leader' : 'Base'}
-				shape="face"
-				tint={aspectSurface(column.aspect)}
-				class="size-full rounded-none"
-				alt=""
-			/>
-			<span class="absolute inset-x-0 bottom-0 h-[3px] {aspectDot(column.aspect)}"></span>
-		</span>
+		<LeaderFace
+			leader={column.leader}
+			base={column.base}
+			aspect={column.aspect}
+			baseDot
+			class="size-8"
+		/>
 		<span
 			class="line-clamp-2 w-full font-display text-xs leading-[0.95rem] break-words text-foreground"
 		>

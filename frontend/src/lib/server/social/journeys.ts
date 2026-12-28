@@ -1,6 +1,5 @@
 import { SOCIAL_HEIGHT, type JourneySlide } from '$shared/social';
 import {
-	aspectColours,
 	box,
 	column,
 	CONTENT_WIDTH,
@@ -10,14 +9,13 @@ import {
 	line,
 	MARGIN,
 	page,
-	picture,
 	placed,
 	signature,
 	titled,
 	type Drawing,
 	type Site
 } from './drawing';
-import { leaderPicture } from './pictures';
+import { deckFace } from './decks';
 
 /** A way from the first round to the last: a stop a match, with who was waiting there. */
 export async function journeyPage(slide: JourneySlide, site: Site): Promise<Drawing> {
@@ -47,23 +45,7 @@ async function stepOf(match: JourneySlide['matches'][number], height: number): P
 	return box(
 		{ width: CONTENT_WIDTH, height, alignItems: 'center' },
 		stopOf(match),
-		box(
-			{
-				width: faceWidth,
-				height: faceHeight,
-				marginLeft: SPACE,
-				borderRadius: 12,
-				overflow: 'hidden',
-				position: 'relative',
-				backgroundColor: DARK.raised
-			},
-			picture(await leaderPicture(match.deck, faceWidth, faceHeight), faceWidth, faceHeight),
-			placed(0, faceHeight - 9, {
-				width: faceWidth,
-				height: 9,
-				backgroundColor: aspectColours(match.deck.aspect).ground
-			})
-		),
+		box({ marginLeft: SPACE }, await deckFace(match.deck, faceWidth, faceHeight)),
 		column(
 			{ width: textWidth, marginLeft: SPACE, gap: 2 },
 			display(fitted(match.opponent, textWidth, 48, 30), match.opponent, { lineHeight: 1.1 }),
