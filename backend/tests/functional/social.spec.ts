@@ -675,6 +675,7 @@ test.group('Social posts', () => {
       tally.figures.map(({ value, label }) => `${value} ${label}`),
       ['1 matches', '2 players', '1 tournaments', '1 countries']
     )
+    assert.include(post.caption, '/2018')
   })
 
   test('the state of the meta is told once a week, however little else there is', async ({

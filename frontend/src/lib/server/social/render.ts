@@ -16,11 +16,12 @@ import { loadFonts, type Drawing, type Site } from './drawing';
  * a JPEG because Instagram takes nothing else.
  */
 export async function renderSlide(slide: SocialSlide, site: Site): Promise<Buffer> {
-	const svg = await satori((await pageOf(slide, site)) as never, {
-		width: SOCIAL_WIDTH,
-		height: slide.kind.startsWith('story-') ? STORY_HEIGHT : SOCIAL_HEIGHT,
-		fonts: await loadFonts()
-	});
+	const height = slide.kind.startsWith('story-') ? STORY_HEIGHT : SOCIAL_HEIGHT;
+	return jpegOf(await pageOf(slide, site), SOCIAL_WIDTH, height);
+}
+
+export async function jpegOf(drawing: Drawing, width: number, height: number): Promise<Buffer> {
+	const svg = await satori(drawing as never, { width, height, fonts: await loadFonts() });
 	const drawn = new Resvg(svg).render();
 	return sharp(drawn.pixels, { raw: { width: drawn.width, height: drawn.height, channels: 4 } })
 		.flatten()

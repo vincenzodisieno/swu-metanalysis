@@ -6,6 +6,8 @@ on:
         value: ${{ jobs.filter.outputs.backend }}
       frontend:
         value: ${{ jobs.filter.outputs.frontend }}
+      backup:
+        value: ${{ jobs.filter.outputs.backup }}
       infra:
         value: ${{ jobs.filter.outputs.infra }}
 
@@ -15,6 +17,7 @@ jobs:
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
+      backup: ${{ steps.filter.outputs.backup }}
       infra: ${{ steps.filter.outputs.infra }}
     steps:
       - name: Checkout
@@ -42,8 +45,13 @@ jobs:
               - pnpm-lock.yaml
               - pnpm-workspace.yaml
               - .github/workflows/frontend-ci.yml
+            # Under infra/ too, so whatever rebuilds this image also deploys it.
+            backup:
+              - infra/app/backup/**
+              - .github/workflows/backup-ci.yml
             infra:
               - infra/**
+              - .github/workflows/backup-ci.yml
               - .github/workflows/deploy-stack.yml
               - .github/workflows/orchestrator.yml
               - .github/workflows/changes.yml

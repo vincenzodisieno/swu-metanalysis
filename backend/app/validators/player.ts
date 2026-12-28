@@ -10,3 +10,12 @@ export const listPlayersValidator = vine.create({
 export const showPlayerValidator = vine.create({
   ...listQueryFields,
 })
+
+const year = () => vine.number().withoutDecimals().range([2024, 2100])
+
+export const yearValidator = vine.create({ year: year() })
+
+export const playerYearValidator = vine.create({
+  id: vine.number().positive().withoutDecimals(),
+  year: year(),
+})

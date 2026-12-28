@@ -312,6 +312,15 @@ stays visible to everybody and opens `AccountPopover` when nobody is signed in.
     looks, which in a narrow bar is often a shoulder.
   - The token lives encrypted in `social_accounts` and is renewed by the job; a run that fails
     after Instagram took the post asks before trying again, through `container_id`.
+- **A player's year** (`/2026`, `/players/<id>/2026`, `PlayerYearManager`): only what went well, so no
+  losses and no matches played, from which they would be read. The picture is drawn at
+  `/players/<id>/2026.jpg` (`$lib/server/player-year.ts`, with the Instagram page's helpers); `?wide` is
+  the one chat windows show. Every picture goes through `keptPicture`, one at a time. `yearToTell` says
+  when the ways in are shown: mid December to the end of January.
+- **The privacy page says what the code does** (`/privacy`): whoever changes what is stored about
+  people, or for how long, changes the page and its `UPDATED`. Who asks not to appear is hidden with
+  `node ace players:hide <id>` (`hidden_players.ts`), and the import knows them by a keyed fingerprint:
+  anything new that writes players by name has to ask `hiddenAmong` first.
 - **A decklist has one order** everywhere, `app/constants/deck_groups.ts`: ground units, space
   units, events, upgrades, each by cost and then name.
 
@@ -613,10 +622,40 @@ repository. WireGuard runs on `infrastructure1` only, and without the masquerade
 that role installs, a peer's packets arrive on the second node with a source
 address it cannot answer.
 
+## The database's copies
+
+`db-backup` in the app stack (`infra/app/backup/`: its image and the one script) copies the
+database after four in the morning UTC, once the imports are over, to `/mnt/internals/backups` on
+`infrastructure1`, the node the database is not on. It is `pg_dump` handed to **restic**, which
+keeps every copy whole and stores only the blocks that changed: 14 days, 8 weeks and 6 months of
+them. The privacy page promises the six months.
+
+A copy that went well leaves a row in `database_backups`. The script asks that table whether
+today's is done, and `SendSiteReport` says so in the admin channel when the last one is older than
+a day. The image carries the `pg_dump` of the server's own version: whoever moves `postgres` in the
+stack moves the `Dockerfile` with it.
+
+The repository has no password, on purpose (the script says why), so every command takes
+`--insecure-no-password`. From `infrastructure1`, inside the running container:
+
+```bash
+box=$(docker ps -qf name=metanalysis-app_db-backup)
+docker exec "$box" restic -r /backups/metanalysis/restic --insecure-no-password snapshots
+# into an empty database made for it, never over the live one:
+docker exec "$box" sh -c '
+  export PGPASSWORD=$(cat /run/secrets/db_password)
+  createdb -h postgres -U metanalysis restored
+  restic -r /backups/metanalysis/restic --insecure-no-password dump latest /database.dump |
+    pg_restore --exit-on-error -h postgres -U metanalysis -d restored'
+```
+
+Restoring brings back who asked to disappear since then: `players:hide` them again. Both disks are
+in the same Hetzner account, so nothing here survives losing that.
+
 ## CI/CD
 
 `orchestrator.yml` runs on push to `master`: `changes.yml` (path filters) gates
-`backend-ci` / `frontend-ci` (build + push images to GHCR), then
+`backend-ci` / `frontend-ci` / `backup-ci` (build + push images to GHCR), then
 `deploy-stack.yml` deploys `infra/app/` as the `metanalysis-app` stack if backend,
 frontend, or infra changed. CI builds but does not run tests or lint — run
 `pnpm check` and `pnpm test` locally.

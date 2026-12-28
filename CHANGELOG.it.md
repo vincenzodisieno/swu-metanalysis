@@ -12,6 +12,25 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [2.6.0] - 2026-12-28
+
+### Aggiunto
+
+- **Il tuo 2026.** Cerca il tuo nome e trovi i tornei, le vittorie, il mazzo e il miglior risultato
+  del tuo anno, in un'immagine pronta da condividere. Non serve un account, e c'è solo quello che è
+  andato bene. Ci si arriva dalla Panoramica, dalla pagina di ogni giocatore o da `/2026`.
+- **Il progetto**: cos'è Starflash, chi lo fa, da dove vengono i dati e perché si chiama così.
+- **Privacy**: cosa viene conservato, perché e per quanto tempo. Un giocatore che non vuole comparire
+  può chiedere di togliere il suo nome, e resta tolto anche nei tornei successivi. Le due pagine sono
+  in fondo a ogni altra.
+
+### Cambiato
+
+- **Starflash ha un indirizzo suo: starflash.app.** I link che hai salvato o condiviso continuano a
+  funzionare e portano lì da soli. L'accesso va rifatto una volta, perché per il browser è un sito
+  nuovo; collezione, liste e tutto il resto sono al loro posto.
+- L'elenco dei giocatori e il resoconto della settimana si aprono molto più in fretta.
+
 ## [2.5.0] - 2026-12-27
 
 ### Cambiato

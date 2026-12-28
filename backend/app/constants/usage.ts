@@ -8,6 +8,7 @@ export const USAGE_EVENTS = [
   'export',
   'deck_check',
   'explore',
+  'year_shared',
   'mission_shown',
   'mission_started',
   'mission_skipped',

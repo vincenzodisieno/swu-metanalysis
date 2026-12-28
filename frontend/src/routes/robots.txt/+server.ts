@@ -33,7 +33,10 @@ const CLOSED = [
 	'/unresolved-cards',
 	'/format-changes',
 	// The admin page; the pictures below it are fetched by Instagram.
-	'/social$'
+	'/social$',
+	// Drawn on request, a second each, for thousands of players in two languages. The
+	// one under a shared link ends in `?wide` and stays open to who draws previews.
+	'/*players/*/20*.jpg$'
 ];
 
 export const GET: RequestHandler = ({ url }) => {

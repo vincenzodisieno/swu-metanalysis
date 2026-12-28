@@ -6,6 +6,25 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.6.0] - 2026-12-28
+
+### Added
+
+- **Your 2026.** Look up your name and find the events, the wins, the deck and the best finish of your
+  year, in a picture ready to share. No account needed, and only what went well is there. You get to
+  it from the Overview, from every player's page or at `/2026`.
+- **About**: what Starflash is, who makes it, where the data comes from and why it has that name.
+- **Privacy**: what is kept, why and for how long. A player who would rather not appear can ask to have
+  their name removed, and it stays removed in later events too. Both pages are linked at the bottom of
+  every other one.
+
+### Changed
+
+- **Starflash has an address of its own: starflash.app.** The links you saved or shared keep working
+  and take you there by themselves. You have to sign in once more, because to your browser it is a new
+  site; your collection, your lists and everything else are where you left them.
+- The list of players and the weekly report open much faster.
+
 ## [2.5.0] - 2026-12-27
 
 ### Changed

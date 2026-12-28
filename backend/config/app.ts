@@ -19,8 +19,9 @@ privateNetworks.addSubnet('127.0.0.0', 8)
 privateNetworks.addAddress('::1', 'ipv6')
 
 export const http = defineConfig({
-  trustProxy: (address: string) =>
-    privateNetworks.check(address, isIPv6(address) ? 'ipv6' : 'ipv4'),
+  // No address at all when whoever asked has already hung up, as some crawlers do.
+  trustProxy: (address: string | undefined) =>
+    address !== undefined && privateNetworks.check(address, isIPv6(address) ? 'ipv6' : 'ipv4'),
   generateRequestId: true,
   allowMethodSpoofing: false,
   useAsyncLocalStorage: false,

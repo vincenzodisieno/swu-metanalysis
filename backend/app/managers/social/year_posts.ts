@@ -22,6 +22,7 @@ import {
   shortName,
   type Composed,
 } from '#managers/social/words'
+import { siteUrl } from '#services/site_url'
 import transactionService from '#services/transaction_service'
 import { YEAR_CHAPTERS, type FeedSlide, type SocialDeck, type YearChapter } from '#constants/social'
 import { DEFAULT_FORMAT } from '#constants/tournaments'
@@ -80,7 +81,7 @@ export default class YearPosts {
       },
     ]
     const [champion] = byTitles
-    return yearPost(slides, {
+    return yearPost(day, slides, {
       opening: `${shortName(leaders[0].deck.leader!)} was the most played leader of ${yearOf(day)}, and ${shortName(champion.deck.leader!)} won the most: ${champion.titles} Premier titles. Who was yours?`,
       lines: byTitles
         .slice(0, ROWS)
@@ -110,7 +111,7 @@ export default class YearPosts {
     const pilots = await this.people.bestBetween(firstDayOf(day), day)
     if (pilots.length < ROWS) return null
 
-    const post = yearPost(pilotSlides(pilots, `The players of ${yearOf(day)}`, yearOf(day)), {
+    const post = yearPost(day, pilotSlides(pilots, `The players of ${yearOf(day)}`, yearOf(day)), {
       opening: `Nobody won more Premier tournaments than them in ${yearOf(day)}. Know one of them? Tag them.`,
       lines: pilots.slice(0, ROWS).map(yearInWords),
       italian: `Chi ha vinto più tornei nel ${yearOf(day)}. Ne conosci qualcuno? Taggalo.`,
@@ -153,7 +154,7 @@ export default class YearPosts {
     const withList = biggest.filter((winner) => winner.hasList).slice(0, LISTS)
     for (const winner of withList) slides.push(await this.sources.listOf(winner, day))
 
-    return yearPost(slides, {
+    return yearPost(day, slides, {
       opening: `The largest Premier events of ${yearOf(day)} and who won them, with their lists. Were you there?`,
       lines: biggest.map(bigEventInWords),
       italian: `I tornei più grandi del ${yearOf(day)} e chi li ha vinti. Tu a quale c’eri?`,
@@ -195,7 +196,7 @@ export default class YearPosts {
         ],
       })),
     ]
-    return yearPost(slides, {
+    return yearPost(day, slides, {
       opening: `${count(matches)} matches, ${count(players)} players, ${count(tournaments)} tournaments, ${count(countries)} countries. Thank you for ${yearOf(day)}. What was your best moment?`,
       lines: [],
       italian: `Grazie per questo ${yearOf(day)}. Qual è stato il tuo momento più bello?`,
@@ -231,12 +232,20 @@ type LeaderRow = {
 
 type YearWords = { opening: string; lines: string[]; italian: string }
 
-const yearPost = (slides: FeedSlide[], { opening, lines, italian }: YearWords): Composed => ({
+const yearPost = (day: IsoDate, slides: FeedSlide[], words: YearWords): Composed => ({
   kind: 'year',
   slides: closed(slides, 'year'),
-  caption: captionOf(opening, lines, italian),
+  caption: captionOf(
+    `${words.opening}\n\n${invitationTo(yearOf(day))}`,
+    words.lines,
+    words.italian
+  ),
   subjects: [],
 })
+
+/** Everybody who played has a year of their own on the site; see PlayerYearManager. */
+const invitationTo = (year: string) =>
+  `Your own ${year} is ready too, in a picture to share: look up your name at ${siteUrl(`/${year}`, 'en')}`
 
 const bigEventInWords = (winner: Finisher) =>
   `${townOf(winner)}, ${count(winner.players)} players: ${winner.player}, ${deckName(winner.deck)}`

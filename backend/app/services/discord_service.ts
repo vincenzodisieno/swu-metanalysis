@@ -1,4 +1,5 @@
 import logger from '@adonisjs/core/services/logger'
+import type { DateTime } from 'luxon'
 import env from '#start/env'
 import { siteUrl } from '#services/site_url'
 import type { DiscordInteraction } from '#constants/discord'
@@ -301,6 +302,9 @@ export async function announceJobFailures(runs: JobFailureAlert[]): Promise<bool
   return true
 }
 
+/** Last night left no copy of the database; `last` is the newest there is, if any. */
+export type MissingBackup = { last: DateTime | null }
+
 export type SiteReport = {
   errors: {
     source: string
@@ -308,6 +312,7 @@ export type SiteReport = {
     route: string | null
     occurrences: number
   }[]
+  missingBackup: MissingBackup | null
   /** Only on the days the visits are worth a line. */
   usage: UsageReport | null
 }
@@ -323,10 +328,19 @@ const SOURCE_NAMES: Record<string, string> = {
 }
 
 /** Exported for its test, like the other texts of this file. */
-export function siteReportDescription({ errors, usage }: SiteReport): string {
+export function siteReportDescription({ errors, missingBackup, usage }: SiteReport): string {
   const lines: string[] = []
 
+  if (missingBackup) {
+    const last = missingBackup.last?.setZone('Europe/Rome').setLocale('it').toFormat('d MMMM')
+    lines.push(
+      `**Stanotte il database non è stato copiato**: ` +
+        (last ? `l'ultima copia è del ${last}` : 'non ne esiste nessuna copia')
+    )
+  }
+
   if (errors.length > 0) {
+    if (lines.length > 0) lines.push('')
     lines.push(`**${errors.length === 1 ? 'Un errore nuovo' : `${errors.length} errori nuovi`}**`)
     for (const error of errors.slice(0, ERRORS_IN_A_POST)) {
       const where = [SOURCE_NAMES[error.source] ?? error.source, error.route].filter(Boolean)
@@ -371,7 +385,7 @@ export async function announceSiteReport(report: SiteReport): Promise<boolean> {
           title: 'Come sta il sito',
           url: site ? `${site.replace(/\/$/, '')}/usage` : undefined,
           description,
-          color: report.errors.length > 0 ? ALERT_COLOR : EMBED_COLOR,
+          color: report.errors.length > 0 || report.missingBackup ? ALERT_COLOR : EMBED_COLOR,
         },
       ],
     }),

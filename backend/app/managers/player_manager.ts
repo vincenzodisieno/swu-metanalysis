@@ -1,9 +1,11 @@
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
+import { ModelPaginator } from '@adonisjs/lucid/orm'
 import db from '@adonisjs/lucid/services/db'
 import Player from '#models/player'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
-import type { ModifierMap } from '#managers/modifiers'
-import { EMPTY_SCOPE, tournamentScope, type SqlScope } from '#managers/sql_scope'
+import { applyListQuery, type ModifierMap } from '#managers/modifiers'
+import { EMPTY_SCOPE, mergeScopes, tournamentScope, type SqlScope } from '#managers/sql_scope'
+import responseCache from '#services/response_cache_service'
 import transactionService from '#services/transaction_service'
 import { aspectSql, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
 import {
@@ -15,6 +17,7 @@ import {
   shrinkage,
   type Sample,
 } from '#managers/meta_manager'
+import { DEFAULT_PAGE, DEFAULT_PER_PAGE } from '#constants/pagination'
 import {
   decodeListQuery,
   LIST_QUERY_PARAM,
@@ -102,12 +105,35 @@ export default class PlayerManager extends ReadManager<typeof Player> {
   }
   private cutPull = 0
 
+  /**
+   * Reading every match in the archive takes a second, and this page did it three times:
+   * for the field, to count the players and to list them. The field is remembered, and it
+   * already says how many players there are.
+   */
   async list(params: Parameters<ReadManager<typeof Player>['list']>[0] = {}) {
-    this.scope = tournamentScope(decodeListQuery(params?.[LIST_QUERY_PARAM]).filters)
-    const { cutPull, ...priors } = await this.readPriors()
+    const asked = decodeListQuery(params?.[LIST_QUERY_PARAM])
+    this.scope = tournamentScope(asked.filters)
+    const { players, cutPull, ...priors } = await this.rememberedField()
     this.priors = priors
     this.cutPull = cutPull
-    return super.list(params)
+
+    const name = nameIn(asked.filters)
+    if (name) {
+      this.scope = mergeScopes(this.scope, onlyPlayersNamed(name))
+      return super.list(params)
+    }
+
+    const page = params?.page ?? DEFAULT_PAGE
+    const perPage = params?.perPage ?? DEFAULT_PER_PAGE
+    const query = applyListQuery(this.query('list'), asked, this.modifiers, this.defaultSort)
+    const rows = await query.forPage(page, perPage)
+    const answer = new ModelPaginator(players, perPage, page, ...rows)
+    answer.namingStrategy = Player.namingStrategy
+    return answer
+  }
+
+  private rememberedField() {
+    return responseCache.remember(`players:${JSON.stringify(this.scope)}`, () => this.readPriors())
   }
 
   /**
@@ -145,6 +171,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
       rows.map((row) => ({ successes: success(row), trials: Number(row[trial] ?? 0) }))
 
     return {
+      players: rows.length,
       win: shrinkage(samples((row) => Number(row.wins ?? 0), 'matches')),
       consistency: shrinkage(samples((row) => Number(row.won ?? 0), 'played')),
       cutPull: cutStrength(
@@ -567,3 +594,14 @@ export default class PlayerManager extends ReadManager<typeof Player> {
     }
   }
 }
+
+function nameIn(filters: ListFilter[]): string | null {
+  const filter = filters.find(({ field, operator }) => field === 'name' && operator === 'contains')
+  return typeof filter?.value === 'string' && filter.value !== '' ? filter.value : null
+}
+
+/** Nobody else's matches are read. The list filters by name as well; this only saves the work. */
+const onlyPlayersNamed = (name: string): SqlScope => ({
+  sql: ` and e.player_id in (select id from players where name ilike :playerName)`,
+  bindings: { playerName: `%${name}%` },
+})

@@ -825,6 +825,29 @@ periodo.
 I tornei di chi non ha pubblicato la lista contano nel record ma non in *Cosa gioca*, dove
 sarebbero il mazzo più giocato di tutti senza dire niente.
 
+### Il tuo anno
+
+Da metà dicembre a fine gennaio la Panoramica si apre con *Il tuo 2026*, o l'anno che si sta
+chiudendo: si cerca il proprio nome e si ha il riassunto dell'anno in **un'immagine da
+condividere**. Non serve un account; chi ha detto *Sono io* trova il suo pulsante già pronto. Lo
+stesso riassunto si apre dalla pagina di ogni giocatore, e l'indirizzo è sempre il sito seguito
+dall'anno, come `/2026`: vale anche per gli anni passati.
+
+**C'è solo quello che è andato bene**: le sconfitte non compaiono, e nemmeno i match giocati, da cui
+si ricaverebbero. Quello che non c'è è perché quell'anno non c'è stato, non perché manchi un dato.
+
+| Voce | Come si legge |
+|---|---|
+| **Tornei vinti e top 8** | Solo eventi finiti da 16 giocatori in su, come nel resto del sito |
+| **Vittorie di fila** | Match vinti uno dopo l'altro, anche da un torneo al successivo. Un pareggio interrompe la serie, un bye non conta |
+| **Miglior risultato** | Non il numero più basso, ma quello che ha lasciato dietro più gente in rapporto agli iscritti: quinto su novecento viene prima di primo su otto. Compare solo se è nella metà alta |
+| **Mazzo più giocato** | Quello portato in più tornei; a parità, quello con più match vinti |
+| **Più match vinti del …%** | Sul totale di chi ha fatto almeno un torneo quell'anno |
+
+*Condividi* apre il menu del telefono, o scarica l'immagine da computer. *Copia il link* porta alla
+pagina, e chi lo riceve in una chat vede l'anteprima con il leader e i numeri principali. I motori di
+ricerca non elencano queste pagine.
+
 ---
 
 # Il formato e il sito
@@ -910,7 +933,15 @@ formato Premier e il set in corso, e ogni risposta porta alla pagina con il rest
 risponde in italiano a chi usa Discord in italiano e in inglese a tutti gli altri, e non
 legge i messaggi del server.
 
+## Il progetto
+
+In fondo a ogni pagina c'è *Il progetto*: cos'è Starflash, chi lo fa, da dove vengono i dati, perché
+si chiama così. Il sito è di appassionati e **non è ufficiale**.
+
 ## Cosa il sito sa di chi lo visita
+
+Il riassunto completo, con per quanto tempo si conserva ogni cosa e cosa si può chiedere, è nella
+pagina *Privacy*, in fondo a ogni altra.
 
 Il sito conta **quali pagine vengono aperte**, quali funzioni si usano, da quale sito si
 arriva, le ricerche che non trovano niente e gli errori che capitano. Serve a capire cosa
@@ -929,6 +960,10 @@ volte una missione viene mostrata, seguita, saltata o completata, come per ogni 
 **Con una segnalazione** arrivano il testo, la pagina da cui scrivi, il tipo di browser e,
 se la lasci, la tua email; se sei entrato, anche il tuo account. Servono a capire il
 problema e a risponderti, e non vengono pubblicati.
+
+**Un giocatore può chiedere di non comparire**, scrivendo all'indirizzo della pagina *Privacy*. Il suo
+nome diventa *Anonymous* seguito da un numero e la foto sparisce, anche nei tornei importati dopo; i
+suoi match restano nelle statistiche dei mazzi.
 
 ---
 
@@ -1653,7 +1688,8 @@ nell'API. *Copia tutti* li mette negli appunti già pronti da dare a chi li corr
 
 **Il resoconto del sito** (*Site report to Discord*) scrive ogni mattina sul canale di
 chi gestisce, non su quello della comunità, **gli errori nuovi**; il lunedì aggiunge le
-visite della settimana e le pagine più viste. Una mattina senza niente da dire non manda
+visite della settimana e le pagine più viste. **Avvisa anche se la copia notturna del database
+non è stata fatta**, dicendo di che giorno è l'ultima. Una mattina senza niente da dire non manda
 niente, così il messaggio che conta non è quello che tutti hanno imparato a saltare.
 
 **Segnalazioni.** Chi ha il permesso *feedback.manage* trova nella pagina *Segnalazioni e
@@ -1827,6 +1863,13 @@ genera nel sito di Meta: i passi sono scritti nella pagina. Il token viene conse
 non si può rileggere e si rinnova da solo. Se qualcosa non esce, la pagina dice perché e
 *Pubblica adesso* riprova, senza pubblicarlo due volte. Instagram non permette di mettere un
 link su una storia pubblicata così: chi vuole il sito lo trova nel profilo.
+
+## Chi chiede di non comparire
+
+Si fa dal server, con `node ace players:hide` e il numero che sta nell'indirizzo della pagina del
+giocatore. Non si torna indietro: il nome vero non viene conservato, solo un'impronta che permette
+agli import di riconoscerlo. Le pagine già aperte da poco lo mostrano ancora per un quarto d'ora. I
+post di Instagram e di Discord che lo nominano vanno tolti a mano.
 
 ## Nomi risolti a mano
 

@@ -57,7 +57,9 @@ export const STATIC_PATHS = [
 	{ path: '/missions', priority: '0.4', changefreq: 'monthly' },
 	{ path: '/news', priority: '0.5', changefreq: 'weekly' },
 	{ path: '/releases', priority: '0.4', changefreq: 'weekly' },
-	{ path: '/feedback', priority: '0.3', changefreq: 'weekly' }
+	{ path: '/feedback', priority: '0.3', changefreq: 'weekly' },
+	{ path: '/about', priority: '0.5', changefreq: 'monthly' },
+	{ path: '/privacy', priority: '0.2', changefreq: 'monthly' }
 ] as const;
 
 /** Where each resource's rows live in the frontend's own address space. */

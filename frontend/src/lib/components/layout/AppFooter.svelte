@@ -18,6 +18,8 @@
 			.filter((group) => group.key !== 'system')
 			.flatMap((group) => group.links)
 	);
+
+	const PLAIN_LINK = 'inline-flex min-h-8 items-center hover:text-foreground hover:underline';
 </script>
 
 <footer class="flex flex-col items-center gap-3 pt-10 text-xs text-muted-foreground">
@@ -43,7 +45,11 @@
 			{m.feedback_report_page()}
 		</a>
 		<DiscordLink />
+		<a class={PLAIN_LINK} href={resolve('/about')}>{m.about_title()}</a>
+		<a class={PLAIN_LINK} href={resolve('/privacy')}>{m.privacy_title()}</a>
 	</div>
+
+	<p class="max-w-prose text-center">{m.footer_unofficial()}</p>
 
 	<!-- The version arrives a beat after the page; until it does there is simply
 		 no line, which beats showing "v—" on every load. -->

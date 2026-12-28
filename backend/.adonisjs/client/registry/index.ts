@@ -252,11 +252,23 @@ const routes = {
     tokens: [{"old":"/api/v1/players","type":0,"val":"api","end":""},{"old":"/api/v1/players","type":0,"val":"v1","end":""},{"old":"/api/v1/players","type":0,"val":"players","end":""}],
     types: placeholder as Registry['players.players.index']['types'],
   },
+  'players.players.overview': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/players/years/:year',
+    tokens: [{"old":"/api/v1/players/years/:year","type":0,"val":"api","end":""},{"old":"/api/v1/players/years/:year","type":0,"val":"v1","end":""},{"old":"/api/v1/players/years/:year","type":0,"val":"players","end":""},{"old":"/api/v1/players/years/:year","type":0,"val":"years","end":""},{"old":"/api/v1/players/years/:year","type":1,"val":"year","end":""}],
+    types: placeholder as Registry['players.players.overview']['types'],
+  },
   'players.players.insights': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/players/:id/insights',
     tokens: [{"old":"/api/v1/players/:id/insights","type":0,"val":"api","end":""},{"old":"/api/v1/players/:id/insights","type":0,"val":"v1","end":""},{"old":"/api/v1/players/:id/insights","type":0,"val":"players","end":""},{"old":"/api/v1/players/:id/insights","type":1,"val":"id","end":""},{"old":"/api/v1/players/:id/insights","type":0,"val":"insights","end":""}],
     types: placeholder as Registry['players.players.insights']['types'],
+  },
+  'players.players.year': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/players/:id/years/:year',
+    tokens: [{"old":"/api/v1/players/:id/years/:year","type":0,"val":"api","end":""},{"old":"/api/v1/players/:id/years/:year","type":0,"val":"v1","end":""},{"old":"/api/v1/players/:id/years/:year","type":0,"val":"players","end":""},{"old":"/api/v1/players/:id/years/:year","type":1,"val":"id","end":""},{"old":"/api/v1/players/:id/years/:year","type":0,"val":"years","end":""},{"old":"/api/v1/players/:id/years/:year","type":1,"val":"year","end":""}],
+    types: placeholder as Registry['players.players.year']['types'],
   },
   'players.players.show': {
     methods: ["GET","HEAD"],

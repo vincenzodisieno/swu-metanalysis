@@ -302,6 +302,15 @@ export class CollectionItemSchema extends BaseModel {
   declare userId: number
 }
 
+export class DatabaseBackupSchema extends BaseModel {
+  static $columns = ['finishedAt', 'id'] as const
+  $columns = DatabaseBackupSchema.$columns
+  @column.dateTime()
+  declare finishedAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+}
+
 export class DeckCardSchema extends BaseModel {
   static $columns = ['cardId', 'createdAt', 'entryId', 'id', 'manual', 'meleeSlug', 'name', 'quantity', 'updatedAt', 'zone'] as const
   $columns = DeckCardSchema.$columns
@@ -672,10 +681,12 @@ export class PermissionSchema extends BaseModel {
 }
 
 export class PlayerSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'name', 'profileImageUrl', 'updatedAt'] as const
+  static $columns = ['createdAt', 'hiddenName', 'id', 'name', 'profileImageUrl', 'updatedAt'] as const
   $columns = PlayerSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
+  @column()
+  declare hiddenName: string | null
   @column({ isPrimary: true })
   declare id: number
   @column()

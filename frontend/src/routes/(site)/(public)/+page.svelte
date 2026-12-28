@@ -22,6 +22,7 @@
 	import SectionHead from '$lib/components/home/SectionHead.svelte';
 	import TopDecks from '$lib/components/home/TopDecks.svelte';
 	import WeekendResults from '$lib/components/home/WeekendResults.svelte';
+	import YearLine from '$lib/components/home/YearLine.svelte';
 	import MetaMap from '$lib/components/meta/MetaMap.svelte';
 	import { encodeListQuery } from '$shared/list_query';
 	import type { Registry } from '$api-registry/schema';
@@ -186,6 +187,8 @@
 			<CoverageNote q={query.param} />
 		{/snippet}
 	</FilterBar>
+
+	<YearLine />
 
 	<ForYou q={ready ? query.param : null} initial={data.following} initialQ={data.q} />
 

@@ -1,6 +1,12 @@
 import PlayerManager from '#managers/player_manager'
+import PlayerYearManager from '#managers/player_year_manager'
 import PlayerTransformer from '#transformers/player_transformer'
-import { listPlayersValidator, showPlayerValidator } from '#validators/player'
+import {
+  listPlayersValidator,
+  playerYearValidator,
+  showPlayerValidator,
+  yearValidator,
+} from '#validators/player'
 import { decodeListQuery, LIST_QUERY_PARAM } from '#constants/list_query'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -34,5 +40,15 @@ export default class PlayersController {
     const filters = decodeListQuery(query[LIST_QUERY_PARAM]).filters
 
     return { data: await manager.getInsights(params.id, filters) }
+  }
+
+  async year({ params }: HttpContext) {
+    const { id, year } = await playerYearValidator.validate(params)
+    return { data: await new PlayerYearManager().read(id, year) }
+  }
+
+  async overview({ params }: HttpContext) {
+    const { year } = await yearValidator.validate(params)
+    return { data: await new PlayerYearManager().overview(year) }
   }
 }

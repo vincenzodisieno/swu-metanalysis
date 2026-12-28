@@ -4,6 +4,7 @@
 	import { deckId } from '$lib/deck-options';
 	import { createScopedListQuery, deckFilters } from '$lib/facets.svelte';
 	import { followingState } from '$lib/following.svelte';
+	import { findPeople, personLabel, type Person } from '$lib/people';
 	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
 	import Button from '$lib/components/common/Button.svelte';
 	import DeckPicker from '$lib/components/common/DeckPicker.svelte';
@@ -16,7 +17,6 @@
 	import type { Registry } from '$api-registry/schema';
 
 	type Following = Registry['following.following.index']['types']['response']['data'];
-	type Person = Registry['search.search.index']['types']['response']['data']['players'][number];
 
 	/** Who the reader is, and the decks and the people they keep an eye on. */
 	let following = $state.raw<Following | null>(null);
@@ -44,14 +44,6 @@
 	async function change(saved: Promise<boolean>) {
 		if (await saved) await load(query.param);
 	}
-
-	async function findPeople(text: string): Promise<Person[]> {
-		if (text.trim().length < 2) return [];
-		const [result, error] = await api.request('search.search.index', { query: { text } }).safe();
-		return error ? [] : result.data.players;
-	}
-	const personLabel = (person: Person) =>
-		m.following_person({ name: person.name, entries: person.entries });
 </script>
 
 {#snippet personPicker(label: string, choose: (id: number) => Promise<boolean>)}

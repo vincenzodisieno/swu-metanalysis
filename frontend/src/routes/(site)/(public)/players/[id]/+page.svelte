@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
@@ -9,9 +10,11 @@
 	import { localDate } from '$lib/chart';
 	import { createCareerListQuery, tournamentFilters } from '$lib/facets.svelte';
 	import { missionsState } from '$lib/missions.svelte';
+	import { yearToTell } from '$lib/player-year';
 	import { recordsBySet } from '$lib/players';
 	import { createServerSeed } from '$lib/ssr';
 	import { formatCount } from '$lib/utils';
+	import Button from '$lib/components/common/Button.svelte';
 	import FilterBar from '$lib/components/common/FilterBar.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import PlayerAvatar from '$lib/components/common/PlayerAvatar.svelte';
@@ -84,6 +87,13 @@
 
 	const bySet = $derived(recordsBySet(player.tournaments));
 	const titles = $derived(player.tournaments.filter((event) => event.placement === 1).length);
+
+	/** The year worth looking back at now, if they played in it. */
+	const playedYear = $derived.by(() => {
+		const year = yearToTell();
+		const played = data.player.tournaments.some(({ date }) => date?.startsWith(String(year)));
+		return played ? year : null;
+	});
 
 	/** Below this a set's win rate is a coin flip with a decimal point. */
 	const MIN_GAMES = 10;
@@ -168,7 +178,21 @@
 				<PlayerAvatar name={player.name} class="mr-1 size-12" />
 			{/if}
 		{/snippet}
-		{#snippet actions()}<PlayerActions playerId={id} />{/snippet}
+		{#snippet actions()}
+			{#if playedYear}
+				<Button
+					size="sm"
+					href={resolve('/(site)/(public)/players/[id]/[year=year]', {
+						id: String(id),
+						year: String(playedYear)
+					})}
+				>
+					<Sparkles class="size-4" aria-hidden="true" />
+					{m.year_player_open({ year: playedYear })}
+				</Button>
+			{/if}
+			<PlayerActions playerId={id} />
+		{/snippet}
 	</PageTitle>
 
 	<FilterBar {filters} {query} />

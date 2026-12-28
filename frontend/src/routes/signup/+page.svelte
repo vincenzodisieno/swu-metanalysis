@@ -17,6 +17,12 @@
 
 	<Card>
 		<SignupForm {form} />
+		<a
+			class="inline-flex min-h-8 w-fit items-center text-sm text-muted-foreground hover:underline"
+			href={resolve('/privacy')}
+		>
+			{m.signup_privacy()}
+		</a>
 
 		<div class="pt-4 text-center">
 			<a class="text-sm text-primary hover:underline" href={resolve('/login')}>

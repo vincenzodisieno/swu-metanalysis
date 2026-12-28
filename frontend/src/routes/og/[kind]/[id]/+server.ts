@@ -3,7 +3,7 @@ import { apiGet, defaultQuery, optionsFrom } from '$lib/server/api';
 import { cached, png, renderOgImage, store, type OgCard } from '$lib/server/og';
 import { m } from '$lib/paraglide/messages';
 import { getLocale } from '$lib/paraglide/runtime';
-import { deckLabel, formatDate } from '$lib/utils';
+import { deckLabel, formatCount, formatDate } from '$lib/utils';
 import { sameArchetype } from '$lib/archetype';
 import type { WeeklyReport } from '$lib/server/weekly';
 import { decodeList } from '$shared/list_code';
@@ -17,6 +17,7 @@ type Player = Registry['players.players.show']['types']['response']['data'];
 type Organizer = Registry['organizers.organizers.show']['types']['response']['data'];
 type Season = Registry['organizers.organizers.season']['types']['response']['data'];
 type Analysis = Registry['decks.decks.analyze']['types']['response']['data'];
+type YearOverview = Registry['players.players.overview']['types']['response']['data'];
 type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][number];
 
 /**
@@ -35,6 +36,7 @@ const KINDS = [
 	'week',
 	'organizer',
 	'list',
+	'year',
 	'site'
 ] as const;
 type Kind = (typeof KINDS)[number];
@@ -65,6 +67,21 @@ export const GET: RequestHandler = async (event) => {
 				eyebrow: m.og_site_eyebrow(),
 				title: m.seo_home_title(),
 				subtitle: m.seo_home_description(),
+				siteName
+			};
+		}
+	} else if (kind === 'year') {
+		const everybody = await apiGet<YearOverview>(`players/years/${id}`, options);
+		if (everybody) {
+			card = {
+				eyebrow: m.og_site_eyebrow(),
+				title: m.year_landing_title({ year: id }),
+				subtitle: m.year_home({ year: id }),
+				stats: [
+					{ label: m.year_landing_players(), value: formatCount(everybody.players) },
+					{ label: m.year_landing_events(), value: formatCount(everybody.events) },
+					{ label: m.year_landing_matches(), value: formatCount(everybody.matches) }
+				],
 				siteName
 			};
 		}

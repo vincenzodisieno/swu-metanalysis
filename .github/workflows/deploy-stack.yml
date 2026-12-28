@@ -128,9 +128,13 @@ jobs:
 
           APP_DOMAIN=$(printf '%s' "$SETTINGS" | jq -r '.app_domain // empty')
           API_DOMAIN=$(printf '%s' "$SETTINGS" | jq -r '.api_domain // empty')
-          # The name the site had before, which sends its readers to the new one. A
-          # site that never moved has none, and its own name in its place does nothing.
-          LEGACY_DOMAIN=$(printf '%s' "$SETTINGS" | jq -r '.legacy_domain // .app_domain // empty')
+          # The names the site had before, separated by commas, which send their
+          # readers to the new one; written as the rule the proxy reads. A site that
+          # never moved has none, and its own name in their place does nothing.
+          LEGACY_HOSTS=$(printf '%s' "$SETTINGS" | jq -r '
+            (.legacy_domain // .app_domain // "")
+            | split(",") | map(gsub("\\s"; "")) | map(select(. != "") | "Host(`\(.)`)")
+            | join(" || ")')
 
           # Checked rather than defaulted: a stack deployed on an empty hostname
           # comes up healthy, publishes a router matching nothing, and answers the
@@ -143,7 +147,7 @@ jobs:
 
           echo "APP_DOMAIN=$APP_DOMAIN" >> "$GITHUB_ENV"
           echo "API_DOMAIN=$API_DOMAIN" >> "$GITHUB_ENV"
-          echo "LEGACY_DOMAIN=$LEGACY_DOMAIN" >> "$GITHUB_ENV"
+          echo "LEGACY_HOSTS=$LEGACY_HOSTS" >> "$GITHUB_ENV"
 
       - name: Materialise the application secrets in the swarm
         run: |

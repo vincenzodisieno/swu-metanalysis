@@ -511,6 +511,9 @@ export default class WeeklyManager {
    * Scoped on both sides on purpose: a card played in Eternal for months and
    * brought to Premier for the first time is new to the format being reported
    * on, and reporting it as new everywhere would be a different claim.
+   *
+   * The history is read once and set aside. Asked card by card, Postgres went through the
+   * whole archive for each of them, and the page took 75 seconds in production.
    */
   private async newCardsIn(filters: ListFilter[], from: IsoDate, to: IsoDate) {
     const trx = transactionService.getTransaction()
@@ -532,16 +535,17 @@ export default class WeeklyManager {
          join tournaments t on t.id = e.tournament_id
          where dc.zone = 'main'${week.sql}
          group by dc.name
-       )
-       select w.name, w.decks
-       from week_cards w
-       where not exists (
-         select 1
+       ),
+       played_before as materialized (
+         select distinct hdc.name
          from deck_cards hdc
          join entries he on he.id = hdc.entry_id
          join tournaments ht on ht.id = he.tournament_id
-         where hdc.name = w.name and ht.date < :weekFrom${history.sql}
+         where ht.date < :weekFrom${history.sql}
        )
+       select w.name, w.decks
+       from week_cards w
+       where not exists (select 1 from played_before b where b.name = w.name)
        order by w.decks desc, w.name
        limit ${NEW_CARD_LIMIT}`,
       { ...scope.bindings, weekFrom: from }

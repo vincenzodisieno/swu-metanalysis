@@ -1,7 +1,7 @@
 # Starflash
 
 A competitive meta analysis site for the Star Wars: Unlimited trading card game,
-live at **[starflash.vincenzodisieno.org](https://starflash.vincenzodisieno.org)**.
+live at **[starflash.app](https://starflash.app)**.
 It started out as `metanalysis`, which is still the name of this repository.
 
 It collects tournament results from melee.gg every week, resolves every deck
@@ -9,7 +9,8 @@ against the full card catalog, and answers the questions players ask between
 rounds: what am I going to face, what actually wins, how does my deck do against
 the field I expect, and which cards am I still missing to build it.
 
-Unofficial fan project, not affiliated with Lucasfilm or Fantasy Flight Games.
+Unofficial fan project, not affiliated with Fantasy Flight Games, Asmodee, Lucasfilm
+or Disney.
 
 ## What it does
 
@@ -41,6 +42,8 @@ Unofficial fan project, not affiliated with Lucasfilm or Fantasy Flight Games.
   get them on the overview and, if you ask, in a Monday mail; season standings for every
   organizer; a list check you can send as a link; slash commands for Discord servers; and a
   page to report a bug or ask for a feature.
+- **A year in one picture**: any player's events, wins, favourite deck and best finish, drawn
+  to be shared, with nothing about what they lost.
 - **Its own monitoring**: page views without cookies or identifiers, and every error
   from the browser, the page renderer and the API in one list, posted to Discord
   each morning.
@@ -91,8 +94,9 @@ VineJS validation, Japa tests.
 Paraglide i18n. The API client is typed end to end from the backend's routes
 (Tuyau): no hand-written request types.
 
-**Delivery**: GitHub Actions builds both images to GHCR and deploys them to a
-two-node Docker Swarm on Hetzner. The deploy holds no stored credential: it
+**Delivery**: GitHub Actions builds the images to GHCR and deploys them to a
+two-node Docker Swarm on Hetzner. Every night the database is copied with
+restic to the disk of the node it does not live on. The deploy holds no stored credential: it
 proves itself to OpenBao with the OIDC token GitHub mints for the run, and the
 role only answers to the `master` branch of the private repository. The servers are built by
 [swarm-terraform](https://github.com/vincenzodisieno/swarm-terraform) and

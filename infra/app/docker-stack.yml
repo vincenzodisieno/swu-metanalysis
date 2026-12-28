@@ -10,7 +10,8 @@
 #   IMAGE_REPO      ghcr.io/<owner>/<repo>, where the CI pushed the images
 #   APP_DOMAIN      metanalysis.example.org
 #   API_DOMAIN      api-metanalysis.example.org
-#   LEGACY_DOMAIN   the site's former name, which redirects; APP_DOMAIN if it has none
+#   LEGACY_HOSTS    the site's former names as a Traefik rule, Host(`a`) || Host(`b`);
+#                   they redirect. APP_DOMAIN's if it has none
 #   SECRET_PREFIX   the repository's name
 #   SECRET_VERSION  a hash of the secrets, so a rotation renames them
 #
@@ -145,8 +146,8 @@ services:
         # The same API under the site's own origin, so the session cookie is
         # first-party: a browser that drops third-party cookies otherwise logs
         # the reader out at every navigation.
-        # On the former name too: a page left open there keeps asking it for data.
-        - traefik.http.routers.backend-${STACK}-samesite.rule=(Host(`${APP_DOMAIN}`) || Host(`${LEGACY_DOMAIN:?LEGACY_DOMAIN is required}`)) && (PathPrefix(`/api`) || PathPrefix(`/__transmit`))
+        # On the former names too: a page left open there keeps asking it for data.
+        - traefik.http.routers.backend-${STACK}-samesite.rule=(Host(`${APP_DOMAIN}`) || ${LEGACY_HOSTS:?LEGACY_HOSTS is required}) && (PathPrefix(`/api`) || PathPrefix(`/__transmit`))
         - traefik.http.routers.backend-${STACK}-samesite.entrypoints=websecure
         - traefik.http.routers.backend-${STACK}-samesite.priority=100
         - traefik.http.routers.backend-${STACK}-samesite.service=backend-${STACK}
@@ -197,9 +198,9 @@ services:
         # and one carries its whole table.
         - traefik.http.middlewares.compress-frontend-${STACK}.compress=true
         - traefik.http.routers.frontend-${STACK}.middlewares=compress-frontend-${STACK}
-        # The former name sends every page to the same page here, for good: links
+        # The former names send every page to the same page here, for good: links
         # already shared keep working, and search engines move what they know.
-        - traefik.http.routers.frontend-${STACK}-legacy.rule=Host(`${LEGACY_DOMAIN}`)
+        - traefik.http.routers.frontend-${STACK}-legacy.rule=${LEGACY_HOSTS}
         - traefik.http.routers.frontend-${STACK}-legacy.entrypoints=websecure
         - traefik.http.routers.frontend-${STACK}-legacy.priority=1
         - traefik.http.routers.frontend-${STACK}-legacy.service=frontend-${STACK}
@@ -320,6 +321,38 @@ services:
           memory: 64M
       update_config:
         order: stop-first
+
+  # A copy of the database every night, on the disk of the other machine: the site's results
+  # can be imported again, what its readers wrote cannot. The script is in backup/, and the
+  # morning report says so when a night went by without a copy.
+  db-backup:
+    image: ${IMAGE_REPO}-backup:latest
+    init: true
+    env_file:
+      - postgres.env
+    environment:
+      APP_NAME: ${APP_NAME}
+      POSTGRES_HOST: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    volumes:
+      # The platform's disk, attached to the first server, where the database is not.
+      - /mnt/internals/backups:/backups
+    secrets:
+      - db_password
+    networks:
+      - app
+    deploy:
+      mode: replicated
+      replicas: 1
+      resources:
+        limits:
+          memory: 512M
+      update_config:
+        # Two of them would write in the same repository at once.
+        order: stop-first
+      placement:
+        constraints:
+          - node.labels.volume.internals == true
 
   postgres:
     image: postgres:18.1

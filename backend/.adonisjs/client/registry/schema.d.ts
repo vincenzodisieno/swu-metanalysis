@@ -499,6 +499,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/players_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'players.players.overview': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/players/years/:year'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { year: ParamValue }
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/player').yearValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/players_controller').default['overview']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/players_controller').default['overview']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'players.players.insights': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/players/:id/insights'
@@ -509,6 +521,18 @@ export interface Registry {
       query: ExtractQueryForGet<InferInput<(typeof import('#validators/player').showPlayerValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/players_controller').default['insights']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/players_controller').default['insights']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'players.players.year': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/players/:id/years/:year'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; year: ParamValue }
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/player').playerYearValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/players_controller').default['year']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/players_controller').default['year']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'players.players.show': {

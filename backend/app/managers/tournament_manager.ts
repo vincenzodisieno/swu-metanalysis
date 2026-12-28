@@ -21,6 +21,7 @@ import transactionService from '#services/transaction_service'
 import FormatChangeManager from '#managers/format_change_manager'
 import Entry from '#models/entry'
 import DeckCard from '#models/deck_card'
+import { hiddenAmong } from '#managers/hidden_players'
 import Player from '#models/player'
 import CardManager from '#managers/card_manager'
 import { cardKey } from '#constants/cards'
@@ -561,18 +562,22 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     const unique = [...new Set(names)]
     if (unique.length === 0) return new Map()
 
+    const hidden = await hiddenAmong(unique)
+
     // The avatar key is omitted when none was found, so an update cannot blank
     // one an earlier run stored.
     const players = await Player.updateOrCreateMany(
       ['name'],
-      unique.map((name) => {
-        const profileImageUrl = avatarByPlayer.get(name)
-        return profileImageUrl ? { name, profileImageUrl } : { name }
-      }),
+      unique
+        .filter((name) => !hidden.has(name))
+        .map((name) => {
+          const profileImageUrl = avatarByPlayer.get(name)
+          return profileImageUrl ? { name, profileImageUrl } : { name }
+        }),
       { client: trx }
     )
 
-    return new Map(players.map((player) => [player.name, player.id]))
+    return new Map([...hidden, ...players.map((player) => [player.name, player.id] as const)])
   }
 
   private buildMatchRows(round: RoundData, entryIdByPlayer: Map<string, number>) {
