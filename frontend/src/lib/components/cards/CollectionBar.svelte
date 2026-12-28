@@ -10,7 +10,7 @@
 	import { COLLECTION_VIEWS, type CollectionView } from '$shared/catalog';
 	import { viewLabels, type CollectionSummary } from '$lib/catalog.svelte';
 	import SignInPrompt from '$lib/components/auth/SignInPrompt.svelte';
-	import { money } from '$lib/figures';
+	import { priceState, priceText } from '$lib/prices.svelte';
 
 	/**
 	 * `refresh` is bumped by the catalog after a count or a loan changes, which
@@ -132,15 +132,16 @@
 		{/if}
 
 		{#if summary}
+			{@const value = priceText(summary.value)}
 			<p class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
 				<span>{m.collection_summary_copies({ count: summary.copies })}</span>
 				<span>{m.collection_summary_cards({ count: summary.cards })}</span>
-				{#if summary.value}
+				{#if value}
 					<span>
-						{m.collection_summary_value({ value: money(summary.value) })}
-						{#if summary.unpriced > 0}
+						{m.collection_summary_value({ value })}
+						{#if summary.unpriced[priceState.source] > 0}
 							<span class="opacity-70">
-								({m.collection_summary_unpriced({ count: summary.unpriced })})
+								({m.collection_summary_unpriced({ count: summary.unpriced[priceState.source] })})
 							</span>
 						{/if}
 					</span>

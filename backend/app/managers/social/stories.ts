@@ -13,6 +13,7 @@ import { lostRoundOne } from '#managers/social/tales'
 import { sleepersOf } from '#managers/social/meta_posts'
 import {
   byShare,
+  cardPrice,
   count,
   dayOfMonth,
   daysAfter,
@@ -26,7 +27,12 @@ import {
   storyOf,
   type Composed,
 } from '#managers/social/words'
-import { CURIOSITY_KINDS, type CuriosityKind, type SocialKind } from '#constants/social'
+import {
+  CURIOSITY_KINDS,
+  POSTS_MARKET,
+  type CuriosityKind,
+  type SocialKind,
+} from '#constants/social'
 import { previousWeek, today, weekEnd, weekendOf, weekStart, type IsoDate } from '#constants/weeks'
 
 /** One screen each: a champion with their list, or one thing worth knowing. */
@@ -162,15 +168,12 @@ export default class Stories {
     if (day !== today()) return null
 
     const { filters } = await this.sources.scopeOn(day)
-    const { risers, priceWindowDays } = await this.sources.meta.getCardHighlights(
-      filters,
-      CARDS_TO_PICK_FROM
-    )
+    const { priceMoves } = await this.sources.meta.getCardHighlights(filters, CARDS_TO_PICK_FROM)
+    const { risers, days } = priceMoves[POSTS_MARKET]
     const card = risers.find(({ cardId }) => !told.has(`price:${cardId}`))
     const art = card && (await this.sources.artOfCard(card.cardId))
     if (!card || !art) return null
 
-    const money = new Intl.NumberFormat('en', { style: 'currency', currency: card.currency })
     return storyOf('price', `price:${card.cardId}`, {
       kind: 'story-card',
       title: 'Its price is going up',
@@ -178,9 +181,9 @@ export default class Stories {
       art,
       figure: {
         value: `+${Math.round(card.changePercentage)}%`,
-        label: `in ${priceWindowDays} days`,
+        label: `in ${days} days`,
       },
-      note: `From ${money.format(card.previous)} to ${money.format(card.price)}, market price`,
+      note: `From ${cardPrice(card.previous)} to ${cardPrice(card.price)} on Cardmarket`,
     })
   }
 

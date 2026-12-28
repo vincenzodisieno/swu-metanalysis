@@ -13,9 +13,17 @@ import {
 } from '#validators/collection'
 import { cardKey, type CardLocale } from '#constants/cards'
 import { isTokenSql, printingFamily, priceVariantSql } from '#constants/star_wars'
-import { DISPLAY_CURRENCY, RATE_BASE } from '#constants/prices'
+import {
+  NO_PRICES,
+  onEachMarket,
+  pricesOfCopies,
+  sumPrices,
+  toCents,
+  type PriceSource,
+  type Prices,
+} from '#constants/prices'
 import { isOverdue } from '#constants/loans'
-import CurrencyManager from '#managers/currency_manager'
+import { pricesOfCards } from '#managers/market_prices'
 import { DateTime } from 'luxon'
 
 const nameOf = (user: User | null | undefined) => user?.fullName ?? user?.email?.split('@')[0] ?? ''
@@ -93,8 +101,6 @@ export type CardHolding = {
   })[]
 }
 
-type Money = { amount: number; currency: string }
-
 /** One card of a list held against the collection; see CollectionManager.coverage. */
 export type CoverageRow = {
   name: string
@@ -111,8 +117,8 @@ export type CoverageRow = {
   missing: number
   /** Copies short for tonight, counting loans both ways. */
   missingNow: number
-  unitPrice: Money | null
-  missingCost: Money | null
+  unitPrice: Prices
+  missingCost: Prices
 }
 
 export type CollectionCoverage = {
@@ -124,9 +130,9 @@ export type CollectionCoverage = {
   missingNow: number
   /** Copies the reader owns but cannot use tonight, because they are lent out. */
   lentAway: number
-  missingCost: Money | null
-  /** Missing cards with no price to add up, said rather than counted as free. */
-  unpricedMissing: number
+  missingCost: Prices
+  /** Missing cards each market has no price for, said rather than counted as free. */
+  unpricedMissing: Record<PriceSource, number>
 }
 
 const emptyCoverage = (): CollectionCoverage => ({
@@ -137,8 +143,8 @@ const emptyCoverage = (): CollectionCoverage => ({
   missing: 0,
   missingNow: 0,
   lentAway: 0,
-  missingCost: null,
-  unpricedMissing: 0,
+  missingCost: NO_PRICES,
+  unpricedMissing: onEachMarket(() => 0),
 })
 
 /** One person's collection in figures; see CollectionManager.summary. */
@@ -152,10 +158,10 @@ export type CollectionSummary = {
   borrowed: number
   /** The reader's loans past the day they were due back. */
   overdue: number
-  /** What the copies are quoted at; null when none of them has a price. */
-  value: { amount: number; currency: string } | null
+  /** What the copies are quoted at; null on a market that has a price for none of them. */
+  value: Prices
   /** Copies with no quote, which the value leaves out. */
-  unpriced: number
+  unpriced: Record<PriceSource, number>
   /** How much of each expansion the reader has at least one copy of. */
   sets: { set: string; name: string | null; owned: number; total: number }[]
 }
@@ -347,19 +353,7 @@ export default class CollectionManager {
       )
     const lent = await onLoan('lender_id')
     const borrowed = await onLoan('borrower_id')
-    const prices = await byKey(
-      `select c.key, min(coalesce(p.market, p.low, p.mid)) as value
-       from cards c
-       join card_prices p on p.card_id = c.id and p.variant = 'Standard'
-       where c.key = any(:keys)
-       group by c.key`,
-      {}
-    )
-    const rate = prices.size > 0 ? await new CurrencyManager().rate() : null
-    const money = (amount: number) =>
-      rate === null
-        ? { amount: Number(amount.toFixed(2)), currency: RATE_BASE }
-        : { amount: Number((amount * rate).toFixed(2)), currency: DISPLAY_CURRENCY }
+    const prices = await pricesOfCards(keys)
 
     const rows: CoverageRow[] = keys.map((key) => {
       const { name, quantity } = needed.get(key)!
@@ -367,7 +361,7 @@ export default class CollectionManager {
       const out = lent.get(key) ?? 0
       const held = borrowed.get(key) ?? 0
       const inHand = Math.max(0, mine - out) + held
-      const price = prices.get(key) ?? null
+      const unitPrice = prices.get(key) ?? NO_PRICES
       const missing = Math.max(0, quantity - mine)
       return {
         name,
@@ -378,14 +372,13 @@ export default class CollectionManager {
         inHand,
         missing,
         missingNow: Math.max(0, quantity - inHand),
-        unitPrice: price === null ? null : money(price),
-        missingCost: price === null || missing === 0 ? null : money(price * missing),
+        unitPrice,
+        missingCost: pricesOfCopies(unitPrice, missing),
       }
     })
 
     const total = rows.reduce((sum, row) => sum + row.needed, 0)
     const have = rows.reduce((sum, row) => sum + Math.min(row.needed, row.owned), 0)
-    const cost = rows.reduce((sum, row) => sum + (row.missingCost ? row.missingCost.amount : 0), 0)
 
     return {
       rows,
@@ -395,14 +388,10 @@ export default class CollectionManager {
       missing: total - have,
       missingNow: rows.reduce((sum, row) => sum + row.missingNow, 0),
       lentAway: rows.reduce((sum, row) => sum + Math.max(0, row.missingNow - row.missing), 0),
-      missingCost:
-        cost > 0
-          ? {
-              amount: Number(cost.toFixed(2)),
-              currency: rate === null ? RATE_BASE : DISPLAY_CURRENCY,
-            }
-          : null,
-      unpricedMissing: rows.filter((row) => row.missing > 0 && row.unitPrice === null).length,
+      missingCost: sumPrices(rows.map((row) => row.missingCost)),
+      unpricedMissing: onEachMarket(
+        (source) => rows.filter((row) => row.missing > 0 && row.unitPrice[source] === null).length
+      ),
     }
   }
 
@@ -411,17 +400,22 @@ export default class CollectionManager {
 
     const totals = await trx.rawQuery(
       `select count(distinct v.card_id)::int as cards,
-              coalesce(sum(ci.quantity), 0)::int as copies,
-              coalesce(sum(ci.quantity * coalesce(p.market, p.low, p.mid)), 0)::float as value,
-              count(p.id) > 0 as priced,
-              coalesce(sum(ci.quantity) filter (
-                where coalesce(p.market, p.low, p.mid) is null
-              ), 0)::int as unpriced
+              coalesce(sum(ci.quantity), 0)::int as copies
+       from collection_items ci
+       join card_variants v on v.id = ci.card_variant_id
+       where ci.user_id = ?`,
+      [user.id]
+    )
+
+    const worth = await trx.rawQuery(
+      `select p.source, sum(ci.quantity)::int as copies,
+              sum(ci.quantity * coalesce(p.market, p.low, p.mid))::float8 as value
        from collection_items ci
        join card_variants v on v.id = ci.card_variant_id
        join cards c on c.id = v.card_id
-       left join card_prices p on p.card_id = v.card_id and p.variant = ${priceVariantSql('c', 'v')}
-       where ci.user_id = ?`,
+       join card_prices p on p.card_id = v.card_id and p.variant = ${priceVariantSql('c', 'v', 'p')}
+       where ci.user_id = ? and coalesce(p.market, p.low, p.mid) is not null
+       group by p.source`,
       [user.id]
     )
 
@@ -448,8 +442,8 @@ export default class CollectionManager {
     )
 
     const row = totals.rows[0]
-    const rate = row.priced ? await new CurrencyManager().rate() : null
-    const amount = Number(row.value)
+    const markets = worth.rows as { source: PriceSource; copies: number; value: number }[]
+    const on = (source: PriceSource) => markets.find((market) => market.source === source)
 
     return {
       cards: row.cards,
@@ -457,12 +451,11 @@ export default class CollectionManager {
       lent: loans.rows[0].lent,
       borrowed: loans.rows[0].borrowed,
       overdue: loans.rows[0].overdue,
-      value: !row.priced
-        ? null
-        : rate === null
-          ? { amount: Number(amount.toFixed(2)), currency: RATE_BASE }
-          : { amount: Number((amount * rate).toFixed(2)), currency: DISPLAY_CURRENCY },
-      unpriced: row.unpriced,
+      value: onEachMarket((source) => {
+        const market = on(source)
+        return market ? toCents(market.value) : null
+      }),
+      unpriced: onEachMarket((source) => row.copies - (on(source)?.copies ?? 0)),
       sets: sets.rows,
     }
   }

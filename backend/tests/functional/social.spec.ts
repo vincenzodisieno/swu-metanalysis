@@ -247,7 +247,7 @@ async function leaderOf(name: string, side: 'Heroism' | 'Villainy') {
 const priced = (card: Card, market: number) =>
   CardPricePoint.create({
     cardId: card.id,
-    source: 'tcgplayer',
+    source: 'cardmarket',
     variant: 'Standard',
     day: DateTime.fromISO(PAST_SATURDAY),
     market,
@@ -606,7 +606,7 @@ test.group('Social posts', () => {
     const [table] = post.slides.filter((slide): slide is RowsSlide => slide.kind === 'rows')
     assert.deepEqual(
       table.rows.map(({ figures }) => figures.join(' ')),
-      ['2nd $32', '5th $62', '3rd $92', '4th $122', '1st $152', '6th $182']
+      ['2nd €32', '5th €62', '3rd €92', '4th €122', '1st €152', '6th €182']
     )
   })
 

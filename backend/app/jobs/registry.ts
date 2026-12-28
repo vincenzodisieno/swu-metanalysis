@@ -3,6 +3,7 @@ import ImportMeleeTournaments from '#jobs/import_melee_tournaments'
 import ImportSwuCards from '#jobs/import_swu_cards'
 import ImportCardPrices from '#jobs/import_card_prices'
 import BackfillCardPrices from '#jobs/backfill_card_prices'
+import ImportCardmarketPrices from '#jobs/import_cardmarket_prices'
 import ImportSwuArticles from '#jobs/import_swu_articles'
 import ImportUpcomingTournaments from '#jobs/import_upcoming_tournaments'
 import AnnounceWeeklyReport from '#jobs/announce_weekly_report'
@@ -172,6 +173,12 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
         hint: 'Optional. Comma-separated set codes. Defaults to every set in the catalog.',
       },
     ],
+  },
+  {
+    key: 'import-cardmarket-prices',
+    label: 'Cardmarket price import',
+    job: ImportCardmarketPrices,
+    fields: [],
   },
   {
     key: 'import-articles',

@@ -1,5 +1,6 @@
 import type { GroupKey } from '#constants/deck_groups'
 import type { MatchResult } from '#constants/matches'
+import type { PriceSource } from '#constants/prices'
 
 /**
  * What goes on the Instagram page: what each day talks about and what its pictures hold.
@@ -10,6 +11,9 @@ import type { MatchResult } from '#constants/matches'
  */
 export const SOCIAL_PLACES = ['feed', 'story'] as const
 export type SocialPlace = (typeof SOCIAL_PLACES)[number]
+
+/** Whose prices the posts tell: a picture cannot ask who looks at it, and the site is European. */
+export const POSTS_MARKET: PriceSource = 'cardmarket'
 
 /** What a post of the feed can be about. */
 export const FEED_KINDS = [

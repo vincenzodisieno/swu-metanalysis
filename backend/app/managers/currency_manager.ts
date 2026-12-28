@@ -1,5 +1,8 @@
 import { DateTime } from 'luxon'
-import { DISPLAY_CURRENCY, RATE_BASE } from '#constants/prices'
+import { CURRENCIES, RATE_BASE, type Currency } from '#constants/prices'
+
+/** How much of each currency one euro buys. */
+export type Rates = Record<Currency, number>
 
 /**
  * Frankfurter republishes the European Central Bank's daily reference rates.
@@ -8,48 +11,47 @@ import { DISPLAY_CURRENCY, RATE_BASE } from '#constants/prices'
 const FRANKFURTER = 'https://api.frankfurter.dev/v1'
 
 /**
- * Today's rate, held in memory for the day.
+ * Today's rates, held in memory for the day.
  *
- * Deliberately not a table. Every figure the app shows is converted at one
- * rate, so there is one number to know at a time and nothing to keep: a row per
- * day would only be worth storing if historical prices were converted at their
- * own day's rate, and they are not - on purpose.
+ * Deliberately not a table: a row per day would only be worth storing if historical prices
+ * were converted at their own day's rate, and they are not - on purpose.
  *
  * Converting a price chart day by day mixes two movements into one line. Over
  * the last month the euro moved 1.65% against the dollar while a card in the
  * same window went from $1.40 to $0.22; the first is noise in a chart that
  * exists to show the second. One rate keeps the line about the card.
  */
-let cached: { rate: number; day: string } | null = null
+let cached: { rates: Rates; day: string } | null = null
 
 export default class CurrencyManager {
   /**
-   * The rate to convert with, or null when the source cannot be reached - in
-   * which case callers leave the price in the currency it was published in
-   * rather than guessing at one.
+   * The rates to convert with, or null when the source cannot be reached - in which case the
+   * site leaves every price in the currency of its own market rather than guessing at one.
    */
-  async rate(): Promise<number | null> {
+  async rates(): Promise<Rates | null> {
     const today = DateTime.now().toISODate()
-    if (cached && cached.day === today) return cached.rate
+    if (cached && cached.day === today) return cached.rates
 
     try {
+      const others = CURRENCIES.filter((currency) => currency !== RATE_BASE)
       const response = await fetch(
-        `${FRANKFURTER}/latest?base=${RATE_BASE}&symbols=${DISPLAY_CURRENCY}`,
+        `${FRANKFURTER}/latest?base=${RATE_BASE}&symbols=${others.join(',')}`,
         { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(10_000) }
       )
-      if (!response.ok) return cached?.rate ?? null
+      if (!response.ok) return cached?.rates ?? null
 
       const payload = (await response.json()) as { rates?: Record<string, number> }
-      const rate = payload.rates?.[DISPLAY_CURRENCY]
-      if (typeof rate !== 'number') return cached?.rate ?? null
+      const rates = { ...payload.rates, [RATE_BASE]: 1 } as Rates
+      // One missing would turn every price of whoever chose it into nothing.
+      const isWhole = CURRENCIES.every((currency) => typeof rates[currency] === 'number')
+      if (!isWhole) return cached?.rates ?? null
 
       // Kept under today's date, so the next day fetches again by itself.
-      cached = { rate, day: today ?? '' }
-      return rate
+      cached = { rates, day: today ?? '' }
+      return rates
     } catch {
-      // A rate the app already had beats no price at all; a cold process with
-      // no rate shows dollars, which is what the figure actually is.
-      return cached?.rate ?? null
+      // Yesterday's rate beats no conversion at all.
+      return cached?.rates ?? null
     }
   }
 }

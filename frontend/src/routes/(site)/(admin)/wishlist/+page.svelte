@@ -9,7 +9,8 @@
 	import { toastState } from '$lib/toast.svelte';
 	import { errorOf } from '$lib/collection.svelte';
 	import type { CardType } from '$lib/cards.svelte';
-	import { money } from '$lib/figures';
+	import { priceState, priceText } from '$lib/prices.svelte';
+	import { NO_PRICES } from '$shared/prices';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
@@ -24,6 +25,14 @@
 	type Wish = Wishlist['items'][number];
 	type Goal = Registry['wishlist.wishlist.goals']['types']['response']['data'][number];
 
+	const EMPTY: Wishlist = {
+		items: [],
+		complete: 0,
+		missing: 0,
+		missingCost: NO_PRICES,
+		unpriced: { cardmarket: 0, tcgplayer: 0 }
+	};
+
 	let list = $state<Wishlist | null>(null);
 	let goals = $state<Goal[] | null>(null);
 	let busy = $state<number | null>(null);
@@ -33,9 +42,7 @@
 
 	async function loadList() {
 		const [result, error] = await api.request('wishlist.wishlist.index', {}).safe();
-		list = error
-			? { items: [], complete: 0, missing: 0, missingCost: null, unpriced: 0 }
-			: result.data;
+		list = error ? EMPTY : result.data;
 	}
 
 	async function loadGoals() {
@@ -173,16 +180,16 @@
 					<a href={resolve('/cards')} class="text-primary hover:underline">{m.nav_catalog()}</a>
 				</p>
 			{:else}
+				{@const cost = priceText(list.missingCost)}
+				{@const unpriced = list.unpriced[priceState.source]}
 				<Card>
 					<div class="flex flex-col gap-3">
 						<p class="text-sm tabular-nums">
 							{m.wishlist_missing({ count: list.missing })}
-							{#if list.missingCost}
-								· {m.owned_list_cost({ amount: money(list.missingCost) })}
-							{/if}
-							{#if list.unpriced > 0}
+							{#if cost}· {m.owned_list_cost({ amount: cost })}{/if}
+							{#if unpriced > 0}
 								<span class="text-muted-foreground">
-									· {m.owned_list_unpriced({ count: list.unpriced })}
+									· {m.owned_list_unpriced({ count: unpriced })}
 								</span>
 							{/if}
 						</p>
@@ -228,9 +235,7 @@
 											owned: wish.owned,
 											missing: wish.missing
 										})}
-										{#if wish.unitPrice}
-											· {money(wish.unitPrice)}
-										{/if}
+										{#if priceText(wish.unitPrice)}· {priceText(wish.unitPrice)}{/if}
 									</span>
 									{#if wish.source}
 										<span class="truncate text-xs text-muted-foreground">{wish.source}</span>

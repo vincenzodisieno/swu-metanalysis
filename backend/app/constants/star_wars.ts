@@ -234,8 +234,13 @@ export function printingRankSql(alias: string): string {
  * The price name a printing is filed under. Only the card's own printing needs
  * translating: it takes the foil quote when that is the only one (prize wall
  * promos are sold only as foil), unless the publisher prints a separate foil.
+ * Which quotes there are is asked of the market of the price being joined.
  */
-export function priceVariantSql(cardAlias: string, printingAlias: string): string {
+export function priceVariantSql(
+  cardAlias: string,
+  printingAlias: string,
+  priceAlias: string
+): string {
   const printing = `${printingAlias}.variant_type`
   const card = `${cardAlias}.variant_type`
 
@@ -248,6 +253,7 @@ export function priceVariantSql(cardAlias: string, printingAlias: string): strin
     when exists (
       select 1 from card_prices plain
       where plain.card_id = ${printingAlias}.card_id and plain.variant = 'Standard'
+        and plain.source = ${priceAlias}.source
     ) then 'Standard'
     else 'Standard Foil'
   end`

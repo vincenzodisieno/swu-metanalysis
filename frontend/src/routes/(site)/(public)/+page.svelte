@@ -27,14 +27,16 @@
 	import { encodeListQuery } from '$shared/list_query';
 	import type { Registry } from '$api-registry/schema';
 	import type { PageProps } from './$types';
-	import { money, percent, signed } from '$lib/figures';
+	import { percent, signed } from '$lib/figures';
+	import { marketText, priceState } from '$lib/prices.svelte';
+	import PriceSettings from '$lib/components/common/PriceSettings.svelte';
 
 	type DeckScore = Registry['meta.meta.deck_scores']['types']['response']['data'][number];
 	type Matchup = Registry['meta.meta.deck_matchups']['types']['response']['data'][number];
 	type Article = Registry['articles.articles.index']['types']['response']['data'][number];
 	type Highlights = Registry['meta.meta.card_highlights']['types']['response']['data'];
 	type CardHighlight = Highlights['mostPlayed'][number];
-	type PriceMove = Highlights['risers'][number];
+	type PriceMove = Highlights['priceMoves']['cardmarket']['risers'][number];
 
 	/**
 	 * The state of the meta, for somebody with a tournament coming: what the scope says
@@ -160,11 +162,13 @@
 		return { ...playedCard(card), figure: signed(delta), tone: toneOf(delta) };
 	}
 
+	const priceMoves = $derived(highlights?.priceMoves[priceState.source]);
+
 	function pricedCard(move: PriceMove): CardFigure {
 		return {
 			id: move.cardId,
 			name: move.name,
-			detail: money({ amount: move.price, currency: move.currency }),
+			detail: marketText(priceState.source, move.price) ?? '',
 			figure: `${signed(move.changePercentage)}%`,
 			// Neither good nor bad: dearer is news for a seller and for a buyer alike.
 			tone: ''
@@ -259,18 +263,20 @@
 			/>
 		</section>
 		<section class="flex min-w-0 flex-col gap-1.5">
-			<SectionHead title={m.dashboard_prices()} />
+			<SectionHead title={m.dashboard_prices()}>
+				{#snippet aside()}<PriceSettings inline />{/snippet}
+			</SectionHead>
 			<CardRows
 				{loading}
 				empty={m.dashboard_prices_empty()}
 				groups={[
 					{
-						title: m.home_prices_up({ days: highlights?.priceWindowDays ?? 0 }),
-						cards: (highlights?.risers ?? []).map(pricedCard)
+						title: m.home_prices_up({ days: priceMoves?.days ?? 0 }),
+						cards: (priceMoves?.risers ?? []).map(pricedCard)
 					},
 					{
-						title: m.home_prices_down({ days: highlights?.priceWindowDays ?? 0 }),
-						cards: (highlights?.fallers ?? []).map(pricedCard)
+						title: m.home_prices_down({ days: priceMoves?.days ?? 0 }),
+						cards: (priceMoves?.fallers ?? []).map(pricedCard)
 					}
 				]}
 			/>

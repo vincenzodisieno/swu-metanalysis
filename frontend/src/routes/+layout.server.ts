@@ -1,7 +1,9 @@
 import { m } from '$lib/paraglide/messages';
 import { apiGet, isSignedIn } from '$lib/server/api';
 import { leaderColours } from '$lib/server/art';
+import { currencyRates } from '$lib/server/rates';
 import { organization, website } from '$lib/server/structured-data';
+import { choiceForLanguage, PRICE_COOKIE, readPriceChoice } from '$shared/price_choice';
 import type { Registry } from '$api-registry/schema';
 import type { LayoutServerLoad } from './$types';
 
@@ -34,13 +36,21 @@ export const load: LayoutServerLoad = async ({ request, cookies, fetch, url }) =
 		website(url.origin, m.app_name(), m.seo_default_description())
 	];
 
-	const colours = await leaderColours();
+	const [colours, rates] = await Promise.all([leaderColours(), currencyRates()]);
+	const shared = {
+		siteJsonLd,
+		leaderColours: colours,
+		rates,
+		priceChoice:
+			readPriceChoice(cookies.get(PRICE_COOKIE)) ??
+			choiceForLanguage(request.headers.get('accept-language'))
+	};
 
 	// Not "no cookie at all": everybody carries the language one from the second page
 	// on, and asking for it put a round trip that can only answer 401 in front of
 	// every page of every anonymous reader.
 	if (!isSignedIn(cookies)) {
-		return { user: null, permissions: [], siteJsonLd, leaderColours: colours };
+		return { user: null, permissions: [], ...shared };
 	}
 
 	// Null when the API is down too: the public pages then say so themselves, where
@@ -53,7 +63,6 @@ export const load: LayoutServerLoad = async ({ request, cookies, fetch, url }) =
 	return {
 		user: profile?.user ?? null,
 		permissions: profile?.permissions ?? [],
-		siteJsonLd,
-		leaderColours: colours
+		...shared
 	};
 };

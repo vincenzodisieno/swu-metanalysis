@@ -3,11 +3,16 @@ import Card from '#models/card'
 import CardVariant from '#models/card_variant'
 import type User from '#models/user'
 import WishlistGoal from '#models/wishlist_goal'
-import CurrencyManager from '#managers/currency_manager'
 import { serializeCard, type EntryCardEntry } from '#managers/entry_manager'
 import localeService from '#services/locale_service'
 import transactionService from '#services/transaction_service'
-import { DISPLAY_CURRENCY, RATE_BASE } from '#constants/prices'
+import {
+  PRICE_SOURCES,
+  onEachMarket,
+  toCents,
+  type PriceSource,
+  type Prices,
+} from '#constants/prices'
 import {
   catalogGroupSql,
   priceVariantSql,
@@ -16,8 +21,6 @@ import {
 } from '#constants/star_wars'
 import type { WishCounting } from '#constants/wishlist'
 import { goalMissingValidator, wishGoalValidator } from '#validators/wishlist'
-
-type Money = { amount: number; currency: string }
 
 export type GoalPrinting = {
   id: number
@@ -40,9 +43,9 @@ export type GoalSummary = {
   complete: number
   /** Copies still to get, across the goal. */
   missing: number
-  missingCost: Money | null
-  /** Units still missing that no shop prices, so the cost is a floor. */
-  unpriced: number
+  missingCost: Prices
+  /** Units still missing that a market has no price for, so its cost is a floor. */
+  unpriced: Record<PriceSource, number>
 }
 
 export type GoalUnit = {
@@ -54,7 +57,7 @@ export type GoalUnit = {
   target: number
   owned: number
   missing: number
-  unitPrice: Money | null
+  unitPrice: Prices
   /**
    * Copies the person reading a shared wishlist could hand over - theirs that
    * count the way the goal counts, minus what they have lent out - or null.
@@ -81,22 +84,29 @@ const UNIT_KEY: Record<WishCounting, string> = {
   printing: 'v.id::text',
 }
 
-/** What one missing copy costs: the cheapest way to meet it, as the goal counts. */
-const UNIT_PRICE: Record<WishCounting, string> = {
-  card: `(select min(coalesce(p.market, p.low, p.mid)) from card_prices p
-          join cards pc on pc.id = p.card_id
-          where pc.key = u.key and p.variant = 'Standard')`,
-  set: `(select min(coalesce(p.market, p.low, p.mid)) from card_prices p
-         where p.card_id = u.card_id and p.variant = 'Standard')`,
-  version: `(select min(coalesce(p.market, p.low, p.mid)) from card_variants v
+/** The prices one missing copy is chosen from: every way to meet it, as the goal counts. */
+const UNIT_PRICES: Record<WishCounting, string> = {
+  card: `card_prices p
+         join cards pc on pc.id = p.card_id
+         where pc.key = u.key and p.variant = 'Standard'`,
+  set: `card_prices p
+        where p.card_id = u.card_id and p.variant = 'Standard'`,
+  version: `card_variants v
+            join cards c on c.id = v.card_id
+            join card_prices p on p.card_id = v.card_id and p.variant = ${priceVariantSql('c', 'v', 'p')}
+            where v.card_id = u.card_id and ${FAMILY} = u.version`,
+  printing: `card_variants v
              join cards c on c.id = v.card_id
-             join card_prices p on p.card_id = v.card_id and p.variant = ${priceVariantSql('c', 'v')}
-             where v.card_id = u.card_id and ${FAMILY} = u.version)`,
-  printing: `(select min(coalesce(p.market, p.low, p.mid)) from card_variants v
-              join cards c on c.id = v.card_id
-              join card_prices p on p.card_id = v.card_id and p.variant = ${priceVariantSql('c', 'v')}
-              where v.id = u.variant_id)`,
+             join card_prices p on p.card_id = v.card_id and p.variant = ${priceVariantSql('c', 'v', 'p')}
+             where v.id = u.variant_id`,
 }
+
+/** The cheapest of them on each market, a column for each: `cardmarket_price` and so on. */
+const unitPricesSql = (counting: WishCounting) =>
+  PRICE_SOURCES.map(
+    (source) => `(select min(coalesce(p.market, p.low, p.mid))
+                  from ${UNIT_PRICES[counting]} and p.source = '${source}') as ${source}_price`
+  ).join(', ')
 
 /**
  * The goals a reader sets on their wishlist, each answered against the
@@ -119,8 +129,13 @@ export default class WishlistGoalManager {
   async summaries(user: User, goals: WishlistGoal[]): Promise<GoalSummary[]> {
     if (goals.length === 0) return []
     const trx = transactionService.getTransaction()
-    const rate = await this.rate()
     const names = await this.setNames(goals)
+    const costs = PRICE_SOURCES.map(
+      (source) => `
+                sum(missing * ${source}_price) filter (where missing > 0)::float8 as ${source}_cost,
+                count(*) filter (where missing > 0 and ${source}_price is null)::int
+                  as ${source}_unpriced`
+    ).join(',')
 
     const out: GoalSummary[] = []
     for (const goal of goals) {
@@ -130,12 +145,11 @@ export default class WishlistGoalManager {
          select count(*)::int as units,
                 count(*) filter (where missing = 0)::int as complete,
                 coalesce(sum(missing), 0)::int as missing,
-                coalesce(sum(missing * price) filter (where missing > 0), 0)::float8 as cost,
-                count(*) filter (where missing > 0 and price is null)::int as unpriced
+                ${costs}
          from units`,
         bindings
       )
-      const row = result.rows[0] as Record<string, number>
+      const row = result.rows[0] as Record<string, number | null>
       out.push({
         id: goal.id,
         set: goal.set,
@@ -145,8 +159,11 @@ export default class WishlistGoalManager {
         units: Number(row.units),
         complete: Number(row.complete),
         missing: Number(row.missing),
-        missingCost: Number(row.cost) > 0 ? this.money(Number(row.cost), rate) : null,
-        unpriced: Number(row.unpriced),
+        missingCost: onEachMarket((source) => {
+          const cost = row[`${source}_cost`]
+          return cost === null ? null : toCents(cost)
+        }),
+        unpriced: onEachMarket((source) => Number(row[`${source}_unpriced`])),
       })
     }
     return out
@@ -262,7 +279,6 @@ export default class WishlistGoalManager {
       : []
     const cardById = new Map(cards.map((card) => [card.id, card]))
     const variantById = new Map(variants.map((variant) => [variant.id, variant]))
-    const rate = units.some((row) => row.price !== null) ? await this.rate() : null
 
     return {
       data: units.map((row) => {
@@ -283,7 +299,7 @@ export default class WishlistGoalManager {
           target: Number(row.target),
           owned: Number(row.owned),
           missing: Number(row.missing),
-          unitPrice: row.price === null ? null : this.money(Number(row.price), rate),
+          unitPrice: onEachMarket((source) => row[`${source}_price`] as number | null),
           yours: reader === null ? null : Number(row.spare ?? 0),
         }
       }),
@@ -352,7 +368,7 @@ export default class WishlistGoalManager {
       select u.*,
              coalesce(m.n, 0) as owned,
              greatest(u.target - coalesce(m.n, 0), 0) as missing,
-             ${UNIT_PRICE[goal.counting]} as price
+             ${unitPricesSql(goal.counting)}
              ${reader === null ? '' : ', greatest(coalesce(t.n, 0) - coalesce(l.n, 0), 0) as spare'}
       from (${units[goal.counting]}) u
       left join ${holdings('owner')} m on m.k = u.k
@@ -401,16 +417,6 @@ export default class WishlistGoalManager {
         [sets]
       )
     return new Map(result.rows.flatMap((row) => (row.name ? [[row.code, row.name]] : [])))
-  }
-
-  private async rate() {
-    return new CurrencyManager().rate()
-  }
-
-  private money(amount: number, rate: number | null): Money {
-    return rate === null
-      ? { amount: Number(amount.toFixed(2)), currency: RATE_BASE }
-      : { amount: Number((amount * rate).toFixed(2)), currency: DISPLAY_CURRENCY }
   }
 
   /** Somebody else's goal is a 404, not a 403: it is not theirs to know it exists. */

@@ -16,6 +16,7 @@ export { default as Input } from './Input.svelte';
 export { default as JsonTree } from './JsonTree.svelte';
 export { default as LineChart } from './LineChart.svelte';
 export { default as LocaleToggle } from './LocaleToggle.svelte';
+export { default as PriceSettings } from './PriceSettings.svelte';
 export { default as Menu } from './Menu.svelte';
 export { default as MenuItem } from './MenuItem.svelte';
 export { default as PageTitle } from './PageTitle.svelte';

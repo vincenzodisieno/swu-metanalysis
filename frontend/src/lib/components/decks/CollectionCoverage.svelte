@@ -12,7 +12,7 @@
 	import CardName from '$lib/components/common/CardName.svelte';
 	import SignInPrompt from '$lib/components/auth/SignInPrompt.svelte';
 	import type { Registry } from '$api-registry/schema';
-	import { money } from '$lib/figures';
+	import { priceState, priceText } from '$lib/prices.svelte';
 
 	type Coverage = Registry['collection.collection.coverage']['types']['response']['data'];
 
@@ -92,14 +92,12 @@
 		{#if coverage.missing === 0 && coverage.missingNow === 0}
 			<p class="text-sm text-success">{m.owned_list_complete()}</p>
 		{:else}
+			{@const cost = priceText(coverage.missingCost)}
+			{@const unpriced = coverage.unpricedMissing[priceState.source]}
 			<p class="text-sm text-muted-foreground">
 				{m.owned_list_missing({ count: coverage.missing })}
-				{#if coverage.missingCost}
-					· {m.owned_list_cost({ amount: money(coverage.missingCost) })}
-				{/if}
-				{#if coverage.unpricedMissing > 0}
-					· {m.owned_list_unpriced({ count: coverage.unpricedMissing })}
-				{/if}
+				{#if cost}· {m.owned_list_cost({ amount: cost })}{/if}
+				{#if unpriced > 0}· {m.owned_list_unpriced({ count: unpriced })}{/if}
 			</p>
 			{#if coverage.lentAway > 0}
 				<!-- Owned but lent out: the collection alone would count these as available. -->
@@ -120,9 +118,7 @@
 							{#if row.lent > 0}
 								<span class="text-warning">{m.owned_list_row_lent({ count: row.lent })}</span>
 							{/if}
-							{#if row.missingCost}
-								<span>{money(row.missingCost)}</span>
-							{/if}
+							<span>{priceText(row.missingCost)}</span>
 						</span>
 					</li>
 				{/each}

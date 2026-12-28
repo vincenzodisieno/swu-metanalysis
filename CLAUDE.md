@@ -469,6 +469,23 @@ it is newer than the move; most leaders and bases are stored lying on their side
 is what the `#turned` mark on a picture's address says, and `/art` turns them. The
 website itself refuses automated browsers: the API does not, so do not go through pages.
 
+**Prices come from two markets and are never mixed**: TCGplayer (American, through tcgcsv,
+`PriceManager`) and Cardmarket (European, `CardmarketManager`). Every answer carries both side by
+side, each in its own currency (`Prices` in `app/constants/prices.ts`), and the browser shows the
+one its reader chose and converts it (`frontend/src/lib/prices.svelte.ts`: `priceText`, never
+`money()` on a price). So the choice needs no parameter and no second cache entry. It lives in the
+`prices` cookie; `app/constants/price_choice.ts` says what a first visit gets: Cardmarket in Europe
+and where nothing is known, TCGplayer elsewhere. The Instagram and Discord posts are the
+same for everybody, so they take one market, `POSTS_MARKET`: Cardmarket, in euro, by the owner's
+decision.
+
+Cardmarket's API takes no new applications: what is read is the two files it publishes for every
+user once a day. They hold **today only**, so a day nobody imports is lost, and they carry neither
+collector number nor printing: `cardmarket_pairing.ts` recognises an expansion by the names in it
+and a printing by its finish and the order of the products, and leaves without a price whatever it
+cannot tell. The price is the seven-day average, because the trend is at times two cents for a card
+that sells at six euros. Its website refuses automated readers: do not go through the pages.
+
 The catalog holds a set months before it is played, so **the current set is never the
 last one of the catalog**: ask the tournaments (`currentSet()` in
 `track_melee_tournament.ts`). A new expansion goes at the end of `SET_IN_ORDER`.

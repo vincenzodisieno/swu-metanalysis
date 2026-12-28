@@ -10,6 +10,7 @@ export const JOB_NAMES = [
   'ImportSwuCards',
   'ImportCardPrices',
   'BackfillCardPrices',
+  'ImportCardmarketPrices',
   'ImportSwuArticles',
 ] as const
 

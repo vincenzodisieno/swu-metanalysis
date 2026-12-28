@@ -25,8 +25,7 @@ import {
 } from '#constants/price_sets'
 import { cardKey } from '#constants/cards'
 
-// tcgcsv is a public daily dump of TCGplayer's API: the one price feed reachable
-// without an approved API key (Cardmarket takes no new applications).
+// tcgcsv is a public daily dump of TCGplayer's API, reachable without an approved key.
 const TCGCSV_ROOT = 'https://tcgcsv.com'
 const TCGCSV = `${TCGCSV_ROOT}/tcgplayer`
 
@@ -576,7 +575,8 @@ export default class PriceManager {
   async recordedDays(): Promise<Set<string>> {
     const trx = transactionService.getTransaction()
     const result = await trx.rawQuery(
-      `select distinct to_char(day, 'YYYY-MM-DD') as day from card_price_points`
+      `select distinct to_char(day, 'YYYY-MM-DD') as day from card_price_points
+       where source = 'tcgplayer'`
     )
 
     return new Set((result.rows as { day: string }[]).map((row) => row.day))

@@ -3,7 +3,7 @@
 	import { resolve } from '$lib/paths';
 	import { api } from '$lib/services/client';
 	import type { CardType } from '$lib/cards.svelte';
-	import { money } from '$lib/figures';
+	import { priceText } from '$lib/prices.svelte';
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 	import Card from '$lib/components/common/Card.svelte';
 	import CardImage from '$lib/components/common/CardImage.svelte';
@@ -51,8 +51,8 @@
 		<div class="flex flex-col gap-2">
 			<p class="text-sm">
 				{m.wishlist_shared_missing({ count: shared.missing })}
-				{#if shared.missingCost}
-					· {m.owned_list_cost({ amount: money(shared.missingCost) })}
+				{#if priceText(shared.missingCost)}
+					· {m.owned_list_cost({ amount: priceText(shared.missingCost)! })}
 				{/if}
 			</p>
 			{#if shared.signedIn}
@@ -118,9 +118,7 @@
 								</span>
 								<span class="text-xs text-muted-foreground tabular-nums">
 									{m.wishlist_shared_row({ count: wish.missing })}
-									{#if wish.unitPrice}
-										· {money(wish.unitPrice)}
-									{/if}
+									{#if priceText(wish.unitPrice)}· {priceText(wish.unitPrice)}{/if}
 								</span>
 							</div>
 							{#if wish.yours !== null}

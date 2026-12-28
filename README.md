@@ -36,8 +36,8 @@ or Disney.
   measurably do better.
 - **Trends, comparisons and a weekly report** across sets, bans and rotations.
 - **Tournaments, decklists, players and organizers**, and a **card catalog** with
-  full-text search in every language, prices, and a personal collection, loans and
-  wishlist.
+  full-text search in every language, prices from Cardmarket and TCGplayer in the
+  currency the reader picks, and a personal collection, loans and wishlist.
 - **For whoever plays every week**: follow decks and players, claim your own results, and
   get them on the overview and, if you ask, in a Monday mail; season standings for every
   organizer; a list check you can send as a link; slash commands for Discord servers; and a

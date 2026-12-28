@@ -214,6 +214,13 @@ export const SCHEDULES: ScheduleDefinition[] = [
     why: 'See the morning run.',
   },
   {
+    key: 'import-cardmarket-prices',
+    label: 'Cardmarket',
+    cron: '30 6 * * *',
+    timezone: ROME,
+    why: 'Cardmarket rebuilds its files before three in the morning, and keeps no past day: a day nobody reads is a hole in the history for ever.',
+  },
+  {
     key: 'backfill-card-prices',
     label: 'backfill',
     cron: '0 2 * * 0',

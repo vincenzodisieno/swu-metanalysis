@@ -8,14 +8,7 @@ import {
   leaderLabelSql,
   MAX_COPIES,
 } from '#constants/star_wars'
-import {
-  DEFAULT_VARIANT,
-  DISPLAY_CURRENCY,
-  headlinePrice,
-  PRICE_SOURCE_CURRENCY,
-  type PriceSource,
-} from '#constants/prices'
-import CurrencyManager from '#managers/currency_manager'
+import { DEFAULT_VARIANT, type PriceSource } from '#constants/prices'
 import { entryScope, mergeScopes, tournamentScope, type SqlScope } from '#managers/sql_scope'
 import { weekendOf, weekStartSql } from '#constants/weeks'
 import type { ListFilter } from '#constants/list_query'
@@ -253,25 +246,9 @@ export type CardTrend = {
   inclusion: (number | null)[]
 }
 
-/** Starts at the first price import: nothing was recorded before it, and none is invented. */
-export type CardPriceTrend = {
-  days: string[]
-  prices: (number | null)[]
-}
-
-export type CardPriceSummary = {
-  source: PriceSource
-  currency: string
-  price: number
-  low: number | null
-  fetchedAt: string | null
-}
-
 export type CardMetaReport = {
   cardId: number
   name: string
-  price: CardPriceSummary | null
-  priceTrend: CardPriceTrend
   /** Decks running the card anywhere in the scope, and the field it is measured against. */
   decks: number
   totalDecks: number
@@ -294,16 +271,19 @@ export type CardHighlight = {
   delta: number | null
 }
 
+/** Both prices in the market's own currency. */
 export type CardPriceMove = {
   cardId: number
   name: string
-  currency: string
   price: number
   previous: number
   changePercentage: number
-  from: string
-  to: string
 }
+
+/** What moved most on one market, over the days it has been recorded for: a fortnight at most. */
+export type CardPriceMoves = { days: number; risers: CardPriceMove[]; fallers: CardPriceMove[] }
+
+type PriceSpan = { cardId: number; previous: number; price: number; days: number }
 
 export type TournamentDeck = {
   leader: string
@@ -355,9 +335,7 @@ export type CardHighlightsReport = {
   decks: number
   mostPlayed: CardHighlight[]
   bestPerforming: CardHighlight[]
-  risers: CardPriceMove[]
-  fallers: CardPriceMove[]
-  priceWindowDays: number
+  priceMoves: Record<PriceSource, CardPriceMoves>
 }
 
 export const TREND_BUCKETS = ['week', 'month'] as const
@@ -646,10 +624,11 @@ const HIGHLIGHT_LIMIT = 5
 
 /**
  * A fortnight covers the weekend that moves a card and is still news. The floor is in
- * the shop's currency, before conversion: on cent-priced bulk, rounding alone is a
+ * the shop's own currency: on cent-priced bulk, rounding alone is a
  * double-digit percentage.
  */
 const PRICE_WINDOW_DAYS = 14
+const FEWEST_PRICE_DAYS = 3
 const PRICE_FLOOR = 0.5
 
 /**
@@ -2172,18 +2151,9 @@ export default class MetaManager {
     const scope = mergeScopes(tournamentScope(filters), entryScope(filters))
     const bindings = { cardId, ...scope.bindings }
 
-    // The unfoiled printing, which is the one a decklist is costed at.
-    const card = await trx.rawQuery(
-      `select c.id, c.name, c.subtitle,
-              p.source, p.currency, p.low, p.mid, p.market,
-              to_char(p.fetched_at, 'YYYY-MM-DD') as "fetchedAt"
-       from cards c
-       left join card_prices p on p.card_id = c.id and p.variant = :variant
-       where c.id = :cardId
-       limit 1`,
-      // The constant, not a literal: a stale 'Normal' here once priced no card at all.
-      { cardId, variant: DEFAULT_VARIANT }
-    )
+    const card = await trx.rawQuery('select name, subtitle from cards where id = :cardId', {
+      cardId,
+    })
     const cardRow = (card.rows as Record<string, unknown>[])[0]
     if (!cardRow) throw new Error(`No card with id ${cardId}`)
 
@@ -2275,13 +2245,9 @@ export default class MetaManager {
 
     const subtitle = cardRow.subtitle ? ` | ${String(cardRow.subtitle)}` : ''
 
-    const eurRate = await new CurrencyManager().rate()
-
     return {
       cardId,
       name: `${String(cardRow.name)}${subtitle}`,
-      price: priceSummary(cardRow, eurRate),
-      priceTrend: await this.getPriceTrend(cardId, eurRate),
       decks,
       totalDecks,
       inclusion: totalDecks > 0 ? round2((decks / totalDecks) * 100) : 0,
@@ -2679,18 +2645,16 @@ export default class MetaManager {
       .slice(0, size)
       .map(strip)
 
-    const { risers, fallers } = await this.getPriceMoves(
-      new Map(cards.map((card) => [card.cardId, card.name])),
-      size
-    )
+    const names = new Map(cards.map((card) => [card.cardId, card.name]))
 
     return {
       decks: fieldDecks,
       mostPlayed,
       bestPerforming,
-      risers,
-      fallers,
-      priceWindowDays: PRICE_WINDOW_DAYS,
+      priceMoves: {
+        cardmarket: await this.getPriceMoves('cardmarket', names, size),
+        tcgplayer: await this.getPriceMoves('tcgplayer', names, size),
+      },
     }
   }
 
@@ -2699,93 +2663,51 @@ export default class MetaManager {
    * plays is not meta news. The price floor keeps cent-level bulk off the top.
    */
   private async getPriceMoves(
+    source: PriceSource,
     played: Map<number, string>,
     limit: number
-  ): Promise<{ risers: CardPriceMove[]; fallers: CardPriceMove[] }> {
-    if (played.size === 0) return { risers: [], fallers: [] }
-
-    const trx = transactionService.getTransaction()
-    const eurRate = await new CurrencyManager().rate()
-
-    const result = await trx.rawQuery(
+  ): Promise<CardPriceMoves> {
+    const result = await transactionService.getTransaction().rawQuery(
       `select card_id as "cardId",
-              (array_agg(price order by day asc))[1] as "firstPrice",
-              (array_agg(price order by day desc))[1] as "lastPrice",
-              to_char(min(day), 'YYYY-MM-DD') as "from",
-              to_char(max(day), 'YYYY-MM-DD') as "to"
+              (array_agg(price order by day asc))[1] as previous,
+              (array_agg(price order by day desc))[1] as price,
+              max(day) - min(day) as days
        from (
          select card_id, day, coalesce(market, low) as price
          from card_price_points
-         where variant = :variant
+         where source = :source and variant = :variant
            and day >= current_date - :days::int
            and coalesce(market, low) is not null
        ) points
        where card_id = any(:ids::int[])
        group by card_id
        having min(day) < max(day)`,
-      { variant: DEFAULT_VARIANT, days: PRICE_WINDOW_DAYS, ids: [...played.keys()] }
+      { source, variant: DEFAULT_VARIANT, days: PRICE_WINDOW_DAYS, ids: [...played.keys()] }
     )
 
-    // One rate for both ends, so the move is the card's, not the euro's; see CurrencyManager.
-    const convert = (value: number) => (eurRate === null ? value : value * eurRate)
+    const moves: CardPriceMove[] = []
+    let days = 0
+    for (const row of result.rows as PriceSpan[]) {
+      days = Math.max(days, row.days)
+      const ratio = row.price / row.previous
+      const isCredible = ratio <= PRICE_MAX_RATIO && ratio >= 1 / PRICE_MAX_RATIO
+      if (row.previous < PRICE_FLOOR || !isCredible) continue
 
-    const moves = (result.rows as Record<string, unknown>[])
-      .map((row) => {
-        const previous = Number(row.firstPrice)
-        const price = Number(row.lastPrice)
-        return {
-          cardId: Number(row.cardId),
-          name: played.get(Number(row.cardId)) ?? '',
-          currency: eurRate === null ? PRICE_SOURCE_CURRENCY.tcgplayer : DISPLAY_CURRENCY,
-          price: round2(convert(price)),
-          previous: round2(convert(previous)),
-          changePercentage: round2(((price - previous) / previous) * 100),
-          from: String(row.from),
-          to: String(row.to),
-          floor: previous,
-          ratio: previous > 0 ? price / previous : Number.NaN,
-        }
+      moves.push({
+        cardId: row.cardId,
+        name: played.get(row.cardId) ?? '',
+        price: round2(row.price),
+        previous: round2(row.previous),
+        changePercentage: round2((ratio - 1) * 100),
       })
-      .filter(
-        (move) =>
-          move.floor >= PRICE_FLOOR &&
-          Number.isFinite(move.ratio) &&
-          move.ratio <= PRICE_MAX_RATIO &&
-          move.ratio >= 1 / PRICE_MAX_RATIO
-      )
-      .map(({ floor: _floor, ratio: _ratio, ...move }) => move)
-
-    const sorted = [...moves].sort((a, b) => b.changePercentage - a.changePercentage)
-
-    return {
-      risers: sorted.filter((move) => move.changePercentage > 0).slice(0, limit),
-      fallers: sorted
-        .filter((move) => move.changePercentage < 0)
-        .slice(-limit)
-        .reverse(),
     }
-  }
+    // From one day to the next a price that moves is a single sale.
+    if (days < FEWEST_PRICE_DAYS) return { days, risers: [], fallers: [] }
 
-  /** Ignores tournament filters: a price is a fact about the market on a day. */
-  private async getPriceTrend(cardId: number, eurRate: number | null): Promise<CardPriceTrend> {
-    const trx = transactionService.getTransaction()
-    const result = await trx.rawQuery(
-      `select to_char(day, 'YYYY-MM-DD') as day, coalesce(market, low) as price
-       from card_price_points
-       where card_id = :cardId and variant = :variant
-       order by day`,
-      { cardId, variant: DEFAULT_VARIANT }
-    )
-
-    const rows = result.rows as Record<string, unknown>[]
-    // One rate for the whole line; see CurrencyManager.
-    return {
-      days: rows.map((row) => String(row.day)),
-      prices: rows.map((row) => {
-        const price = row.price === null ? null : Number(row.price)
-        return price === null || eurRate === null ? price : round2(price * eurRate)
-      }),
-    }
+    moves.sort((a, b) => b.changePercentage - a.changePercentage)
+    const risers = moves.filter((move) => move.changePercentage > 0)
+    const fallers = moves.filter((move) => move.changePercentage < 0).reverse()
+    return { days, risers: risers.slice(0, limit), fallers: fallers.slice(0, limit) }
   }
 
   /** Weekly inclusion over the whole field: per archetype, a week has too few decks. */
@@ -2931,35 +2853,6 @@ export default class MetaManager {
       lastImportAt:
         ((imported.rows as Record<string, unknown>[])[0]?.lastImportAt as string | null) ?? null,
     }
-  }
-}
-
-/** Null rather than zero where no marketplace has been imported for the card. */
-function priceSummary(
-  row: Record<string, unknown>,
-  eurRate: number | null
-): CardPriceSummary | null {
-  const source = row.source as PriceSource | null
-  if (!source) return null
-
-  const asNumber = (value: unknown) =>
-    value === null || value === undefined ? null : Number(value)
-  const price = headlinePrice({
-    market: asNumber(row.market),
-    low: asNumber(row.low),
-    mid: asNumber(row.mid),
-  })
-  if (price === null) return null
-
-  const low = asNumber(row.low)
-
-  return {
-    source,
-    currency:
-      eurRate === null ? String(row.currency ?? PRICE_SOURCE_CURRENCY[source]) : DISPLAY_CURRENCY,
-    price: eurRate === null ? price : round2(price * eurRate),
-    low: low === null || eurRate === null ? low : round2(low * eurRate),
-    fetchedAt: row.fetchedAt === null ? null : String(row.fetchedAt),
   }
 }
 

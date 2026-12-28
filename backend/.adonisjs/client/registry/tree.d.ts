@@ -172,6 +172,11 @@ export interface ApiDefinition {
       index: typeof routes['cards.cards.index']
     }
   }
+  prices: {
+    prices: {
+      rates: typeof routes['prices.prices.rates']
+    }
+  }
   sitemap: {
     sitemap: {
       index: typeof routes['sitemap.sitemap.index']

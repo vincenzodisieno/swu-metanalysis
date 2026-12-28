@@ -28,8 +28,7 @@ import {
   SWUDB_ONLY_SETS,
   type CardLocale,
 } from '#constants/cards'
-import { DISPLAY_CURRENCY, headlinePrice } from '#constants/prices'
-import CurrencyManager from '#managers/currency_manager'
+import { PRICE_SOURCES, headlinePrice, onEachMarket, type PriceSource } from '#constants/prices'
 import {
   officialDetails,
   officialPrintings,
@@ -234,8 +233,6 @@ function sameOrNew(published: string[], known: string[] | null | undefined): str
   return isSame ? known : published
 }
 
-const round2 = (value: number) => Number(value.toFixed(2))
-
 export type SwuSetInfo = {
   /** The publisher's own id of the set, which its cards are asked for by. */
   id: string
@@ -255,15 +252,56 @@ export type CardPriceSeries = {
   frontArt: string | null
   backArt: string | null
   /** The set and number this printing carries, which differ from the card's. */
-  set: string | null
-  number: string | null
+  set: string
+  number: string
+  markets: Record<PriceSource, MarketPrice>
+}
+
+/** One printing on one market, in that market's currency. */
+export type MarketPrice = {
   amount: number | null
+  /** The cheapest copy on sale. */
   low: number | null
-  currency: string
-  source: string
+  /** Cardmarket's own two figures, null on TCGplayer. */
+  trend: number | null
+  avg30: number | null
   day: string | null
   days: string[]
   prices: (number | null)[]
+}
+
+type PrintingQuote = {
+  id: number
+  variant: string
+  frontArt: string | null
+  backArt: string | null
+  set: string
+  number: string
+  source: PriceSource
+  /** The name its price and its history are filed under; see priceVariantSql. */
+  priceVariant: string
+  market: number | null
+  low: number | null
+  mid: number | null
+  trend: number | null
+  avg30: number | null
+  day: string | null
+}
+
+type PricePoint = { day: string; price: number | null }
+
+const historyKey = (source: PriceSource, variant: string) => `${source}|${variant}`
+
+function marketPrice(quote: PrintingQuote, history: PricePoint[]): MarketPrice {
+  return {
+    amount: headlinePrice(quote),
+    low: quote.low,
+    trend: quote.trend,
+    avg30: quote.avg30,
+    day: quote.day,
+    days: history.map((point) => point.day),
+    prices: history.map((point) => point.price),
+  }
 }
 
 /**
@@ -1074,90 +1112,81 @@ export default class CardManager extends ReadManager<typeof Card> {
   }
 
   /**
-   * Current price and daily history, in euro, for the finishes of one version;
+   * Current price and daily history on each market, for the finishes of one version;
    * other versions are their own grid entries, priced when opened.
    */
   async pricesFor(cardId: number | string, printing?: string | null): Promise<CardPrices> {
-    const trx = transactionService.getTransaction()
     const id = Number(cardId)
-    const family = printing ? printingFamily(printing) : null
+    const quotes = await this.quotesOf(id, printing ? printingFamily(printing) : null)
+    const history = await this.priceHistoryOf(id)
 
-    /*
-     * Printings lead and prices follow, so an unquoted printing still shows. The
-     * join goes through the card because a price is filed under the shop's name
-     * for the finish; see priceVariantSql.
-     */
-    const priceVariant = priceVariantSql('c', 'v')
-    const printings = await trx.rawQuery(
-      `select v.id, v.variant_type as variant, ${priceVariant} as price_variant,
-              v.front_art, v.back_art, v.set, v.number,
-              p.market, p.low, p.mid, p.currency, p.source,
+    const byPrinting = new Map<number, PrintingQuote[]>()
+    for (const quote of quotes) {
+      byPrinting.set(quote.id, [...(byPrinting.get(quote.id) ?? []), quote])
+    }
+
+    const variants: CardPriceSeries[] = []
+    for (const ofPrinting of byPrinting.values()) {
+      const [{ id: printingId, variant, frontArt, backArt, set, number }] = ofPrinting
+      variants.push({
+        printingId,
+        variant,
+        frontArt,
+        backArt,
+        set,
+        number,
+        markets: onEachMarket((source) => {
+          const quote = ofPrinting.find((row) => row.source === source)!
+          return marketPrice(quote, history.get(historyKey(source, quote.priceVariant)) ?? [])
+        }),
+      })
+    }
+
+    // The plain printing first; see PRINTING_FAMILIES.
+    return { variants: variants.sort((a, b) => printingRank(a.variant) - printingRank(b.variant)) }
+  }
+
+  /**
+   * Every printing of a version on every market. The printings lead and the prices follow, so
+   * one nobody quotes still shows. The join goes through the card because a price is filed
+   * under the shop's name for the finish; see priceVariantSql.
+   */
+  private async quotesOf(id: number, family: string | null): Promise<PrintingQuote[]> {
+    const priceVariant = priceVariantSql('c', 'v', 'market')
+    const result = await transactionService.getTransaction().rawQuery(
+      `select v.id, v.variant_type as variant, v.front_art as "frontArt", v.back_art as "backArt",
+              v.set, v.number, market.source, ${priceVariant} as "priceVariant",
+              p.market, p.low, p.mid, p.trend, p.avg30,
               to_char(p.fetched_at, 'YYYY-MM-DD') as day
        from card_variants v
        join cards c on c.id = v.card_id
-       left join card_prices p on p.card_id = v.card_id and p.variant = ${priceVariant}
+       cross join unnest(:sources::text[]) as market(source)
+       left join card_prices p on p.card_id = v.card_id and p.source = market.source
+         and p.variant = ${priceVariant}
        where v.card_id = :id
          and (:family = '' or ${printingFamilySql('v')} = :family)
        -- Two printings of one rank, a promo reprinted in a later promo set, in
        -- the order they came out rather than in whatever order they come back.
        order by v.set_sort nulls last, lpad(v.number, 4, '0')`,
       // '' rather than null: a bound null would need a cast on both sides to compare.
-      { id, family: family ?? '' }
+      { id, family: family ?? '', sources: [...PRICE_SOURCES] }
     )
-    const history = await trx.rawQuery(
-      `select variant, to_char(day, 'YYYY-MM-DD') as day, coalesce(market, low) as price
+    return result.rows as PrintingQuote[]
+  }
+
+  private async priceHistoryOf(id: number): Promise<Map<string, PricePoint[]>> {
+    const result = await transactionService.getTransaction().rawQuery(
+      `select source, variant, to_char(day, 'YYYY-MM-DD') as day, coalesce(market, low) as price
        from card_price_points where card_id = :id order by day`,
       { id }
     )
 
-    const toNumber = (value: unknown) =>
-      value === null || value === undefined ? null : Number(value)
-
-    // Today's rate for the whole history; see CurrencyManager for why.
-    const rate = await new CurrencyManager().rate()
-    const convert = (value: number | null) =>
-      value === null || rate === null ? null : round2(value * rate)
-
-    const points = new Map<string, { day: string; price: number | null }[]>()
-    for (const row of history.rows as Record<string, unknown>[]) {
-      const variant = String(row.variant)
-      const series = points.get(variant) ?? []
-      series.push({ day: String(row.day), price: convert(toNumber(row.price)) })
-      points.set(variant, series)
+    const history = new Map<string, PricePoint[]>()
+    for (const row of result.rows as (PricePoint & { source: PriceSource; variant: string })[]) {
+      const key = historyKey(row.source, row.variant)
+      history.set(key, [...(history.get(key) ?? []), { day: row.day, price: row.price }])
     }
-
-    const rows = printings.rows as Record<string, unknown>[]
-
-    return {
-      // The plain printing first; see PRINTING_FAMILIES.
-      variants: rows
-        .sort((a, b) => printingRank(String(a.variant)) - printingRank(String(b.variant)))
-        .map((row) => {
-          const variant = String(row.variant)
-          const amount = headlinePrice({
-            market: toNumber(row.market),
-            low: toNumber(row.low),
-            mid: toNumber(row.mid),
-          })
-          const series = points.get(String(row.price_variant)) ?? []
-
-          return {
-            printingId: Number(row.id),
-            variant,
-            frontArt: row.front_art === null ? null : String(row.front_art),
-            backArt: row.back_art === null ? null : String(row.back_art),
-            set: row.set === null ? null : String(row.set),
-            number: row.number === null ? null : String(row.number),
-            amount: amount === null ? null : (convert(amount) ?? amount),
-            low: convert(toNumber(row.low)),
-            currency: rate === null ? String(row.currency ?? 'USD') : DISPLAY_CURRENCY,
-            source: String(row.source ?? 'tcgplayer'),
-            day: row.day === null || row.day === undefined ? null : String(row.day),
-            days: series.map((point) => point.day),
-            prices: series.map((point) => point.price),
-          }
-        }),
-    }
+    return history
   }
 
   /**

@@ -30,9 +30,10 @@
 	import KarabastButton from '$lib/components/decks/KarabastButton.svelte';
 	import InProgress from '$lib/components/tournaments/InProgress.svelte';
 	import { encodeListQuery, type ListFilter } from '$shared/list_query';
-	import { PRICE_SOURCE_LABELS } from '$shared/prices';
 	import type { PageProps } from './$types';
-	import { money } from '$lib/figures';
+	import { NO_FIGURE } from '$lib/figures';
+	import { marketText, priceState } from '$lib/prices.svelte';
+	import PriceSettings from '$lib/components/common/PriceSettings.svelte';
 
 	let { data }: PageProps = $props();
 
@@ -101,20 +102,8 @@
 		return entry.decklistUrl ? m.deck_state_unread() : m.deck_not_published();
 	});
 
-	const price = $derived.by(() => {
-		const cost = entry.cost;
-		if (!cost) return null;
-		const total = money({ amount: cost.total, currency: cost.currency }, 0);
-		const source = PRICE_SOURCE_LABELS[cost.source];
-		// The unpriced slots are quoted with the total: a list missing a third of its prices
-		// has a total that reads as authoritative and is not.
-		const origin =
-			cost.missing > 0
-				? m.deck_cost_partial({ source, missing: cost.missing })
-				: m.deck_cost_source({ source });
-		const converted = cost.currency === 'EUR' ? `${m.price_converted()} · ` : '';
-		return { total, note: `${converted}${origin}` };
-	});
+	const cost = $derived(entry.cost[priceState.source]);
+	const total = $derived(marketText(priceState.source, cost?.total ?? null, 0));
 
 	async function copyList() {
 		const { leaderCard, baseCard, mainDeck, sideboard } = entry;
@@ -199,7 +188,24 @@
 		{#if entry.mainDeck.length > 0}
 			{@render figure(m.deck_cards_label(), `${entry.mainCount} + ${entry.sideboardCount}`)}
 		{/if}
-		{#if price}{@render figure(m.deck_cost(), price.total, price.note)}{/if}
+		{#if entry.mainDeck.length > 0}
+			<div class="flex min-w-0 flex-col items-start">
+				<dt class="text-[0.8125rem] text-muted-foreground">{m.deck_cost()}</dt>
+				<dd class="font-display text-xl leading-6 font-semibold tabular-nums">
+					{total ?? NO_FIGURE}
+				</dd>
+				<dd class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+					<PriceSettings inline />
+					<!-- Said with the total: a list missing a third of its prices has a total that
+						 reads as authoritative and is not. -->
+					{#if cost && cost.missing > 0}
+						{m.deck_cost_partial({ missing: cost.missing })}
+					{:else if cost}
+						{m.deck_cost_source()}
+					{/if}
+				</dd>
+			</div>
+		{/if}
 	</dl>
 
 	{#if note}

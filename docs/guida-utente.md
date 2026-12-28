@@ -288,9 +288,9 @@ viene a fare:
 | **Formato e sito** | Ban e rotazioni, Metodo, Missioni, Notizie, Novità, Segnalazioni e idee |
 
 Il pulsante in cima alla colonna la riduce a sole icone, e la scelta resta. In fondo ci
-sono l'accesso, la lingua e il tema chiaro o scuro. Da telefono in basso c'è una
-**barra con cinque voci** — Panoramica, Classifica, Scontri, Preparati e Menu — e
-*Menu* apre tutte le altre pagine.
+sono l'accesso, la lingua, i [prezzi](#il-prezzo) e il tema chiaro o scuro. Da telefono in
+basso c'è una **barra con cinque voci** — Panoramica, Classifica, Scontri, Preparati e
+Menu — e *Menu* apre tutte le altre pagine.
 
 **Cerca** trova mazzi, carte, giocatori, tornei e pagine scrivendo qualche lettera. Si
 apre anche con `Ctrl K` (`Cmd K` su Mac), e con le frecce e Invio si arriva dove serve
@@ -367,8 +367,8 @@ ha vinto nel weekend** elenca i vincitori degli eventi più grandi dell'ultimo f
 settimana di tornei.
 
 Sotto ci sono le **carte del momento** (le più giocate e quelle che rendono di più a chi
-le gioca), i **prezzi in movimento** (solo carte che qualcuno gioca davvero) e le ultime
-**notizie**.
+le gioca), i **prezzi in movimento** (solo carte che qualcuno gioca davvero, sul mercato che
+hai scelto) e le ultime **notizie**.
 
 ## Classifica
 
@@ -789,7 +789,8 @@ Compaiono solo le iscrizioni con una lista pubblicata.
 ### Una lista aperta
 
 In cima: chi l'ha giocata, in quale torneo, piazzamento, record, numero di carte e
-**costo**, contando le carte non foil e dicendo quante copie non hanno un prezzo. *Conta
+**costo**, contando le carte non foil sul mercato che hai scelto e dicendo quante copie non
+hanno un prezzo. *Conta
 come Vigilance* dice in quale archetipo entra il mazzo, che è diverso dalla base che il
 giocatore ha davvero scelto. Si può vedere come elenco o come carte.
 
@@ -1117,8 +1118,8 @@ valgono**, quante sono in prestito, quante ne hai ricevute e quanti prestiti
 sono **in ritardo**.
 
 Il valore è la somma dei prezzi che vedi sulle carte, versione per versione,
-moltiplicati per le copie: lo stesso prezzo della scheda della carta, quindi con
-le stesse avvertenze sul mercato. Le copie che non hanno un prezzo **non
+moltiplicati per le copie: lo stesso prezzo della scheda della carta, quindi sul
+mercato e nella valuta che hai scelto. Le copie che non hanno un prezzo **non
 contano zero**: sono dette a parte, «senza prezzo», perché un totale che lascia
 fuori un terzo del raccoglitore senza dirlo sembra una risposta e non lo è.
 
@@ -1492,15 +1493,38 @@ c'è il collegamento agli archetipi che guida.
 ### Il prezzo
 
 Ogni stampa ha il suo prezzo, con il mercato da cui viene e **il giorno a cui si
-riferisce**, e un grafico giorno per giorno che segue la stampa scelta. I prezzi arrivano
-da **TCGplayer**, quindi dal mercato statunitense, e sono mostrati **in euro** al cambio
-BCE di oggi, anche per i giorni passati: così la linea racconta la carta e non i movimenti
-dell'euro.
+riferisce**, e un grafico giorno per giorno che segue la stampa scelta.
 
-Servono a confrontare due carte o due liste fra loro, **non a preventivare un acquisto in
-Italia**: in Europa i rapporti fra le carte sono simili, i valori assoluti no. Lo storico
-parte dal primo giorno raccolto. Quando un prezzo manca, quasi sempre quella stampa esiste
-nel listino ma nessuno l'ha messa in vendita di recente.
+**Il mercato e la valuta li scegli tu.** Il comando *Prezzi* sta accanto alla lingua, nel
+menu, e di fianco ai prezzi stessi, dove si legge ad esempio «Cardmarket · EUR». La scelta vale per
+tutto il sito e resta nel tuo browser.
+
+| Mercato | Dove si vende | Che prezzo è |
+|---|---|---|
+| **Cardmarket** | Europa | la media delle vendite degli ultimi sette giorni |
+| **TCGplayer** | Stati Uniti | il suo *market price*, calcolato sulle vendite recenti |
+
+La prima volta trovi già il mercato del posto da cui leggi: Cardmarket in Europa, TCGplayer
+altrove, nella valuta del paese quando è fra le sedici disponibili.
+
+**Le due cifre possono essere molto diverse**, e di solito nessuna delle due è sbagliata: una carta
+può salire negli Stati Uniti e restare ferma in Europa. Per questo i due mercati non si mescolano
+mai. Se una stampa non ha un prezzo su quello che hai scelto resta senza, e la scheda della carta
+ti mostra accanto quanto costa sull'altro. Su una lista intera la differenza quasi sparisce,
+perché alcune carte costano di più da una parte e altre dall'altra.
+
+Sotto il prezzo grande trovi **da quanto è in vendita**, cioè l'offerta più bassa, che può essere una
+copia rovinata o in un'altra lingua. Per Cardmarket ci sono anche la **tendenza** e la **media di
+30 giorni**: quando la media dei sette giorni è lontana da quella dei trenta, il prezzo si sta
+muovendo. Se una carta cara non è stata venduta in tutta la settimana, al posto della media vedi
+l'offerta più bassa.
+
+Le valute diverse da quella del mercato sono convertite al cambio BCE di oggi, anche per i giorni
+passati: così la linea racconta la carta e non i movimenti del cambio. Lo storico parte dal primo
+giorno raccolto, e quello di Cardmarket è più corto perché il suo listino non conserva i giorni
+passati. Quando un prezzo manca, quasi sempre quella stampa esiste ma nessuno l'ha venduta di
+recente; su Cardmarket può anche succedere che più stampe abbiano lo stesso nome e non si possa
+dire quale sia, e allora il prezzo non viene indovinato.
 
 ---
 
@@ -1552,6 +1576,10 @@ errore. Da qui si lancia a mano o si pianifica:
   ogni giorno, quindi ha senso pianificarlo invece di lanciarlo a mano. Prende
   solo i set già presenti nel catalogo: un set nuovo va prima importato con il
   job sopra.
+- *Prezzi Cardmarket* — aggiorna i prezzi dai due file che Cardmarket pubblica una volta al
+  giorno. **I giorni passati non si recuperano**: il file contiene solo quello di oggi, quindi un
+  giorno saltato resta un buco nel grafico. Se il file riconosce molte meno carte del solito il job
+  si ferma e lascia i prezzi che c'erano.
 - *Import notizie* — scarica gli articoli dal sito ufficiale, in italiano e in
   inglese. Ha senso pianificarlo, come i prezzi. Un articolo già presente viene
   aggiornato solo se è cambiato qualcosa, quindi rilanciarlo non costa nulla. Se
@@ -1785,9 +1813,13 @@ numero di turni. *4-2* sono quattro vittorie e due sconfitte, *4-1-1* quattro vi
 e un pareggio: il pareggio vale un punto, e spesso è quello che decide. I risultati fatti da meno di
 cento giocatori non compaiono.
 
-**Quanto costa una lista** è la somma dei prezzi di mercato di TCGplayer, in dollari, per le
-versioni normali delle carte, con leader, base e sideboard. Una lista con una carta senza prezzo
-resta fuori, perché sembrerebbe più economica di quello che è.
+**Quanto costa una lista** è la somma dei prezzi di Cardmarket, in euro, per le versioni normali
+delle carte, con leader, base e sideboard. Una lista con una carta senza prezzo resta fuori, perché
+sembrerebbe più economica di quello che è. Mercato e valuta dei post sono sempre questi, anche se sul
+sito ne hai scelti altri: un'immagine è uguale per chiunque la guardi.
+
+**Un prezzo che sale** ha bisogno di qualche giorno di storico su Cardmarket: finché non c'è, al suo
+posto esce un'altra curiosità.
 
 **Lato chiaro e lato oscuro** sono i leader Heroism e i leader Villainy. Il titolo dice che uno dei
 due sta vincendo solo se la differenza fra gli scontri diretti è troppo grande per essere fortuna.
@@ -1928,9 +1960,9 @@ proprio a impedirgli di sembrare più di quello che è.
 **Le percentuali non tornano con quelle di un altro sito.** Controlla tre cose,
 nell'ordine: il set, il formato, e se stai leggendo match o partite.
 
-**Il prezzo di una carta non è quello che paghi tu.** È il mercato americano in
-dollari, e la data accanto dice quando è stato letto. Serve a confrontare due
-liste fra loro, non a preventivare un acquisto.
+**Il prezzo di una carta non è quello che paghi tu.** Guarda prima di tutto da quale
+mercato viene: è scritto accanto, e si cambia da lì. Resta comunque una media delle
+vendite: la copia che trovi dipende da lingua, condizioni e spedizione.
 
 **La mail di conferma non arriva.** Guarda nella posta indesiderata, poi
 riprova ad accedere: se la password è giusta la pagina offre di rimandare il

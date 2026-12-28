@@ -1,5 +1,4 @@
 import CardManager from '#managers/card_manager'
-import CurrencyManager from '#managers/currency_manager'
 import CardTransformer from '#transformers/card_transformer'
 import userService from '#services/user_service'
 import {
@@ -26,10 +25,7 @@ export default class CardsController {
    * or indexed. This is the page those three want.
    */
   async show({ params, serialize }: HttpContext) {
-    const card = await new CardManager().get(params.id)
-    card.displayRate = await new CurrencyManager().rate()
-
-    return serialize(CardTransformer.transform(card))
+    return serialize(CardTransformer.transform(await new CardManager().get(params.id)))
   }
 
   async index({ auth, request, serialize }: HttpContext) {
@@ -37,11 +33,6 @@ export default class CardsController {
     // The session's reader, never a field of the request; see forOwner.
     const manager = new CardManager().forOwner(auth.user?.id)
     const cards = await manager.list(params)
-
-    // One rate for the whole page; see Card.displayRate.
-    const rate = await new CurrencyManager().rate()
-    for (const card of cards.all()) card.displayRate = rate
-
     return serialize(CardTransformer.paginate(cards.all(), cards.getMeta()))
   }
 

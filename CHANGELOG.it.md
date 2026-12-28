@@ -12,6 +12,24 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [2.7.0] - 2026-12-28
+
+### Aggiunto
+
+- **Scegli tu la valuta e il mercato dei prezzi.** Accanto alla lingua, e di fianco ai prezzi, trovi
+  il comando *Prezzi*: sedici valute, e i prezzi di **Cardmarket**, il mercato europeo, oppure di
+  **TCGplayer**, quello americano. Vale per tutto il sito: carte, costo delle liste, collezione e
+  desideri. L'ha chiesto un lettore.
+- **La scheda di una carta mostra i due mercati insieme**, e per Cardmarket anche la tendenza e la
+  media di 30 giorni.
+
+### Cambiato
+
+- **In Europa i prezzi ora sono quelli di Cardmarket**, nella valuta del tuo paese; altrove quelli di
+  TCGplayer. Prima erano americani per tutti, e una carta salita solo negli Stati Uniti sembrava cara
+  anche qui. Il grafico di Cardmarket comincia da oggi e si riempie un giorno alla volta.
+- **I post su Instagram e Discord dicono i prezzi di Cardmarket**, in euro.
+
 ## [2.6.3] - 2026-12-28
 
 ### Corretto

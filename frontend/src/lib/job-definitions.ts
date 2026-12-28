@@ -23,6 +23,8 @@ export function jobDefinitionLabel(key: string, fallback: string): string {
 			return m.jobs_def_backfill_card_prices();
 		case 'import-card-prices':
 			return m.jobs_def_import_card_prices();
+		case 'import-cardmarket-prices':
+			return m.jobs_name_import_cardmarket_prices();
 		case 'import-articles':
 			return m.jobs_def_import_articles();
 		default:

@@ -4,7 +4,7 @@ import type { HasMany } from '@adonisjs/lucid/types/relations'
 import CardPrice from '#models/card_price'
 import CardTranslation from '#models/card_translation'
 import CardVariant from '#models/card_variant'
-import { DISPLAY_CURRENCY, headlinePrice, type PriceSource } from '#constants/prices'
+import { headlinePrice, onEachMarket, type Prices } from '#constants/prices'
 import { familyPriceVariants, printingFamily } from '#constants/star_wars'
 
 const jsonColumn = {
@@ -40,22 +40,13 @@ export default class Card extends CardSchema {
   declare variants: HasMany<typeof CardVariant>
 
   /**
-   * The rate the catalog converts this row's price at, put here by the manager.
-   *
-   * Carried on the model rather than looked up per card: one list is sixty
-   * cards and they all convert at the same rate, so fetching it once and
-   * handing it down beats sixty identical queries.
-   */
-  declare displayRate?: number | null
-
-  /**
-   * The headline price, where the catalog has preloaded one, in euro.
+   * The headline price on each market, where the catalog has preloaded them.
    *
    * A getter rather than a column so the catalog can carry it without a second
    * request per card, and so the field list below stays the one place that says
    * what a client may read.
    */
-  get price(): { amount: number; currency: string; source: PriceSource } | null {
+  get price(): Prices {
     /*
      * This version's plain finish, which is what "what does this cost" means in
      * a grid; its foil and hyperspace are quoted beside it on the detail, and
@@ -74,20 +65,13 @@ export default class Card extends CardSchema {
       printingFamily(this.variantType ?? ''),
       anchor === undefined ? true : Boolean(anchor)
     )
-    const price = wanted.flatMap(
-      (variant) => this.prices?.filter((row) => row.variant === variant) ?? []
-    )[0]
-    const amount = price ? headlinePrice(price) : null
-    if (!price || amount === null) return null
-
-    const rate = this.displayRate
-    return rate === null || rate === undefined
-      ? { amount, currency: price.currency, source: price.source }
-      : {
-          amount: Number((amount * rate).toFixed(2)),
-          currency: DISPLAY_CURRENCY,
-          source: price.source,
-        }
+    return onEachMarket((source) => {
+      for (const variant of wanted) {
+        const price = this.prices?.find((row) => row.source === source && row.variant === variant)
+        if (price) return headlinePrice(price)
+      }
+      return null
+    })
   }
 
   /**

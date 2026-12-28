@@ -5,7 +5,7 @@
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import { formatDate } from '$lib/utils';
-	import { PRICE_SOURCE_LABELS } from '$shared/prices';
+	import { PRICE_SOURCES, PRICE_SOURCE_LABELS } from '$shared/prices';
 	import Button from '$lib/components/common/Button.svelte';
 	import TrendChart from '$lib/components/common/TrendChart.svelte';
 	import SignInPrompt from '$lib/components/auth/SignInPrompt.svelte';
@@ -15,7 +15,8 @@
 	import { ownedClass, ownedState } from '$lib/owned.svelte';
 	import { toastState } from '$lib/toast.svelte';
 	import type { Registry } from '$api-registry/schema';
-	import { money } from '$lib/figures';
+	import { isConverted, marketText, priceState } from '$lib/prices.svelte';
+	import PriceSettings from '$lib/components/common/PriceSettings.svelte';
 
 	type CardPrices = Registry['cards.cards.prices']['types']['response']['data'];
 	type Printing = CardPrices['variants'][number];
@@ -151,6 +152,10 @@
 	const printingLabel = (variant: string) =>
 		variant === 'Standard' ? m.catalog_printing_normal() : variant;
 
+	/** The finish on show, on the market the reader chose. */
+	const quote = $derived(shown?.markets[priceState.source] ?? null);
+	const text = (amount: number | null) => marketText(priceState.source, amount);
+
 	/**
 	 * The figure to lead with: today's price, or the last one recorded.
 	 *
@@ -159,19 +164,34 @@
 	 * have a month of readings and no current row, and gating the whole block on
 	 * the current one hid the history along with it.
 	 */
-	const headlinePrice = $derived.by(() => {
-		if (!shown) return null;
-		if (shown.amount !== null) return { amount: shown.amount, day: shown.day };
+	const headline = $derived.by(() => {
+		if (!quote) return null;
+		if (quote.amount !== null) return { amount: quote.amount, day: quote.day };
 
-		for (let index = shown.prices.length - 1; index >= 0; index -= 1) {
-			const amount = shown.prices[index];
-			if (amount !== null) return { amount, day: shown.days[index] };
+		for (let index = quote.prices.length - 1; index >= 0; index -= 1) {
+			const amount = quote.prices[index];
+			if (amount !== null) return { amount, day: quote.days[index] };
 		}
 		return null;
 	});
 
-	const priceCurrency = $derived(shown?.currency ?? 'USD');
-	const priceFormat = (amount: number) => money({ amount, currency: priceCurrency });
+	/** What else the market says of it, where it says it. */
+	const details = $derived(
+		[
+			{ label: m.prices_low(), value: text(quote?.low ?? null) },
+			{ label: m.prices_trend(), value: text(quote?.trend ?? null) },
+			{ label: m.prices_month(), value: text(quote?.avg30 ?? null) }
+		].filter(({ value }) => value !== null)
+	);
+
+	/** The same finish on the other markets: the two can be far apart, and that is worth seeing. */
+	const elsewhere = $derived.by(() => {
+		const others = PRICE_SOURCES.filter((source) => source !== priceState.source);
+		return others.flatMap((source) => {
+			const price = marketText(source, shown?.markets[source].amount ?? null);
+			return price ? [{ source, price }] : [];
+		});
+	});
 </script>
 
 {#if printings.length > 0}
@@ -212,7 +232,7 @@
 		<ul class="flex flex-col divide-y divide-border rounded-md border border-border">
 			{#each printings as entry (entry.printingId)}
 				{@const here = ownedState.ofPrinting(entry.printingId, locale)}
-				{@const elsewhere = ownedState.ofVariant(entry.printingId) - here}
+				{@const inOtherLanguages = ownedState.ofVariant(entry.printingId) - here}
 				<li
 					class="flex items-center gap-2 px-2.5 py-1.5 {entry.printingId === shown?.printingId
 						? 'bg-primary/10'
@@ -230,15 +250,13 @@
 						<span class="max-w-full truncate text-[0.7rem] text-muted-foreground tabular-nums">
 							{entry.set}
 							{entry.number} ·
-							{entry.amount === null
-								? m.catalog_printing_unpriced()
-								: money({ amount: entry.amount, currency: entry.currency })}
+							{text(entry.markets[priceState.source].amount) ?? m.catalog_printing_unpriced()}
 						</span>
 						<!-- A line of its own: after the set and the price it was the part a
 							 phone cut off, and it is the one that explains a zero. -->
-						{#if elsewhere > 0}
+						{#if inOtherLanguages > 0}
 							<span class="text-[0.7rem] text-muted-foreground">
-								{m.catalog_owned_elsewhere({ count: elsewhere })}
+								{m.catalog_owned_elsewhere({ count: inOtherLanguages })}
 							</span>
 						{/if}
 					</button>
@@ -284,35 +302,46 @@
 			<SignInPrompt message={m.collection_needs_account()} />
 		{/if}
 
-		{#if headlinePrice}
-			<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+		<div class="flex flex-col gap-1">
+			<div class="flex flex-wrap items-baseline gap-x-3">
 				<span class="text-xl font-semibold tabular-nums">
-					{money({ amount: headlinePrice.amount, currency: priceCurrency })}
+					{headline ? text(headline.amount) : m.catalog_printing_unpriced()}
 				</span>
-				<span class="text-xs text-muted-foreground">
-					{printingLabel(shown?.variant ?? 'Standard')} ·
-					{m.card_meta_price_source({
-						source:
-							PRICE_SOURCE_LABELS[
-								(shown?.source ?? 'tcgplayer') as keyof typeof PRICE_SOURCE_LABELS
-							] ?? 'TCGplayer',
-						date: formatDate(headlinePrice.day)
-					})}
-					{#if priceCurrency === 'EUR'}
-						· {m.price_converted()}
-					{/if}
-				</span>
+				<PriceSettings inline />
 			</div>
-		{/if}
+			{#if headline}
+				<p class="text-xs text-muted-foreground">
+					{printingLabel(shown?.variant ?? 'Standard')} ·
+					{m.prices_updated({ date: formatDate(headline.day) })}
+					{#if isConverted()}· {m.price_converted()}{/if}
+				</p>
+			{/if}
+			{#if details.length > 0 || elsewhere.length > 0}
+				<dl class="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-xs">
+					{#each details as { label, value } (label)}
+						<div class="flex gap-1.5">
+							<dt class="text-muted-foreground">{label}</dt>
+							<dd class="tabular-nums">{value}</dd>
+						</div>
+					{/each}
+					{#each elsewhere as { source, price } (source)}
+						<div class="flex gap-1.5">
+							<dt class="text-muted-foreground">{PRICE_SOURCE_LABELS[source]}</dt>
+							<dd class="tabular-nums">{price}</dd>
+						</div>
+					{/each}
+				</dl>
+			{/if}
+		</div>
 
-		{#if shown && shown.days.length > 1}
+		{#if quote && quote.days.length > 1}
 			<TrendChart
-				values={shown.prices}
-				labels={shown.days}
-				format={priceFormat}
+				values={quote.prices}
+				labels={quote.days}
+				format={(amount) => text(amount) ?? ''}
 				caption={m.card_meta_price_axis()}
 			/>
-		{:else}
+		{:else if headline}
 			<p class="text-xs text-muted-foreground">{m.card_meta_price_history_empty()}</p>
 		{/if}
 	</div>

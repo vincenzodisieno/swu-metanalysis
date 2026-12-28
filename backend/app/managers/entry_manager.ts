@@ -13,12 +13,12 @@ import { wantedCards } from '#managers/card_scope'
 import { baseArchetype, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
 import {
   DEFAULT_VARIANT,
-  DISPLAY_CURRENCY,
   headlinePrice,
+  onEachMarket,
+  toCents,
   type PriceSource,
 } from '#constants/prices'
 import { matchResult, type DeckState, type MatchRecord, type MatchResult } from '#constants/matches'
-import CurrencyManager from '#managers/currency_manager'
 import transactionService from '#services/transaction_service'
 import localeService from '#services/locale_service'
 
@@ -46,12 +46,10 @@ export type EntryCardEntry = {
 }
 
 /**
- * At the cheapest finish. `missing` counts the unpriced slots: the total is off by
- * an unknown amount when it is not zero, so the reader must be told.
+ * At the cheapest finish, on one market and in its money. `missing` counts the unpriced
+ * slots: the total is off by an unknown amount when it is not zero, so the reader must be told.
  */
 export type EntryCost = {
-  currency: string
-  source: PriceSource
   main: number
   sideboard: number
   total: number
@@ -123,8 +121,8 @@ export type EntryDetail = {
   sideboard: EntryCardEntry[]
   mainCount: number
   sideboardCount: number
-  /** Null until a price import has run for the sets the list is built from. */
-  cost: EntryCost | null
+  /** Null on a market that has none of its cards. */
+  cost: Record<PriceSource, EntryCost | null>
   /** In play order. Empty when the event published standings but no pairings. */
   run: EntryRunMatch[]
   record: MatchRecord
@@ -391,8 +389,8 @@ export default class EntryManager extends ReadManager<typeof Entry> {
       sideboard,
       mainCount: count(mainDeck),
       sideboardCount: count(sideboard),
-      // Today's rate: the cost is what it takes to own the list now.
-      cost: deckCost(entry, await new CurrencyManager().rate()),
+      // Today's prices: the cost is what it takes to own the list now.
+      cost: onEachMarket((source) => deckCost(entry, source)),
       run,
       record: {
         wins: run.filter((match) => match.result === 'win').length,
@@ -467,22 +465,20 @@ const withPrices = (query: ModelQueryBuilderContract<typeof Card, Card>) =>
  * Leader and base are added by hand: they live on the entry, not in `deck_cards`,
  * and are often the most expensive cards in the deck.
  */
-function deckCost(entry: Entry, rate: number | null): EntryCost | null {
+function deckCost(entry: Entry, source: PriceSource): EntryCost | null {
   let main = 0
   let sideboard = 0
   let missing = 0
-  let currency: string | null = null
-  let source: PriceSource | null = null
+  let priced = 0
 
   const add = (card: Card | null, quantity: number, zone: 'main' | 'side') => {
-    const price = card?.prices?.[0]
+    const price = card?.prices?.find((row) => row.source === source)
     const unit = price ? headlinePrice(price) : null
     if (unit === null) {
       missing += quantity
       return
     }
-    currency ??= price!.currency
-    source ??= price!.source
+    priced += quantity
     if (zone === 'main') main += unit * quantity
     else sideboard += unit * quantity
   }
@@ -493,15 +489,11 @@ function deckCost(entry: Entry, rate: number | null): EntryCost | null {
     add(slot.card ?? null, slot.quantity, slot.zone === 'side' ? 'side' : 'main')
   }
 
-  if (currency === null || source === null) return null
-
-  const round = (value: number) => Number((value * (rate ?? 1)).toFixed(2))
+  if (priced === 0) return null
   return {
-    currency: rate === null ? currency : DISPLAY_CURRENCY,
-    source,
-    main: round(main),
-    sideboard: round(sideboard),
-    total: round(main + sideboard),
+    main: toCents(main),
+    sideboard: toCents(sideboard),
+    total: toCents(main + sideboard),
     missing,
   }
 }

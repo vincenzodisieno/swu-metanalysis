@@ -11,6 +11,7 @@
 	import { navGroups } from '$lib/nav-groups.svelte';
 	import { authState } from '$lib/auth.svelte';
 	import LocaleToggle from '$lib/components/common/LocaleToggle.svelte';
+	import PriceSettings from '$lib/components/common/PriceSettings.svelte';
 	import ThemeToggle from '$lib/components/common/ThemeToggle.svelte';
 	import { m } from '$lib/paraglide/messages';
 
@@ -64,6 +65,7 @@
 		<div class="flex items-center justify-between">
 			<div class="-ml-2 flex items-center gap-1">
 				<LocaleToggle />
+				<PriceSettings />
 				<ThemeToggle />
 			</div>
 			<button

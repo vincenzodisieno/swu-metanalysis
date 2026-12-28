@@ -10,6 +10,8 @@ export const USAGE_EVENTS = [
   /** A pasted list nobody could read. Only that it happened: the list stays with the reader. */
   'deck_unreadable',
   'explore',
+  /** Another market or another currency; which one is in the detail. */
+  'prices_chosen',
   'year_shared',
   'mission_shown',
   'mission_started',

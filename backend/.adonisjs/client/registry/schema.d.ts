@@ -1111,6 +1111,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/cards_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'prices.prices.rates': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/prices/rates'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/prices_controller').default['rates']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/prices_controller').default['rates']>>>
+    }
+  }
   'sitemap.sitemap.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/sitemap'

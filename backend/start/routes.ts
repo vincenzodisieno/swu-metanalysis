@@ -359,6 +359,13 @@ router
       // the signed-in reader's own copies and loans.
       .use(middleware.publicCache())
 
+    router
+      .group(() => {
+        router.get('rates', [controllers.Prices, 'rates'])
+      })
+      .prefix('prices')
+      .as('prices')
+
     // Two columns per row for every row there is, so the frontend can write a
     // sitemap without paging through the list endpoints a hundred rows at a
     // time. Public like everything it describes.

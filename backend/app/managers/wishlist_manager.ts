@@ -6,13 +6,19 @@ import Card from '#models/card'
 import CardVariant from '#models/card_variant'
 import WishlistItem from '#models/wishlist_item'
 import CardManager from '#managers/card_manager'
-import CurrencyManager from '#managers/currency_manager'
+import { pricesOfCards, pricesOfPrintings } from '#managers/market_prices'
 import { serializeCard, type EntryCardEntry } from '#managers/entry_manager'
 import localeService from '#services/locale_service'
 import transactionService from '#services/transaction_service'
 import { cardKey } from '#constants/cards'
-import { DISPLAY_CURRENCY, RATE_BASE } from '#constants/prices'
-import { priceVariantSql } from '#constants/star_wars'
+import {
+  NO_PRICES,
+  onEachMarket,
+  pricesOfCopies,
+  sumPrices,
+  type PriceSource,
+  type Prices,
+} from '#constants/prices'
 import WishlistGoalManager, { type GoalSummary } from '#managers/wishlist_goal_manager'
 import {
   addWishesValidator,
@@ -20,8 +26,6 @@ import {
   shareWishlistValidator,
   updateWishValidator,
 } from '#validators/wishlist'
-
-type Money = { amount: number; currency: string }
 
 /** The one printing a wish names, as the list draws it. */
 export type WishPrinting = {
@@ -45,7 +49,7 @@ export type WishEntry = {
   missing: number
   note: string | null
   source: string | null
-  unitPrice: Money | null
+  unitPrice: Prices
   card: EntryCardEntry['card']
   /** Null for "any version". */
   printing: WishPrinting | null
@@ -56,7 +60,7 @@ export type SharedWish = {
   card: EntryCardEntry['card']
   printing: WishPrinting | null
   missing: number
-  unitPrice: Money | null
+  unitPrice: Prices
   /**
    * Copies the person reading the link could hand over - theirs that meet the
    * wish, minus what they have lent out - or null for somebody not signed in.
@@ -69,7 +73,7 @@ export type SharedWishlist = {
   goals: GoalSummary[]
   /** Copies still to get, the single cards and the goals together. */
   missing: number
-  missingCost: Money | null
+  missingCost: Prices
   /** Whether the reader is signed in, so the page knows what `yours` means. */
   signedIn: boolean
 }
@@ -81,8 +85,8 @@ export type Wishlist = {
   complete: number
   /** Copies still to get, across the list. */
   missing: number
-  missingCost: Money | null
-  unpriced: number
+  missingCost: Prices
+  unpriced: Record<PriceSource, number>
 }
 
 /** What the card page needs: every wish for this card, and what is already owned. */
@@ -131,7 +135,13 @@ export default class WishlistManager {
       .orderBy('createdAt', 'desc')
 
     if (items.length === 0) {
-      return { items: [], complete: 0, missing: 0, missingCost: null, unpriced: 0 }
+      return {
+        items: [],
+        complete: 0,
+        missing: 0,
+        missingCost: NO_PRICES,
+        unpriced: onEachMarket(() => 0),
+      }
     }
     const keys = items.map((item) => item.cardKey)
     const variants = items.flatMap((item) => (item.cardVariantId ? [item.cardVariantId] : []))
@@ -151,39 +161,13 @@ export default class WishlistManager {
        group by card_variant_id`,
       [user.id, variants]
     )
-    const keyPrices = await trx.rawQuery<{ rows: { key: string; price: number }[] }>(
-      `select c.key, min(coalesce(p.market, p.low, p.mid))::float as price
-       from cards c
-       join card_prices p on p.card_id = c.id and p.variant = 'Standard'
-       where c.key = any(?)
-       group by c.key`,
-      [keys]
-    )
-    // A printing's own price, filed the way the collection's value reads it.
-    const variantPrices = await trx.rawQuery<{ rows: { variant: number; price: number }[] }>(
-      `select v.id as variant, min(coalesce(p.market, p.low, p.mid))::float as price
-       from card_variants v
-       join cards c on c.id = v.card_id
-       join card_prices p on p.card_id = v.card_id and p.variant = ${priceVariantSql('c', 'v')}
-       where v.id = any(?)
-       group by v.id`,
-      [variants]
-    )
+    const priceByKey = await pricesOfCards(keys)
+    const priceByVariant = await pricesOfPrintings(variants)
 
     const ownedByKey = new Map(byKey.rows.map((row) => [row.key, Number(row.owned)]))
     const ownedByVariant = new Map(
       byVariant.rows.map((row) => [Number(row.variant), Number(row.owned)])
     )
-    const priceByKey = new Map(keyPrices.rows.map((row) => [row.key, Number(row.price)]))
-    const priceByVariant = new Map(
-      variantPrices.rows.map((row) => [Number(row.variant), Number(row.price)])
-    )
-    const rate =
-      priceByKey.size + priceByVariant.size > 0 ? await new CurrencyManager().rate() : null
-    const money = (amount: number): Money =>
-      rate === null
-        ? { amount: Number(amount.toFixed(2)), currency: RATE_BASE }
-        : { amount: Number((amount * rate).toFixed(2)), currency: DISPLAY_CURRENCY }
 
     const entries = items.map((item): WishEntry => {
       const variant = item.cardVariantId
@@ -198,30 +182,21 @@ export default class WishlistManager {
         missing: Math.max(0, item.quantity - mine),
         note: item.note,
         source: item.source,
-        unitPrice: price === undefined ? null : money(price),
+        unitPrice: price ?? NO_PRICES,
         card: serializeCard(item.card),
         printing: printingOf(item.cardVariant ?? null),
       }
     })
-
-    const cost = entries.reduce(
-      (sum, entry) => sum + (entry.unitPrice ? entry.unitPrice.amount * entry.missing : 0),
-      0
-    )
 
     const short = entries.filter((entry) => entry.missing > 0)
     return {
       items: short,
       complete: entries.length - short.length,
       missing: entries.reduce((sum, entry) => sum + entry.missing, 0),
-      missingCost:
-        cost > 0
-          ? {
-              amount: Number(cost.toFixed(2)),
-              currency: rate === null ? RATE_BASE : DISPLAY_CURRENCY,
-            }
-          : null,
-      unpriced: entries.filter((entry) => entry.missing > 0 && !entry.unitPrice).length,
+      missingCost: sumPrices(short.map((entry) => pricesOfCopies(entry.unitPrice, entry.missing))),
+      unpriced: onEachMarket(
+        (source) => short.filter((entry) => entry.unitPrice[source] === null).length
+      ),
     }
   }
 
@@ -305,7 +280,7 @@ export default class WishlistManager {
       })),
       goals,
       missing: list.missing + goals.reduce((sum, goal) => sum + goal.missing, 0),
-      missingCost: sumMoney([list.missingCost, ...goals.map((goal) => goal.missingCost)]),
+      missingCost: sumPrices([list.missingCost, ...goals.map((goal) => goal.missingCost)]),
       signedIn: reader !== null,
     }
   }
@@ -550,15 +525,5 @@ export default class WishlistManager {
       .first()
     if (!item) throw new Exception('No such wish', { status: 404 })
     return item
-  }
-}
-
-/** Prices in one currency added up; null when none of them is a price. */
-function sumMoney(prices: (Money | null)[]): Money | null {
-  const known = prices.filter((price): price is Money => price !== null)
-  if (known.length === 0) return null
-  return {
-    amount: Number(known.reduce((sum, price) => sum + price.amount, 0).toFixed(2)),
-    currency: known[0].currency,
   }
 }

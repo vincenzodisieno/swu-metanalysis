@@ -98,8 +98,14 @@ export class CardPricePointSchema extends BaseModel {
 }
 
 export class CardPriceSchema extends BaseModel {
-  static $columns = ['cardId', 'createdAt', 'currency', 'externalId', 'fetchedAt', 'high', 'id', 'low', 'market', 'mid', 'source', 'updatedAt', 'variant'] as const
+  static $columns = ['avg1', 'avg30', 'avg7', 'cardId', 'createdAt', 'currency', 'externalId', 'fetchedAt', 'high', 'id', 'low', 'market', 'mid', 'source', 'trend', 'updatedAt', 'variant'] as const
   $columns = CardPriceSchema.$columns
+  @column()
+  declare avg1: number | null
+  @column()
+  declare avg30: number | null
+  @column()
+  declare avg7: number | null
   @column()
   declare cardId: number
   @column.dateTime({ autoCreate: true })
@@ -122,6 +128,8 @@ export class CardPriceSchema extends BaseModel {
   declare mid: number | null
   @column()
   declare source: string
+  @column()
+  declare trend: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column()

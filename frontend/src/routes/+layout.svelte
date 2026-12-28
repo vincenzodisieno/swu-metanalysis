@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import {
 		baseLocale,
@@ -20,6 +21,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { createPageScrollMemory } from '$lib/scroll-memory.svelte';
 	import { createHistoryDepth } from '$lib/history.svelte';
+	import { priceState } from '$lib/prices.svelte';
 
 	let { children } = $props();
 
@@ -101,6 +103,7 @@
 	createPageScrollMemory();
 	// Also once: every page's back link asks how deep it is standing.
 	createHistoryDepth();
+	onMount(() => priceState.settle());
 </script>
 
 <!--

@@ -558,6 +558,12 @@ const routes = {
     tokens: [{"old":"/api/v1/cards","type":0,"val":"api","end":""},{"old":"/api/v1/cards","type":0,"val":"v1","end":""},{"old":"/api/v1/cards","type":0,"val":"cards","end":""}],
     types: placeholder as Registry['cards.cards.index']['types'],
   },
+  'prices.prices.rates': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/prices/rates',
+    tokens: [{"old":"/api/v1/prices/rates","type":0,"val":"api","end":""},{"old":"/api/v1/prices/rates","type":0,"val":"v1","end":""},{"old":"/api/v1/prices/rates","type":0,"val":"prices","end":""},{"old":"/api/v1/prices/rates","type":0,"val":"rates","end":""}],
+    types: placeholder as Registry['prices.prices.rates']['types'],
+  },
   'sitemap.sitemap.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/sitemap',

@@ -19,6 +19,7 @@ import {
   count,
   daysAfter,
   deckName,
+  listPrice,
   listedName,
   ordinal,
   percent,
@@ -31,7 +32,7 @@ import {
 import { tournamentScope } from '#managers/sql_scope'
 import transactionService from '#services/transaction_service'
 import type { ListFilter } from '#constants/list_query'
-import type { CardsSlide, FeedSlide } from '#constants/social'
+import { POSTS_MARKET, type CardsSlide, type FeedSlide } from '#constants/social'
 import { MAX_COPIES, SET_IN_ORDER } from '#constants/star_wars'
 import { previousWeek, weekEnd, type IsoDate } from '#constants/weeks'
 
@@ -113,11 +114,11 @@ export default class CardPosts {
       {
         kind: 'spotlight',
         deck: cheapest.finisher.deck,
-        headline: `Top 8 for ${dollars(cheapest.price)}.`,
+        headline: `Top 8 for ${listPrice(cheapest.price)}.`,
         figures: [
-          { value: dollars(cheapest.price), label: 'the whole list' },
+          { value: listPrice(cheapest.price), label: 'the whole list' },
           { value: ordinal(cheapest.finisher.rank), label: `of ${cheapest.finisher.players}` },
-          { value: dollars(dearest[0].price), label: 'the dearest top 8' },
+          { value: listPrice(dearest[0].price), label: 'the dearest top 8' },
         ],
       },
       priceRows('The cheapest top 8s', lists),
@@ -128,14 +129,14 @@ export default class CardPosts {
       kind: 'budget',
       slides: closed(slides, 'budget'),
       caption: captionOf(
-        `You do not need the most expensive deck. ${cheapest.finisher.player} ${featOf(cheapest.finisher)} with a list that costs ${dollars(cheapest.price)}, leader, base and sideboard included.`,
+        `You do not need the most expensive deck. ${cheapest.finisher.player} ${featOf(cheapest.finisher)} with a list that costs ${listPrice(cheapest.price)}, leader, base and sideboard included.`,
         lists
           .slice(0, ROWS)
           .map(
             ({ finisher, price }) =>
-              `${dollars(price)} · ${deckName(finisher.deck)}, ${finisher.player}`
+              `${listPrice(price)} · ${deckName(finisher.deck)}, ${finisher.player}`
           ),
-        'Quanto costa davvero una top 8? Prezzi di mercato di TCGplayer, in dollari.'
+        'Quanto costa davvero una top 8? Prezzi di Cardmarket, in euro.'
       ),
       subjects: [],
     }
@@ -154,9 +155,9 @@ export default class CardPosts {
       kind: 'story-fact',
       deck: finisher.deck,
       title: 'What does a top 8 cost?',
-      value: dollars(price),
+      value: listPrice(price),
       text: `${finisher.player} ${featOf(finisher)}`,
-      note: `${deckName(finisher.deck)}, sideboard included. TCGplayer market prices`,
+      note: `${deckName(finisher.deck)}, sideboard included. Cardmarket prices`,
     })
   }
 
@@ -170,7 +171,8 @@ export default class CardPosts {
       `with latest as (
          select distinct on (card_id) card_id, coalesce(market, low) as price
          from card_price_points
-         where variant = 'Standard' and coalesce(market, low) is not null
+         where source = :source and variant = 'Standard'
+           and coalesce(market, low) is not null
            and day between :since and :day
          order by card_id, day desc
        ), pieces as (
@@ -186,6 +188,7 @@ export default class CardPosts {
        group by pieces.entry_id
        having bool_and(price is not null)`,
       {
+        source: POSTS_MARKET,
         since: daysAfter(day, -PRICES_LAST),
         day,
         entries: finishers.map((finisher) => finisher.entryId),
@@ -438,13 +441,13 @@ export default class CardPosts {
 const priceRows = (title: string, lists: Priced[]): FeedSlide => ({
   kind: 'rows',
   title,
-  note: 'Last weekend in Premier, whole lists at TCGplayer market prices',
+  note: 'Last weekend in Premier, whole lists at Cardmarket prices',
   columns: ['finished', 'price'],
   rows: lists.slice(0, ROWS).map(({ finisher, price }) => ({
     deck: finisher.deck,
     name: finisher.player,
     detail: deckName(finisher.deck),
-    figures: [ordinal(finisher.rank), dollars(price)],
+    figures: [ordinal(finisher.rank), listPrice(price)],
     tone: null,
   })),
 })
@@ -455,7 +458,6 @@ type SplitCard = { id: number; name: string; art: string; lists: number; counts:
 const agreementOn = ({ lists, counts }: SplitCard) => Math.max(...counts) / lists
 
 const sharesOf = (cards: PlayedCard[]) => cards.reduce((sum, { share }) => sum + share, 0)
-const dollars = (price: number) => `$${Math.round(price)}`
 const capitalized = (word: string) => word[0].toUpperCase() + word.slice(1)
 
 const cheapKey = (finisher: Finisher) => `cheap:${finisher.entryId}`

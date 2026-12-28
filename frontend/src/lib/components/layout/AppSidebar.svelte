@@ -16,6 +16,7 @@
 	import logo from '$lib/assets/logo.svg';
 	import ThemeToggle from '$lib/components/common/ThemeToggle.svelte';
 	import LocaleToggle from '$lib/components/common/LocaleToggle.svelte';
+	import PriceSettings from '$lib/components/common/PriceSettings.svelte';
 	import { m } from '$lib/paraglide/messages';
 
 	/**
@@ -131,13 +132,11 @@
 		{/each}
 	</nav>
 
-	<div
-		class="flex shrink-0 items-center gap-1 border-t border-border p-2 folded:flex-col folded:justify-center"
-	>
+	<div class="flex shrink-0 flex-col gap-1 border-t border-border p-2 folded:items-center">
 		{#if signedIn}
 			<button
 				type="button"
-				class="{ROW} flex-1 folded:flex-none {QUIET}"
+				class="{ROW} {QUIET}"
 				title={m.nav_log_out()}
 				onclick={() => authState.logout()}
 			>
@@ -145,16 +144,15 @@
 				<span class="truncate folded:hidden">{m.nav_log_out()}</span>
 			</button>
 		{:else}
-			<a
-				href={resolve('/login')}
-				class="{ROW} flex-1 folded:flex-none {QUIET}"
-				title={m.nav_log_in()}
-			>
+			<a href={resolve('/login')} class="{ROW} {QUIET}" title={m.nav_log_in()}>
 				<LogIn class="size-4 shrink-0" aria-hidden="true" />
 				<span class="truncate folded:hidden">{m.nav_log_in()}</span>
 			</a>
 		{/if}
-		<LocaleToggle />
-		<ThemeToggle />
+		<div class="flex items-center gap-1 folded:flex-col">
+			<LocaleToggle />
+			<PriceSettings />
+			<ThemeToggle />
+		</div>
 	</div>
 </aside>

@@ -24,6 +24,7 @@ export const controllers = {
   Organizers: () => import('#controllers/organizers_controller'),
   Permissions: () => import('#controllers/permissions_controller'),
   Players: () => import('#controllers/players_controller'),
+  Prices: () => import('#controllers/prices_controller'),
   Releases: () => import('#controllers/releases_controller'),
   Roles: () => import('#controllers/roles_controller'),
   Scope: () => import('#controllers/scope_controller'),

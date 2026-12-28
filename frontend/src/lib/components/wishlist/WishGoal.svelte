@@ -9,7 +9,7 @@
 	import type { CardType } from '$lib/cards.svelte';
 	import { downloadCsv, toCsv, type CsvColumn } from '$lib/csv';
 	import { fileSlug } from '$lib/deck-export';
-	import { money } from '$lib/figures';
+	import { priceState, priceText } from '$lib/prices.svelte';
 	import { countingOf, goalTitle } from '$lib/wishlist';
 	import Button from '$lib/components/common/Button.svelte';
 	import Card from '$lib/components/common/Card.svelte';
@@ -134,13 +134,13 @@
 					{#if goal.missing === 0}
 						<span class="text-success">{m.wishlist_goal_done()}</span>
 					{:else}
+						{@const cost = priceText(goal.missingCost)}
+						{@const unpriced = goal.unpriced[priceState.source]}
 						{m.wishlist_missing({ count: goal.missing })}
-						{#if goal.missingCost}
-							· {m.owned_list_cost({ amount: money(goal.missingCost) })}
-						{/if}
-						{#if goal.unpriced > 0}
+						{#if cost}· {m.owned_list_cost({ amount: cost })}{/if}
+						{#if unpriced > 0}
 							<span class="text-muted-foreground">
-								· {m.owned_list_unpriced({ count: goal.unpriced })}
+								· {m.owned_list_unpriced({ count: unpriced })}
 							</span>
 						{/if}
 					{/if}
@@ -216,7 +216,7 @@
 										owned: unit.owned,
 										missing: unit.missing
 									})}
-									{#if unit.unitPrice}· {money(unit.unitPrice)}{/if}
+									{#if priceText(unit.unitPrice)}· {priceText(unit.unitPrice)}{/if}
 								</span>
 							</div>
 							{#if unit.yours !== null}

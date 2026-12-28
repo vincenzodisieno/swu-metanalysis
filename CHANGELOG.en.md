@@ -6,6 +6,23 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.7.0] - 2026-12-28
+
+### Added
+
+- **Choose your currency, and whose prices you see.** Next to the language, and beside the prices
+  themselves, there is a *Prices* control: sixteen currencies, and prices from **TCGplayer**, the
+  American market, or **Cardmarket**, the European one. It holds for the whole site: cards, the cost
+  of a list, your collection and your wishlist. A reader asked for it.
+- **A card's page shows both markets**, and for Cardmarket the trend and the 30-day average too.
+
+### Changed
+
+- **In Europe prices now come from Cardmarket**, in your country's currency; everywhere else from
+  TCGplayer. They used to be American for everybody, so a card that had only gone up in the United
+  States looked expensive in Europe too. Cardmarket's chart starts today and fills in a day at a time.
+- **The posts on Instagram and Discord give Cardmarket prices**, in euro.
+
 ## [2.6.3] - 2026-12-28
 
 ### Fixed

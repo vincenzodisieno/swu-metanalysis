@@ -33,7 +33,7 @@
 	import CatalogFilters from '$lib/components/cards/CatalogFilters.svelte';
 	import CollectionBar from '$lib/components/cards/CollectionBar.svelte';
 	import LoansPanel from '$lib/components/cards/LoansPanel.svelte';
-	import { money } from '$lib/figures';
+	import { priceText } from '$lib/prices.svelte';
 
 	type CatalogSet = { code: string; name: string | null; mainSet: boolean };
 
@@ -545,9 +545,7 @@
 					<span class="flex items-baseline justify-between gap-1.5 text-xs text-muted-foreground">
 						<span class="truncate" title={card.setName ?? card.set}>{card.set} {card.number}</span>
 						<span class="flex shrink-0 items-baseline gap-1.5">
-							{#if card.price}
-								<span class="tabular-nums">{money(card.price)}</span>
-							{/if}
+							<span class="tabular-nums">{priceText(card.price)}</span>
 							{#if ownedState.ready}
 								<!-- Under "for play" the count is the card's, every version
 								 together, out of what a deck can hold: 1/3 is the question

@@ -1,7 +1,9 @@
 import type { DeckScore } from '#managers/meta_manager'
+import { PRICE_SOURCE_CURRENCY } from '#constants/prices'
 import {
   CAPTION_LIMIT,
   MOST_SLIDES,
+  POSTS_MARKET,
   type FeedKind,
   type FeedSlide,
   type RowsSlide,
@@ -113,6 +115,18 @@ export const wholePercent = (part: number, whole: number) =>
   `${Math.round((part / Math.max(whole, 1)) * 100)}%`
 /** "1 in 8" */
 export const oneIn = (part: number, whole: number) => `1 in ${Math.round(whole / part)}`
+
+/** "€178" for a whole list, where the cents say nothing, "€1.46" for one card. */
+export const listPrice = (price: number) => moneyOf(price, 0)
+export const cardPrice = (price: number) => moneyOf(price, 2)
+
+const moneyOf = (price: number, digits: number) =>
+  new Intl.NumberFormat('en', {
+    style: 'currency',
+    currency: PRICE_SOURCE_CURRENCY[POSTS_MARKET],
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(price)
 
 /** "1st", "22nd", and "11th" all the same. */
 export function ordinal(rank: number): string {
