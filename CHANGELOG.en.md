@@ -6,6 +6,27 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.9.0] - 2026-12-30
+
+### Changed
+
+- **The suggested list also looks at who a card wins against.** Between two cards that are nearly even,
+  the one that does better against the most relevant decks comes first, and it counts for more still if
+  your deck loses to them. The same goes for the changes proposed in *Check a list*. Many lists stay the
+  same: games against a single deck are few, and we only trust what does not look like luck.
+
+### Added
+
+- **The Instagram page.** At the foot of every page, beside Discord, there is a link to
+  **@starflashswu**: winners, lists and curiosities from the tournaments, every day.
+
+### Fixed
+
+- **The expected rate of a matchup says something again in a set that has just come out.** It was nearly
+  the same for every opponent: a 19-37 read as a good matchup. Now it follows the results, as it already
+  did in sets with more tournaments. *Meta win %* and *Prepare for an event*, which start from it,
+  change too.
+
 ## [2.8.1] - 2026-12-29
 
 ### Fixed

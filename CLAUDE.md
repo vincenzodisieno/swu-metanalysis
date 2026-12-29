@@ -429,7 +429,8 @@ arrow, drawn only past chance. Do not fold share and strength into one score: sh
 rate − 50) shipped in 1.23.0 and was withdrawn in 1.24.0, because a popular deck
 at 49% sank to the bottom and nobody could say what the order meant. Win rate is
 Bayesian-smoothed toward 50% with a prior sized from the spread of the field
-(`shrinkage`), so a 3-game deck can't top the table — both `rawWinPercentage`
+(`shrinkage`, whose readable rows are chosen by matches: a 2-0 is fewer games than a 2-1, and a bar
+in games dropped the clear results of a young set), so a 3-game deck can't top the table — both `rawWinPercentage`
 and smoothed `winPercentage` are returned. `metaWinPercentage` is the win rate
 against the field weighted by relevance: each matchup's departure from its
 deck's record is shrunk toward zero and added to the smoothed rate, and an
@@ -490,7 +491,11 @@ The suggested list on an archetype page is `suggestDeck()` in
 `app/managers/deck_suggestion.ts`, a pure function over `getDeckCards`' report
 (pillars at 80% inclusion first, then the best shrunk edge over the lists
 without the card); `evaluateCards()` there is the per-card reading the import
-page reuses, so both pages agree. A pasted list is parsed by
+page reuses, so both pages agree. That edge is moved toward the decks that matter by
+`shiftTowardField` (`card_matchups.ts`): opponent by opponent, by relevance, more where the
+archetype loses on the recorded rate. It is trusted very little on purpose
+(`REAL_DIFFERENCE`): backtested on seven sets, a stronger pull fills the lists with luck and
+does worse against the very decks it aims at. A pasted list is parsed by
 `app/constants/decklist.ts` (swudb JSON, sectioned text, bare lines) and read by
 `DeckImportManager`, whose answer carries the verdict of `DeckVerdictManager`: the
 archetype's rate against the field with its interval, the pillars held, the published

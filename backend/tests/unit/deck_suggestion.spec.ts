@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import { MAIN_SIZE, SIDE_SIZE, suggestDeck } from '#managers/deck_suggestion'
+import type { Games } from '#managers/card_matchups'
 import type { DeckCardStats, DeckCardsReport } from '#managers/meta_manager'
 
 const LISTS = 40
@@ -134,6 +135,31 @@ test.group('A list from the archetype', () => {
     )
     const picked = deck.main.filter((card) => card.reason !== 'pillar').map((card) => card.name)
     assert.deepEqual(picked, ['Widely Played'])
+  })
+
+  test('between two equal cards comes in the one that beats what is played', ({ assert }) => {
+    // Forty-eight slots taken, so only one of the two can come in.
+    const lists = report([
+      ...STAPLES,
+      { name: 'Staple 16', main: { 3: [LISTS, 1000, 55] } },
+      { name: 'Everyday Card', main: { 2: [20, 500, 57] } },
+      { name: 'Answer', main: { 2: [20, 500, 57] } },
+    ])
+    const topDeck = { key: 'Top Deck', relevance: 9, won: 80, lost: 120 }
+    const chosen = (withCard: Map<string, Map<string, Games>>) =>
+      suggestDeck(lists, MAIN_SIZE, { opponents: [topDeck], withCard })
+        .main.filter((card) => card.reason !== 'pillar')
+        .map((card) => card.name)
+
+    const strong = new Map([[topDeck.key, { won: 55, lost: 45 }]])
+    const weak = new Map([[topDeck.key, { won: 25, lost: 75 }]])
+    const answers = (card: string, other: string) =>
+      new Map([
+        [`main:${card}`, strong],
+        [`main:${other}`, weak],
+      ])
+    assert.deepEqual(chosen(answers('Answer', 'Everyday Card')), ['Answer'])
+    assert.deepEqual(chosen(answers('Everyday Card', 'Answer')), ['Everyday Card'])
   })
 
   test('a card one list tried is left out of the main deck', ({ assert }) => {

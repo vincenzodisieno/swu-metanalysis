@@ -5,6 +5,7 @@ import DeckVerdictManager, {
   type ListedCard,
 } from '#managers/deck_verdict_manager'
 import CardManager from '#managers/card_manager'
+import CardMatchupManager from '#managers/card_matchups'
 import { serializeCard, type EntryCardEntry } from '#managers/entry_manager'
 import { evaluateCards, MAX_COPIES, PILLAR_INCLUSION } from '#managers/deck_suggestion'
 import { swudbId, type SwudbDeck } from '#managers/deck_suggestion_manager'
@@ -152,7 +153,11 @@ export default class DeckImportManager {
       }
     }
     const known = report && report.baseline.decks > 0 ? report : null
-    const evaluated = known ? evaluateCards(known) : { main: [], side: [] }
+    const matchups =
+      known && leaderLabel && baseLabel
+        ? await new CardMatchupManager().forArchetype(leaderLabel, baseLabel, scope)
+        : null
+    const evaluated = known ? evaluateCards(known, matchups) : { main: [], side: [] }
     const byKey = (zone: 'main' | 'side') =>
       new Map(evaluated[zone].map((card) => [cardKey(card.name), card]))
     const stats = { main: byKey('main'), side: byKey('side') }

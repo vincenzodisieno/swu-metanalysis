@@ -497,7 +497,9 @@ l'elenco di tutte.
 | **Carte mai viste prima** | Carte che nessuna lista aveva messo nel mazzo principale prima di questa settimana |
 
 Il lunedì il resoconto arriva anche **sul server Discord**, in inglese, nel canale
-`weekly-meta`. L'invito è in fondo a ogni pagina.
+`weekly-meta`. L'invito è in fondo a ogni pagina, accanto al link alla **pagina Instagram**,
+[@starflashswu](https://www.instagram.com/starflashswu/), dove i tornei si raccontano ogni
+giorno: chi ha vinto e con quale lista, i mazzi da tenere d'occhio, le carte.
 
 ## Esplora i dati
 
@@ -604,7 +606,10 @@ intero, non per un avversario. Si costruisce in tre passi:
 1. **i pilastri**, cioè le carte che almeno l'80% delle liste gioca;
 2. **le scelte per il rendimento**: i posti che restano vanno alle carte con cui le liste
    hanno vinto di più rispetto a quelle che non le giocano, tolta l'incertezza del
-   campione. Una carta al 55% su cento game passa davanti a una al 60% su due;
+   campione. Una carta al 55% su cento game passa davanti a una al 60% su due. Il punteggio
+   sale per le carte che rendono di più **contro i mazzi più rilevanti**, e sale ancora di
+   più se sono mazzi da cui il tuo perde. Lo spostamento è piccolo di proposito: contro un
+   solo mazzo i game sono pochi, e quasi tutta la differenza che si vede è fortuna;
 3. se avanzano posti, le più giocate fra quelle rimaste.
 
 Le copie sono il numero che ha reso di più. Il main ha 50 carte, o quante ne chiede la

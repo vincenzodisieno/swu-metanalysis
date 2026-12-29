@@ -347,7 +347,7 @@ export function shrunkInterval(
   return [round2(clamp(mean - Z95 * sd, 0, 1) * 100), round2(clamp(mean + Z95 * sd, 0, 1) * 100)]
 }
 
-// The games a rate needs before it reads as more than noise: sqrt of the average sample,
+// The sample a rate needs before it reads as more than noise: sqrt of the average one,
 // the rate at which a rate's error shrinks. The matchup matrix greys cells by this rule.
 function minGamesToRead(populated: number[]): number {
   if (populated.length === 0) return 1
@@ -606,6 +606,12 @@ export type Sample = {
    * strength would count as matchup spread and every matchup would be shrunk too little.
    */
   expected?: number
+  /**
+   * The matches the trials come from, when the trials are games: what is readable is chosen
+   * by these. A 2-0 is fewer games than a 2-1, so a bar in games could drop every clear
+   * result and keep the close ones, and a young set read as if no matchup mattered.
+   */
+  matches?: number
 }
 
 /**
@@ -630,8 +636,9 @@ export function shrinkage(samples: Sample[]): { mean: number; strength: number }
   // A field of one deck, or one that never lost, has no spread to read.
   if (rated.length < 2 || spread <= 0) return { mean, strength: trials }
 
-  const bar = minGamesToRead(rated.map((s) => s.trials))
-  const readable = rated.filter((s) => s.trials >= bar)
+  const size = (s: Sample) => s.matches ?? s.trials
+  const bar = minGamesToRead(rated.map(size))
+  const readable = rated.filter((s) => size(s) >= bar)
   // Capped at the strongest row: past that the prior stops correcting and becomes the answer.
   const cap = Math.max(...rated.map((s) => s.trials))
   if (readable.length < 2) return { mean, strength: cap }
@@ -864,8 +871,8 @@ export function weighMatchups(
 // From #constants/star_wars, so these queries and the TypeScript rule cannot drift apart.
 export const LEADER = leaderLabelSql('lc', 'e.leader_name')
 export const BASE = baseArchetypeSql('bc', 'e.base_name')
-const OPP_LEADER = leaderLabelSql('olc', 'oe.leader_name')
-const OPP_BASE = baseArchetypeSql('obc', 'oe.base_name')
+export const OPP_LEADER = leaderLabelSql('olc', 'oe.leader_name')
+export const OPP_BASE = baseArchetypeSql('obc', 'oe.base_name')
 export const ASPECT = aspectSql('bc', 'e.base_name')
 const OPP_ASPECT = aspectSql('obc', 'oe.base_name')
 
@@ -942,7 +949,7 @@ const FROM_PLAYER = `
   left join cards bc on bc.id = e.base_card_id`
 
 /** Only the matches played: who agreed on a draw never met that opponent. */
-const FROM_BOTH = `${FROM_PLAYER}
+export const FROM_BOTH = `${FROM_PLAYER}
   join entries oe on oe.id = m.opponent_entry_id and ${PLAYED}
   left join cards olc on olc.id = oe.leader_card_id
   left join cards obc on obc.id = oe.base_card_id`
@@ -1049,7 +1056,7 @@ export default class MetaManager {
         matchDraws: Number(row.matchDraws ?? 0),
         gameWins,
         gameLosses,
-        played: evidenceOf(gameWins, gameLosses),
+        played: { ...evidenceOf(gameWins, gameLosses), matches: Number(row.matches ?? 0) },
         cut: cuts.get(archetypeKey(String(row.leader), String(row.base))) ?? NO_CUT,
       }
     })
@@ -1202,6 +1209,7 @@ export default class MetaManager {
     const { strength } = shrinkage(
       pairs.map((pair) => ({
         ...evidenceOf(pair.gameWins, pair.gameLosses),
+        matches: pair.matches,
         expected: recordRate(pair.player),
       }))
     )
@@ -1495,7 +1503,10 @@ export default class MetaManager {
     // One prior over every archetype-period: a single period cannot show how far decks spread.
     const periodPrior = shrinkage(
       [...byArchetype.values()].flatMap((periods) =>
-        [...periods.values()].map((row) => evidenceOf(row.won, row.lost))
+        [...periods.values()].map((row) => ({
+          ...evidenceOf(row.won, row.lost),
+          matches: row.matches,
+        }))
       )
     )
     const shrunkRate = ({ won, lost }: Row) => {

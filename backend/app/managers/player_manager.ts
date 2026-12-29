@@ -163,6 +163,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
        select player_id,
               sum(game_wins)::int as games_won,
               sum(game_losses)::int as games_lost,
+              sum(matches)::int as matches,
               count(*) filter (where at_cut)::int as cut_entries,
               count(*) filter (where at_cut and made_cut)::int as cut_made,
               coalesce(sum(odds) filter (where at_cut), 0)::float8 as cut_expected,
@@ -174,6 +175,10 @@ export default class PlayerManager extends ReadManager<typeof Player> {
     )
 
     const rows = result.rows as Record<string, unknown>[]
+    const games: Sample[] = rows.map((row) => ({
+      ...evidenceOf(Number(row.games_won), Number(row.games_lost)),
+      matches: Number(row.matches),
+    }))
     const events: Sample[] = rows.map((row) => ({
       successes: Number(row.won ?? 0),
       trials: Number(row.played ?? 0),
@@ -181,7 +186,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
 
     return {
       players: rows.length,
-      win: shrinkage(rows.map((row) => evidenceOf(Number(row.games_won), Number(row.games_lost)))),
+      win: shrinkage(games),
       consistency: shrinkage(events),
       cutPull: cutStrength(
         rows.map((row) => ({

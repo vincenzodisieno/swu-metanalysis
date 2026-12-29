@@ -33,7 +33,7 @@ or Disney.
   see how you do against an average deck and what you have not tested enough.
 - **Archetype pages**: matchups, card by card results, the best pilots, and a
   suggested decklist: the cards nearly every list runs, then the ones whose lists
-  measurably do better.
+  measurably do better, above all against the decks most likely to be met.
 - **Trends, comparisons and a weekly report** across sets, bans and rotations.
 - **Tournaments, decklists, players and organizers**, and a **card catalog** with
   full-text search in every language, prices from Cardmarket and TCGplayer in the

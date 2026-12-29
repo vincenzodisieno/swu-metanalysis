@@ -320,10 +320,10 @@ function cutsFor(main: ListedCard[], statOf: Map<string, SuggestedCard>): CardCh
 }
 
 /** Below zero even at the kind end of its doubt; `assured` is the unkind one. */
-function clearlyLoses({ edge, assured }: SuggestedCard): boolean {
-  if (edge === null || assured === null) return false
-  const doubt = edge - assured
-  return edge + doubt < 0
+function clearlyLoses({ fieldEdge, assured }: SuggestedCard): boolean {
+  if (fieldEdge === null || assured === null) return false
+  const doubt = fieldEdge - assured
+  return fieldEdge + doubt < 0
 }
 
 /** The first `copies` cards of an ordered list of changes, the last one cut to fit. */

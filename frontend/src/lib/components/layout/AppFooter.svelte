@@ -5,6 +5,7 @@
 	import { navGroups } from '$lib/nav-groups.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import DiscordLink from './DiscordLink.svelte';
+	import InstagramLink from './InstagramLink.svelte';
 
 	/**
 	 * The public sections again, as plain links in every page's own markup.
@@ -34,8 +35,8 @@
 		</ul>
 	</nav>
 
-	<!-- The Discord server is the one link off this site, and the reason it is here: it
-		 posts the week's report by itself every Monday, and nothing on the site said so. -->
+	<!-- The Discord server and the Instagram page are the only links off this site: both
+		 tell what the tournaments said by themselves, and nothing else here says they exist. -->
 	<div class="flex flex-wrap items-center justify-center gap-x-5">
 		<a
 			class="inline-flex min-h-8 items-center gap-1.5 hover:text-foreground hover:underline"
@@ -45,6 +46,7 @@
 			{m.feedback_report_page()}
 		</a>
 		<DiscordLink />
+		<InstagramLink />
 		<a class={PLAIN_LINK} href={resolve('/about')}>{m.about_title()}</a>
 		<a class={PLAIN_LINK} href={resolve('/privacy')}>{m.privacy_title()}</a>
 	</div>

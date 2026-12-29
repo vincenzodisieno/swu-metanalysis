@@ -21,6 +21,7 @@ function played(
     games: 100,
     winPercentage: 50 + edge,
     edge,
+    fieldEdge: edge,
     assured: edge - doubt,
   }
 }

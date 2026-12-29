@@ -516,6 +516,7 @@ function figuresOf(
   const prior = shrinkage(
     tallies.map((tally) => ({
       ...evidenceOf(tally.gameWins, tally.gameLosses),
+      matches: tally.matches,
       expected: expected?.(tally),
     }))
   )

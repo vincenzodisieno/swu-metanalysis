@@ -11,6 +11,7 @@
  * Built on the server so it ships with the document, and typed as a plain
  * object so it survives being serialised into `data`.
  */
+import { INSTAGRAM_PAGE } from '$lib/instagram';
 import { m } from '$lib/paraglide/messages';
 
 export type JsonLd = Record<string, unknown>;
@@ -20,7 +21,8 @@ export function organization(origin: string, name: string): JsonLd {
 		'@context': 'https://schema.org',
 		'@type': 'Organization',
 		name: name,
-		url: origin
+		url: origin,
+		sameAs: [INSTAGRAM_PAGE]
 	};
 }
 

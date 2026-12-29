@@ -172,7 +172,11 @@ raccontarli spiega meglio della formula:
    puro rumore; contandole, la stima concludeva che *tutta* la differenza fra i
    mazzi fosse fortuna, e schiacciava sulla media anche il mazzo con
    quattrocento iscrizioni. Quindi la larghezza del campo si misura sulle sole
-   righe che poggiano su abbastanza dati.
+   righe che poggiano su abbastanza dati, e quante bastino lo si decide **contando i match,
+   non i game**. Un 2-0 dura due game e un 2-1 tre: con una soglia nel mezzo si leggevano i
+   match combattuti e si scartavano quelli netti, cioè proprio le differenze che si stavano
+   cercando. In un set appena uscito, dove tante coppie di mazzi si sono incontrate una volta
+   sola, tutti gli scontri attesi finivano appiattiti sul record del mazzo.
 2. **Il campo non può contare più della riga meglio documentata.** I match
    immaginari non superano mai il numero di match del mazzo più giocato: oltre
    quel punto lo smussamento smetterebbe di essere una correzione e diventerebbe
@@ -584,6 +588,36 @@ sommarle nasconde esattamente il confronto che si sta cercando.
 Nelle pagine di riepilogo si conta **solo il mazzo principale**: tre copie in
 sideboard sono un piano contro un matchup, non una scelta di costruzione, e
 mediare le due cose darebbe un numero di copie che nessuna lista contiene.
+
+### La lista consigliata, contro i mazzi che contano
+
+I posti che i pilastri lasciano liberi vanno alle carte con il **vantaggio** più alto: la
+percentuale delle liste che la giocano meno quella delle liste che non la giocano, tolta
+l'incertezza del campione. Quel vantaggio nasce da tutti i game messi insieme, e una carta
+può doverlo ai mazzi che non incontra più nessuno.
+
+Per questo si rilegge **un avversario alla volta**, per tutti i mazzi con almeno l'1% di
+rilevanza:
+
+```
+spostamento = Σ su ogni avversario di  peso × fiducia × (vantaggio contro di lui − vantaggio in generale)
+```
+
+- Il **peso** è la rilevanza dell'avversario. Se l'archetipo ci perde aumenta: metà in più
+  ogni dieci punti sotto il 50%, quindi uno scontro al 40% conta una volta e mezza. Qui si
+  guarda la percentuale registrata, come nella pagina *Scontri*.
+- La **fiducia** va da zero a uno e dipende dai game che la carta ha contro quel mazzo, con
+  e senza. Il metro è quanto le carte cambiano davvero da un avversario all'altro:
+  **due punti**.
+
+**Perché così poca fiducia.** L'abbiamo misurato dividendo in due le liste di ogni archetipo
+e cercando nella seconda metà le differenze viste nella prima. Una carta che contro un certo
+mazzo sembrava valere venti punti in più, nelle settimane dopo ne valeva meno di uno: con
+poche decine di game quasi tutto è fortuna. Fidandosi di più, le liste costruite sulle prime
+settimane di un set non andavano meglio in quelle dopo, e contro i mazzi scomodi andavano
+peggio. Quindi lo spostamento decide fra carte quasi pari, e non ribalta l'ordine.
+
+I pilastri e il numero di copie non cambiano: seguono le stesse regole di prima.
 
 ---
 

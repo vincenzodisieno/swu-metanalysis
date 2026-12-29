@@ -1,6 +1,7 @@
 import Card from '#models/card'
 import MetaManager from '#managers/meta_manager'
 import CardManager from '#managers/card_manager'
+import CardMatchupManager from '#managers/card_matchups'
 import { serializeCard } from '#managers/entry_manager'
 import { suggestDeck, type SuggestedCard } from '#managers/deck_suggestion'
 import localeService from '#services/locale_service'
@@ -56,13 +57,14 @@ export const swudbId = (card: { set: string; number: string } | null): string | 
 
 export default class DeckSuggestionManager {
   async suggest(leader: string, base: string, filters: ListFilter[]): Promise<DeckSuggestion> {
-    // One after the other: both run on the request's single connection.
+    // One after the other: they all run on the request's single connection.
     const meta = new MetaManager()
     const report = await meta.getDeckCards(leader, base, filters)
+    const matchups = await new CardMatchupManager().forArchetype(leader, base, filters)
     const printings = await meta.getArchetypePrintings(leader, base, filters)
     const identity = await this.cards([printings.leaderCardId, printings.baseCardId])
     const mainSize = mainDeckSize(identity.find((card) => card.id === printings.baseCardId))
-    const deck = suggestDeck(report, mainSize)
+    const deck = suggestDeck(report, mainSize, matchups)
 
     const names = [...deck.main, ...deck.side].map((slot) => slot.name)
     const resolved = await new CardManager().resolveByName(names)

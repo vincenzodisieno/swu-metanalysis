@@ -12,6 +12,27 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [2.9.0] - 2026-12-30
+
+### Cambiato
+
+- **La lista consigliata guarda anche contro chi vince una carta.** Fra due carte quasi pari passa
+  avanti quella che rende di più contro i mazzi più rilevanti, e conta ancora di più se sono mazzi da
+  cui il tuo perde. Lo stesso vale per i cambi proposti in *Controlla una lista*. Molte liste restano
+  uguali: contro un solo mazzo i game sono pochi, e ci fidiamo solo di quello che non sembra fortuna.
+
+### Aggiunto
+
+- **La pagina Instagram.** In fondo a ogni pagina, accanto a Discord, c'è il link a **@starflashswu**:
+  ogni giorno i vincitori, le liste e le curiosità dei tornei.
+
+### Corretto
+
+- **La percentuale attesa di uno scontro torna a dire qualcosa nei set appena usciti.** Era quasi
+  uguale per tutti gli avversari: un 19-37 si leggeva come uno scontro favorevole. Ora segue i
+  risultati, come succedeva già nei set con più tornei. Cambiano anche *Vittorie sul meta %* e
+  *Prepara un torneo*, che partono da lì.
+
 ## [2.8.1] - 2026-12-29
 
 ### Corretto

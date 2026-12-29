@@ -1,5 +1,6 @@
-import type { DeckCardStats, DeckCardsReport } from '#managers/meta_manager'
+import type { CardZoneStats, DeckCardStats, DeckCardsReport } from '#managers/meta_manager'
 import { shrinkage } from '#managers/meta_manager'
+import { shiftTowardField, type CardMatchups } from '#managers/card_matchups'
 import { MAIN_DECK_SIZE } from '#constants/star_wars'
 
 /**
@@ -54,8 +55,13 @@ export type SuggestedCard = {
    */
   edge: number | null
   /**
-   * The edge less what its sample leaves uncertain, which is what the free
-   * slots are ranked by. Null where `edge` is.
+   * The edge against the field of now: higher than `edge` for a card that does best against
+   * the most relevant decks, the ones the archetype loses to above all. Null where `edge` is.
+   */
+  fieldEdge: number | null
+  /**
+   * That less what its sample leaves uncertain, which is what the free slots are
+   * ranked by. Null where `edge` is.
    */
   assured: number | null
 }
@@ -75,39 +81,19 @@ const successes = (split: Split) => (split.games * split.winPercentage) / 100
 const spread = (rate: number, games: number) => Math.sqrt((rate * (1 - rate)) / Math.max(games, 1))
 
 /**
- * The main deck and the ten an archetype's own results point at.
- *
- * Two passes, because the question has two halves. What the archetype is - the
- * cards nearly every list runs - is not up for a vote: those go in first, at
- * whatever count played best. What is left over is the choice the field is
- * still making, and those slots go to the cards whose lists beat the lists
- * without them by the most that can be relied on: each figure drawn toward the
- * archetype's average, then discounted by what its sample leaves uncertain.
- * Drawing alone was not enough - on a big archetype every edge shrinks to a
- * fraction of a point, and among fractions a card three lists tried still
- * outranked one a hundred lists play. The discount is what makes use count: a
- * card over a hundred games at 55% is a surer edge than one over two at 60%.
- *
- * The copies follow the same rule inside one card: the count that did best once
- * its sample is accounted for, which in practice is the count most lists run
- * unless another one is clearly better.
- *
- * The sideboard is read the same way. It used to be filled by how widely each
- * card is kept there alone, on the idea that a side card's rate is its
- * matchups' rate - but the rate here is the whole list's record, the lists that
- * keep the card against the lists that do not, exactly as for the main deck. A
- * card forty per cent of the lists keep, whose lists win no more than the rest,
- * is a habit and not an answer: the cards nearly every list keeps still go in
- * first, and the rest of the ten goes to what the results back.
- */
-/**
  * Every card of the archetype read the way the suggestion reads it: its share
  * of lists, its smoothed rate, its edge over the lists without it, and the
  * count that played best. Exported for the import page, which holds a pasted
  * list against exactly these numbers - two readings of one archetype that
  * disagreed would leave a reader trusting neither.
+ *
+ * Without `matchups` a card is read over all its games alike, which is enough for
+ * whoever only wants to know how widely it is played.
  */
-export function evaluateCards(report: DeckCardsReport): {
+export function evaluateCards(
+  report: DeckCardsReport,
+  matchups: CardMatchups | null = null
+): {
   main: SuggestedCard[]
   side: SuggestedCard[]
 } {
@@ -126,6 +112,12 @@ export function evaluateCards(report: DeckCardsReport): {
   const draw = (wins: number, games: number, toward: number) =>
     (wins + strength * toward) / (games + strength)
 
+  function shiftOf(name: string, { zone, winPercentage, without }: CardZoneStats): number {
+    if (!matchups || !without) return 0
+    const recordedEdge = (winPercentage - without.winPercentage) / 100
+    return shiftTowardField(name, zone, recordedEdge, matchups)
+  }
+
   function evaluate(card: DeckCardStats, zone: 'main' | 'side'): SuggestedCard | null {
     const split = zoneOf(card, zone)
     if (!split || split.decks === 0) return null
@@ -135,10 +127,12 @@ export function evaluateCards(report: DeckCardsReport): {
       ? draw(successes(split.without), split.without.games, archetypeRate)
       : null
     const edge = without === null ? null : rate - without
+    const fieldEdge = edge === null ? null : edge + shiftOf(card.name, split)
     const assured =
-      edge === null
+      fieldEdge === null
         ? null
-        : edge - CONFIDENCE * (spread(rate, split.games) + spread(without!, split.without!.games))
+        : fieldEdge -
+          CONFIDENCE * (spread(rate, split.games) + spread(without!, split.without!.games))
 
     // The count that did best once its own sample is accounted for: in practice
     // the count most lists run, unless another one is clearly better.
@@ -165,6 +159,7 @@ export function evaluateCards(report: DeckCardsReport): {
       games: split.games,
       winPercentage: rate * 100,
       edge: edge === null ? null : edge * 100,
+      fieldEdge: fieldEdge === null ? null : fieldEdge * 100,
       assured: assured === null ? null : assured * 100,
     }
   }
@@ -177,9 +172,40 @@ export function evaluateCards(report: DeckCardsReport): {
   return { main: all('main'), side: all('side') }
 }
 
-export function suggestDeck(report: DeckCardsReport, mainSize = MAIN_SIZE): SuggestedDeck {
+/**
+ * The main deck and the ten an archetype's own results point at.
+ *
+ * Two passes, because the question has two halves. What the archetype is - the
+ * cards nearly every list runs - is not up for a vote: those go in first, at
+ * whatever count played best. What is left over is the choice the field is
+ * still making, and those slots go to the cards whose lists beat the lists
+ * without them by the most that can be relied on: each figure drawn toward the
+ * archetype's average, moved toward the decks most likely to be met (see
+ * shiftTowardField), then discounted by what its sample leaves uncertain.
+ * Drawing alone was not enough - on a big archetype every edge shrinks to a
+ * fraction of a point, and among fractions a card three lists tried still
+ * outranked one a hundred lists play. The discount is what makes use count: a
+ * card over a hundred games at 55% is a surer edge than one over two at 60%.
+ *
+ * The copies follow the same rule inside one card: the count that did best once
+ * its sample is accounted for, which in practice is the count most lists run
+ * unless another one is clearly better.
+ *
+ * The sideboard is read the same way. It used to be filled by how widely each
+ * card is kept there alone, on the idea that a side card's rate is its
+ * matchups' rate - but the rate here is the whole list's record, the lists that
+ * keep the card against the lists that do not, exactly as for the main deck. A
+ * card forty per cent of the lists keep, whose lists win no more than the rest,
+ * is a habit and not an answer: the cards nearly every list keeps still go in
+ * first, and the rest of the ten goes to what the results back.
+ */
+export function suggestDeck(
+  report: DeckCardsReport,
+  mainSize = MAIN_SIZE,
+  matchups: CardMatchups | null = null
+): SuggestedDeck {
   if (report.baseline.decks === 0) return { main: [], side: [], mainCount: 0, sideCount: 0 }
-  const evaluated = evaluateCards(report)
+  const evaluated = evaluateCards(report, matchups)
 
   const candidates = evaluated.main
 
