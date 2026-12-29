@@ -790,7 +790,7 @@ La pagina di un torneo ha cinque viste, ognuna con il suo indirizzo:
 | **Meta** | Com'era fatta la sala, e in cosa era diversa da quello che si giocava in quelle settimane |
 | **Carte** | Le più giocate, e quelle viste qui più che altrove nelle stesse settimane |
 | **Tabellone** | Il taglio finale, dai primi incroci alla finale. Solo dove c'è stato |
-| **Turni** | Tutti gli accoppiamenti, turno per turno, con una casella per trovare un giocatore |
+| **Turni** | Tutti gli accoppiamenti, turno per turno, con una casella per trovare un giocatore. Chi ha un *Bye* non aveva avversari e passa il turno: è segnato come chi ha vinto, senza punteggio |
 
 **Il record** è vittorie-sconfitte-pareggi, taglio compreso. Un pareggio vale un punto
 contro i tre di una vittoria, quindi un 4-1-1 sta sopra un 4-2. Un trattino vuol dire che

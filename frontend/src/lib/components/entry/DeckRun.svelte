@@ -59,9 +59,12 @@
 					<span class="flex-1 text-sm text-muted-foreground">{m.deck_run_bye()}</span>
 				{/if}
 				<span class="flex shrink-0 flex-col items-end leading-tight">
-					<span class="text-sm font-medium tabular-nums">
-						{match.wins}-{match.losses}{match.draws > 0 ? `-${match.draws}` : ''}
-					</span>
+					<!-- Nothing for a bye: melee writes 0-0, beside a round that was won. -->
+					{#if match.opponent}
+						<span class="text-sm font-medium tabular-nums">
+							{match.wins}-{match.losses}{match.draws > 0 ? `-${match.draws}` : ''}
+						</span>
+					{/if}
 					<span class="text-xs text-muted-foreground">{match.round}</span>
 				</span>
 			</li>

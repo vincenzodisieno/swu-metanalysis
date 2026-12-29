@@ -3,6 +3,7 @@
 	import { resolve } from '$lib/paths';
 	import { leaderParts } from '$lib/archetype';
 	import { matchesSearch } from '$lib/search';
+	import { matchResult } from '$shared/matches';
 	import Button from '$lib/components/common/Button.svelte';
 	import DeckName from '$lib/components/common/DeckName.svelte';
 	import SearchField from '$lib/components/common/SearchField.svelte';
@@ -50,8 +51,11 @@
 	);
 	const shown = $derived(showAll || search ? found : found.slice(0, ROWS));
 
-	const scoreOf = (match: Match) =>
-		`${match.wins}-${match.losses}${match.draws > 0 ? `-${match.draws}` : ''}`;
+	/** Nothing for a bye: melee writes 0-0, which reads as a match nobody won. */
+	function scoreOf(match: Match): string {
+		if (match.opponentEntryId === null) return '';
+		return `${match.wins}-${match.losses}${match.draws > 0 ? `-${match.draws}` : ''}`;
+	}
 </script>
 
 {#snippet side(entry: Entry | undefined, won: boolean, mirrored: boolean)}
@@ -112,15 +116,16 @@
 
 	<ul class="divide-y divide-border/60 overflow-hidden rounded-lg border border-border bg-card">
 		{#each shown as match (match.id)}
+			{@const result = matchResult(match)}
 			<li class="grid grid-cols-[minmax(0,1fr)_3.75rem_minmax(0,1fr)] items-stretch">
-				{@render side(playerOf(match), match.winner === 'player', false)}
+				{@render side(playerOf(match), result === 'win', false)}
 				<span class="flex flex-col items-center justify-center text-sm font-semibold tabular-nums">
 					{scoreOf(match)}
-					{#if match.winner === 'draw'}
+					{#if result === 'draw'}
 						<span class="text-xs font-normal text-warning">{m.matches_draw()}</span>
 					{/if}
 				</span>
-				{@render side(opponentOf(match), match.winner === 'opponent', true)}
+				{@render side(opponentOf(match), result === 'loss', true)}
 			</li>
 		{:else}
 			<li class="px-3 py-6 text-sm text-muted-foreground">{m.common_no_results()}</li>

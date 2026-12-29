@@ -6,6 +6,14 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.8.1] - 2026-12-29
+
+### Fixed
+
+- **A bye is no longer written as a draw.** In the rounds of a tournament, whoever had no opponent
+  showed up with 0-0 and *Draw*: now they are marked as the winner, with no score. The 0-0 is gone from
+  a deck's run as well. The figures were already right, what you read was wrong.
+
 ## [2.8.0] - 2026-12-29
 
 ### Changed

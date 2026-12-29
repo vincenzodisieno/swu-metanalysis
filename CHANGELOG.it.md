@@ -12,6 +12,14 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [2.8.1] - 2026-12-29
+
+### Corretto
+
+- **Un bye non è più scritto come un pareggio.** Nei turni di un torneo chi non aveva un avversario
+  compariva con 0-0 e *Pareggio*: ora è segnato come chi ha vinto, senza punteggio. Sparisce lo 0-0
+  anche dal percorso di un mazzo. I conti erano già giusti, era sbagliato quello che si leggeva.
+
 ## [2.8.0] - 2026-12-29
 
 ### Cambiato
