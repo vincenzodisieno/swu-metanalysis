@@ -3,6 +3,8 @@ import transactionService from '#services/transaction_service'
 import { SET_IN_ORDER, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
 import type { MetaDimension } from '#constants/meta'
 import type { ListFilter, SortDirection } from '#constants/list_query'
+import { playedSql } from '#constants/matches'
+import { evidenceOf, winPercentageOf, winRate } from '#constants/rates'
 import {
   EXPLORE_DEFAULT_ROWS,
   EXPLORE_ROW_LIMIT,
@@ -61,11 +63,11 @@ export type ExploreFigures = {
   wins: number
   losses: number
   draws: number
-  /** Shrunk like every rate on the site. Null without a match. */
+  /** Over games and shrunk, like every rate on the site. Null without one won or lost. */
   winPercentage: number | null
   winInterval: [number, number] | null
   rawWinPercentage: number | null
-  gameWinPercentage: number | null
+  matchWinPercentage: number | null
   /** See CutRates.lift. Null per opponent: a cut is made against a room, not a deck. */
   conversionLift: number | null
   top8: number
@@ -94,7 +96,6 @@ type Tally = {
   draws: number
   gameWins: number
   gameLosses: number
-  gameDraws: number
   top8: number
   titles: number
   cut: CutRecord
@@ -220,8 +221,7 @@ export default class ExploreManager {
                 count(*) filter (where ${PLAYED} and m.winner = 'player') as wins,
                 count(*) filter (where ${PLAYED} and m.winner = 'draw') as draws,
                 sum(m.wins) filter (where ${PLAYED}) as game_wins,
-                sum(m.losses) filter (where ${PLAYED}) as game_losses,
-                sum(m.draws) filter (where ${PLAYED}) as game_draws
+                sum(m.losses) filter (where ${PLAYED}) as game_losses
          from decks d
          join matches m on m.entry_id = d.id
          ${meetsOpponents ? JOIN_OPPONENT : ''}
@@ -237,7 +237,6 @@ export default class ExploreManager {
               coalesce(sum(draws), 0)::int as draws,
               coalesce(sum(game_wins), 0)::int as "gameWins",
               coalesce(sum(game_losses), 0)::int as "gameLosses",
-              coalesce(sum(game_draws), 0)::int as "gameDraws",
               count(${lists}) filter (where counts and d.rank <= 8)::int as top8,
               count(${lists}) filter (where counts and d.rank = 1)::int as titles,
               count(*) filter (where at_cut)::int as "cutEntries",
@@ -274,10 +273,10 @@ const BASE = baseArchetypeSql('bc', 'e.base_name')
 const OPP_LEADER = leaderLabelSql('olc', 'oe.leader_name')
 const OPP_BASE = baseArchetypeSql('obc', 'oe.base_name')
 
-/** Not a bye. A list that only had a bye is still a list, here as in the standings. */
-const PLAYED = 'm.opponent_entry_id is not null'
+/** A list with no match to count is still a list, here as in the standings. */
+const PLAYED = playedSql('m')
 
-const JOIN_OPPONENT = `join entries oe on oe.id = m.opponent_entry_id
+const JOIN_OPPONENT = `join entries oe on oe.id = m.opponent_entry_id and ${PLAYED}
          left join cards olc on olc.id = oe.leader_card_id
          left join cards obc on obc.id = oe.base_card_id`
 
@@ -454,7 +453,6 @@ function readTally(record: Record<string, unknown>): Tally {
     draws: Number(record.draws),
     gameWins: Number(record.gameWins),
     gameLosses: Number(record.gameLosses),
-    gameDraws: Number(record.gameDraws),
     top8: Number(record.top8),
     titles: Number(record.titles),
     cut: {
@@ -493,7 +491,6 @@ const EMPTY_TALLY: Tally = {
   draws: 0,
   gameWins: 0,
   gameLosses: 0,
-  gameDraws: 0,
   top8: 0,
   titles: 0,
   cut: { entries: 0, made: 0, expected: 0 },
@@ -501,7 +498,6 @@ const EMPTY_TALLY: Tally = {
 
 type Rated = { tally: Tally; figures: ExploreFigures }
 
-const successes = (tally: Tally) => tally.wins + tally.draws / 2
 const percent = (part: number, whole: number) => Number(((part / whole) * 100).toFixed(2))
 
 /**
@@ -519,8 +515,7 @@ function figuresOf(
 ): Rated[] {
   const prior = shrinkage(
     tallies.map((tally) => ({
-      successes: successes(tally),
-      trials: tally.matches,
+      ...evidenceOf(tally.gameWins, tally.gameLosses),
       expected: expected?.(tally),
     }))
   )
@@ -528,8 +523,8 @@ function figuresOf(
 
   return tallies.map((tally) => {
     const own = { mean: expected?.(tally) ?? prior.mean, strength: prior.strength }
-    const games = tally.gameWins + tally.gameLosses + tally.gameDraws
-    const played = tally.matches > 0
+    const { successes, trials } = evidenceOf(tally.gameWins, tally.gameLosses)
+    const losses = tally.matches - tally.wins - tally.draws
     const whole = entriesOf(tally)
     const lift = byOpponent ? null : (cutRates(tally.cut, cutPull)?.lift ?? null)
     return {
@@ -541,12 +536,12 @@ function figuresOf(
         tournaments: tally.tournaments,
         matches: tally.matches,
         wins: tally.wins,
-        losses: tally.matches - tally.wins - tally.draws,
+        losses,
         draws: tally.draws,
-        winPercentage: played ? percent(shrink(successes(tally), tally.matches, own), 1) : null,
-        winInterval: played ? shrunkInterval(successes(tally), tally.matches, own) : null,
-        rawWinPercentage: played ? percent(successes(tally), tally.matches) : null,
-        gameWinPercentage: games > 0 ? percent(tally.gameWins + tally.gameDraws / 2, games) : null,
+        winPercentage: trials > 0 ? percent(shrink(successes, trials, own), 1) : null,
+        winInterval: trials > 0 ? shrunkInterval(successes, trials, own) : null,
+        rawWinPercentage: winPercentageOf(tally.gameWins, tally.gameLosses),
+        matchWinPercentage: winPercentageOf(tally.wins, losses),
         conversionLift: lift === null ? null : Number(lift.toFixed(2)),
         top8: tally.top8,
         titles: tally.titles,
@@ -587,7 +582,7 @@ function withCells(
   const rowRates = new Map(
     rows.map(({ tally }) => [
       tally.row!.key,
-      tally.matches > 0 ? successes(tally) / tally.matches : undefined,
+      winRate(tally.gameWins, tally.gameLosses) ?? undefined,
     ])
   )
 

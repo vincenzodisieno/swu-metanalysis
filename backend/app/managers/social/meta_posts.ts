@@ -1,18 +1,20 @@
-import type { DeckMatchup, DeckScore, DeckTrend } from '#managers/meta_manager'
+import type { DeckScore, DeckTrend } from '#managers/meta_manager'
 import { PILLAR_INCLUSION, evaluateCards, type SuggestedCard } from '#managers/deck_suggestion'
 import type SocialSources from '#managers/social/sources'
-import { featOf, type CountryDeck } from '#managers/social/sources'
+import { featOf, type CountryDeck, type ToldMatchup } from '#managers/social/sources'
 import {
   BARS,
   FEWEST_COVERED,
   ROWS,
-  byShare,
   captionOf,
   closed,
   count,
   deckName,
   deckRow,
   evenly,
+  faceKey,
+  fieldShare,
+  inTurn,
   listedName,
   percent,
   points,
@@ -45,8 +47,7 @@ export default class MetaPosts {
     if (decks < FEWEST_DECKS) return null
 
     const art = await this.sources.leaderArt()
-    const mostPlayed = byShare(scores)
-    const winning = mostPlayed
+    const winning = scores
       .filter((deck) => deck.band === 'above')
       .sort((a, b) => b.metaWinPercentage - a.metaWinPercentage)
     const note = `Premier, ${era}, the latest weeks counting most`
@@ -54,26 +55,28 @@ export default class MetaPosts {
     const slides: FeedSlide[] = [
       {
         kind: 'bars',
-        title: 'What everybody is playing',
+        title: inTurn(day, [
+          'What everybody is playing',
+          'Who you will sit across from',
+          'The field, today',
+        ]),
         note,
-        bars: mostPlayed.slice(0, BARS).map((deck) => ({
+        bars: scores.slice(0, BARS).map((deck) => ({
           deck: socialDeck(deck, art),
-          value: deck.recentPercentage,
-          figure: percent(deck.recentPercentage),
+          value: deck.metaRelevance,
+          figure: fieldShare(deck),
           name: shortName(deck.leader),
           detail: deck.base,
         })),
       },
       {
         kind: 'rows',
-        title: 'The most played, and how they do',
+        title: 'The ones you will meet, and how they do',
         note,
         columns: ['of the field', 'wins'],
-        rows: mostPlayed
+        rows: scores
           .slice(0, ROWS)
-          .map((deck) =>
-            deckRow(deck, [percent(deck.recentPercentage), percent(deck.metaWinPercentage)], art)
-          ),
+          .map((deck) => deckRow(deck, [fieldShare(deck), percent(deck.metaWinPercentage)], art)),
       },
     ]
     if (winning.length >= FEWEST_COVERED) {
@@ -93,13 +96,28 @@ export default class MetaPosts {
     return {
       kind: 'meta',
       slides: closed(slides, 'meta'),
-      caption: captionOf(
-        `The Premier meta right now, from ${count(decks)} tournament decks of ${era}. Is your list ready for it?`,
-        mostPlayed
+      caption: captionOf('meta', {
+        ...inTurn(day, [
+          {
+            opening: `The Premier meta right now, from ${count(decks)} tournament decks of ${era}. Is your list ready for it?`,
+            italian:
+              'Il meta di oggi in numeri. La tua lista va bene? Controllala sul sito, link in bio.',
+          },
+          {
+            opening: `Sit down at a Premier table this week and one of these is likely in front of you. ${count(decks)} decks of ${era}, the latest weeks counting most.`,
+            italian:
+              'Se questa settimana ti siedi a un tavolo, è facile trovarti davanti uno di questi.',
+          },
+          {
+            opening: `Five decks to have an answer for. They are what ${era} looks like today, not what it looked like when it came out.`,
+            italian:
+              'Cinque mazzi a cui serve una risposta: è il meta di adesso, non quello di inizio set.',
+          },
+        ]),
+        lines: scores
           .slice(0, BARS)
-          .map((deck) => `${deckName(deck)}: ${percent(deck.recentPercentage)} of the field`),
-        'Il meta di oggi in numeri. La tua lista va bene? Controllala sul sito, link in bio.'
-      ),
+          .map((deck) => `${deckName(deck)}: ${fieldShare(deck)} of the field`),
+      }),
       subjects: [],
     }
   }
@@ -124,7 +142,11 @@ export default class MetaPosts {
     const slides: FeedSlide[] = [
       {
         kind: 'bars',
-        title: 'Who is on the rise',
+        title: inTurn(day, [
+          'Who is on the rise',
+          'The movers of the week',
+          'People are picking these up',
+        ]),
         note: 'Points of the field gained in a week, Premier',
         bars: rising.slice(0, BARS).map((move) => ({
           deck: socialDeck(move, art),
@@ -142,13 +164,25 @@ export default class MetaPosts {
     return {
       kind: 'movers',
       slides: closed(slides, 'movers'),
-      caption: captionOf(
-        `${deckName(first)} went from ${percent(first.before)} to ${percent(first.now)} of the field in one week. These are the decks people are picking up, and the ones they are leaving.`,
-        [...rising.slice(0, BARS), ...falling.slice(0, BARS)].map(
+      caption: captionOf('movers', {
+        ...inTurn(day, [
+          {
+            opening: `${deckName(first)} went from ${percent(first.before)} to ${percent(first.now)} of the field in one week. These are the decks people are picking up, and the ones they are leaving.`,
+            italian: 'Chi sale e chi scende da un weekend all’altro. Il tuo mazzo da che parte va?',
+          },
+          {
+            opening: `One weekend later the field has moved. Most of all towards ${deckName(first)}, from ${percent(first.before)} to ${percent(first.now)}.`,
+            italian: 'In una settimana il campo si è mosso: ecco verso dove.',
+          },
+          {
+            opening: `Every weekend some people change deck. Last time they went to ${deckName(first)}: ${percent(first.now)} of the field, it was ${percent(first.before)}. Did you switch too?`,
+            italian: 'Ogni weekend qualcuno cambia mazzo. Lo hai cambiato anche tu?',
+          },
+        ]),
+        lines: [...rising.slice(0, BARS), ...falling.slice(0, BARS)].map(
           (move) => `${deckName(move)}: ${percent(move.before)} → ${percent(move.now)}`
         ),
-        'Chi sale e chi scende da un weekend all’altro. Il tuo mazzo da che parte va?'
-      ),
+      }),
       subjects: [],
     }
   }
@@ -156,11 +190,12 @@ export default class MetaPosts {
   /** One of the most played decks from the inside: what every list has, and what wins in it. */
   async cards(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
     const { era, filters } = await this.sources.scopeOn(day)
-    const popular = byShare(await this.sources.meta.getDeckScores(filters)).slice(0, POPULAR)
+    const scores = await this.sources.meta.getDeckScores(filters)
+    const popular = scores.slice(0, POPULAR)
     for (const subject of popular) {
-      if (told.has(cardsKey(subject))) continue
+      if (told.has(cardsKey(subject)) || told.has(faceKey(subject.leader))) continue
       const report = await this.sources.meta.getDeckCards(subject.leader, subject.base, filters)
-      const post = await this.insideOf(subject, evaluateCards(report).main, era)
+      const post = await this.insideOf(subject, evaluateCards(report).main, era, day)
       if (post) return post
     }
     return null
@@ -169,7 +204,8 @@ export default class MetaPosts {
   private async insideOf(
     subject: DeckScore,
     cards: SuggestedCard[],
-    era: string
+    era: string,
+    day: IsoDate
   ): Promise<Composed | null> {
     const pillars = cards
       .filter((card) => card.inclusion >= PILLAR_INCLUSION)
@@ -189,10 +225,10 @@ export default class MetaPosts {
       {
         kind: 'spotlight',
         deck: socialDeck(subject, await this.sources.leaderArt()),
-        headline: 'Build it better.',
+        headline: inTurn(day, ['Build it better.', 'Open the deck box.', 'What makes it win?']),
         figures: [
           { value: count(subject.entries), label: 'lists read' },
-          { value: percent(subject.recentPercentage), label: 'of the decks' },
+          { value: fieldShare(subject), label: 'of the decks' },
           { value: percent(subject.metaWinPercentage), label: 'against the field' },
         ],
       },
@@ -223,11 +259,27 @@ export default class MetaPosts {
     return {
       kind: 'cards',
       slides: closed(slides, 'cards'),
-      caption: captionOf(
-        `Playing ${deckName(subject)}? These cards are in the lists that win more. Which ones are in yours?`,
-        performers.map((card) => `${listedName(card.name)}: ${points(card.edge!)} points with it`),
-        'Le carte che nelle liste vincenti fanno la differenza. Quali hai già nella tua?'
-      ),
+      caption: captionOf('cards', {
+        ...inTurn(day, [
+          {
+            opening: `Playing ${deckName(subject)}? These cards are in the lists that win more. Which ones are in yours?`,
+            italian:
+              'Le carte che nelle liste vincenti fanno la differenza. Quali hai già nella tua?',
+          },
+          {
+            opening: `${count(subject.entries)} lists of ${deckName(subject)}, side by side. Some cards are in all of them. Others are only in the ones that win.`,
+            italian:
+              'Tutte le liste dello stesso mazzo a confronto: cosa hanno in comune, e cosa hanno quelle che vincono.',
+          },
+          {
+            opening: `Two people bring ${deckName(subject)} and one of them wins more. This is what their lists do not share.`,
+            italian: 'Stesso mazzo, risultati diversi: ecco le carte che cambiano.',
+          },
+        ]),
+        lines: performers.map(
+          (card) => `${listedName(card.name)}: ${points(card.edge!)} points with it`
+        ),
+      }),
       subjects: [cardsKey(subject)],
     }
   }
@@ -235,10 +287,11 @@ export default class MetaPosts {
   /** One deck of the most played, against the others: who beats it and who it beats. */
   async matchups(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
     const { era, filters } = await this.sources.scopeOn(day)
-    const popular = byShare(await this.sources.meta.getDeckScores(filters)).slice(0, POPULAR)
+    const scores = await this.sources.meta.getDeckScores(filters)
+    const popular = scores.slice(0, POPULAR)
     for (const subject of popular) {
-      if (told.has(matchupKey(subject))) continue
-      const post = await this.matchupsOf(subject, filters, era)
+      if (told.has(matchupKey(subject)) || told.has(faceKey(subject.leader))) continue
+      const post = await this.matchupsOf(subject, filters, era, day)
       if (post) return post
     }
     return null
@@ -247,7 +300,8 @@ export default class MetaPosts {
   private async matchupsOf(
     subject: DeckScore,
     filters: ListFilter[],
-    era: string
+    era: string,
+    day: IsoDate
   ): Promise<Composed | null> {
     const met = await this.sources.toldMatchups(subject, filters)
     const lost = met.filter((matchup) => matchup.winPercentage < 50).reverse()
@@ -263,7 +317,7 @@ export default class MetaPosts {
         kind: 'versus',
         decks: [socialDeck(nemesis, art), socialDeck(subject, art)],
         rates: [`${100 - rate}%`, `${rate}%`],
-        note: `${nemesis.matches} matches in Premier, ${era}`,
+        note: `Games won over ${nemesis.matches} matches in Premier, ${era}`,
       },
     ]
     if (lost.length >= FEWEST_COVERED) {
@@ -276,17 +330,29 @@ export default class MetaPosts {
     return {
       kind: 'matchups',
       slides: closed(slides, 'matchups'),
-      caption: captionOf(
-        `${deckName(subject)} is ${percent(subject.recentPercentage)} of the field. This is who beats it.`,
-        lost
+      caption: captionOf('matchups', {
+        ...inTurn(day, [
+          {
+            opening: `${deckName(subject)} is ${fieldShare(subject)} of the field. This is who beats it.`,
+            italian: 'Tutti gli scontri, mazzo contro mazzo, sono sul sito: link in bio.',
+          },
+          {
+            opening: `Tired of losing to ${deckName(subject)}? These decks are not.`,
+            italian: `Stanco di perdere contro ${name}? Questi mazzi no.`,
+          },
+          {
+            opening: `Everybody has a bad matchup, ${deckName(subject)} too. Here are the ones it would rather not see.`,
+            italian: 'Ogni mazzo ha chi lo mette in difficoltà. Il tuo chi teme?',
+          },
+        ]),
+        lines: lost
           .slice(0, MATCHUPS)
           .map(seenFromTheOther)
           .map(
             (matchup) =>
-              `${deckName(matchup)}: wins ${percent(matchup.winPercentage)} of ${matchup.matches} matches`
+              `${deckName(matchup)}: wins ${percent(matchup.winPercentage)} of the games, ${matchup.matches} matches`
           ),
-        'Tutti gli scontri, mazzo contro mazzo, sono sul sito: link in bio.'
-      ),
+      }),
       subjects: [matchupKey(subject)],
     }
   }
@@ -303,7 +369,11 @@ export default class MetaPosts {
     const slides: FeedSlide[] = [
       {
         kind: 'bars',
-        title: 'Every country has its deck',
+        title: inTurn(day, [
+          'Every country has its deck',
+          'Same game, different tables',
+          'Tell me where you play',
+        ]),
         note: `Points of the field above everywhere else, Premier, ${era}`,
         bars: widestGaps(shown).map((row) => ({
           deck: row.deck,
@@ -320,14 +390,29 @@ export default class MetaPosts {
     return {
       kind: 'countries',
       slides: closed(slides, 'countries'),
-      caption: captionOf(
-        'The same game, and every country has its own deck. Is yours what you see at your local store?',
-        shown.map(
+      caption: captionOf('countries', {
+        ...inTurn(day, [
+          {
+            opening:
+              'The same game, and every country has its own deck. Is yours what you see at your local store?',
+            italian:
+              'Ogni paese ha un mazzo che gioca più degli altri. Nel tuo negozio cosa si vede?',
+          },
+          {
+            opening: `Travelling to a tournament? In ${shown[0].country} they bring ${deckName(shown[0].deck)} far more than elsewhere, and they are not the only ones with a habit.`,
+            italian: 'Vai a giocare all’estero? Ogni paese ha le sue abitudini: eccole.',
+          },
+          {
+            opening:
+              'What is normal at your store may be rare one border away. This is what each country plays more than all the others.',
+            italian: 'Quello che da te è normale, oltre confine può essere raro.',
+          },
+        ]),
+        lines: shown.map(
           ({ country, deck, share, elsewhere }) =>
             `${country}: ${deckName(deck)}, ${percent(share)} of the decks, ${percent(elsewhere)} elsewhere`
         ),
-        'Ogni paese ha un mazzo che gioca più degli altri. Nel tuo negozio cosa si vede?'
-      ),
+      }),
       subjects: [],
     }
   }
@@ -336,7 +421,9 @@ export default class MetaPosts {
   async spotlight(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
     const { era, filters } = await this.sources.scopeOn(day)
     const scores = await this.sources.meta.getDeckScores(filters)
-    const subject = sleepersOf(scores).find((deck) => !told.has(spotlightKey(deck)))
+    const subject = sleepersOf(scores).find(
+      (deck) => !told.has(spotlightKey(deck)) && !told.has(faceKey(deck.leader))
+    )
     if (!subject) return null
 
     const art = await this.sources.leaderArt()
@@ -348,10 +435,14 @@ export default class MetaPosts {
       {
         kind: 'spotlight',
         deck: socialDeck(subject, art),
-        headline: 'Few people play it. It wins.',
+        headline: inTurn(day, [
+          'Few people play it. It wins.',
+          'Better than people think.',
+          'Nobody prepares for it.',
+        ]),
         figures: [
           { value: percent(subject.metaWinPercentage), label: 'against the field' },
-          { value: percent(subject.recentPercentage), label: 'of the decks' },
+          { value: fieldShare(subject), label: 'of the decks' },
           { value: count(subject.totalMatches), label: 'matches' },
         ],
       },
@@ -369,19 +460,34 @@ export default class MetaPosts {
     return {
       kind: 'spotlight',
       slides: closed(slides, 'spotlight'),
-      caption: captionOf(
-        `${deckName(subject)} is only ${percent(subject.recentPercentage)} of the field and wins ${percent(subject.metaWinPercentage)} against it. Would you bring it?`,
-        best && list ? [`${best.player} ${featOf(best)} with this list:`, ...writtenOut(list)] : [],
-        'Lo giocano in pochi e vince. Lo porteresti al prossimo torneo?'
-      ),
+      caption: captionOf('spotlight', {
+        ...inTurn(day, [
+          {
+            opening: `${deckName(subject)} is only ${fieldShare(subject)} of the field and wins ${percent(subject.metaWinPercentage)} against it. Would you bring it?`,
+            italian: 'Lo giocano in pochi e vince. Lo porteresti al prossimo torneo?',
+          },
+          {
+            opening: `When did you last test against ${deckName(subject)}? Hardly anybody does, and it wins ${percent(subject.metaWinPercentage)} against the field.`,
+            italian: 'Da quanto non provi una partita contro questo mazzo? Forse è il momento.',
+          },
+          {
+            opening: `${count(subject.totalMatches)} matches say that ${deckName(subject)} is better than its numbers at the tables: ${fieldShare(subject)} of the field, ${percent(subject.metaWinPercentage)} against it.`,
+            italian: 'Al tavolo si vede poco, ma i risultati ci sono. Ecco la lista.',
+          },
+        ]),
+        lines:
+          best && list
+            ? [`${best.player} ${featOf(best)} with this list:`, ...writtenOut(list)]
+            : [],
+      }),
       subjects: [spotlightKey(subject)],
     }
   }
 }
 
-/** The decks outside the most played that surely win more than they lose, the surest first. */
+/** The decks people meet the least that surely win more than they lose, the surest first. */
 export const sleepersOf = (scores: DeckScore[]): DeckScore[] =>
-  byShare(scores)
+  scores
     .slice(BARS)
     .filter((deck) => deck.band === 'above')
     .sort((a, b) => b.metaWinInterval[0] - a.metaWinInterval[0])
@@ -466,15 +572,15 @@ const countryRows = (countries: CountryDeck[], note: string): RowsSlide[] =>
 
 export function matchupRows(
   title: string,
-  matchups: DeckMatchup[],
+  matchups: ToldMatchup[],
   art: Map<string, string>,
   era: string
 ): RowsSlide {
   return {
     kind: 'rows',
     title,
-    note: `Matches as they were played, Premier, ${era}`,
-    columns: ['matches', 'wins'],
+    note: `Games as they were played, Premier, ${era}`,
+    columns: ['matches', 'games won'],
     rows: matchups.slice(0, MATCHUPS).map((matchup) => ({
       deck: socialDeck(matchup, art),
       name: shortName(matchup.leader),
@@ -486,7 +592,7 @@ export function matchupRows(
 }
 
 /** Under "who beats it" the rate a reader expects is the opponent's. */
-export const seenFromTheOther = (matchup: DeckMatchup): DeckMatchup => ({
+export const seenFromTheOther = (matchup: ToldMatchup): ToldMatchup => ({
   ...matchup,
   winPercentage: 100 - matchup.winPercentage,
 })
@@ -495,7 +601,8 @@ const cardsKey = (deck: DeckScore) => `cards:${deck.label}`
 const matchupKey = (deck: DeckScore) => `matchups:${deck.label}`
 const spotlightKey = (deck: DeckScore) => `spotlight:${deck.label}`
 
-const POPULAR = 8
+/** Far enough down that a month of posts does not run out of decks. */
+const POPULAR = 16
 const MATCHUPS = 6
 const CARDS = 6
 const COUNTRIES = 12

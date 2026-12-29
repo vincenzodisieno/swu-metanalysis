@@ -18,6 +18,7 @@ import {
   resetPasswordValidator,
 } from '#validators/user'
 import PasswordResetManager from '#managers/password_reset_manager'
+import hash from '@adonisjs/core/services/hash'
 import logger from '@adonisjs/core/services/logger'
 import { errors } from '@adonisjs/auth'
 import EmailNotVerifiedException from '#exceptions/email_not_verified_exception'
@@ -117,15 +118,44 @@ export default class UserManager extends BaseManager<
    * anyone can type someone else's. Handing back a token here would make the
    * registration form a way to hold an account under an address you cannot
    * read, which is what the confirmation link is there to prevent.
+   *
+   * An address that is already here is told so by mail and never by the form, for
+   * forgotPassword's reason.
    */
-  async signup(payload: unknown) {
+  async signup(payload: unknown): Promise<void> {
     const { fullName, email, password } = await signupValidator.validate(payload)
     const trx = transactionService.getTransaction()
 
+    const existing = await User.query({ client: trx }).where('email', email).first()
+    if (existing) {
+      // What creating an account spends its time on: a quicker answer would tell them apart.
+      await hash.make(password)
+      await this.sendWayBackIn(existing)
+      return
+    }
+
     const user = await User.create({ fullName, email, password }, { client: trx })
     await this.sendVerification(user)
+  }
 
-    return user
+  /**
+   * To whoever signs up with an address that has an account, confirmed or not.
+   *
+   * The link asks for a new password instead of confirming the one just typed, or the one an
+   * unconfirmed account was left with: either may have been chosen by somebody else, who
+   * would then hold the account of the person opening the mail.
+   */
+  private async sendWayBackIn(user: User) {
+    const resets = new PasswordResetManager()
+    if (await resets.issuedRecently(user)) return
+    if (!user.password) return this.invite(user)
+
+    const issued = await resets.issue(user, 'reset')
+    transactionService.getTransaction().after('commit', () => {
+      resets.sendAlreadyHere(user, issued).catch((error) => {
+        logger.error({ err: error, userId: user.id }, 'failed to send the already-here mail')
+      })
+    })
   }
 
   /**

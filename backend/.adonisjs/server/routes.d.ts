@@ -7,6 +7,8 @@ export type ScannedRoutes = {
     'event_stream': { paramsTuple?: []; params?: {} }
     'subscribe': { paramsTuple?: []; params?: {} }
     'unsubscribe': { paramsTuple?: []; params?: {} }
+    'usage.usage.store': { paramsTuple?: []; params?: {} }
+    'usage.error_reports.store': { paramsTuple?: []; params?: {} }
     'auth.auth.signup': { paramsTuple?: []; params?: {} }
     'auth.auth.login': { paramsTuple?: []; params?: {} }
     'auth.auth.guest': { paramsTuple?: []; params?: {} }
@@ -167,13 +169,11 @@ export type ScannedRoutes = {
     'wishlists.wishlist.shared': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'wishlists.wishlist.shared_goal_missing': { paramsTuple: [ParamValue,ParamValue]; params: {'token': ParamValue,'id': ParamValue} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
-    'loans.loans.people': { paramsTuple?: []; params?: {} }
     'loans.loans.counterparts': { paramsTuple?: []; params?: {} }
     'loans.loans.store': { paramsTuple?: []; params?: {} }
     'loans.loans.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'loans.loans.returned': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'usage.usage.store': { paramsTuple?: []; params?: {} }
-    'usage.error_reports.store': { paramsTuple?: []; params?: {} }
+    'loans.loans.disown': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'usage.usage.index': { paramsTuple?: []; params?: {} }
     'usage.error_reports.index': { paramsTuple?: []; params?: {} }
     'usage.error_reports.resolve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -286,7 +286,6 @@ export type ScannedRoutes = {
     'wishlists.wishlist.shared': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'wishlists.wishlist.shared_goal_missing': { paramsTuple: [ParamValue,ParamValue]; params: {'token': ParamValue,'id': ParamValue} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
-    'loans.loans.people': { paramsTuple?: []; params?: {} }
     'loans.loans.counterparts': { paramsTuple?: []; params?: {} }
     'usage.usage.index': { paramsTuple?: []; params?: {} }
     'usage.error_reports.index': { paramsTuple?: []; params?: {} }
@@ -395,7 +394,6 @@ export type ScannedRoutes = {
     'wishlists.wishlist.shared': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'wishlists.wishlist.shared_goal_missing': { paramsTuple: [ParamValue,ParamValue]; params: {'token': ParamValue,'id': ParamValue} }
     'loans.loans.index': { paramsTuple?: []; params?: {} }
-    'loans.loans.people': { paramsTuple?: []; params?: {} }
     'loans.loans.counterparts': { paramsTuple?: []; params?: {} }
     'usage.usage.index': { paramsTuple?: []; params?: {} }
     'usage.error_reports.index': { paramsTuple?: []; params?: {} }
@@ -407,6 +405,8 @@ export type ScannedRoutes = {
   POST: {
     'subscribe': { paramsTuple?: []; params?: {} }
     'unsubscribe': { paramsTuple?: []; params?: {} }
+    'usage.usage.store': { paramsTuple?: []; params?: {} }
+    'usage.error_reports.store': { paramsTuple?: []; params?: {} }
     'auth.auth.signup': { paramsTuple?: []; params?: {} }
     'auth.auth.login': { paramsTuple?: []; params?: {} }
     'auth.auth.guest': { paramsTuple?: []; params?: {} }
@@ -440,8 +440,7 @@ export type ScannedRoutes = {
     'decks.decks.analyze': { paramsTuple?: []; params?: {} }
     'loans.loans.store': { paramsTuple?: []; params?: {} }
     'loans.loans.returned': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'usage.usage.store': { paramsTuple?: []; params?: {} }
-    'usage.error_reports.store': { paramsTuple?: []; params?: {} }
+    'loans.loans.disown': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.jobs.dispatch': { paramsTuple?: []; params?: {} }
     'jobs.jobs.dismiss': { paramsTuple: [ParamValue]; params: {'jobId': ParamValue} }
     'jobs.jobs.store_schedule': { paramsTuple?: []; params?: {} }

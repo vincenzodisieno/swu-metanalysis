@@ -46,14 +46,14 @@ export default class OddsPosts {
     return {
       kind: 'record',
       slides: closed(slides, 'record'),
-      caption: captionOf(
-        `One loss and you are nearly always in. Two, and after six rounds it is ${chanceOf(twoLosses)}. What every record was worth in a year of Premier events with a top 8. Save it for your next tournament.`,
-        ladders.flatMap(({ title, steps }) => [
+      caption: captionOf('record', {
+        opening: `One loss and you are nearly always in. Two, and after six rounds it is ${chanceOf(twoLosses)}. What every record was worth in a year of Premier events with a top 8. Save it for your next tournament.`,
+        lines: ladders.flatMap(({ title, steps }) => [
           `${title}:`,
           ...steps.map((step) => `${step.label}: ${step.figure}`),
         ]),
-        'Con che risultato si entra in top 8? Salvalo per il prossimo torneo.'
-      ),
+        italian: 'Con che risultato si entra in top 8? Salvalo per il prossimo torneo.',
+      }),
       subjects: [],
     }
   }
@@ -96,11 +96,11 @@ export default class OddsPosts {
     return {
       kind: 'roundone',
       slides: closed(slides, 'roundone'),
-      caption: captionOf(
-        `Lose the first match and you make the top 8 ${chanceOf(lost)} of the time, against ${chanceOf(won)} if you win it. And still, ${oneIn(lost.titles, titles)} champions started with a loss. Has it ever happened to you?`,
-        [],
-        'Perdere il primo turno costa caro, ma qualcuno da lì ha vinto il torneo. A te è mai successo?'
-      ),
+      caption: captionOf('roundone', {
+        opening: `Lose the first match and you make the top 8 ${chanceOf(lost)} of the time, against ${chanceOf(won)} if you win it. And still, ${oneIn(lost.titles, titles)} champions started with a loss. Has it ever happened to you?`,
+        italian:
+          'Perdere il primo turno costa caro, ma qualcuno da lì ha vinto il torneo. A te è mai successo?',
+      }),
       subjects: [],
     }
   }

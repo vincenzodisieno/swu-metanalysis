@@ -12,6 +12,48 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [2.8.0] - 2026-12-29
+
+### Cambiato
+
+- **La rilevanza ovunque.** Ogni pagina dice ora quanto si gioca un mazzo adesso, non quanto si è
+  giocato da quando è uscito il set: scontri, confronti, scheda di un mazzo, preparazione, bot di
+  Discord. La *Meta %* resta fra le colonne della classifica, spenta all'inizio.
+- **Le percentuali di vittorie sono sui game**, che dicono più dei match: un 2-0 e un 2-1 non sono
+  lo stesso scontro. I risultati di un torneo restano in match, perché sono quelli a dare i punti.
+  Vedrai numeri un po' diversi da ieri. La percentuale sui match c'è ancora, dove serve.
+- **Match e game, come su melee.** Il match è lo scontro intero, il game è la singola partita dentro
+  al match. Prima il sito diceva *partita*, e si poteva capire l'uno o l'altro.
+- **Pareggiare non abbassa più la percentuale di nessuno.** Un 1-1 conta un game vinto e uno perso, e
+  la regola è la stessa in tutto il sito.
+- **I pareggi intenzionali non contano nelle statistiche.** Quando due giocatori si accordano prima di
+  cominciare, melee scrive tre game pareggiati: prima abbassavano le percentuali e facevano sembrare
+  giocati dei match mai cominciati. Restano nel risultato del torneo, dove danno il loro punto.
+- **La scheda *Meta* di un torneo si confronta con quello che si giocava in quelle settimane**, e
+  segnala solo i mazzi che il caso non spiega. Prima in una sala da dodici un mazzo portato da una
+  persona poteva comparire fra i *meno portati* con uno scarto di zero.
+- **Per prestare una carta scrivi l'email dell'altra persona**, oppure solo un nome. Prima si
+  sceglieva da un elenco con i nomi di tutti gli iscritti, che non c'è più. Chi hai già scritto una
+  volta te lo suggerisce il sito.
+- **I post su Instagram e Discord si ripetono meno**: due vicini non hanno lo stesso leader in
+  copertina, né lo stesso argomento, né lo stesso disegno.
+
+### Aggiunto
+
+- **Se un prestito non è tuo, lo togli dalla tua pagina** con *Non è un mio prestito*.
+
+### Corretto
+
+- **Il sito non si blocca più quando lo aprono in molti nello stesso momento.** Con una trentina di
+  pagine aperte nello stesso istante poteva non rispondere a nessuno per un paio di minuti.
+- **Quando il sito non può fare quello che chiedi, ora dice perché** anche dove prima invitava
+  soltanto a riprovare.
+- Una pagina aperta subito dopo un aggiornamento non usa più dati salvati dalla versione precedente.
+- **Registrandosi non si scopre più chi ha già un account.** La pagina risponde sempre allo stesso
+  modo, e se l'indirizzo c'è già lo dice la mail, con il modo per rientrare.
+- Il sito lasciava nel browser un cookie che non serviva a niente e che la pagina *Privacy* non
+  nominava: non c'è più.
+
 ## [2.7.0] - 2026-12-28
 
 ### Aggiunto

@@ -4,6 +4,7 @@ import Loan from '#models/loan'
 import User from '#models/user'
 import transactionService from '#services/transaction_service'
 import CollectionManager, { NotYoursException } from '#managers/collection_manager'
+import { borrowerOf, lenderOf, type Person } from '#managers/loan_people'
 import { serializeCard, withTranslation, type EntryCardEntry } from '#managers/entry_manager'
 import {
   createLoanValidator,
@@ -27,9 +28,8 @@ export type LoanEntry = {
   overdue: boolean
   /** Which way this loan runs for the person reading it. */
   direction: LoanDirection
-  lender: { id: number; name: string }
-  /** `id` is null for a borrower who has no account here; the name still stands. */
-  borrower: { id: number | null; name: string }
+  lender: Person
+  borrower: Person
   locale: CardLocale | null
   variantType: string
   set: string
@@ -37,26 +37,21 @@ export type LoanEntry = {
   card: EntryCardEntry['card']
 }
 
-/**
- * Somebody on the other end of the reader's loans, with what is between them.
- *
- * `id` is null for a borrower with no account: they are told apart by the name
- * the lender wrote, which is the only thing there is to tell them apart by.
- */
-export type LoanCounterpart = {
+/** Somebody on the other end of the reader's loans, with what is between them. */
+export type LoanCounterpart = Person & {
   direction: LoanDirection
-  id: number | null
-  name: string
   /** Copies out right now. */
   open: number
   /** Loans ever, the returned ones included. */
   loans: number
   overdue: number
   lastLentAt: string
+  /** To lend to them again without writing them again; see LoanManager.create. */
+  lastLoanId: number
 }
 
-const displayName = (user: User | null | undefined) =>
-  user?.fullName ?? user?.email?.split('@')[0] ?? ''
+type Borrower = Pick<Loan, 'borrowerId' | 'borrowerEmail' | 'borrowerName'>
+type NamedBorrower = { borrowerEmail?: string; borrowerName?: string; sameAsLoan?: number }
 
 const today = () => DateTime.now().toISODate()!
 
@@ -95,18 +90,26 @@ export default class LoanManager {
      * One person, from either side: as a borrower of the reader's cards, or as
      * the lender of the ones the reader holds. Never somebody else's loans to a
      * third party - the scope above has already kept the reader on one end.
+     *
+     * A loan with an address or a name on it never answers to an id: asked for one account
+     * after the other, it would say whose the address is.
      */
     if (personId !== undefined) {
       query.where((person) =>
         person
-          .where((out) => out.where('lenderId', user.id).where('borrowerId', personId))
+          .where((out) =>
+            out
+              .where('lenderId', user.id)
+              .where('borrowerId', personId)
+              .whereNull('borrowerEmail')
+              .whereNull('borrowerName')
+          )
           .orWhere((into) => into.where('borrowerId', user.id).where('lenderId', personId))
       )
     } else if (personName) {
       query
         .where('lenderId', user.id)
-        .whereNull('borrowerId')
-        .whereRaw('lower(borrower_name) = lower(?)', [personName])
+        .whereRaw('lower(coalesce(borrower_email, borrower_name)) = lower(?)', [personName])
     }
 
     const loans = await query
@@ -133,12 +136,11 @@ export default class LoanManager {
 
     for (const loan of loans) {
       const direction: LoanDirection = loan.lenderId === user.id ? 'out' : 'in'
-      const id = direction === 'out' ? loan.borrowerId : loan.lenderId
-      const name =
-        direction === 'out'
-          ? (loan.borrowerName ?? displayName(loan.borrower))
-          : displayName(loan.lender)
-      const key = `${direction}:${id ?? `name:${name.toLowerCase()}`}`
+      const { id, name } = direction === 'out' ? borrowerOf(loan) : lenderOf(loan)
+      // A member with no name whose account is gone: nothing is left to tell them apart by.
+      if (id === null && name === null) continue
+
+      const key = `${direction}:${id ?? `name:${name!.toLowerCase()}`}`
       const open = loan.returnedAt === null
       const lentAt = loan.lentAt.toISO()!
 
@@ -150,11 +152,15 @@ export default class LoanManager {
         loans: 0,
         overdue: 0,
         lastLentAt: lentAt,
+        lastLoanId: loan.id,
       }
       entry.loans += 1
       if (open) entry.open += loan.quantity
       if (isOverdue(loan.dueOn?.toISODate() ?? null, !open, now)) entry.overdue += 1
-      if (lentAt > entry.lastLentAt) entry.lastLentAt = lentAt
+      if (lentAt > entry.lastLentAt) {
+        entry.lastLentAt = lentAt
+        entry.lastLoanId = loan.id
+      }
       byKey.set(key, entry)
     }
 
@@ -166,21 +172,6 @@ export default class LoanManager {
         b.overdue - a.overdue ||
         b.lastLentAt.localeCompare(a.lastLentAt)
     )
-  }
-
-  /** Everyone but the reader, by name, for the borrower picker. */
-  async people(user: User): Promise<{ id: number; name: string }[]> {
-    const users = await User.query({ client: transactionService.getTransaction() })
-      .whereNot('id', user.id)
-      .orderBy('fullName', 'asc')
-      .select('id', 'fullName', 'email')
-
-    return users.map((row) => ({
-      id: row.id,
-      // The address is the fallback and never the label: it is the one thing
-      // here nobody agreed to show the rest of the site.
-      name: row.fullName ?? row.email.split('@')[0],
-    }))
   }
 
   /**
@@ -197,19 +188,7 @@ export default class LoanManager {
     const collection = new CollectionManager()
     const item = await collection.own(user, data.collectionItemId)
 
-    if (!data.borrowerId === !data.borrowerName) {
-      throw new Exception('Name a member or somebody else, not both and not neither', {
-        status: 422,
-        code: 'E_BORROWER_UNCLEAR',
-      })
-    }
-
-    if (data.borrowerId === user.id) {
-      throw new Exception('You cannot lend cards to yourself', {
-        status: 422,
-        code: 'E_SELF_LOAN',
-      })
-    }
+    const borrower = await this.borrowerFrom(user, data)
 
     const available = item.quantity - (await collection.openLoanQuantity(item.id))
     if (data.quantity > available) {
@@ -223,8 +202,7 @@ export default class LoanManager {
       {
         collectionItemId: item.id,
         lenderId: user.id,
-        borrowerId: data.borrowerId ?? null,
-        borrowerName: data.borrowerName ?? null,
+        ...borrower,
         quantity: data.quantity,
         note: data.note ?? null,
         lentAt: DateTime.now(),
@@ -290,6 +268,7 @@ export default class LoanManager {
         collectionItemId: loan.collectionItemId,
         lenderId: loan.lenderId,
         borrowerId: loan.borrowerId,
+        borrowerEmail: loan.borrowerEmail,
         borrowerName: loan.borrowerName,
         quantity,
         note: loan.note,
@@ -301,6 +280,67 @@ export default class LoanManager {
     )
 
     return this.detail(user, back.id)
+  }
+
+  /**
+   * Takes a loan off the page of whoever it was addressed to, who does not recognise it.
+   *
+   * Anybody can write anybody's address. The lender keeps their record exactly as it was:
+   * being told would say that the address has an account.
+   */
+  async disown(user: User, id: number | string): Promise<void> {
+    const loan = await Loan.query({ client: transactionService.getTransaction() })
+      .where('id', Number(id))
+      .where('borrowerId', user.id)
+      .first()
+    if (!loan) throw new NotYoursException()
+
+    const written = loan.borrowerEmail ?? loan.borrowerName
+    await loan
+      // The lender once picked them by this name, and it is all they would be left with.
+      .merge({ borrowerId: null, ...(written ? {} : { borrowerName: user.fullName }) })
+      .useTransaction(transactionService.getTransaction())
+      .save()
+  }
+
+  /** Who the cards go to, however the lender said it. */
+  private async borrowerFrom(user: User, named: NamedBorrower): Promise<Borrower> {
+    const { borrowerEmail, borrowerName, sameAsLoan } = named
+    const ways = [borrowerEmail, borrowerName, sameAsLoan].filter((way) => way !== undefined)
+    if (ways.length !== 1) {
+      throw new Exception('Say who the cards go to, and say it once', {
+        status: 422,
+        code: 'E_BORROWER_UNCLEAR',
+      })
+    }
+
+    if (borrowerEmail) return this.addressed(user, borrowerEmail)
+    if (borrowerName) return { borrowerId: null, borrowerEmail: null, borrowerName }
+
+    const before = await this.lent(user, sameAsLoan!)
+    if (before.borrowerEmail) return this.addressed(user, before.borrowerEmail)
+    return {
+      borrowerId: before.borrowerId,
+      borrowerEmail: null,
+      borrowerName: before.borrowerName,
+    }
+  }
+
+  /** An address, and the account behind it if there is one: which it is stays between us. */
+  private async addressed(user: User, address: string): Promise<Borrower> {
+    if (address.toLowerCase() === user.email.toLowerCase()) {
+      throw new Exception('You cannot lend cards to yourself', {
+        status: 422,
+        code: 'E_SELF_LOAN',
+      })
+    }
+
+    const account = await User.query({ client: transactionService.getTransaction() })
+      .whereRaw('lower(email) = lower(?)', [address])
+      .whereNotNull('emailVerifiedAt')
+      .where('isGuest', false)
+      .first()
+    return { borrowerId: account?.id ?? null, borrowerEmail: address, borrowerName: null }
   }
 
   /** The loan, only if the reader is the one who lent it; see NotYoursException. */
@@ -342,11 +382,8 @@ export default class LoanManager {
       open: loan.returnedAt === null,
       overdue: isOverdue(dueOn, loan.returnedAt !== null, today()),
       direction: loan.lenderId === reader.id ? 'out' : 'in',
-      lender: { id: loan.lenderId, name: displayName(loan.lender) },
-      borrower: {
-        id: loan.borrowerId,
-        name: loan.borrowerName ?? displayName(loan.borrower),
-      },
+      lender: lenderOf(loan),
+      borrower: borrowerOf(loan),
       locale: item?.locale ?? null,
       /* The publisher's own word for the printing: `Weekly Play`, `Hyperspace
          Foil`. It is what tells a promo from an expansion copy, which is the

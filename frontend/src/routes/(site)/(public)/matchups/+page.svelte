@@ -102,7 +102,7 @@
 	 * What was recorded comes first. The expectation pulls a 3-7 back towards fifty, and
 	 * somebody getting ready for an event reads that as a matchup that needs no work.
 	 */
-	const FIGURES: MatrixFigure[] = ['match', 'game', 'expected'];
+	const FIGURES: MatrixFigure[] = ['game', 'match', 'expected'];
 	const DEFAULT_FIGURE = FIGURES[0];
 	const figure = $derived(FIGURES.find((id) => id === param('figure')) ?? DEFAULT_FIGURE);
 
@@ -126,8 +126,8 @@
 		META_DIMENSIONS.map((id) => ({ value: id, label: DIMENSION_LABELS[id]() }))
 	);
 	const figureOptions = $derived([
-		{ value: 'match', label: m.matchups_figure_match() },
 		{ value: 'game', label: m.matchups_figure_game() },
+		{ value: 'match', label: m.matchups_figure_match() },
 		{ value: 'expected', label: m.matchups_figure_expected() }
 	]);
 	const sizeOptions = $derived(
@@ -217,7 +217,7 @@
 		{ label: m.csv_win(), value: (row) => row.cell.winPercentage },
 		{ label: m.csv_expected(), value: (row) => row.cell.expected },
 		{ label: m.csv_games(), value: (row) => row.cell.games },
-		{ label: m.csv_games_win(), value: (row) => row.cell.gameWinPercentage }
+		{ label: m.csv_matches_win(), value: (row) => row.cell.matchWinPercentage }
 	];
 
 	// Raw: the load below compares it by identity, which a deep proxy would break.

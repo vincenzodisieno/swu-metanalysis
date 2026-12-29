@@ -48,7 +48,7 @@
 		...(hasCut ? [figure('conversionLift', cutCell)] : []),
 		figure('entries', entriesCell),
 		figure('matches', matchesCell),
-		figure('gameWinPercentage', gamesCell),
+		figure('matchWinPercentage', matchWinCell),
 		figure('top8', top8Cell),
 		figure('titles', titlesCell),
 		...(dimension === 'player' ? [] : [figure('players', playersCell)]),
@@ -94,8 +94,8 @@
 {#snippet matchesCell(row: ExploreRow)}
 	<span class="tabular-nums" title={record(row)}>{metricText('matches', row.matches)}</span>
 {/snippet}
-{#snippet gamesCell(row: ExploreRow)}
-	<span class="tabular-nums">{metricText('gameWinPercentage', row.gameWinPercentage)}</span>
+{#snippet matchWinCell(row: ExploreRow)}
+	<span class="tabular-nums">{metricText('matchWinPercentage', row.matchWinPercentage)}</span>
 {/snippet}
 {#snippet top8Cell(row: ExploreRow)}
 	<span class="tabular-nums">{metricText('top8', row.top8)}</span>

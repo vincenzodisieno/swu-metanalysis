@@ -63,6 +63,9 @@ export type BroughtDeck = { deck: SocialDeck; brought: number; made: number }
 /** A card of a list that hardly any other list of the same deck plays. */
 export type Tech = { name: string; art: string; quantity: number; playedBy: number }
 
+/** A matchup with games somebody won in it, so that it has a rate. */
+export type ToldMatchup = DeckMatchup & { winPercentage: number }
+
 /** A card, and how many of the lists asked about have it. */
 export type SharedCard = { name: string; art: string; lists: number }
 
@@ -350,9 +353,10 @@ export default class SocialSources {
   }
 
   /** The matchups with enough matches to be told, from the one it wins most. */
-  async toldMatchups(deck: DeckScore, filters: ListFilter[]): Promise<DeckMatchup[]> {
+  async toldMatchups(deck: DeckScore, filters: ListFilter[]): Promise<ToldMatchup[]> {
     const matchups = await this.meta.getDeckMatchups(deck.leader, deck.base, filters)
     return matchups
+      .filter((matchup): matchup is ToldMatchup => matchup.winPercentage !== null)
       .filter((matchup) => matchup.matches >= MATCHES_TO_TELL && !isMirror(deck, matchup))
       .sort((a, b) => b.winPercentage - a.winPercentage)
   }

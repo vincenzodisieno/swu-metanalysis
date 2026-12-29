@@ -2,7 +2,7 @@ import type SocialPost from '#models/social_post'
 import SocialManager, { publicPicturesOf } from '#managers/social_manager'
 import SocialChannels from '#managers/social/channels'
 import { inTransaction } from '#managers/social/publisher'
-import { CUT_SHORT, LINK_IN_BIO } from '#managers/social/words'
+import { CUT_SHORT, withoutInvitation } from '#managers/social/words'
 import { sendToDiscord, type DiscordMessage, type DiscordPicture } from '#services/discord_webhook'
 import { siteUrl } from '#services/site_url'
 import type { SocialKind, SocialSlide, StoryChampionSlide } from '#constants/social'
@@ -55,7 +55,7 @@ export function messagesOf(posts: SocialPost[]): Told[] {
 
 /** The caption without what only Instagram needs, and a link in place of the last picture. */
 function feedMessage(post: SocialPost): Told {
-  const [written] = post.caption.split(LINK_IN_BIO)
+  const written = withoutInvitation(post.caption)
   const closing = post.slides.find((slide) => slide.kind === 'closing')
   const link = linkTo(post.kind, closing?.title ?? 'More on the site')
   const room = LONGEST_TEXT - link.length - PARAGRAPH.length

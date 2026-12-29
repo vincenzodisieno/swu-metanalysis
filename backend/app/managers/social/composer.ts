@@ -1,6 +1,7 @@
 import AnglePosts from '#managers/social/angle_posts'
 import BigEventPosts from '#managers/social/big_event_posts'
 import CardPosts from '#managers/social/card_posts'
+import { looksLikeAnother, withFaces, type Around } from '#managers/social/covers'
 import EventPosts from '#managers/social/event_posts'
 import MetaPosts from '#managers/social/meta_posts'
 import OddsPosts from '#managers/social/odds_posts'
@@ -17,7 +18,8 @@ import type { IsoDate } from '#constants/weeks'
 
 /**
  * Writes what goes on the Instagram page out of the figures the site already has. `told` is
- * always what the recent weeks were about; null means there is nothing worth saying.
+ * always what the weeks around were about, `around` what is on the page next to it; null
+ * means there is nothing worth saying.
  */
 export default class SocialComposer {
   private sources = new SocialSources()
@@ -32,9 +34,20 @@ export default class SocialComposer {
   private year = new YearPosts(this.sources, this.people)
   private stories = new Stories(this.sources, this.cards, this.odds, this.people)
 
-  /** The first subject of that hour that has something to say. */
-  post(day: IsoDate, slot: FeedSlot, told: ReadonlySet<string>): Promise<Composed | null> {
-    return inEnglish(() => this.firstPost(day, slot, told))
+  /**
+   * The first subject of that hour that has something to say and does not look like the posts
+   * next to it. When they all do, the first one: an hour is better said again than left empty.
+   */
+  post(
+    day: IsoDate,
+    slot: FeedSlot,
+    told: ReadonlySet<string>,
+    around: Around
+  ): Promise<Composed | null> {
+    return inEnglish(async () => {
+      const fresh = await this.firstPost(day, slot, withFaces(told, around), around)
+      return fresh ?? this.firstPost(day, slot, told)
+    })
   }
 
   championStories(from: IsoDate, to: IsoDate, told: ReadonlySet<string>): Promise<Composed[]> {
@@ -44,20 +57,23 @@ export default class SocialComposer {
   curiosity(
     day: IsoDate,
     told: ReadonlySet<string>,
+    around: Around,
     recent: SocialKind[]
   ): Promise<Composed | null> {
-    return inEnglish(() => this.stories.curiosity(day, told, recent))
+    return inEnglish(() => this.stories.curiosity(day, withFaces(told, around), recent))
   }
 
   private async firstPost(
     day: IsoDate,
     slot: FeedSlot,
-    told: ReadonlySet<string>
+    told: ReadonlySet<string>,
+    around?: Around
   ): Promise<Composed | null> {
-    for (const kind of subjectsOf(day, slot)) {
+    for (const kind of [...subjectsOf(day, slot), ...ANY_DAY]) {
       if (isResting(kind, day, told)) continue
       const post = await this.postAbout(kind, day, told)
-      if (post) return { ...post, subjects: [...post.subjects, kind, weekKey(kind, day)] }
+      if (!post || (around && looksLikeAnother(post, around))) continue
+      return { ...post, subjects: [...post.subjects, kind, weekKey(kind, day)] }
     }
     return null
   }
@@ -104,10 +120,28 @@ const subjectsOf = (day: IsoDate, slot: FeedSlot): readonly FeedKind[] =>
     ? ['year', ...SOCIAL_WEEK[weekdayOf(day)][slot]]
     : SOCIAL_WEEK[weekdayOf(day)][slot]
 
-/** `told` goes back four weeks: what is in it at all was told less than a month ago. */
+/** `told` holds four weeks each way: what is in it at all is less than a month away. */
 const isResting = (kind: FeedKind, day: IsoDate, told: ReadonlySet<string>) =>
   (ONCE_A_WEEK.includes(kind) && told.has(weekKey(kind, day))) ||
   (ONCE_A_MONTH.includes(kind) && told.has(kind))
+
+/**
+ * For an hour whose own subjects would all look like something already there. The last ones
+ * always have something to say, and that is how they ended up out every other day.
+ */
+const ANY_DAY: FeedKind[] = [
+  'matchups',
+  'cards',
+  'bases',
+  'spotlight',
+  'trajectory',
+  'countries',
+  'sideboards',
+  'eternal',
+  'meta',
+  'quiz',
+  'artist',
+]
 
 /** About no deck in particular, so a second one in a few days would say the same again. */
 const ONCE_A_WEEK: FeedKind[] = ['meta', 'movers', 'countries']

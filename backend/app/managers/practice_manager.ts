@@ -9,6 +9,7 @@ import {
 } from '#managers/field_manager'
 import type { KarabastRecord } from '#constants/karabast'
 import type { ListFilter } from '#constants/list_query'
+import { winPercentageOf } from '#constants/rates'
 
 export type PracticeOpponent = {
   leader: string
@@ -126,6 +127,8 @@ type RatedRow = {
   record: KarabastRecord
   key: string
   games: number
+  /** Won or lost, the ones a rate is over; see #constants/rates. */
+  decided: number
   /** An average deck's chance of a game against this opponent; null with no rate for it. */
   average: number | null
 }
@@ -151,20 +154,14 @@ function rateOpponent(record: KarabastRecord, field: ReadField): RatedRow {
     record,
     key,
     games: record.wins + record.losses + record.draws,
+    decided: record.wins + record.losses,
     average: averageAgainst(field.ownRate.get(key)),
   }
 }
 
-/**
- * What an average deck takes from this opponent in one game. The opponent's rate
- * is over best-of-three matches and Karabast counts single games, which sit
- * closer to even - a deck that wins 54% of games wins 56% of matches - so the
- * rate is turned back into the game rate that would have produced it.
- */
-function averageAgainst(opponentMatchRate: number | undefined): number | null {
-  if (opponentMatchRate === undefined) return null
-  return 1 - gameRateFor(opponentMatchRate)
-}
+/** What an average deck takes from this opponent in one game: what the opponent leaves. */
+const averageAgainst = (opponentRate: number | undefined): number | null =>
+  opponentRate === undefined ? null : 1 - opponentRate
 
 function totalsOf(records: KarabastRecord[]) {
   let wins = 0
@@ -175,13 +172,12 @@ function totalsOf(records: KarabastRecord[]) {
     losses += record.losses
     draws += record.draws
   }
-  const games = wins + losses + draws
   return {
-    games,
+    games: wins + losses + draws,
     wins,
     losses,
     draws,
-    winPercentage: games > 0 ? round2(((wins + draws / 2) / games) * 100) : 0,
+    winPercentage: winPercentageOf(wins, losses) ?? 0,
   }
 }
 
@@ -196,9 +192,9 @@ function ratedSummary(rows: RatedRow[]): PracticeSummary | null {
   let expected = 0
   for (const row of rows) {
     if (row.average === null) continue
-    games += row.games
-    successes += row.record.wins + row.record.draws / 2
-    expected += row.games * row.average
+    games += row.decided
+    successes += row.record.wins
+    expected += row.decided * row.average
   }
   if (games === 0) return null
 
@@ -259,8 +255,7 @@ function practiceGaps(rows: RatedRow[], field: ReadField, totalGames: number): P
 function opponentView(row: RatedRow, field: ReadField, own: OwnDeck | null): PracticeOpponent {
   const { record } = row
   const shown = fieldDeck(row.key, field)
-  const edge =
-    row.average === null ? null : record.wins + record.draws / 2 - row.games * row.average
+  const edge = row.average === null ? null : record.wins - row.decided * row.average
   const pair = own?.pairs.get(row.key)
 
   return {
@@ -287,22 +282,6 @@ function opponentView(row: RatedRow, field: ReadField, own: OwnDeck | null): Pra
           }
         : null,
   }
-}
-
-/**
- * The single-game rate p a best-of-three record comes from: the match is won
- * with two games of three, p²(3 - 2p). Increasing on [0, 1], so halving the
- * interval finds it.
- */
-export function gameRateFor(matchRate: number): number {
-  let low = 0
-  let high = 1
-  for (let step = 0; step < 40; step++) {
-    const middle = (low + high) / 2
-    if (middle * middle * (3 - 2 * middle) < matchRate) low = middle
-    else high = middle
-  }
-  return (low + high) / 2
 }
 
 const round1 = (value: number) => Number(value.toFixed(1))

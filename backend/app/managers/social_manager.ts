@@ -6,6 +6,7 @@ import SocialAccounts from '#managers/social/accounts'
 import { altTextOf } from '#managers/social/alt_text'
 import SocialChannels from '#managers/social/channels'
 import SocialComposer from '#managers/social/composer'
+import { DAYS_A_KIND_LASTS, coversAround, type Around } from '#managers/social/covers'
 import { daysAfter, isWeekend, type Composed } from '#managers/social/words'
 import type { InstagramPicture } from '#services/instagram_service'
 import { siteUrl } from '#services/site_url'
@@ -114,7 +115,7 @@ export default class SocialManager {
     const written = await this.at('feed').where({ day, slot }).first()
     if (written) return written
 
-    const composed = await this.composer.post(day, slot, await this.toldBy('feed', day, slot))
+    const composed = await this.compose(day, slot)
     return composed && this.save(new SocialPost(), { day, place: 'feed', slot }, composed)
   }
 
@@ -123,10 +124,15 @@ export default class SocialManager {
     const written = await this.at('feed').where({ day, slot }).first()
     if (written?.state === 'published') return
 
-    const composed = await this.composer.post(day, slot, await this.toldBy('feed', day, slot))
+    const composed = await this.compose(day, slot)
     if (composed) {
       await this.save(written ?? new SocialPost(), { day, place: 'feed', slot }, composed)
     }
+  }
+
+  private async compose(day: IsoDate, slot: FeedSlot): Promise<Composed | null> {
+    const told = await this.toldBy('feed', day, slot)
+    return this.composer.post(day, slot, told, await this.around(day, slot))
   }
 
   /**
@@ -157,6 +163,7 @@ export default class SocialManager {
     const composed = await this.composer.curiosity(
       day,
       await this.toldBy('story', day),
+      await this.around(day),
       before.map((story) => story.kind)
     )
     return composed && this.save(new SocialPost(), { day, place: 'story', slot }, composed)
@@ -289,17 +296,33 @@ export default class SocialManager {
   }
 
   /**
-   * What the last weeks were about, the post being written left out. One that was turned
-   * down told nobody anything. Posts and stories do not count for each other: a champion
-   * has a story and is in the evening's post too.
+   * What the weeks before and after are about, the post being written left out: a day can be
+   * written after the ones that follow it, and it said the same as they did. One that was
+   * turned down told nobody anything. Posts and stories do not count for each other: a
+   * champion has a story and is in the evening's post too.
    */
   private async toldBy(place: SocialPlace, day: IsoDate, slot = ''): Promise<Set<string>> {
-    const since = DateTime.fromISO(day).minus({ days: REMEMBERED_DAYS }).toISODate()!
     const posts = await this.at(place)
-      .whereBetween('day', [since, day])
+      .whereBetween('day', daysEachSide(day, REMEMBERED_DAYS))
       .whereNot('state', 'skipped')
       .whereNot((query) => query.where({ day, slot }))
     return new Set(posts.flatMap((post) => post.subjects))
+  }
+
+  /** What is on the page next to it: posts and stories together, because people see both. */
+  private async around(day: IsoDate, slot = ''): Promise<Around> {
+    const posts = await SocialPost.query({ client: transactionService.getTransaction() })
+      .whereBetween('day', daysEachSide(day, DAYS_A_KIND_LASTS))
+      .whereNot('state', 'skipped')
+      .whereNot((query) => query.where({ place: 'feed', day, slot }))
+    const written = posts.map(({ place, kind, slides, slot: hour, day: date }) => ({
+      place,
+      kind,
+      slides,
+      slot: hour,
+      day: date.toISODate()!,
+    }))
+    return coversAround(written, day, slot)
   }
 
   private at(place: SocialPlace) {
@@ -364,6 +387,11 @@ function aboutOf(slide: SocialSlide): string | null {
 
 /** Stories have an afternoon too, and go out in the order they were written. */
 const HOUR_OF_A_POST = `array_position(array['${FEED_SLOTS.join("', '")}'], slot::text)`
+
+const daysEachSide = (day: IsoDate, days: number): [IsoDate, IsoDate] => [
+  daysAfter(day, -days),
+  daysAfter(day, days),
+]
 
 const DAYS_SHOWN = 21
 const CURIOSITIES_REMEMBERED = 60

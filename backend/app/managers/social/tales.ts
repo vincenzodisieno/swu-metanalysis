@@ -69,14 +69,16 @@ export default class Tales {
     return {
       kind: 'underdogs',
       slides: closed(slides, 'underdogs'),
-      caption: captionOf(
-        'You do not need the deck everybody plays. These leaders are in fewer than one list in a hundred, and last weekend they made a top 8.',
-        fresh.map(
+      caption: captionOf('underdogs', {
+        opening:
+          'You do not need the deck everybody plays. These leaders are in fewer than one list in a hundred, and last weekend they made a top 8.',
+        lines: fresh.map(
           (finisher) =>
             `${finisher.deck.leader} · ${finisher.player}, ${ordinal(finisher.rank)} of ${finisher.players} · ${listsOf(finisher.lists)}`
         ),
-        'I leader che non gioca nessuno, e che lo scorso weekend sono arrivati in top 8. Quale provi?'
-      ),
+        italian:
+          'I leader che non gioca nessuno, e che lo scorso weekend sono arrivati in top 8. Quale provi?',
+      }),
       subjects: fresh.map(underdogKey),
     }
   }
@@ -144,11 +146,11 @@ export default class Tales {
     return {
       kind: 'journey',
       slides: closed(slides, 'journey'),
-      caption: captionOf(
-        `${headline} ${winner.player} ${featOf(winner)} with ${deckName(winner.deck)}. This is everybody they met on the way.`,
-        matches.map(inWords),
-        'Turno per turno: chi ha incontrato, con che mazzo e com’è finita.'
-      ),
+      caption: captionOf('journey', {
+        opening: `${headline} ${winner.player} ${featOf(winner)} with ${deckName(winner.deck)}. This is everybody they met on the way.`,
+        lines: matches.map(inWords),
+        italian: 'Turno per turno: chi ha incontrato, con che mazzo e com’è finita.',
+      }),
       subjects: [],
     }
   }

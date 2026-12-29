@@ -4,6 +4,7 @@ import { PALMARES_EVENT } from '#managers/meta_manager'
 import SocialSources from '#managers/social/sources'
 import responseCache from '#services/response_cache_service'
 import transactionService from '#services/transaction_service'
+import { playedSql } from '#constants/matches'
 import { aspectSql, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
 
 export type YearDeck = { leader: string; base: string; aspect: string }
@@ -99,7 +100,7 @@ export default class PlayerYearManager {
                from matches m
                join entries me on me.id = m.entry_id
                join tournaments mt on mt.id = me.tournament_id
-               where m.original and m.opponent_entry_id is not null
+               where m.original and ${playedSql('m')}
                  and extract(year from mt.date) = :year) as matches
        from tournaments t
        join entries e on e.tournament_id = t.id
@@ -129,7 +130,7 @@ export default class PlayerYearManager {
     )
   }
 
-  /** Every match against somebody, in the order they were played. */
+  /** Every match played, in order: a bye or an agreed draw neither adds to a streak nor ends it. */
   private async resultsOf(playerId: number, year: number): Promise<string[]> {
     const rows = await this.rows<{ winner: string }>(
       `select m.winner
@@ -137,7 +138,7 @@ export default class PlayerYearManager {
        join entries e on e.id = m.entry_id
        join tournaments t on t.id = e.tournament_id
        where e.player_id = :playerId and extract(year from t.date) = :year
-         and m.opponent_entry_id is not null
+         and ${playedSql('m')}
        order by t.date, e.id, m.round_id`,
       { playerId, year }
     )

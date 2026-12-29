@@ -11,7 +11,9 @@
 {#if form.sent}
 	<div class="flex flex-col items-center gap-3 py-2 text-center">
 		<MailCheck class="size-8 text-success" aria-hidden="true" />
-		<p class="text-sm text-muted-foreground">{m.auth_signup_sent()}</p>
+		<p class="max-w-full text-sm text-pretty wrap-break-word text-muted-foreground">
+			{m.auth_signup_sent({ email: form.email })}
+		</p>
 	</div>
 {:else}
 	<form

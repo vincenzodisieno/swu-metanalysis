@@ -94,7 +94,8 @@ async function audienceOf(ctx: HttpContext): Promise<Audience> {
   return permissions.size > 0 ? 'admin' : 'member'
 }
 
-const ROBOTS = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|python|axios/i
+export const ROBOTS =
+  /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|python|axios|indexer/i
 const isRobot = (ctx: HttpContext) => ROBOTS.test(ctx.request.header('user-agent') ?? 'bot')
 
 export default new UsageService()

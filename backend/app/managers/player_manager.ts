@@ -8,6 +8,8 @@ import { EMPTY_SCOPE, mergeScopes, tournamentScope, type SqlScope } from '#manag
 import responseCache from '#services/response_cache_service'
 import transactionService from '#services/transaction_service'
 import { aspectSql, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
+import { playedSql, recordSql } from '#constants/matches'
+import { evidenceOf, winPercentageOf } from '#constants/rates'
 import {
   AT_CUT,
   CUT_ODDS,
@@ -37,9 +39,13 @@ export type PlayerTournament = {
   /** Null while the event is still being played, as well as where it published no standings. */
   placement: number | null
   finished: boolean
+  /** The result, in matches as the tournament counts it: a bye is a match won. */
   wins: number
   losses: number
   draws: number
+  /** What the rates are over; see #constants/rates. */
+  gameWins: number
+  gameLosses: number
   leader: string | null
   base: string | null
   aspect: string | null
@@ -49,6 +55,8 @@ export type PlayerTournament = {
 const LEADER = leaderLabelSql('lc', 'e.leader_name')
 const BASE = baseArchetypeSql('bc', 'e.base_name')
 const ASPECT = aspectSql('bc', 'e.base_name')
+const RECORD = recordSql('m')
+const PLAYED = playedSql('m')
 /** The other side of a match, resolved the same way; see MetaManager. */
 const OPP_LEADER = leaderLabelSql('olc', 'oe.leader_name')
 const OPP_BASE = baseArchetypeSql('obc', 'oe.base_name')
@@ -66,8 +74,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
     name: { column: 'players.name', operators: ['contains'], sortable: true },
     tournamentCount: { column: 'tournamentCount', operators: [], sortable: true },
     matchCount: { column: 'matchCount', operators: [], sortable: true },
-    matchWinPercentage: { column: 'matchWinPercentage', operators: [], sortable: true },
-    gameWinPercentage: { column: 'gameWinPercentage', operators: [], sortable: true },
+    winPercentage: { column: 'winPercentage', operators: [], sortable: true },
     lastSeen: { column: 'lastSeen', operators: [], sortable: true },
     rating: { column: 'rating', operators: [], sortable: true, nullsLast: true },
     // Sorted by how far the rate clears what was expected of the player's events, as the
@@ -154,8 +161,8 @@ export default class PlayerManager extends ReadManager<typeof Player> {
     const result = await trx.rawQuery(
       `with ${this.entryStatsSql(scope)}
        select player_id,
-              sum(matches)::int as matches,
-              sum(match_wins)::float8 + sum(match_draws)::float8 / 2 as wins,
+              sum(game_wins)::int as games_won,
+              sum(game_losses)::int as games_lost,
               count(*) filter (where at_cut)::int as cut_entries,
               count(*) filter (where at_cut and made_cut)::int as cut_made,
               coalesce(sum(odds) filter (where at_cut), 0)::float8 as cut_expected,
@@ -167,13 +174,15 @@ export default class PlayerManager extends ReadManager<typeof Player> {
     )
 
     const rows = result.rows as Record<string, unknown>[]
-    const samples = (success: (row: Record<string, unknown>) => number, trial: string): Sample[] =>
-      rows.map((row) => ({ successes: success(row), trials: Number(row[trial] ?? 0) }))
+    const events: Sample[] = rows.map((row) => ({
+      successes: Number(row.won ?? 0),
+      trials: Number(row.played ?? 0),
+    }))
 
     return {
       players: rows.length,
-      win: shrinkage(samples((row) => Number(row.wins ?? 0), 'matches')),
-      consistency: shrinkage(samples((row) => Number(row.won ?? 0), 'played')),
+      win: shrinkage(rows.map((row) => evidenceOf(Number(row.games_won), Number(row.games_lost)))),
+      consistency: shrinkage(events),
       cutPull: cutStrength(
         rows.map((row) => ({
           entries: Number(row.cut_entries ?? 0),
@@ -199,12 +208,11 @@ export default class PlayerManager extends ReadManager<typeof Player> {
                 ${MADE_CUT} as made_cut,
                 ${CUT_ODDS} as odds,
                 (${PALMARES_EVENT}) as counts,
-                count(m.id) as matches,
+                count(m.id) filter (where ${PLAYED}) as matches,
                 count(*) filter (where m.winner = 'player') as match_wins,
-                count(*) filter (where m.winner = 'draw') as match_draws,
                 count(*) filter (where m.winner = 'opponent') as match_losses,
                 coalesce(sum(m.wins), 0) as game_wins,
-                coalesce(sum(m.wins + m.losses + m.draws), 0) as games
+                coalesce(sum(m.losses), 0) as game_losses
          from entries e
          join tournaments t on t.id = e.tournament_id
          left join matches m
@@ -256,9 +264,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
                   count(*) as "tournamentCount",
                   sum(matches) as "matchCount",
                   sum(game_wins) as "gameWins",
-                  sum(games) as "gamePlayed",
-                  sum(match_wins) as "matchWins",
-                  sum(match_draws) as "matchDraws",
+                  sum(game_wins + game_losses) as "games",
                   count(*) filter (where at_cut) as "cutEntries",
                   count(*) filter (where at_cut and made_cut) as "cutMade",
                   coalesce(sum(odds) filter (where at_cut), 0) as "cutExpected",
@@ -267,13 +273,8 @@ export default class PlayerManager extends ReadManager<typeof Player> {
                     as "winningEvents",
                   count(*) filter (where counts and rank = 1) as "titles",
                   count(*) filter (where counts and rank <= 8) as "top8",
-                  case when sum(matches) = 0 then 0
-                       else round(
-                         (sum(match_wins) + sum(match_draws) / 2.0) * 100.0 / sum(matches), 1)
-                  end as "matchWinPercentage",
-                  case when sum(games) = 0 then 0
-                       else round(sum(game_wins) * 100.0 / sum(games), 1)
-                  end as "gameWinPercentage",
+                  round(sum(game_wins) * 100.0 / nullif(sum(game_wins + game_losses), 0), 1)
+                    as "winPercentage",
                   to_char(max(date), 'YYYY-MM-DD') as "lastSeen"
            from per_entry
            group by player_id
@@ -284,32 +285,28 @@ export default class PlayerManager extends ReadManager<typeof Player> {
         db.raw(
           `coalesce(stats."tournamentCount", 0) as "tournamentCount",
            coalesce(stats."matchCount", 0) as "matchCount",
-           coalesce(stats."gameWins", 0) as "gameWins",
-           coalesce(stats."gamePlayed", 0) as "gamePlayed",
-           coalesce(stats."matchWins", 0) as "matchWins",
+           coalesce(stats."games", 0) as "games",
            coalesce(stats."cutEntries", 0) as "cutEntries",
            coalesce(stats."cutMade", 0) as "cutMade",
            coalesce(stats."playedEvents", 0) as "playedEvents",
            coalesce(stats."winningEvents", 0) as "winningEvents",
            coalesce(stats."titles", 0) as "titles",
            coalesce(stats."top8", 0) as "top8",
-           coalesce(stats."matchWinPercentage", 0) as "matchWinPercentage",
-           coalesce(stats."gameWinPercentage", 0) as "gameWinPercentage",
+           coalesce(stats."winPercentage", 0) as "winPercentage",
            stats."lastSeen" as "lastSeen"`
         ),
         /*
          * The three corrected rates, computed in SQL because the table is sorted
          * by them and sorting happens before a page is taken. Null where there is
-         * nothing to correct - no matches, or no event with a cut - so those
+         * nothing to correct - no games, or no event with a cut - so those
          * players sort last instead of inheriting the field's average and
          * appearing to have earned it.
          */
         db.raw(
-          `case when coalesce(stats."matchCount", 0) = 0 then null
+          `case when coalesce(stats."games", 0) = 0 then null
                 else round(
-                  (((stats."matchWins" + stats."matchDraws" / 2.0)
-                    + :winStrength::float8 * :winMean::float8)
-                   / (stats."matchCount" + :winStrength::float8) * 100)::numeric, 1)
+                  ((stats."gameWins" * :evidence::float8 + :winStrength::float8 * :winMean::float8)
+                   / (stats."games" * :evidence::float8 + :winStrength::float8) * 100)::numeric, 1)
            end as "rating",
            case when coalesce(stats."cutEntries", 0) = 0 then null
                 else round(
@@ -330,6 +327,8 @@ export default class PlayerManager extends ReadManager<typeof Player> {
                    / (stats."playedEvents" + :consistencyStrength::float8) * 100)::numeric, 1)
            end as "consistency"`,
           {
+            // What one game weighs, as readPriors weighed them.
+            evidence: evidenceOf(1, 0).trials,
             winMean: this.priors.win.mean,
             winStrength: this.priors.win.strength,
             cutPull: this.cutPull,
@@ -384,10 +383,8 @@ export default class PlayerManager extends ReadManager<typeof Player> {
    * every match somebody has played is work the page should not wait for, and a
    * reader who opened it to check a placement never asks for them.
    *
-   * A match is won where its game wins outnumber its losses, not where the
-   * entry placed: a record is made of matches, and a deck that goes 2-1 in games
-   * has won. Byes carry no opponent and are left out of everything here - the
-   * bracket gave them, no deck earned them.
+   * Byes and draws agreed before playing are left out of everything here - no deck
+   * earned them.
    */
   async getInsights(id: number | string, filters: ListFilter[] = []) {
     this.scope = tournamentScope(filters)
@@ -396,8 +393,8 @@ export default class PlayerManager extends ReadManager<typeof Player> {
     const { sql: scope, bindings } = this.scope
     const args = { playerId: player.id, ...bindings }
 
-    const PLAYED = `m.opponent_entry_id is not null`
-    const MATCH_WON = `${PLAYED} and m.wins > m.losses`
+    const GAMES = `coalesce(sum(m.wins) filter (where ${PLAYED}), 0)::int as won,
+              coalesce(sum(m.losses) filter (where ${PLAYED}), 0)::int as lost`
     /*
      * A deck nobody published is not an archetype, and listed as one it wins:
      * the entries with no list at all outnumber any real deck a player brought.
@@ -414,7 +411,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
       `select ${LEADER} as leader, ${BASE} as base, ${ASPECT} as aspect,
               count(distinct e.id)::int as entries,
               count(*) filter (where ${PLAYED})::int as matches,
-              count(*) filter (where ${MATCH_WON})::int as "matchWins",
+              ${GAMES},
               min(e.rank) filter (where t.finished) as best
        from entries e
        join tournaments t on t.id = e.tournament_id
@@ -429,28 +426,28 @@ export default class PlayerManager extends ReadManager<typeof Player> {
     const matchups = await trx.rawQuery(
       `select ${OPP_LEADER} as leader, ${OPP_BASE} as base, ${OPP_ASPECT} as aspect,
               count(*)::int as matches,
-              count(*) filter (where m.wins > m.losses)::int as "matchWins"
+              ${GAMES}
        from matches m
        join entries e on e.id = m.entry_id
        join tournaments t on t.id = e.tournament_id
-       join entries oe on oe.id = m.opponent_entry_id
+       join entries oe on oe.id = m.opponent_entry_id and ${PLAYED}
        left join cards olc on olc.id = oe.leader_card_id
        left join cards obc on obc.id = oe.base_card_id
        where e.player_id = :playerId and ${OPP_KNOWN}${scope}
        group by 1, 2, 3
        having count(*) >= ${ENOUGH}
-       order by matches desc, "matchWins" desc`,
+       order by matches desc, won desc`,
       args
     )
 
     const opponents = await trx.rawQuery(
       `select p.id, p.name, p.profile_image_url as "profileImageUrl",
               count(*)::int as matches,
-              count(*) filter (where m.wins > m.losses)::int as "matchWins"
+              ${GAMES}
        from matches m
        join entries e on e.id = m.entry_id
        join tournaments t on t.id = e.tournament_id
-       join entries oe on oe.id = m.opponent_entry_id
+       join entries oe on oe.id = m.opponent_entry_id and ${PLAYED}
        join players p on p.id = oe.player_id
        where e.player_id = :playerId${scope}
        group by p.id, p.name, p.profile_image_url
@@ -464,7 +461,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
       `select to_char(date_trunc('month', t.date), 'YYYY-MM') as month,
               count(distinct t.id)::int as tournaments,
               count(*) filter (where ${PLAYED})::int as matches,
-              count(*) filter (where ${MATCH_WON})::int as "matchWins"
+              ${GAMES}
        from entries e
        join tournaments t on t.id = e.tournament_id
        left join matches m on m.entry_id = e.id
@@ -474,8 +471,8 @@ export default class PlayerManager extends ReadManager<typeof Player> {
       args
     )
 
-    const rate = (wins: number, matches: number) =>
-      matches > 0 ? Number(((wins / matches) * 100).toFixed(1)) : 0
+    const rateOf = (row: Record<string, unknown>) =>
+      winPercentageOf(Number(row.won ?? 0), Number(row.lost ?? 0))
 
     return {
       archetypes: (archetypes.rows as Record<string, unknown>[]).map((row) => ({
@@ -484,8 +481,7 @@ export default class PlayerManager extends ReadManager<typeof Player> {
         aspect: row.aspect === null ? null : String(row.aspect),
         entries: Number(row.entries ?? 0),
         matches: Number(row.matches ?? 0),
-        matchWins: Number(row.matchWins ?? 0),
-        winPercentage: rate(Number(row.matchWins ?? 0), Number(row.matches ?? 0)),
+        winPercentage: rateOf(row),
         best: row.best === null ? null : Number(row.best),
       })),
       matchups: (matchups.rows as Record<string, unknown>[]).map((row) => ({
@@ -493,23 +489,20 @@ export default class PlayerManager extends ReadManager<typeof Player> {
         base: String(row.base ?? ''),
         aspect: row.aspect === null ? null : String(row.aspect),
         matches: Number(row.matches ?? 0),
-        matchWins: Number(row.matchWins ?? 0),
-        winPercentage: rate(Number(row.matchWins ?? 0), Number(row.matches ?? 0)),
+        winPercentage: rateOf(row),
       })),
       opponents: (opponents.rows as Record<string, unknown>[]).map((row) => ({
         id: Number(row.id),
         name: String(row.name ?? ''),
         profileImageUrl: (row.profileImageUrl as string | null) ?? null,
         matches: Number(row.matches ?? 0),
-        matchWins: Number(row.matchWins ?? 0),
-        winPercentage: rate(Number(row.matchWins ?? 0), Number(row.matches ?? 0)),
+        winPercentage: rateOf(row),
       })),
       trend: (trend.rows as Record<string, unknown>[]).map((row) => ({
         month: String(row.month),
         tournaments: Number(row.tournaments ?? 0),
         matches: Number(row.matches ?? 0),
-        matchWins: Number(row.matchWins ?? 0),
-        winPercentage: rate(Number(row.matchWins ?? 0), Number(row.matches ?? 0)),
+        winPercentage: rateOf(row),
       })),
     }
   }
@@ -536,9 +529,13 @@ export default class PlayerManager extends ReadManager<typeof Player> {
               ${LEADER} as leader,
               ${BASE} as base,
               ${ASPECT} as aspect,
-              coalesce(sum(m.wins), 0)::int as wins,
-              coalesce(sum(m.losses), 0)::int as losses,
-              coalesce(sum(m.draws), 0)::int as draws
+              ${RECORD.wins} as wins,
+              ${RECORD.losses} as losses,
+              ${RECORD.draws} as draws,
+              coalesce(sum(m.wins) filter (where m.opponent_entry_id is not null), 0)::int
+                as "gameWins",
+              coalesce(sum(m.losses) filter (where m.opponent_entry_id is not null), 0)::int
+                as "gameLosses"
        from entries e
        join tournaments t on t.id = e.tournament_id
        ${ARCHETYPE_JOIN}
@@ -566,6 +563,8 @@ export default class PlayerManager extends ReadManager<typeof Player> {
         wins: Number(row.wins ?? 0),
         losses: Number(row.losses ?? 0),
         draws: Number(row.draws ?? 0),
+        gameWins: Number(row.gameWins ?? 0),
+        gameLosses: Number(row.gameLosses ?? 0),
         leader: row.leader === null ? null : String(row.leader),
         base: row.base === null ? null : String(row.base),
         aspect: row.aspect === null ? null : String(row.aspect),
@@ -573,8 +572,8 @@ export default class PlayerManager extends ReadManager<typeof Player> {
       })
     )
 
-    const games = tournaments.reduce((sum, t) => sum + t.wins + t.losses + t.draws, 0)
-    const wins = tournaments.reduce((sum, t) => sum + t.wins, 0)
+    const sum = (count: (event: PlayerTournament) => number) =>
+      tournaments.reduce((total, event) => total + count(event), 0)
     const placements = tournaments
       .map((t) => t.placement)
       .filter((rank): rank is number => rank !== null)
@@ -586,8 +585,13 @@ export default class PlayerManager extends ReadManager<typeof Player> {
       tournaments,
       stats: {
         tournaments: tournaments.length,
-        games,
-        gameWinPercentage: games > 0 ? Number(((wins / games) * 100).toFixed(1)) : 0,
+        wins: sum((event) => event.wins),
+        losses: sum((event) => event.losses),
+        draws: sum((event) => event.draws),
+        winPercentage: winPercentageOf(
+          sum((event) => event.gameWins),
+          sum((event) => event.gameLosses)
+        ),
         bestPlacement: placements.length > 0 ? Math.min(...placements) : null,
         top8: tournaments.filter((t) => t.placement !== null && t.placement <= 8).length,
       },

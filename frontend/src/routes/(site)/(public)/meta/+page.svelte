@@ -161,10 +161,10 @@
 	/** The orders worth offering where there are no column headers to click. */
 	const sortOptions = $derived([
 		{ value: 'relevance', label: m.meta_relevance() },
-		{ value: 'meta', label: m.meta_share() },
 		{ value: 'win', label: m.meta_win_rate() },
 		{ value: 'metaWin', label: m.meta_meta_win_rate() },
-		{ value: 'conversion', label: m.meta_conversion() }
+		{ value: 'conversion', label: m.meta_conversion() },
+		{ value: 'meta', label: m.meta_share() }
 	]);
 	/** No order chosen is the order the API answers in; said, so the column shows it. */
 	const sort = $derived<ListSort[]>(
@@ -178,10 +178,10 @@
 
 	const help = $derived([
 		{ label: m.meta_relevance(), note: m.meta_help_relevance(), topic: 'relevance' as const },
-		{ label: m.meta_share(), note: m.meta_help_share(), topic: 'share' as const },
 		{ label: m.meta_win_rate(), note: m.meta_help_win(), topic: 'win' as const },
 		{ label: m.meta_meta_win_rate(), note: m.meta_help_meta_win(), topic: 'relevance' as const },
 		{ label: m.meta_conversion(), note: m.meta_help_conversion(), topic: 'conversion' as const },
+		{ label: m.meta_share(), note: m.meta_help_share(), topic: 'share' as const },
 		{ label: m.meta_help_colours_label(), note: m.meta_help_colours(), topic: 'sample' as const },
 		{ label: m.deck_help_colours_label(), note: m.deck_help_colours() }
 	]);
@@ -254,13 +254,14 @@
 		{ label: m.csv_meta_win_low(), value: (deck) => deck.metaWinInterval[0] },
 		{ label: m.csv_meta_win_high(), value: (deck) => deck.metaWinInterval[1] },
 		{ label: m.csv_band(), value: (deck) => BAND_LABEL[deck.band]() },
-		{ label: m.csv_games_win(), value: (deck) => deck.gameWinPercentage },
-		{ label: m.csv_meta(), value: (deck) => deck.metaPercentage },
-		{ label: m.csv_recent(), value: (deck) => deck.recentPercentage },
+		{ label: m.csv_games(), value: (deck) => deck.totalGames },
+		{ label: m.csv_matches_win(), value: (deck) => deck.matchWinPercentage },
 		{ label: m.csv_conversion_lift(), value: (deck) => deck.conversionLift },
 		{ label: m.csv_conversion(), value: (deck) => deck.conversionPercentage },
 		{ label: m.csv_conversion_expected(), value: (deck) => deck.expectedConversionPercentage },
-		{ label: m.csv_relevance(), value: (deck) => deck.metaRelevance }
+		{ label: m.csv_relevance(), value: (deck) => deck.metaRelevance },
+		{ label: m.csv_recent(), value: (deck) => deck.recentPercentage },
+		{ label: m.csv_meta(), value: (deck) => deck.metaPercentage }
 	];
 
 	/** An axis that names only one of the two opens nothing. */

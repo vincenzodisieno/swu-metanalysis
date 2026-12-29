@@ -28,7 +28,7 @@ export type Composed = {
 /** The last slide says what to do next, and never costs a slide that tells something. */
 export const closed = (slides: FeedSlide[], kind: FeedKind): FeedSlide[] => [
   ...slides.slice(0, MOST_SLIDES - 1),
-  { kind: 'closing', ...INVITATIONS[kind] },
+  { kind: 'closing', title: INVITATIONS[kind].title, text: `${INVITATIONS[kind].text} ${FREE}` },
 ]
 
 /** A story is one picture about one thing, without a caption. */
@@ -39,26 +39,39 @@ export const storyOf = (kind: StoryKind, subject: string, slide: StorySlide): Co
   subjects: [subject],
 })
 
-/** The page speaks English, like most of the people who play, with a line in Italian at the end. */
-export function captionOf(opening: string, lines: string[], italian: string): string {
-  const written = captionWith(opening, lines, italian)
+/** What a caption says: what the post is about, its figures one a line, and a line in Italian. */
+export type Words = { opening: string; lines?: string[]; italian: string }
+
+/** The page speaks English, like most of the people who play. */
+export function captionOf(kind: FeedKind, { opening, lines = [], italian }: Words): string {
+  const written = [
+    opening,
+    ...(lines.length > 0 ? [lines.join('\n')] : []),
+    INVITATIONS[kind].text,
+    italian,
+    HASHTAGS,
+  ].join('\n\n')
   if (written.length <= CAPTION_LIMIT || lines.length === 0) return written
 
   // A big weekend has more winners than Instagram has room for.
   const isAlreadyCut = lines.at(-1) === CUT_SHORT
   const shorter = lines.slice(0, isAlreadyCut ? -2 : -1)
-  return captionOf(opening, [...shorter, CUT_SHORT], italian)
+  return captionOf(kind, { opening, lines: [...shorter, CUT_SHORT], italian })
 }
 
-const captionWith = (opening: string, lines: string[], italian: string) =>
-  [
-    opening,
-    ...(lines.length > 0 ? [lines.join('\n')] : []),
-    LINK_IN_BIO,
-    italian,
-    'Unofficial fan project, not affiliated with Lucasfilm or Fantasy Flight Games.',
-    HASHTAGS,
-  ].join('\n\n')
+/** The caption up to where it sends people to the site, which is for Instagram alone. */
+export function withoutInvitation(caption: string): string {
+  const paragraphs = caption.split('\n\n')
+  const invitation = paragraphs.findIndex((paragraph) => paragraph.endsWith(LINK_IN_BIO))
+  return paragraphs.slice(0, invitation === -1 ? undefined : invitation).join('\n\n')
+}
+
+/**
+ * One way of saying it, a different one every day and every week: most subjects come back
+ * after seven days, and said the same way they look like the same post. Three ways or four.
+ */
+export const inTurn = <T>(day: IsoDate, ways: T[]): T => ways[dayNumber(day) % ways.length]
+const dayNumber = (day: IsoDate) => Date.parse(`${day}T00:00:00Z`) / 86_400_000
 
 export const deckName = ({ leader, base }: Pick<SocialDeck, 'leader' | 'base'>) =>
   leader === null ? 'deck not published' : `${shortName(leader)} ${base}`
@@ -91,9 +104,11 @@ export const leaderAlone = (
 
 export const toneOf = ({ band }: DeckScore) => (band === 'above' || band === 'below' ? band : null)
 
-/** From the most played now: a deck everybody left weeks ago is not what people will meet. */
-export const byShare = (scores: DeckScore[]) =>
-  [...scores].sort((a, b) => b.recentPercentage - a.recentPercentage)
+/**
+ * How much of the field a deck is, as the site says it: what somebody sits across from now,
+ * not what was registered over a whole set. The scores come in this order.
+ */
+export const fieldShare = (deck: DeckScore) => percent(deck.metaRelevance)
 
 /** One deck of a table, its last figure coloured where its margin of error agrees. */
 export const deckRow = (
@@ -135,6 +150,9 @@ export function ordinal(rank: number): string {
   return `${rank}${ending ?? 'th'}`
 }
 const ENDINGS: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' }
+
+/** For a post about one leader, whose face fills its cover: in `told` while it is still fresh. */
+export const faceKey = (leader: string) => `face:${leader}`
 
 /** For a subject that rests after it was told: the week it was told in. */
 export const weekKey = (kind: FeedKind, day: IsoDate) => `${kind}:${weekStart(day)}`
@@ -191,122 +209,123 @@ export const aYearBefore = (day: IsoDate) => daysAfter(day, -364)
 export const SUNDAY = 0
 export const SATURDAY = 6
 
+/** Closes the pictures; the text closes the caption too, so no two kinds end the same way. */
 const INVITATIONS: Record<FeedKind, { title: string; text: string }> = {
   winners: {
     title: 'Every deck that won, card by card',
-    text: 'All the tournaments are on the site, link in bio. Free, no account needed.',
+    text: 'All the tournaments are on the site, link in bio.',
   },
   podium: {
     title: 'The whole room is on the site',
-    text: 'Every player, every round, every list, link in bio. Free, no account needed.',
+    text: 'Every player, every round, every list, link in bio.',
   },
   lists: {
     title: 'Copy any of these lists in one tap',
-    text: 'They are on the site, link in bio. Free, no account needed.',
+    text: 'Each of these lists is on the site, link in bio.',
   },
   movers: {
     title: 'See where your deck is going',
-    text: 'The trend of every deck is on the site, link in bio. Free, no account needed.',
+    text: 'The trend of every deck is on the site, link in bio.',
   },
   meta: {
     title: 'Is your list ready for the meta?',
-    text: 'Paste it on the site and find out, link in bio. Free, no account needed.',
+    text: 'Paste your list on the site and find out, link in bio.',
   },
   cards: {
     title: 'What should you change in yours?',
-    text: 'Paste your list on the site and find out, link in bio. Free, no account needed.',
+    text: 'Paste your list on the site and find out, link in bio.',
   },
   matchups: {
     title: 'Who beats your deck?',
-    text: 'Every matchup is on the site, link in bio. Free, no account needed.',
+    text: 'Every matchup is on the site, link in bio.',
   },
   countries: {
     title: 'What do they play near you?',
-    text: 'Pick your country on the site, link in bio. Free, no account needed.',
+    text: 'Pick your country on the site, link in bio.',
   },
   spotlight: {
     title: 'Would you bring it?',
-    text: 'See which cards make it win on the site, link in bio. Free, no account needed.',
+    text: 'See which cards make this deck win on the site, link in bio.',
   },
   calendar: {
     title: 'Know what you will face',
-    text: 'The meta of every country is on the site, link in bio. Free, no account needed.',
+    text: 'The meta of every country is on the site, link in bio.',
   },
   underdogs: {
     title: 'Got a leader nobody plays?',
-    text: 'See who made it work on the site, link in bio. Free, no account needed.',
+    text: 'See who made it work on the site, link in bio.',
   },
   journey: {
     title: 'Follow anybody, round by round',
-    text: 'Every match of every event is on the site, link in bio. Free, no account needed.',
+    text: 'Every match of every event is on the site, link in bio.',
   },
   preview: {
     title: 'What are you bringing?',
-    text: 'Try your list against this field on the site, link in bio. Free, no account needed.',
+    text: 'Try your list against this field on the site, link in bio.',
   },
   room: {
     title: 'How did your deck do?',
-    text: 'Every player and every list is on the site, link in bio. Free, no account needed.',
+    text: 'Every player and every list is on the site, link in bio.',
   },
   record: {
     title: 'What is your record worth?',
-    text: 'Every event, round by round, is on the site, link in bio. Free, no account needed.',
+    text: 'Every event, round by round, is on the site, link in bio.',
   },
   roundone: {
     title: 'It is never over after round one',
-    text: 'Every match of every event is on the site, link in bio. Free, no account needed.',
+    text: 'Every match of every event is on the site, link in bio.',
   },
   sides: {
     title: 'Which side are you on?',
-    text: 'See how your leader is doing on the site, link in bio. Free, no account needed.',
+    text: 'See how your leader is doing on the site, link in bio.',
   },
   pilots: {
     title: 'Find yourself',
-    text: 'Every player has a page on the site, link in bio. Free, no account needed.',
+    text: 'Every player has a page on the site, link in bio.',
   },
   techs: {
     title: 'What is your secret card?',
-    text: 'See who else plays it on the site, link in bio. Free, no account needed.',
+    text: 'See who else plays these on the site, link in bio.',
   },
   budget: {
     title: 'What would yours cost?',
-    text: 'Paste a list on the site and see what you miss, link in bio. Free, no account needed.',
+    text: 'Paste a list on the site and see what you miss, link in bio.',
   },
   sideboards: {
     title: 'Is your sideboard ready?',
-    text: 'See what each deck keeps in it on the site, link in bio. Free, no account needed.',
+    text: 'See what each deck keeps in it on the site, link in bio.',
   },
   eternal: {
     title: 'Every card, every set',
-    text: 'The whole Eternal meta is on the site, link in bio. Free, no account needed.',
+    text: 'The whole Eternal meta is on the site, link in bio.',
   },
   bases: {
     title: 'Which base is yours?',
-    text: 'Compare any two decks on the site, link in bio. Free, no account needed.',
+    text: 'Compare any two decks on the site, link in bio.',
   },
   trajectory: {
     title: 'Where is your deck going?',
-    text: 'The trend of every deck is on the site, link in bio. Free, no account needed.',
+    text: 'The trend of every deck is on the site, link in bio.',
   },
   yearago: {
     title: 'Do you miss them?',
-    text: 'Every set ever played is on the site, link in bio. Free, no account needed.',
+    text: 'Every set ever played is on the site, link in bio.',
   },
   artist: {
     title: 'Who drew your favourite?',
-    text: 'Search the whole catalog on the site, link in bio. Free, no account needed.',
+    text: 'Search the whole catalog on the site, link in bio.',
   },
   quiz: {
     title: 'Did you get it?',
-    text: 'Study every deck on the site, link in bio. Free, no account needed.',
+    text: 'Study every deck on the site, link in bio.',
   },
   year: {
     title: 'See you in the next one',
-    text: 'The whole year is on the site, link in bio. Free, no account needed.',
+    text: 'The whole year is on the site, link in bio.',
   },
 }
 
 export const CUT_SHORT = 'And more in the pictures'
-/** What comes after it is for Instagram alone. */
-export const LINK_IN_BIO = 'Every deck, list and matchup is on the site, link in bio.'
+const FREE = 'Free, no account needed.'
+const LINK_IN_BIO = 'link in bio.'
 const HASHTAGS = '#starwarsunlimited #swu #swutcg #starwarstcg #tcg'

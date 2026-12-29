@@ -6,7 +6,13 @@
 	import { cardPicture } from '$lib/art';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { resolve } from '$lib/paths';
-	import { errorOf, LOCALE_LABELS } from '$lib/collection.svelte';
+	import {
+		errorOf,
+		loanName,
+		loanPeople,
+		LOCALE_LABELS,
+		type Counterpart
+	} from '$lib/collection.svelte';
 	import { cardPreviewState } from '$lib/card-preview.svelte';
 	import { pointerState } from '$lib/pointer.svelte';
 	import { toastState } from '$lib/toast.svelte';
@@ -14,7 +20,6 @@
 	import type { Registry } from '$api-registry/schema';
 
 	type Loan = Registry['loans.loans.index']['types']['response']['data'][number];
-	type Counterpart = Registry['loans.loans.counterparts']['types']['response']['data'][number];
 
 	/**
 	 * `direction` is the side the catalog is showing: `out` under "Lent out",
@@ -34,7 +39,7 @@
 	let busy = $state(false);
 
 	/** The row with its inline form open, and which form. */
-	let editing = $state<{ id: number; mode: 'return' | 'due' } | null>(null);
+	let editing = $state<{ id: number; mode: 'return' | 'due' | 'disown' } | null>(null);
 	let howMany = $state(1);
 	let dueOn = $state('');
 
@@ -46,7 +51,7 @@
 				query: {
 					direction,
 					status: history ? 'all' : 'open',
-					...(person?.id ? { personId: person.id } : person ? { personName: person.name } : {})
+					...(person?.id ? { personId: person.id } : { personName: person?.name ?? undefined })
 				}
 			})
 			.safe();
@@ -54,8 +59,7 @@
 	}
 
 	async function loadPeople() {
-		const [result, error] = await api.request('loans.loans.counterparts', {}).safe();
-		people = error ? [] : result.data;
+		people = await loanPeople();
 	}
 
 	// A person picked under one direction means nothing under the other. Ahead
@@ -97,6 +101,22 @@
 				params: { id: String(loan.id) },
 				body: quantity === undefined ? {} : { quantity }
 			})
+			.safe();
+		busy = false;
+		if (error) {
+			toastState.error(errorOf(error) ?? m.common_error_generic());
+			return;
+		}
+		editing = null;
+		await Promise.all([load(), loadPeople()]);
+		onchange?.();
+	}
+
+	/** Written down by somebody the reader does not know, or by mistake. */
+	async function disown(loan: Loan) {
+		busy = true;
+		const [, error] = await api
+			.request('loans.loans.disown', { params: { id: String(loan.id) } })
 			.safe();
 		busy = false;
 		if (error) {
@@ -180,7 +200,7 @@
 					title={m.loans_person_history({ count: entry.loans })}
 					onclick={() => (person = entry)}
 				>
-					{entry.name}
+					{loanName(entry.name)}
 					{#if entry.open > 0}
 						<span class="tabular-nums opacity-70">{m.loans_person_open({ count: entry.open })}</span
 						>
@@ -249,8 +269,8 @@
 						<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
 							<span>
 								{loan.direction === 'out'
-									? m.loans_to({ name: loan.borrower.name })
-									: m.loans_from({ name: loan.lender.name })}
+									? m.loans_to({ name: loanName(loan.borrower.name) })
+									: m.loans_from({ name: loanName(loan.lender.name) })}
 							</span>
 							{#if loan.open}
 								<span>{m.loans_days_out({ count: daysOut(loan.lentAt) })}</span>
@@ -270,9 +290,31 @@
 							{/if}
 						</div>
 
+						{#if loan.direction === 'in'}
+							{#if editing?.id === loan.id && editing.mode === 'disown'}
+								<p class="text-xs text-pretty text-muted-foreground">{m.loans_disown_note()}</p>
+								<div class="flex flex-wrap items-center gap-2">
+									<Button size="sm" disabled={busy} onclick={() => disown(loan)}>
+										{m.loans_disown_confirm()}
+									</Button>
+									<Button size="sm" variant="ghost" onclick={() => (editing = null)}>
+										{m.common_cancel()}
+									</Button>
+								</div>
+							{:else}
+								<button
+									type="button"
+									class="self-start text-xs text-primary hover:underline"
+									onclick={() => (editing = { id: loan.id, mode: 'disown' })}
+								>
+									{m.loans_disown()}
+								</button>
+							{/if}
+						{/if}
+
 						{#if loan.open && loan.direction === 'out'}
 							<!-- Only the lender records a return, for the reason given in
-							 LoanManager.markReturned; the borrower sees the row and no buttons. -->
+							 LoanManager.markReturned; the borrower can only say that it is not theirs. -->
 							<div class="flex flex-wrap items-center gap-2">
 								<Button size="sm" variant="outline" disabled={busy} onclick={() => returned(loan)}>
 									{m.loans_mark_returned()}

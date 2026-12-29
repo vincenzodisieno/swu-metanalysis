@@ -9,10 +9,10 @@ import { LOAN_DIRECTIONS, LOAN_STATUSES } from '#constants/loans'
 export const listLoansValidator = vine.create({
   direction: vine.enum(LOAN_DIRECTIONS).optional(),
   status: vine.enum(LOAN_STATUSES).optional(),
-  /** A member, by id; see LoanManager.counterparts. */
+  /** Whoever LoanManager.counterparts tells apart by an id. */
   personId: vine.number().positive().withoutDecimals().optional(),
-  /** Somebody with no account, as the lender wrote them down. */
-  personName: vine.string().trim().maxLength(120).optional(),
+  /** Anybody else, as the lender wrote them down: an address or a name. */
+  personName: vine.string().trim().maxLength(254).optional(),
 })
 
 /**
@@ -26,21 +26,21 @@ const day = () =>
     .regex(/^\d{4}-\d{2}-\d{2}$/)
 
 /**
- * A borrower is a member, picked by id, or anyone else, written down by name.
+ * A borrower is an address, a name, or the same person as in an earlier loan.
  *
- * A member is picked from a list rather than typed as an address, because the
- * point of naming the account is that the borrower can open their own page and
- * see what they are holding. What the list exposes is a name, which is what a
- * member already shows on every deck they register.
+ * With the address, whoever has an account under it finds the loan on their own page. The
+ * site never says whether somebody does, and never offers a list of people to pick from:
+ * two people who lend each other cards already know each other.
  *
  * The name is for the people who will not sign up, and there are always some.
  */
 export const createLoanValidator = vine.create({
   collectionItemId: vine.number().exists({ table: 'collection_items', column: 'id' }),
-  /** One of the two, checked in the manager: see LoanManager.create. */
-  borrowerId: vine.number().exists({ table: 'users', column: 'id' }).optional(),
-  /** Somebody with no account here, written down as they are known. */
+  /** One of the three, checked in the manager: see LoanManager.create. */
+  borrowerEmail: vine.string().trim().email().maxLength(254).optional(),
   borrowerName: vine.string().trim().minLength(2).maxLength(120).optional(),
+  /** A loan of the lender's own, whose borrower is this one too. */
+  sameAsLoan: vine.number().positive().withoutDecimals().optional(),
   quantity: vine.number().positive().withoutDecimals().max(9999),
   note: vine.string().trim().maxLength(500).nullable().optional(),
   /** When the copies are expected back; none means the loan is never late. */

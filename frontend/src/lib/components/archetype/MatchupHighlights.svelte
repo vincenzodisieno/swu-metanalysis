@@ -22,13 +22,13 @@
 	const SHOWN = 5;
 
 	/**
-	 * Only opponents with a real slice of the field: a terrible matchup against a deck
+	 * Only opponents one is likely to meet: a terrible matchup against a deck
 	 * one player brought once is a curiosity. In a scope too small for anybody to have a
 	 * slice, whoever was met counts.
 	 */
-	const COMMON_SHARE = 1;
+	const COMMON = 1;
 	const common = $derived.by(() => {
-		const played = matchups.filter((row) => row.share >= COMMON_SHARE);
+		const played = matchups.filter((row) => row.relevance >= COMMON);
 		return played.length >= SHOWN ? played : matchups;
 	});
 
@@ -40,13 +40,13 @@
 
 	const best = $derived(
 		readable
-			.filter((row) => row.winPercentage > 50)
+			.filter((row) => (row.winPercentage ?? 50) > 50)
 			.sort(byRecordedRate('best'))
 			.slice(0, SHOWN)
 	);
 	const worst = $derived(
 		readable
-			.filter((row) => row.winPercentage < 50)
+			.filter((row) => (row.winPercentage ?? 50) < 50)
 			.sort(byRecordedRate('worst'))
 			.slice(0, SHOWN)
 	);
@@ -75,7 +75,7 @@
 							class="flex shrink-0 flex-col items-end justify-center text-sm text-muted-foreground tabular-nums"
 						>
 							{row.wins}-{row.losses}{row.draws > 0 ? `-${row.draws}` : ''}
-							<span class="text-xs">{m.archetype_of_field({ share: decimal(row.share) })}</span>
+							<span class="text-xs">{m.archetype_of_field({ share: decimal(row.relevance) })}</span>
 						</span>
 						<span
 							class="flex w-16 shrink-0 items-center justify-center text-base font-semibold tabular-nums"

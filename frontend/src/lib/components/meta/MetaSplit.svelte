@@ -5,6 +5,7 @@
 	import Segmented from '$lib/components/common/Segmented.svelte';
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import { META_CUTS, type MetaCut } from '$shared/meta';
+	import { evidenceOf } from '$shared/rates';
 	import type { Registry } from '$api-registry/schema';
 	import { decimal, percent } from '$lib/figures';
 
@@ -54,9 +55,10 @@
 
 	const peak = $derived(Math.max(0, ...(groups ?? []).map((group) => group.share)));
 
-	/** Coloured only past what this many matches would show by chance. */
-	function winColour({ winPercentage, matches }: Group): string {
-		const noise = 98 / Math.sqrt(Math.max(matches, 1));
+	/** Coloured only past what this many games would show by chance. */
+	function winColour({ winPercentage, games }: Group): string {
+		if (winPercentage === null) return '';
+		const noise = 98 / Math.sqrt(evidenceOf(0, games).trials);
 		if (Math.abs(winPercentage - 50) <= noise) return '';
 		return winPercentage > 50 ? 'text-success' : 'text-destructive';
 	}

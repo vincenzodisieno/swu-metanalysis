@@ -148,7 +148,7 @@ test.group('Loans', () => {
 
     const loan = await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: itemId, borrowerId: friend.id, quantity: 3 })
+      .json({ collectionItemId: itemId, borrowerEmail: friend.email, quantity: 3 })
       .loginAs(owner)
     loan.assertStatus(200)
 
@@ -169,7 +169,7 @@ test.group('Loans', () => {
 
     const response = await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: itemId, borrowerId: friend.id, quantity: 3 })
+      .json({ collectionItemId: itemId, borrowerEmail: friend.email, quantity: 3 })
       .loginAs(owner)
 
     response.assertStatus(422)
@@ -181,15 +181,14 @@ test.group('Loans', () => {
 
     const toSelf = await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: itemId, borrowerId: owner.id, quantity: 1 })
+      .json({ collectionItemId: itemId, borrowerEmail: owner.email, quantity: 1 })
       .loginAs(owner)
     const toNobody = await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: itemId, borrowerId: 999_999_999, quantity: 1 })
+      .json({ collectionItemId: itemId, borrowerEmail: 'nobody', quantity: 1 })
       .loginAs(owner)
 
     toSelf.assertStatus(422)
-    // An id nobody holds is refused by the validator rather than by the manager.
     toNobody.assertStatus(422)
   })
 
@@ -200,7 +199,7 @@ test.group('Loans', () => {
 
     await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: itemId, borrowerId: friend.id, quantity: 2 })
+      .json({ collectionItemId: itemId, borrowerEmail: friend.email, quantity: 2 })
       .loginAs(owner)
 
     const lowered = await client
@@ -220,7 +219,7 @@ test.group('Loans', () => {
 
     const loan = await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: itemId, borrowerId: friend.id, quantity: 1 })
+      .json({ collectionItemId: itemId, borrowerEmail: friend.email, quantity: 1 })
       .loginAs(owner)
     const loanId = dataOf<{ id: number }>(loan.body()).id
 
@@ -246,7 +245,7 @@ test.group('Loans', () => {
 
     const loan = await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: itemId, borrowerId: friend.id, quantity: 1 })
+      .json({ collectionItemId: itemId, borrowerEmail: friend.email, quantity: 1 })
       .loginAs(owner)
 
     const response = await client
@@ -263,7 +262,7 @@ test.group('Loans', () => {
 
     await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: itemId, borrowerId: friend.id, quantity: 1 })
+      .json({ collectionItemId: itemId, borrowerEmail: friend.email, quantity: 1 })
       .loginAs(owner)
 
     const mine = await client.get('/api/v1/loans').loginAs(owner)
@@ -338,19 +337,6 @@ test.group('Printings', () => {
       ['Standard', 'Hyperspace Foil']
     )
   })
-
-  test('the people a card can be lent to are everyone but you', async ({ client, assert }) => {
-    const reader = await person('lender-list')
-    const other = await person('someone-else')
-
-    const response = await client.get('/api/v1/loans/people').loginAs(reader)
-    const people = dataOf<{ id: number; name: string }[]>(response.body())
-
-    assert.isTrue(people.some((row) => row.id === other.id))
-    assert.isFalse(people.some((row) => row.id === reader.id))
-    // Names only: nobody agreed to show their address to the rest of the site.
-    assert.notProperty(people[0], 'email')
-  })
 })
 
 test.group('Lending to someone with no account', () => {
@@ -385,7 +371,7 @@ test.group('Lending to someone with no account', () => {
     assert.equal(row.available, 1)
   })
 
-  test('naming both a member and an outsider is refused', async ({ client }) => {
+  test('writing both an address and a name is refused', async ({ client }) => {
     const owner = await person('confused')
     const friend = await person('member')
     const itemId = await ownedCopy(client, owner)
@@ -394,7 +380,7 @@ test.group('Lending to someone with no account', () => {
       .post('/api/v1/loans')
       .json({
         collectionItemId: itemId,
-        borrowerId: friend.id,
+        borrowerEmail: friend.email,
         borrowerName: 'Also this person',
         quantity: 1,
       })
@@ -519,7 +505,7 @@ test.group('Setting a count from the catalog', () => {
       .post('/api/v1/loans')
       .json({
         collectionItemId: dataOf<{ id: number }>(added.body()).id,
-        borrowerId: friend.id,
+        borrowerEmail: friend.email,
         quantity: 2,
       })
       .loginAs(owner)
@@ -563,7 +549,7 @@ test.group('What I have of one card', () => {
       .post('/api/v1/loans')
       .json({
         collectionItemId: dataOf<{ id: number }>(promoRow.body()).id,
-        borrowerId: friend.id,
+        borrowerEmail: friend.email,
         quantity: 1,
       })
       .loginAs(owner)
@@ -584,7 +570,8 @@ test.group('What I have of one card', () => {
     const wp = holding.rows.find((row) => row.variantType === 'Weekly Play')!
     assert.equal(wp.quantity, 2)
     assert.equal(wp.lent, 1)
-    assert.equal(wp.loans[0].borrower, friend.fullName)
+    // The address the lender wrote, not the name of the account behind it.
+    assert.equal(wp.loans[0].borrower, friend.email)
   })
 
   test('a card you have none of answers with nothing rather than an error', async ({

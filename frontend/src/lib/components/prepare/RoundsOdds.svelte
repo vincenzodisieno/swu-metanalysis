@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
-	import { atLeast, winDistribution } from '$lib/rounds';
+	import { atLeast, averageWins, winDistribution } from '$lib/rounds';
 	import Select from '$lib/components/common/Select.svelte';
 	import { decimal, percent } from '$lib/figures';
 
 	/**
-	 * A win rate as a day of Swiss: 55% means little until it is "five wins or more, two
-	 * times in five".
+	 * A win rate as a day of Swiss: 55% of the games means little until it is "five matches
+	 * or more, two times in five".
 	 */
 	let { winPercentage }: { winPercentage: number } = $props();
 
@@ -27,7 +27,7 @@
 				wins: target,
 				losses: rounds - target,
 				chance: decimal(reach, 0),
-				average: decimal((winPercentage / 100) * rounds)
+				average: decimal(averageWins(chances))
 			})}
 		</p>
 		<Select

@@ -138,9 +138,14 @@ transformers `this.pick(resource, THOSE_FIELDS)`. Never repeat a key list inside
 a transformer.
 
 **Transactions**: `transaction_middleware` opens one transaction per HTTP
-request (last in the router stack, after authentication - see `start/kernel.ts`
-for why it must not come first) and commits it on success, rolls back on any
-error or `>= 400` response. `transaction_service` stashes it in an
+request and commits it on success, rolls back on any error or `>= 400`
+response. `openTransactionsLast` (`start/transactions.ts`) adds it to every
+route of the API group, as the last thing before the controller: whatever needs
+a connection of its own - limiters, authentication, a cached answer being
+computed - must never run while the request already holds one, or a dozen
+requests at once wait for each other and the API freezes. The two routes that
+count visits and errors write on their own connection, so they sit outside that
+group and open none. `transaction_service` stashes it in an
 `AsyncLocalStorage`, so managers pick it up implicitly — you never thread a
 `trx` argument through calls. Outside a request (jobs, seeders, ace commands)
 `getTransaction()` throws unless you wrap the call yourself:
@@ -172,6 +177,14 @@ minutes, unless it calls `responseCache.clear()`. The cache is off under tests (
 using the `PERMISSION_SLUGS` constants — `app/constants/permissions.ts` and
 `database/seeders/role_permission_seeder.ts` are the source of truth for which
 permissions exist.
+
+No route uses a session, so its middleware is not in the kernel: it left a cookie the privacy page
+did not know about. The protections `shield` puts on the API's answers are repeated on the pages by
+`handleProtections` in `frontend/src/hooks.server.ts`. A link sent by mail does one thing only:
+`PasswordResetManager.verify` asks for the types it may be. **No form says whether an address has an
+account**: signup, recovery and the new confirmation link answer everybody alike, and what is true
+goes by mail. An address already here gets a link that asks for a new password (`sendWayBackIn`),
+never one that confirms a password somebody else may have typed.
 
 ## Background jobs and live progress
 
@@ -236,6 +249,13 @@ stays visible to everybody and opens `AccountPopover` when nobody is signed in.
   to before the mail leaves and unmarked if it does not, so a retry never writes twice. Its
   way out works signed out, with a token, and by POST: mail scanners open every link they
   find, and a GET would unsubscribe people by itself.
+- **Loans** (`LoanManager`, `loan_people.ts`): a borrower is an address, a name, or
+  `sameAsLoan`, the one of an earlier loan. **Nothing may tell a lender whether an address has an
+  account**: the answer is the same, `borrowerOf` gives no id beside an address, and a filter by
+  account id skips those loans. There is no list of members and there must not be one again: it let
+  anybody read everybody's name. Nobody's address, whole or in part, stands in for a missing name.
+  `borrower_id` only says whose page shows the loan; the borrower can take it off (`disown`) and the
+  lender is not told.
 - **Organizer season** (`OrganizerManager.season`): points as the tournaments give them,
   three a match won and one a draw. A bye gives points and stays out of the record.
 - **A list in an address** (`app/constants/list_code.ts`, `/lists/import?list=`): the list
@@ -291,7 +311,11 @@ stays visible to everybody and opens `AccountPopover` when nobody is signed in.
     nothing the rest of the year. It is announced by its tier (`BIG_TIER`) and, once played, told by
     its players (`BIG_ROOM`), because the listing never says how many will come.
     Premier only: big Limited events never publish their decklists, so there is nothing to tell.
-  - Shares are the recent ones (`byShare`), like the site's relevance; `movers` compares weekends.
+  - Decks go by the site's relevance; `movers` compares weekends.
+  - **Two posts side by side never look alike** (`social/covers.ts`): the same leader on the cover
+    within two days, the same kind within four, or two covers in a row made the same way send the
+    hour to its next subject, then to `ANY_DAY`. What won is news and exempt. Sentences that come
+    back take turns (`inTurn`). The first weeks had Mace Windu in front four times in three days.
   - Posts carry `alt_text` (`alt_text.ts`, a thousand characters); the API takes none for stories.
   - `FillSocialPage` puts out up to seven days that are over, for a page that has just been
     opened. Highlights cannot be made through the API: `weekend` stories open each weekend's
@@ -371,16 +395,37 @@ Three data-model facts that decide whether a query is correct:
   expressions fall back to the raw scraped name, so an unresolved deck still
   counts; `MetaManager` drops only entries that are `Unknown`/`Unknown`.
 
+**Every win rate is about games, and a draw moves none of them**: won over won and lost,
+`winRate` / `winPercentageOf` in `app/constants/rates.ts`, never re-spelt. A 1-1 is one won and
+one lost; a draw agreed before playing says nothing, and melee writes it as 0-0-3. So **a match
+counts in a statistic only if a game was won** (`playedSql` in `app/constants/matches.ts`, byes out
+as well): in the rates, in the number of matches beside them and in every threshold on it. It stays in
+a player's record and in the points (`recordSql`). In Italian the words are *match* and *game*, as on
+melee, never *partita*, which reads as either. Whatever weighs a rate by its evidence
+passes games through `evidenceOf`, because the games of one match resemble each other. What a
+tournament gave somebody is a **record in matches** (`recordSql`, a bye being a win there), since
+matches give the points; a rate over matches exists only where a reader asks for it
+(`matchWinPercentage`) or where the question is about rounds (`matchRateFor`). It was chosen by
+backtest: games foresee players better and decks as well.
+
+**A tournament is read against its own moment**, not the reader's filters: `TournamentMetaManager`
+weighs the other events of that set and format up to the Sunday of its week, and `beyondChance`
+(`app/constants/chance.ts`) lets through only the decks and cards that chance would give less than
+once in a hundred. A list of gaps with no threshold told twelve players that one Mace Windu was
+"less than the field".
+
 `MetaManager.getDeckScores` ranks archetypes by `metaRelevance`: recent share ×
 smoothed win rate, normalised so the column sums to 100. It answers "what will I
 face"; "what wins" is a sort by `metaWinPercentage`. The recent share
 (`recentPercentage`) halves a list's weight for each week behind the newest one in
 scope (`KEPT_EACH_WEEK`): over a whole set, a deck dropped after two weeks still led
 the standings. The rate was picked by asking seven past sets to foresee the week
-after; extrapolating the trend added nothing. `metaPercentage` stays the plain share
-of the scope, for pages that say how much a deck **was** played (weekly report, trend,
-Discord, the weekly mail), while whatever says what to prepare for (home, map, prepare, list
-check, Instagram) reads the recent one. `movement` is the arrow, drawn only past chance. Do not fold the two back into one score: share × (meta win
+after; extrapolating the trend added nothing. **Relevance is the figure for how much a deck
+counts, everywhere**, by the owner's decision: every order, weight, column and comparison.
+`metaPercentage`, the plain share of the scope, stays only where the question is how many people
+brought it: one week's report (page, Discord, mail), the trend, what a room was made of, the
+explorer's share, and the *Meta %* column the standings keep switched off. `movement` is the
+arrow, drawn only past chance. Do not fold share and strength into one score: share × (meta win
 rate − 50) shipped in 1.23.0 and was withdrawn in 1.24.0, because a popular deck
 at 49% sank to the bottom and nobody could say what the order meant. Win rate is
 Bayesian-smoothed toward 50% with a prior sized from the spread of the field
@@ -424,8 +469,8 @@ the page's three calls share. Karabast has no API for other sites (its deck
 stats sit behind the user's session cookie) and keeps only per-opponent totals,
 so the uploaded CSV is the whole interface and nothing is stored. Each game is
 measured against an average deck's chance against that opponent - one minus the
-opponent's smoothed rate, turned from best-of-three matches into single games
-by `gameRateFor` - because Karabast pairs whoever is online, not the field.
+opponent's smoothed rate, which is about games like the file's own - because
+Karabast pairs whoever is online, not the field.
 
 ### The explorer
 
@@ -556,7 +601,7 @@ What every data page is made of, so that a new one looks like the others:
   expectation (`$lib/heat.ts`), never from the raw percentage alone. Matchups open on the
   **recorded** rate, by the owner's decision: the expected one makes a 3-7 look even, and
   who prepares must see what to train. Their colour follows the figure shown and fades
-  with the number of matches (`recordedHeatStyle`).
+  with the number of games (`recordedHeatStyle`).
 - The nav, the phone menu and the footer all read `navGroups()`; the sitemap's
   `STATIC_PATHS` is the one other place a new public page is written.
 

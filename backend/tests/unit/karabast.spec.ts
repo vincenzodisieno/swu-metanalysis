@@ -1,6 +1,5 @@
 import { test } from '@japa/runner'
 import { karabastBase, karabastLeader, parseKarabastStats } from '#constants/karabast'
-import { gameRateFor } from '#managers/practice_manager'
 
 const HEADER = 'OpponentLeader,OpponentBase,Wins,Losses,WinPercentage'
 
@@ -54,15 +53,5 @@ test.group('Reading a Karabast export', () => {
     assert.deepEqual(parseKarabastStats('Leader,Base\nA,B'), { ok: false, reason: 'unreadable' })
     assert.deepEqual(parseKarabastStats(`${HEADER}\n`), { ok: false, reason: 'empty' })
     assert.deepEqual(parseKarabastStats('  \n'), { ok: false, reason: 'empty' })
-  })
-})
-
-test.group('From match rates to game rates', () => {
-  test('a best-of-three rate comes from a game rate closer to even', ({ assert }) => {
-    assert.closeTo(gameRateFor(0.5), 0.5, 1e-6)
-    const game = gameRateFor(0.56)
-    assert.closeTo(game * game * (3 - 2 * game), 0.56, 1e-6)
-    assert.isBelow(game, 0.56)
-    assert.isAbove(game, 0.5)
   })
 })

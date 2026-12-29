@@ -26,7 +26,7 @@
 		class="flex h-9 items-center gap-3 bg-muted px-3 text-[0.8125rem] font-medium text-muted-foreground"
 	>
 		<span class="flex-1">{m.meta_deck()}</span>
-		<span class="w-16 text-right">{m.meta_share()}</span>
+		<span class="w-16 text-right">{m.meta_relevance_short()}</span>
 		<span class="w-16 text-right whitespace-nowrap">{m.home_versus_field_short()}</span>
 		{#if onremove}<span class="w-9"></span>{/if}
 	</div>
@@ -46,11 +46,11 @@
 					/>
 					{#if deck.figures}
 						<span class="flex w-16 shrink-0 flex-col items-end leading-tight tabular-nums">
-							<span class="font-semibold">{percent(deck.figures.metaPercentage)}</span>
+							<span class="font-semibold">{percent(deck.figures.metaRelevance)}</span>
 							{#if deck.metaDelta !== null}
 								<span
 									class="text-xs {toneOf(deck.metaDelta)}"
-									title={m.archetype_since_last_week()}
+									title={m.archetype_since_last_week({ change: signed(deck.metaDelta) })}
 								>
 									{signed(deck.metaDelta)}
 								</span>

@@ -9,6 +9,7 @@ export default class SlowRequestMiddleware {
     const startedAt = performance.now()
     await next()
     const elapsed = Math.round(performance.now() - startedAt)
-    if (elapsed >= SLOW_REQUEST_MS) await usage.recordSlowRequest(ctx, elapsed)
+    // Not awaited: whoever has already waited this long does not wait for the note too.
+    if (elapsed >= SLOW_REQUEST_MS) void usage.recordSlowRequest(ctx, elapsed)
   }
 }

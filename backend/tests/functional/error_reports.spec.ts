@@ -38,8 +38,20 @@ test.group('Error reports', (group) => {
   test("a browser's chatter is not a problem", async ({ client, assert }) => {
     await client.post(ERRORS).json(inBrowser('ResizeObserver loop limit exceeded'))
     await client.post(ERRORS).json(inBrowser('Script error.'))
+    await client.post(ERRORS).json(inBrowser("ReferenceError: Can't find variable: __firefox__"))
+    await client.post(ERRORS).json(inBrowser('Error: postMessage: Java object is gone'))
 
     assert.lengthOf(await reports(), 0)
+  })
+
+  test('nor is a page that broke for a crawler', async ({ client, assert }) => {
+    const broken = inBrowser("TypeError: Cannot read properties of undefined (reading 'call')")
+    const crawler = 'Mozilla/5.0 Chrome/159.0 (compatible; meta-webindexer/1.1)'
+    await client.post(ERRORS).header('user-agent', crawler).json(broken)
+    assert.lengthOf(await reports(), 0)
+
+    await client.post(ERRORS).header('user-agent', 'Mozilla/5.0 Firefox/140.0').json(broken)
+    assert.lengthOf(await reports(), 1)
   })
 
   test('closed and seen again, it is open and news once more', async ({ client, assert }) => {

@@ -64,7 +64,7 @@
 		value === null ? NONE : m.meta_conversion_lift({ lift: decimal(value, 2) });
 
 	/** Far enough from the field that a colour is worth it. */
-	const CLEAR = 5;
+	const CLEAR = 3;
 	function ratingTone(rating: number | null): string {
 		if (rating === null) return 'text-muted-foreground';
 		if (rating >= 50 + CLEAR) return 'text-success';
@@ -174,7 +174,7 @@
 		title={player.rating === null
 			? undefined
 			: m.players_rating_detail({
-					raw: decimal(player.matchWinPercentage),
+					raw: decimal(player.winPercentage),
 					matches: player.matchCount
 				})}
 	>

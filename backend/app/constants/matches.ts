@@ -24,6 +24,30 @@ export function matchResult(match: {
   return match.winner === 'opponent' ? 'loss' : 'draw'
 }
 
+/** The same three counts out of a query, over the rows of `matches` it reads as `alias`. */
+export const recordSql = (alias: string): MatchRecordSql => ({
+  wins: `count(${alias}.id) filter (
+    where ${alias}.winner = 'player' or ${alias}.opponent_entry_id is null)::int`,
+  losses: `count(${alias}.id) filter (
+    where ${alias}.winner = 'opponent' and ${alias}.opponent_entry_id is not null)::int`,
+  draws: `count(${alias}.id) filter (
+    where ${alias}.winner = 'draw' and ${alias}.opponent_entry_id is not null)::int`,
+})
+
+type MatchRecordSql = Record<keyof MatchRecord, string>
+
+/**
+ * Whether a match says anything about the decks and the players in it, over the rows of
+ * `matches` a query reads as `alias`: somebody was there to be met, and a game was won.
+ *
+ * Two players may agree on a draw before their first game, and four draws in ten are made
+ * that way, most of them in the last two rounds. Melee writes them as three drawn
+ * games. Like a bye it is a fact about the tournament: it stays in the record, where it
+ * gives its point, and out of every count a statistic rests on.
+ */
+export const playedSql = (alias: string) =>
+  `(${alias}.opponent_entry_id is not null and ${alias}.wins + ${alias}.losses > 0)`
+
 const MIRRORED: Record<Winner, Winner> = { player: 'opponent', opponent: 'player', draw: 'draw' }
 
 /**

@@ -5,6 +5,8 @@ import transactionService from '#services/transaction_service'
 import { baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
 import { cardKey } from '#constants/cards'
 import type { ListFilter } from '#constants/list_query'
+import { playedSql } from '#constants/matches'
+import { winPercentageOf } from '#constants/rates'
 import type { Band } from '#constants/meta'
 
 /** A card of the list being judged, by the key every printing of it shares. */
@@ -15,10 +17,10 @@ export type FieldOpponent = {
   base: string
   aspect: string
   label: string
-  /** Its share of the scope's decks. */
-  share: number
+  /** How likely it is to be met; see DeckScore.metaRelevance. */
+  relevance: number
   matches: number
-  /** The share of those matches won, as recorded; null when the two never met. */
+  /** The share of the games won, as recorded; null when the two never met. */
   winPercentage: number | null
   /** The chance of beating it, shrunk; see matchupExpectation. */
   expected: number
@@ -42,7 +44,7 @@ export type SimilarLists = {
   /** The closest ones, best placed first among equals. */
   closest: SimilarList[]
   /** Everybody within a few cards of the list, and how they did together. */
-  near: { lists: number; matches: number; winPercentage: number; within: number }
+  near: { lists: number; matches: number; winPercentage: number | null; within: number }
 }
 
 export type ChangeReason = 'pillar' | 'copies' | 'performer' | 'losing' | 'unplayed' | 'spare'
@@ -63,14 +65,14 @@ export type DeckVerdict = {
   deck: {
     rank: number
     fieldSize: number
-    recentPercentage: number
+    relevance: number
     metaWinPercentage: number
     metaWinInterval: [number, number]
     band: Band
   }
   /** Of the cards nearly every list runs, how many this one has. */
   pillars: { held: number; total: number }
-  /** The decks most likely to be across the table, most played first. */
+  /** The decks most likely to be across the table, the likeliest first. */
   opponents: FieldOpponent[]
   similar: SimilarLists
   /** Null where the archetype has too few lists to advise anything from. */
@@ -153,15 +155,17 @@ export default class DeckVerdictManager {
        ),
        played as (
          select o.id, o.shared,
-                count(m.id)::int as matches,
+                count(m.id) filter (where ${playedSql('m')})::int as matches,
                 count(m.id) filter (where m.winner = 'player')::int as wins,
                 count(m.id) filter (where m.winner = 'opponent')::int as losses,
-                count(m.id) filter (where m.winner = 'draw')::int as draws
+                count(m.id) filter (where m.winner = 'draw')::int as draws,
+                coalesce(sum(m.wins), 0)::int as won,
+                coalesce(sum(m.losses), 0)::int as lost
          from overlap o
          left join matches m on m.entry_id = o.id and m.opponent_entry_id is not null
          group by o.id, o.shared
        )
-       select p.id as "entryId", p.shared, p.matches, p.wins, p.losses, p.draws,
+       select p.id as "entryId", p.shared, p.matches, p.wins, p.losses, p.draws, p.won, p.lost,
               e.rank, t.players, t.type as "tournamentName",
               to_char(t.date, 'YYYY-MM-DD') as date, pl.name as "playerName"
        from played p
@@ -172,9 +176,12 @@ export default class DeckVerdictManager {
       { cards: JSON.stringify(copiesByKey(main)), leader, base, ...scope.bindings }
     )
 
-    const lists = (result.rows as Record<string, unknown>[]).map(similarList)
-    const near = lists.filter((list) => list.shared >= within)
-    return { closest: lists.slice(0, CLOSEST_SHOWN), near: { ...recordOf(near), within } }
+    const rows = result.rows as Record<string, unknown>[]
+    const near = rows.filter((row) => Number(row.shared) >= within)
+    return {
+      closest: rows.slice(0, CLOSEST_SHOWN).map(similarList),
+      near: { ...recordOf(near), within },
+    }
   }
 }
 
@@ -182,7 +189,7 @@ function standingOf(deck: DeckScore, rank: number, fieldSize: number): DeckVerdi
   return {
     rank,
     fieldSize,
-    recentPercentage: deck.recentPercentage,
+    relevance: deck.metaRelevance,
     metaWinPercentage: deck.metaWinPercentage,
     metaWinInterval: deck.metaWinInterval,
     band: deck.band,
@@ -207,7 +214,7 @@ function likelyOpponents(
   const met = new Map(matchups.map((row) => [archetypeKey(row.leader, row.base), row]))
   return [...scores]
     .filter((opponent) => opponent.leader !== '' && opponent.base !== '')
-    .sort((a, b) => b.recentPercentage - a.recentPercentage)
+    .sort((a, b) => b.metaRelevance - a.metaRelevance)
     .slice(0, OPPONENTS_SHOWN)
     .map((opponent) => {
       const matchup = met.get(archetypeKey(opponent.leader, opponent.base))
@@ -216,7 +223,7 @@ function likelyOpponents(
         base: opponent.base,
         aspect: opponent.aspect,
         label: opponent.label,
-        share: opponent.recentPercentage,
+        relevance: opponent.metaRelevance,
         matches: matchup?.matches ?? 0,
         winPercentage: matchup?.winPercentage ?? null,
         expected: matchup?.expected ?? deck.winPercentage,
@@ -354,17 +361,16 @@ function similarList(row: Record<string, unknown>): SimilarList {
   }
 }
 
-function recordOf(lists: SimilarList[]) {
-  let wins = 0
-  let draws = 0
+function recordOf(lists: Record<string, unknown>[]) {
   let matches = 0
+  let won = 0
+  let lost = 0
   for (const list of lists) {
-    wins += list.wins
-    draws += list.draws
-    matches += list.wins + list.losses + list.draws
+    matches += Number(list.matches)
+    won += Number(list.won)
+    lost += Number(list.lost)
   }
-  const winPercentage = matches > 0 ? ((wins + draws / 2) / matches) * 100 : 0
-  return { lists: lists.length, matches, winPercentage: Number(winPercentage.toFixed(2)) }
+  return { lists: lists.length, matches, winPercentage: winPercentageOf(won, lost) }
 }
 
 const LEADER = leaderLabelSql('lc', 'e.leader_name')

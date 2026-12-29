@@ -3,10 +3,10 @@ import { apiClient } from '@japa/api-client'
 import app from '@adonisjs/core/services/app'
 import type { Config } from '@japa/runner/types'
 import { pluginAdonisJS } from '@japa/plugin-adonisjs'
+import limiter from '@adonisjs/limiter/services/main'
 import { dbAssertions } from '@adonisjs/lucid/plugins/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { authApiClient } from '@adonisjs/auth/plugins/api_client'
-import { sessionApiClient } from '@adonisjs/session/plugins/api_client'
 import type { Registry } from '../.adonisjs/client/registry/schema.d.ts'
 
 declare module '@japa/api-client/types' {
@@ -18,7 +18,6 @@ export const plugins: Config['plugins'] = [
   pluginAdonisJS(app),
   dbAssertions(app),
   apiClient(),
-  sessionApiClient(app),
   authApiClient(app),
 ]
 
@@ -49,5 +48,7 @@ export const configureSuite: Config['configureSuite'] = (suite) => {
 
   suite.onGroup((group) => {
     group.each.setup(() => testUtils.db().withGlobalTransaction())
+    // Every test signs in from the same address: the quota of one would run out in another.
+    group.each.setup(() => limiter.clear())
   })
 }

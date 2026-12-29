@@ -10,7 +10,9 @@ export default class HttpExceptionHandler extends ExceptionHandler {
   }
 
   async report(error: unknown, ctx: HttpContext) {
-    await errorReports.recordApiError(error, ctx)
+    // Not awaited: the request still holds its connection here, and the report needs
+    // another. Waiting for it, twelve failures at once would wait for each other.
+    void errorReports.recordApiError(error, ctx)
     return super.report(error, ctx)
   }
 }

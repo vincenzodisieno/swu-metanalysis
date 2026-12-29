@@ -543,8 +543,10 @@ export class JobRunSchema extends BaseModel {
 }
 
 export class LoanSchema extends BaseModel {
-  static $columns = ['borrowerId', 'borrowerName', 'collectionItemId', 'createdAt', 'dueOn', 'id', 'lenderId', 'lentAt', 'note', 'quantity', 'returnedAt', 'updatedAt'] as const
+  static $columns = ['borrowerEmail', 'borrowerId', 'borrowerName', 'collectionItemId', 'createdAt', 'dueOn', 'id', 'lenderId', 'lentAt', 'note', 'quantity', 'returnedAt', 'updatedAt'] as const
   $columns = LoanSchema.$columns
+  @column()
+  declare borrowerEmail: string | null
   @column()
   declare borrowerId: number | null
   @column()

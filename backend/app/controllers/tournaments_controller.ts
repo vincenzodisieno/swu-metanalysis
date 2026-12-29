@@ -1,5 +1,5 @@
-import MetaManager from '#managers/meta_manager'
 import TournamentManager from '#managers/tournament_manager'
+import TournamentMetaManager from '#managers/tournament_meta_manager'
 import TournamentTransformer from '#transformers/tournament_transformer'
 import { listPlacesValidator, listTournamentsValidator } from '#validators/tournament'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -35,16 +35,15 @@ export default class TournamentsController {
    * What this event played, and what it played differently from its field.
    *
    * On the tournament rather than on meta: the scope is the event itself, and
-   * the answer is about it rather than about a card. See
-   * MetaManager.getTournamentCards.
+   * the answer is about it rather than about a card. See TournamentMetaManager.
    */
   async cards({ params }: HttpContext) {
-    return { data: await new MetaManager().getTournamentCards(Number(params.id)) }
+    return { data: await new TournamentMetaManager().cards(Number(params.id)) }
   }
 
-  /** The room's composition against the field's; see MetaManager.getTournamentDecks. */
+  /** The room's composition against the field of its moment; see TournamentMetaManager. */
   async decks({ params }: HttpContext) {
-    return { data: await new MetaManager().getTournamentDecks(Number(params.id)) }
+    return { data: await new TournamentMetaManager().decks(Number(params.id)) }
   }
 
   async show({ params, serialize }: HttpContext) {

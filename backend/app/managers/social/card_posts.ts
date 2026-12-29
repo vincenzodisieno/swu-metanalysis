@@ -13,12 +13,13 @@ import { townOf } from '#managers/social/event_posts'
 import {
   FEWEST_COVERED,
   ROWS,
-  byShare,
   captionOf,
   closed,
   count,
   daysAfter,
   deckName,
+  fieldShare,
+  inTurn,
   listPrice,
   listedName,
   ordinal,
@@ -53,7 +54,11 @@ export default class CardPosts {
     const slides: FeedSlide[] = [
       {
         kind: 'cards',
-        title: 'Cards nobody saw coming',
+        title: inTurn(day, [
+          'Cards nobody saw coming',
+          'Who plays that?',
+          'The secret ingredients',
+        ]),
         note: 'Last weekend’s best lists, and how many others play them',
         cards: surprises.map(({ name, art, playedBy }) => ({
           name,
@@ -78,14 +83,19 @@ export default class CardPosts {
     return {
       kind: 'techs',
       slides: closed(slides, 'techs'),
-      caption: captionOf(
-        'Hardly anybody plays these cards in these decks. Last weekend they did, and it worked. Which one are you stealing?',
-        surprises.map(
+      caption: captionOf('techs', {
+        opening: inTurn(day, [
+          'Hardly anybody plays these cards in these decks. Last weekend they did, and it worked. Which one are you stealing?',
+          'Your opponent reads your leader and thinks they know your list. Then one of these comes down. All of them were in a top 8 last weekend.',
+          'Straight from last weekend’s best lists: cards that the other lists of the same deck leave in the binder.',
+        ]),
+        lines: surprises.map(
           ({ name, finisher }) =>
             `${name} · ${finisher.player}, ${deckName(finisher.deck)}, ${ordinal(finisher.rank)} of ${finisher.players}`
         ),
-        'Le carte che nessuno si aspettava, dalle liste migliori del weekend. Quale provi?'
-      ),
+        italian:
+          'Le carte che nessuno si aspettava, dalle liste migliori del weekend. Quale provi?',
+      }),
       subjects: [],
     }
   }
@@ -114,7 +124,11 @@ export default class CardPosts {
       {
         kind: 'spotlight',
         deck: cheapest.finisher.deck,
-        headline: `Top 8 for ${listPrice(cheapest.price)}.`,
+        headline: inTurn(day, [
+          `Top 8 for ${listPrice(cheapest.price)}.`,
+          `${listPrice(cheapest.price)} was enough.`,
+          `A top 8 list, ${listPrice(cheapest.price)}.`,
+        ]),
         figures: [
           { value: listPrice(cheapest.price), label: 'the whole list' },
           { value: ordinal(cheapest.finisher.rank), label: `of ${cheapest.finisher.players}` },
@@ -128,16 +142,16 @@ export default class CardPosts {
     return {
       kind: 'budget',
       slides: closed(slides, 'budget'),
-      caption: captionOf(
-        `You do not need the most expensive deck. ${cheapest.finisher.player} ${featOf(cheapest.finisher)} with a list that costs ${listPrice(cheapest.price)}, leader, base and sideboard included.`,
-        lists
+      caption: captionOf('budget', {
+        opening: `${inTurn(day, ['You do not need the most expensive deck.', 'A good list does not have to be a dear one.', 'Before you buy anything else, look at this.'])} ${cheapest.finisher.player} ${featOf(cheapest.finisher)} with a list that costs ${listPrice(cheapest.price)}, leader, base and sideboard included.`,
+        lines: lists
           .slice(0, ROWS)
           .map(
             ({ finisher, price }) =>
               `${listPrice(price)} · ${deckName(finisher.deck)}, ${finisher.player}`
           ),
-        'Quanto costa davvero una top 8? Prezzi di Cardmarket, in euro.'
-      ),
+        italian: 'Quanto costa davvero una top 8? Prezzi di Cardmarket, in euro.',
+      }),
       subjects: [],
     }
   }
@@ -227,11 +241,13 @@ export default class CardPosts {
     return {
       kind: 'sideboards',
       slides: closed(slides, 'sideboards'),
-      caption: captionOf(
-        `The second game starts here. ${cards[0].name} is in ${percent(cards[0].share)} of the sideboards of ${era}. How many of these are in yours?`,
-        cards.slice(0, SHARED_CARDS * 2).map(({ name, share }) => `${name}: ${percent(share)}`),
-        'Le carte che tutti tengono in sideboard. Quante ne hai nella tua?'
-      ),
+      caption: captionOf('sideboards', {
+        opening: `The second game starts here. ${cards[0].name} is in ${percent(cards[0].share)} of the sideboards of ${era}. How many of these are in yours?`,
+        lines: cards
+          .slice(0, SHARED_CARDS * 2)
+          .map(({ name, share }) => `${name}: ${percent(share)}`),
+        italian: 'Le carte che tutti tengono in sideboard. Quante ne hai nella tua?',
+      }),
       subjects: [],
     }
   }
@@ -267,11 +283,15 @@ export default class CardPosts {
     return {
       kind: 'artist',
       slides: closed(slides, 'artist'),
-      caption: captionOf(
-        `You have probably had their work in your hands this month. These are the most played cards illustrated by ${name}. Which one is your favourite?`,
-        cards.map((card) => card.name),
-        'Le carte più giocate disegnate dalla stessa mano. Qual è la tua preferita?'
-      ),
+      caption: captionOf('artist', {
+        opening: inTurn(day, [
+          `You have probably had their work in your hands this month. These are the most played cards illustrated by ${name}. Which one is your favourite?`,
+          `We talk about what cards do. For once, look at them: these are the most played ones by ${name}.`,
+          `One hand drew all of these: ${name}. How many did you recognise?`,
+        ]),
+        lines: cards.map((card) => card.name),
+        italian: 'Le carte più giocate disegnate dalla stessa mano. Qual è la tua preferita?',
+      }),
       subjects: [artistKey(name)],
     }
   }
@@ -279,7 +299,8 @@ export default class CardPosts {
   /** Six cards, and the deck they give away on the next picture. */
   async quiz(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
     const { era, filters } = await this.sources.scopeOn(day)
-    const popular = byShare(await this.sources.meta.getDeckScores(filters)).slice(0, POPULAR)
+    const scores = await this.sources.meta.getDeckScores(filters)
+    const popular = scores.slice(0, POPULAR)
     for (const subject of popular) {
       if (told.has(quizKey(subject))) continue
       const clues = await this.cluesTo(subject, filters)
@@ -318,7 +339,7 @@ export default class CardPosts {
     const slides: FeedSlide[] = [
       {
         kind: 'cards',
-        title: 'Which deck is it?',
+        title: inTurn(day, ['Which deck is it?', 'Name the deck', 'Six cards. One leader. Who?']),
         note: 'Nearly every list of it plays these. Say it before you look',
         cards: clues.map((clue, index) => ({ ...clue, figure: `Clue ${index + 1}` })),
       },
@@ -327,7 +348,7 @@ export default class CardPosts {
         deck: socialDeck(subject, await this.sources.leaderArt()),
         headline: 'Did you get it?',
         figures: [
-          { value: percent(subject.recentPercentage), label: 'of the decks' },
+          { value: fieldShare(subject), label: 'of the field' },
           { value: percent(subject.metaWinPercentage), label: 'against the field' },
           { value: count(subject.entries), label: 'lists read' },
         ],
@@ -340,11 +361,14 @@ export default class CardPosts {
       kind: 'quiz',
       slides: closed(slides, 'quiz'),
       // The name of the deck stays in the pictures, or the caption would give it away.
-      caption: captionOf(
-        `Six cards, one deck. Which one is it? Write your answer, then look at the next picture. Premier, ${era}.`,
-        [],
-        'Sei carte, un mazzo solo. Qual è? Scrivilo prima di guardare l’immagine dopo.'
-      ),
+      caption: captionOf('quiz', {
+        opening: inTurn(day, [
+          `Six cards, one deck. Which one is it? Write your answer, then look at the next picture. Premier, ${era}.`,
+          `Your opponent has played these six cards. What is their leader? Premier, ${era}. The answer is on the next picture.`,
+          `How many clues do you need? They go from the hardest to the easiest. Premier, ${era}.`,
+        ]),
+        italian: 'Sei carte, un mazzo solo. Qual è? Scrivilo prima di guardare l’immagine dopo.',
+      }),
       subjects: [quizKey(subject)],
     }
   }

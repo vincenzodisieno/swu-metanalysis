@@ -55,13 +55,14 @@ export default class EventPosts {
     return {
       kind: 'winners',
       slides: closed(slides, 'winners'),
-      caption: captionOf(
-        fresh.length === 1
-          ? `${title}: one tournament, one champion.`
-          : `${title}: ${fresh.length} Premier tournaments, ${fresh.length} champions. Know one of them? Tag them.`,
-        fresh.map(winnerLine),
-        'Tutti i vincitori, con mazzi e liste, sono sul sito: link in bio.'
-      ),
+      caption: captionOf('winners', {
+        opening:
+          fresh.length === 1
+            ? `${title}: one tournament, one champion.`
+            : `${title}: ${fresh.length} Premier tournaments, ${fresh.length} champions. Know one of them? Tag them.`,
+        lines: fresh.map(winnerLine),
+        italian: 'Tutti i vincitori, con mazzi e liste, sono sul sito: link in bio.',
+      }),
       subjects: fresh.map(entryKey),
     }
   }
@@ -80,13 +81,14 @@ export default class EventPosts {
     return {
       kind: 'winners',
       slides: closed(slides, 'winners'),
-      caption: captionOf(
-        best && best.wins > 1
-          ? `${shortName(best.deck.leader!)} won ${best.wins} of the weekend’s ${winners.length} Premier tournaments. Here is every champion.`
-          : `The weekend in ${winners.length} Premier tournaments. Here is every champion.`,
-        winners.map(winnerLine),
-        'Tutti i campioni del weekend, con le loro liste, sono sul sito: link in bio.'
-      ),
+      caption: captionOf('winners', {
+        opening:
+          best && best.wins > 1
+            ? `${shortName(best.deck.leader!)} won ${best.wins} of the weekend’s ${winners.length} Premier tournaments. Here is every champion.`
+            : `The weekend in ${winners.length} Premier tournaments. Here is every champion.`,
+        lines: winners.map(winnerLine),
+        italian: 'Tutti i campioni del weekend, con le loro liste, sono sul sito: link in bio.',
+      }),
       subjects: winners.map(entryKey),
     }
   }
@@ -119,13 +121,13 @@ export default class EventPosts {
     return {
       kind: 'podium',
       slides: closed(slides, 'podium'),
-      caption: captionOf(
-        `The biggest Premier event of the weekend: ${count(first.players)} players in ${first.place}. This is the top 8, with the best lists card by card.`,
-        topEight.map(
+      caption: captionOf('podium', {
+        opening: `The biggest Premier event of the weekend: ${count(first.players)} players in ${first.place}. This is the top 8, with the best lists card by card.`,
+        lines: topEight.map(
           (finisher) => `${finisher.rank}. ${finisher.player} · ${deckName(finisher.deck)}`
         ),
-        'La top 8 del torneo più grande del weekend, con le liste. Quale porteresti?'
-      ),
+        italian: 'La top 8 del torneo più grande del weekend, con le liste. Quale porteresti?',
+      }),
       subjects: [],
     }
   }
@@ -176,11 +178,12 @@ export default class EventPosts {
     return {
       kind: 'lists',
       slides: closed(slides, 'lists'),
-      caption: captionOf(
-        'The lists that won the weekend, card by card. Save the one you want to try.',
-        shown.map((winner) => `${winner.player} · ${deckName(winner.deck)}`),
-        'Le liste vincenti del weekend, carta per carta. Sul sito si copiano con un tocco.'
-      ),
+      caption: captionOf('lists', {
+        opening: 'The lists that won the weekend, card by card. Save the one you want to try.',
+        lines: shown.map((winner) => `${winner.player} · ${deckName(winner.deck)}`),
+        italian:
+          'Le liste vincenti del weekend, carta per carta. Sul sito si copiano con un tocco.',
+      }),
       subjects: shown.map(entryKey),
     }
   }
@@ -217,11 +220,11 @@ export default class EventPosts {
     return {
       kind: 'calendar',
       slides: closed(slides, 'calendar'),
-      caption: captionOf(
-        `${title}: ${events.length} Star Wars: Unlimited tournaments in ${countries} countries. Which one are you going to?`,
-        events.map((event) => `${longDate(event.date)} · ${townAndCountry(event)}`),
-        'I prossimi tornei, città per città. Tu a quale vai?'
-      ),
+      caption: captionOf('calendar', {
+        opening: `${title}: ${events.length} Star Wars: Unlimited tournaments in ${countries} countries. Which one are you going to?`,
+        lines: events.map((event) => `${longDate(event.date)} · ${townAndCountry(event)}`),
+        italian: 'I prossimi tornei, città per città. Tu a quale vai?',
+      }),
       subjects: [],
     }
   }

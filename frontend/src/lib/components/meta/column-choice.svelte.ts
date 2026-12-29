@@ -2,7 +2,7 @@ import { META_COLUMNS, type MetaColumn } from './MetaTable.svelte';
 
 const STORE = 'meta.columns.v2';
 
-const DEFAULT: MetaColumn[] = ['relevance', 'meta', 'win', 'metaWin', 'conversion', 'matches'];
+const DEFAULT: MetaColumn[] = ['relevance', 'win', 'metaWin', 'conversion', 'matches'];
 
 /**
  * Which figures the standings carry, and the reader's say in it.

@@ -133,10 +133,10 @@ export default class FormatChangeManager extends BaseManager<
       leader: string
       base: string
       aspect: string
-      /** Null where the deck was not registered at all in that stretch. */
+      /** Its relevance as each stretch ended; null where nobody registered it. */
       beforePercentage: number | null
       afterPercentage: number | null
-      /** Points of share gained or lost, counting an absence as zero. */
+      /** Points of relevance gained or lost, counting an absence as zero. */
       delta: number
     }[]
   } | null> {
@@ -163,22 +163,22 @@ export default class FormatChangeManager extends BaseManager<
     ])
 
     const byKey = new Map<string, { leader: string; base: string; aspect: string }>()
-    const shareOf = (rows: typeof was) =>
+    const relevanceOf = (rows: typeof was) =>
       new Map(
         rows.map((deck) => {
           const key = `${deck.leader}||${deck.base}`
           byKey.set(key, { leader: deck.leader, base: deck.base, aspect: deck.aspect })
-          return [key, deck.metaPercentage]
+          return [key, deck.metaRelevance]
         })
       )
 
-    const beforeShares = shareOf(was)
-    const afterShares = shareOf(now)
+    const relevanceBefore = relevanceOf(was)
+    const relevanceAfter = relevanceOf(now)
 
     const archetypes = [...byKey.entries()]
       .map(([key, deck]) => {
-        const beforePercentage = beforeShares.get(key) ?? null
-        const afterPercentage = afterShares.get(key) ?? null
+        const beforePercentage = relevanceBefore.get(key) ?? null
+        const afterPercentage = relevanceAfter.get(key) ?? null
         /*
          * Absent counts as zero for the size of the move, and stays null for
          * the reading of it: a deck that appeared at 8% moved eight points and

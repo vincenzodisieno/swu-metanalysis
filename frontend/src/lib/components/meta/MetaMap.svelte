@@ -40,7 +40,7 @@
 	/** A phone screen is not tall enough for the desktop drawing and wide enough for half. */
 	const drawnHeight = $derived(narrow ? Math.min(height, 360) : height);
 	const shown = $derived(
-		[...rows].sort((a, b) => b.recentPercentage - a.recentPercentage).slice(0, narrow ? 14 : 24)
+		[...rows].sort((a, b) => b.metaRelevance - a.metaRelevance).slice(0, narrow ? 14 : 24)
 	);
 
 	const pad = $derived({ top: 30, right: 26, bottom: 30, left: narrow ? 34 : 46 });
@@ -55,7 +55,7 @@
 	});
 	/** Room above the most played face and under the names of the least played ones. */
 	const yDomain = $derived.by(() => {
-		const shares = shown.map((deck) => deck.recentPercentage);
+		const shares = shown.map((deck) => deck.metaRelevance);
 		const [low, high] = [Math.sqrt(Math.min(...shares)), Math.sqrt(Math.max(...shares))];
 		const margin = Math.max(0.12, (high - low) * 0.14);
 		return { low: Math.max(0, low - margin * 1.3), high: high + margin };
@@ -88,7 +88,7 @@
 	/** Bigger where it is played more, so the eye lands on what one will meet. */
 	const sizeOf = (deck: DeckScore) => {
 		const [small, large] = narrow ? [24, 38] : [28, 52];
-		return Math.round(small + (large - small) * (Math.sqrt(deck.recentPercentage) / yDomain.high));
+		return Math.round(small + (large - small) * (Math.sqrt(deck.metaRelevance) / yDomain.high));
 	};
 
 	type Box = { left: number; right: number; top: number; bottom: number };
@@ -102,7 +102,7 @@
 		shown.map((deck) => {
 			const size = sizeOf(deck);
 			const left = x(deck.metaWinPercentage);
-			const top = y(deck.recentPercentage);
+			const top = y(deck.metaRelevance);
 			return { deck, size, left, top, name: nameOf(deck) };
 		})
 	);
@@ -229,7 +229,7 @@
 					{narrow ? m.meta_map_wins_short() : m.meta_map_wins()}
 				</text>
 				<text x={0} y={pad.top - 10} class="fill-muted-foreground text-xs">
-					{narrow ? '' : m.meta_recent_share()}
+					{narrow ? '' : m.meta_relevance()}
 				</text>
 
 				<!-- How sure the position is, drawn for the one being looked at: for all of them
@@ -263,7 +263,7 @@
 					style="left: {mark.left}px; top: {mark.top}px"
 					aria-label={m.meta_map_mark({
 						deck: mark.deck.label,
-						share: decimal(mark.deck.recentPercentage),
+						share: decimal(mark.deck.metaRelevance),
 						win: decimal(mark.deck.metaWinPercentage)
 					})}
 					onpointerenter={() => (hovered = mark.deck.label)}
@@ -311,8 +311,8 @@
 						{active.deck.base}
 					</p>
 					<dl class="mt-1.5 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-xs tabular-nums">
-						<dt class="text-muted-foreground">{m.meta_recent_share()}</dt>
-						<dd class="text-right font-medium">{percent(active.deck.recentPercentage)}</dd>
+						<dt class="text-muted-foreground">{m.meta_relevance()}</dt>
+						<dd class="text-right font-medium">{percent(active.deck.metaRelevance)}</dd>
 						<dt class="text-muted-foreground">{m.meta_meta_win_rate()}</dt>
 						<dd class="text-right font-medium">{percent(active.deck.metaWinPercentage)}</dd>
 						<dt class="text-muted-foreground">{BAND_LABEL[active.deck.band]()}</dt>

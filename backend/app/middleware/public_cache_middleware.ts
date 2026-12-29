@@ -141,5 +141,5 @@ function setBrowserCacheHeaders(ctx: HttpContext) {
     'cache-control',
     `public, max-age=${MAX_AGE}, stale-while-revalidate=${STALE_WHILE_REVALIDATE}`
   )
-  ctx.response.header('vary', 'X-Locale, Accept-Language')
+  ctx.response.header('vary', 'X-Locale, X-Site-Version, Accept-Language')
 }

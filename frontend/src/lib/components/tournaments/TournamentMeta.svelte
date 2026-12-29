@@ -10,9 +10,11 @@
 	import StateMessage from '$lib/components/common/StateMessage.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import { percent, signed } from '$lib/figures';
+	import { formatCount, formatDate } from '$lib/utils';
 
 	type Report = Registry['tournaments.tournaments.decks']['types']['response']['data'];
 	type Deck = Report['decks'][number];
+	type Gap = Report['more'][number];
 
 	interface Props {
 		tournamentId: number;
@@ -40,48 +42,24 @@
 
 	const decks = $derived(report?.decks ?? []);
 
-	/**
-	 * The decks this room had more of than the format does, and the ones it had
-	 * fewer of.
-	 *
-	 * The floor is on the count rather than on the gap: one player bringing a
-	 * deck nobody else plays is infinitely more of it than the field has, and
-	 * that is a fact about one player. Two is the least that can be a choice
-	 * several people made independently.
-	 */
-	const MIN_ENTRIES = 2;
-
-	/** ...and on the other side, a deck the format actually plays. */
-	const MIN_FIELD_SHARE = 1;
-
-	const GAP_ROWS = 5;
-
-	const over = $derived(
-		decks
-			.filter((deck) => deck.entries >= MIN_ENTRIES && (deck.delta ?? 0) > 0)
-			.sort((a, b) => (b.delta ?? 0) - (a.delta ?? 0))
-			.slice(0, GAP_ROWS)
-	);
-
-	const under = $derived(
-		decks
-			.filter((deck) => (deck.fieldShare ?? 0) >= MIN_FIELD_SHARE && (deck.delta ?? 0) < 0)
-			.sort((a, b) => (a.delta ?? 0) - (b.delta ?? 0))
-			.slice(0, GAP_ROWS)
-	);
-
 	const toneOf = (value: number | null) => {
 		if (value === null || Math.abs(value) < 0.05) return 'text-muted-foreground';
 		return value > 0 ? 'text-success' : 'text-destructive';
 	};
-	const keyOf = (deck: Deck) => `${deck.leader}\n${deck.base}`;
+	const keyOf = (deck: Gap) => `${deck.leader}\n${deck.base}`;
+
+	/** The gaps the lists above name: in the table too, the others are chance and stay grey. */
+	const telling = $derived(new Set([...(report?.more ?? []), ...(report?.less ?? [])].map(keyOf)));
+
+	const recordOf = ({ wins, losses, draws }: Deck) =>
+		draws > 0 ? `${wins}-${losses}-${draws}` : `${wins}-${losses}`;
 
 	const ROWS = 20;
 	let showAll = $state(false);
 	const shown = $derived(showAll ? decks : decks.slice(0, ROWS));
 </script>
 
-{#snippet gapRows(title: string, rows: Deck[])}
+{#snippet gapRows(title: string, rows: Gap[])}
 	{#if rows.length > 0}
 		<div class="overflow-hidden rounded-lg border border-border bg-card">
 			<div class="bg-muted px-3 py-1.5 text-[0.8125rem] font-medium text-muted-foreground">
@@ -106,10 +84,12 @@
 								class="flex shrink-0 flex-col-reverse text-right tabular-nums sm:flex-row sm:items-center sm:gap-3"
 							>
 								<span class="text-xs text-muted-foreground sm:text-sm">
-									{m.tournament_meta_gap_detail({
-										here: percent(deck.share),
-										field: percent(deck.fieldShare)
-									})}
+									{deck.entries === 0
+										? m.tournament_meta_none_here({ field: percent(deck.fieldShare) })
+										: m.tournament_meta_gap_detail({
+												here: percent(deck.share),
+												field: percent(deck.fieldShare)
+											})}
 								</span>
 								<span class="font-semibold sm:w-12 {toneOf(deck.delta)}">
 									{signed(deck.delta)}
@@ -132,24 +112,34 @@
 		{m.tournament_meta_empty()}
 	</p>
 {:else}
-	{#if over.length > 0 || under.length > 0}
-		<section class="flex flex-col gap-2">
-			<div>
-				<h2 class="font-display text-lg font-semibold">{m.tournament_meta_gaps()}</h2>
+	<section class="flex flex-col gap-2">
+		<div>
+			<h2 class="font-display text-lg font-semibold">{m.tournament_meta_gaps()}</h2>
+			{#if report.field}
 				<p class="max-w-[75ch] text-sm text-pretty text-muted-foreground">
 					{m.tournament_meta_gap_hint({
-						set: report.field.set ?? '—',
-						entries: report.fieldEntries
+						set: report.field.set,
+						lists: formatCount(report.field.lists),
+						events: formatCount(report.field.events),
+						until: formatDate(report.field.until)
 					})}
 				</p>
-			</div>
+			{/if}
+		</div>
+		{#if report.more.length > 0 || report.less.length > 0}
 			<!-- items-start: the two lists are rarely the same length. -->
 			<div class="grid items-start gap-3 lg:grid-cols-2">
-				{@render gapRows(m.tournament_meta_over(), over)}
-				{@render gapRows(m.tournament_meta_under(), under)}
+				{@render gapRows(m.tournament_meta_over(), report.more)}
+				{@render gapRows(m.tournament_meta_under(), report.less)}
 			</div>
-		</section>
-	{/if}
+		{:else}
+			<p class="rounded-lg border border-border bg-card px-4 py-3 text-sm text-pretty">
+				{report.field
+					? m.tournament_meta_gaps_none({ entries: report.entries })
+					: m.tournament_meta_gaps_no_field()}
+			</p>
+		{/if}
+	</section>
 
 	<section class="flex flex-col gap-2">
 		<div>
@@ -165,7 +155,7 @@
 				<span class="flex-1">{m.meta_deck()}</span>
 				<span class="hidden w-16 text-right sm:block">{m.trend_metric_decks()}</span>
 				<span class="w-14 text-right">{m.tournament_meta_share()}</span>
-				<span class="hidden w-20 text-right sm:block">{m.tournament_meta_field()}</span>
+				<span class="hidden w-28 text-right sm:block">{m.tournament_meta_field()}</span>
 				<span class="w-20 text-right">{m.tournament_meta_win()}</span>
 				<span class="hidden w-20 text-right sm:block">{m.tournament_meta_best()}</span>
 			</div>
@@ -179,13 +169,17 @@
 							<DeckName leader={deck.leader} base={deck.base} aspect={deck.aspect} class="flex-1" />
 							<span class="hidden w-16 shrink-0 text-right text-sm sm:block">{deck.entries}</span>
 							<span class="w-14 shrink-0 text-right font-semibold">{percent(deck.share)}</span>
-							<span class="hidden w-20 shrink-0 text-right text-sm sm:block {toneOf(deck.delta)}">
+							<span
+								class="hidden w-28 shrink-0 text-right text-sm sm:block {telling.has(keyOf(deck))
+									? toneOf(deck.delta)
+									: 'text-muted-foreground'}"
+							>
 								{signed(deck.delta)}
 							</span>
 							<span class="flex w-20 shrink-0 flex-col text-right text-sm leading-tight">
 								{percent(deck.winPercentage)}
 								<span class="text-xs text-muted-foreground">
-									{m.tournament_meta_record({ wins: deck.wins, matches: deck.matches })}
+									{recordOf(deck)}
 								</span>
 							</span>
 							<span class="hidden w-20 shrink-0 text-right text-sm sm:block">

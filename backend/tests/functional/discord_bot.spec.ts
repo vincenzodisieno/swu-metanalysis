@@ -89,7 +89,7 @@ test.group('Discord bot', (group) => {
 
     const field = await ask('it', 'meta')
     assert.include(field.description, 'Hera Syndulla')
-    assert.include(field.description, '50,0% del campo')
+    assert.match(field.description, /rilevanza [\d,]+%, [\d,]+% di vittorie/)
     assert.include(field.description, '/it/meta/hera-syndulla/echo-base')
 
     const deck = await ask('en-US', 'deck', 'hera')

@@ -2,13 +2,13 @@
 	/** The figures a deck can be read on, in the one order they are ever shown in. */
 	export const META_COLUMNS = [
 		'relevance',
-		'meta',
 		'win',
 		'metaWin',
 		'conversion',
-		'games',
+		'matchWin',
 		'record',
-		'matches'
+		'matches',
+		'meta'
 	] as const;
 
 	export type MetaColumn = (typeof META_COLUMNS)[number];
@@ -71,7 +71,7 @@
 	}: Props = $props();
 
 	const ranks = $derived(new Map(all.map((deck, index) => [deck.label, index + 1])));
-	const peakShare = $derived(Math.max(...all.map((deck) => deck.metaPercentage), 1));
+	const peakRelevance = $derived(Math.max(...all.map((deck) => deck.metaRelevance), 1));
 
 	const phoneShare = $derived(shareShown(sort));
 	const phoneShareOf = (deck: DeckScore) =>
@@ -105,7 +105,7 @@
 		win: { key: 'win', header: '', cell: winCell, sortField: 'win' },
 		metaWin: { key: 'metaWin', header: '', cell: metaWinCell, sortField: 'metaWin' },
 		conversion: { key: 'conversion', header: '', cell: conversionCell, sortField: 'conversion' },
-		games: { key: 'games', header: '', cell: gamesCell },
+		matchWin: { key: 'matchWin', header: '', cell: matchWinCell },
 		record: { key: 'record', header: '', cell: recordCell },
 		matches: { key: 'matches', header: '', cell: matchesCell, sortField: 'matches' }
 	};
@@ -130,10 +130,10 @@
 		})}`;
 
 	const winTitle = (deck: DeckScore) =>
-		m.meta_interval_title({
+		`${m.meta_interval_title({
 			interval: formatInterval(deck.winInterval),
 			raw: percent(deck.rawWinPercentage)
-		});
+		})} ${m.meta_games_detail({ games: formatCount(deck.totalGames) })}`;
 </script>
 
 {#snippet rankCell(deck: DeckScore)}
@@ -155,19 +155,18 @@
 {/snippet}
 
 {#snippet relevanceCell(deck: DeckScore)}
-	<span class="flex items-center justify-end gap-1">
-		<MovementMark {deck} />
-		<span class="tabular-nums">{percent(deck.metaRelevance)}</span>
+	<span class="flex items-center justify-end gap-2.5">
+		<Meter value={deck.metaRelevance} peak={peakRelevance} class="hidden w-16 xl:block" />
+		<span class="flex items-center gap-1">
+			<MovementMark {deck} />
+			<span class="font-semibold tabular-nums">{percent(deck.metaRelevance)}</span>
+		</span>
 	</span>
 {/snippet}
 
 {#snippet shareCell(deck: DeckScore)}
-	<span
-		class="flex items-center justify-end gap-2.5"
-		title={m.meta_share_entries({ entries: formatCount(deck.entries) })}
-	>
-		<Meter value={deck.metaPercentage} peak={peakShare} class="hidden w-16 xl:block" />
-		<span class="w-12 font-semibold tabular-nums">{percent(deck.metaPercentage)}</span>
+	<span class="tabular-nums" title={m.meta_share_entries({ entries: formatCount(deck.entries) })}>
+		{percent(deck.metaPercentage)}
 	</span>
 {/snippet}
 
@@ -218,10 +217,8 @@
 	{/if}
 {/snippet}
 
-{#snippet gamesCell(deck: DeckScore)}
-	<span class="tabular-nums" title={m.meta_games_detail({ games: formatCount(deck.totalGames) })}>
-		{percent(deck.gameWinPercentage)}
-	</span>
+{#snippet matchWinCell(deck: DeckScore)}
+	<span class="tabular-nums">{percent(deck.matchWinPercentage)}</span>
 {/snippet}
 
 {#snippet recordCell(deck: DeckScore)}

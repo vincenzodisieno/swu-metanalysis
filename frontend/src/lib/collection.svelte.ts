@@ -8,7 +8,7 @@ export type CollectionEntry =
 export type LoanEntry = Registry['loans.loans.index']['types']['response']['data'][number];
 export type CardOption = Registry['cards.cards.search']['types']['response']['data'][number];
 export type PrintingOption = Registry['cards.cards.printings']['types']['response']['data'][number];
-export type PersonOption = Registry['loans.loans.people']['types']['response']['data'][number];
+export type Counterpart = Registry['loans.loans.counterparts']['types']['response']['data'][number];
 
 export { CARD_LOCALES };
 export type { CardLocale };
@@ -50,10 +50,14 @@ export async function printingsOf(cardId: number): Promise<PrintingOption[]> {
 	return error ? [] : result.data;
 }
 
-export async function people(): Promise<PersonOption[]> {
-	const [result, error] = await api.request('loans.loans.people', {}).safe();
+/** Everybody on the other end of the reader's loans, whoever still has something first. */
+export async function loanPeople(): Promise<Counterpart[]> {
+	const [result, error] = await api.request('loans.loans.counterparts', {}).safe();
 	return error ? [] : result.data;
 }
+
+/** What to call them: a member who never gave a name is only somebody with an account. */
+export const loanName = (name: string | null): string => name ?? m.loans_somebody();
 
 /**
  * What tells one printing from another, in one line.
@@ -67,20 +71,28 @@ export function printingLabel(printing: PrintingOption): string {
 	return `${printing.variantType} · ${printing.set} ${printing.number}`;
 }
 
-/** The first error message an endpoint sent back, or null if it succeeded. */
+/**
+ * Why the API refused, or null where it did not say: it succeeded, or it broke.
+ *
+ * A form gets a list of errors, one for each field; every other refusal is one message.
+ */
 export function errorOf(error: unknown): string | null {
 	if (!error) return null;
-	const response = (error as { response?: { errors?: { message: string }[] } }).response;
-	return response?.errors?.[0]?.message ?? null;
+	const { status = 0, response } = error as {
+		status?: number;
+		response?: { message?: string; errors?: { message: string }[] };
+	};
+	if (status >= SERVER_ERROR) return null;
+	return response?.errors?.[0]?.message ?? response?.message ?? null;
 }
 
+const SERVER_ERROR = 500;
 const UNPROCESSABLE = 422;
 
 /**
  * Whether the API could make nothing of what it was sent, where trying again is no use.
  *
- * Asked of the status: these refusals carry a bare message and no list of errors, so
- * `errorOf` finds nothing in them and the reader was told to try again.
+ * Asked of the status: the page has its own words for it, in the reader's language.
  */
 export const couldNotBeRead = (error: unknown): boolean =>
 	(error as { status?: number } | null)?.status === UNPROCESSABLE;

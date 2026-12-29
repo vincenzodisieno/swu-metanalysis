@@ -37,9 +37,9 @@
 		return map;
 	});
 
-	const rateOf = (cell: Cell) => {
+	const rateOf = (cell: Cell): number | null => {
 		if (figure === 'expected') return cell.expected;
-		return figure === 'match' ? cell.winPercentage : cell.gameWinPercentage;
+		return figure === 'match' ? cell.matchWinPercentage : cell.winPercentage;
 	};
 	/** The colour never argues with the figure in the cell: it is read off the same one. */
 	const styleOf = (cell: Cell) =>
@@ -48,7 +48,7 @@
 			: recordedHeatStyle(rateOf(cell), cell.matches);
 	const overallOf = (deck: Deck) => {
 		if (figure === 'expected') return deck.shrunkWinPercentage;
-		return figure === 'match' ? deck.winPercentage : deck.gameWinPercentage;
+		return figure === 'match' ? deck.matchWinPercentage : deck.winPercentage;
 	};
 
 	const record = (cell: { wins: number; losses: number; draws: number }) =>
@@ -59,8 +59,8 @@
 			player: player.label,
 			opponent: opponent.label,
 			record: record(cell),
-			raw: decimal(cell.winPercentage, 0),
-			games: decimal(cell.gameWinPercentage, 0),
+			games: percent(cell.winPercentage, 0),
+			matches: percent(cell.matchWinPercentage, 0),
 			expected: decimal(cell.expected, 0)
 		});
 

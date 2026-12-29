@@ -89,11 +89,11 @@
 					m.archetype_rank_detail({ total: fieldSize })
 				)}
 				{@render figure(
-					m.meta_share(),
-					percent(deck.metaPercentage),
+					m.meta_relevance(),
+					percent(deck.metaRelevance),
 					shareChange === null
 						? m.archetype_share_none()
-						: `${signed(shareChange)} ${m.archetype_since_last_week()}`
+						: m.archetype_since_last_week({ change: signed(shareChange) })
 				)}
 				{@render figure(
 					m.archetype_entries(),

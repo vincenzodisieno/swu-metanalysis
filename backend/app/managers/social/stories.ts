@@ -12,12 +12,13 @@ import {
 import { lostRoundOne } from '#managers/social/tales'
 import { sleepersOf } from '#managers/social/meta_posts'
 import {
-  byShare,
   cardPrice,
   count,
   dayOfMonth,
   daysAfter,
   deckName,
+  faceKey,
+  fieldShare,
   isWeekend,
   monthName,
   ordinal,
@@ -122,10 +123,12 @@ export default class Stories {
   /** The most lopsided meeting of a popular deck that has not been told yet. */
   private async duel(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
     const { era, filters } = await this.sources.scopeOn(day)
-    const popular = byShare(await this.sources.meta.getDeckScores(filters)).slice(0, POPULAR)
+    const scores = await this.sources.meta.getDeckScores(filters)
+    const popular = scores.slice(0, POPULAR)
     const art = await this.sources.leaderArt()
 
     for (const deck of popular) {
+      if (told.has(faceKey(deck.leader))) continue
       const met = await this.sources.toldMatchups(deck, filters)
       const best = met.find(
         (matchup) =>
@@ -139,7 +142,7 @@ export default class Stories {
         title: 'Who wins when they meet?',
         decks: [socialDeck(deck, art), socialDeck(best, art)],
         rates: [`${rate}%`, `${100 - rate}%`],
-        note: `${best.matches} matches in Premier, ${era}`,
+        note: `Games won over ${best.matches} matches in Premier, ${era}`,
       })
     }
     return null
@@ -211,7 +214,10 @@ export default class Stories {
   private async country(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
     const { era, filters } = await this.sources.scopeOn(day)
     const countries = await this.sources.decksByCountry(filters)
-    const choice = countries.find(({ country }) => !told.has(`country:${country}`))
+    const choice = countries.find(
+      ({ country, deck }) =>
+        !told.has(`country:${country}`) && !told.has(faceKey(deck.leader ?? ''))
+    )
     if (!choice) return null
 
     return storyOf('country', `country:${choice.country}`, {
@@ -246,7 +252,9 @@ export default class Stories {
   private async sleeper(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
     const { era, filters } = await this.sources.scopeOn(day)
     const scores = await this.sources.meta.getDeckScores(filters)
-    const deck = sleepersOf(scores).find(({ label }) => !told.has(`sleeper:${label}`))
+    const deck = sleepersOf(scores).find(
+      ({ label, leader }) => !told.has(`sleeper:${label}`) && !told.has(faceKey(leader))
+    )
     if (!deck) return null
 
     return storyOf('sleeper', `sleeper:${deck.label}`, {
@@ -255,7 +263,7 @@ export default class Stories {
       title: 'Few people play it',
       value: percent(deck.metaWinPercentage),
       text: `is what ${shortName(deck.leader)} ${deck.base} wins against the field`,
-      note: `${percent(deck.recentPercentage)} of the decks in Premier, ${era}`,
+      note: `${fieldShare(deck)} of the field in Premier, ${era}`,
     })
   }
 
@@ -385,6 +393,7 @@ const comebackKey = (champion: Finisher) => `comeback:${champion.entryId}`
 const unbeatenKey = (finisher: Finisher) => `unbeaten:${finisher.entryId}`
 
 const POPULAR = 12
-const LOPSIDED = 58
+/** In games: a deck that wins 55 of a hundred wins 58 matches of a hundred. */
+const LOPSIDED = 55
 const CARDS_TO_PICK_FROM = 25
 const WINS_WORTH_TELLING = 5

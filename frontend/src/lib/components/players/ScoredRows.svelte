@@ -3,9 +3,16 @@
 		key: string;
 		href: string | null;
 		detail: string;
-		percent: number;
+		/** Over games; null where none was won or lost. */
+		percent: number | null;
 		deck?: { leader: string; base: string; aspect: string | null };
 		player?: { name: string; src: string | null };
+	};
+
+	/** Coloured from about two matches won in three, or lost. */
+	export const rateTone = (percent: number | null) => {
+		if (percent === null) return '';
+		return percent >= 53.5 ? 'text-success' : percent <= 46.5 ? 'text-destructive' : '';
 	};
 </script>
 
@@ -28,9 +35,6 @@
 	let showAll = $state(false);
 	const ROWS = 6;
 	const shown = $derived(showAll ? (rows ?? []) : (rows ?? []).slice(0, ROWS));
-
-	const toneOf = (percent: number) =>
-		percent >= 55 ? 'text-success' : percent <= 45 ? 'text-destructive' : '';
 </script>
 
 {#if rows === null || rows.length > 0}
@@ -61,7 +65,9 @@
 									{row.detail}
 								</span>
 								<span
-									class="w-12 shrink-0 text-right font-semibold tabular-nums {toneOf(row.percent)}"
+									class="w-12 shrink-0 text-right font-semibold tabular-nums {rateTone(
+										row.percent
+									)}"
 								>
 									{percent(row.percent, 0)}
 								</span>

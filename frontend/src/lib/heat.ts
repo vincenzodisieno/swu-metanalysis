@@ -18,8 +18,10 @@ export function heatStyle(percentage: number): string {
 /**
  * A recorded rate as a tint: the colour says what the figure says, and how strong it is
  * says how many matches there are. 0-1 stays a pale red, 3-7 is a red to go and train for.
+ * Nothing where no game was decided.
  */
-export function recordedHeatStyle(percentage: number, matches: number): string {
+export function recordedHeatStyle(percentage: number | null, matches: number): string {
+	if (percentage === null) return '';
 	const trust = Math.min(matches / ENOUGH_MATCHES, 1);
 	return heatStyle(50 + (percentage - 50) * trust);
 }
@@ -36,7 +38,7 @@ export function volumeStyle(value: number, peak: number): string {
 	return `background-color: color-mix(in oklab, var(--color-primary) ${strength.toFixed(1)}%, transparent)`;
 }
 
-/** Points away from even at which the tint stops deepening. */
-const FULL_TINT_AT = 14;
+/** Points away from even at which the tint stops deepening: 59% of the games is close to two matches in three. */
+const FULL_TINT_AT = 9;
 /** Past this the figure printed on the tint stops being readable. */
 const MAX_TINT = 52;

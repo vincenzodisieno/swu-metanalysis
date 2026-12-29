@@ -7,6 +7,7 @@ import MetaManager, {
 } from '#managers/meta_manager'
 import { fieldSpecValidator } from '#validators/meta'
 import type { ListFilter } from '#constants/list_query'
+import { winPercentageOf } from '#constants/rates'
 
 /** How many decks the default field names one by one; the rest is one row. */
 export const FIELD_SIZE = 10
@@ -265,7 +266,7 @@ export default class FieldManager {
           wins,
           draws,
           losses: matches - wins - draws,
-          rawPercentage: pair && matches > 0 ? round2((pair.successes / matches) * 100) : null,
+          rawPercentage: pair ? winPercentageOf(pair.gameWins, pair.gameLosses) : null,
           expectedPercentage: round2(expected * 100),
           effect: round2(effect * 100),
         }

@@ -8,6 +8,7 @@ import { tournamentScope } from '#managers/sql_scope'
 import localeService from '#services/locale_service'
 import transactionService from '#services/transaction_service'
 import { aspectSql, baseArchetypeSql, leaderLabelSql } from '#constants/star_wars'
+import { recordSql } from '#constants/matches'
 import type { ListFilter } from '#constants/list_query'
 import {
   claimPlayerValidator,
@@ -63,7 +64,7 @@ export type FollowedDeck = Deck & {
   figures: {
     rank: number
     entries: number
-    metaPercentage: number
+    metaRelevance: number
     winPercentage: number
     metaWinPercentage: number
   } | null
@@ -201,11 +202,9 @@ export default class FollowingManager {
          left join cards lc on lc.id = e.leader_card_id
          left join cards bc on bc.id = e.base_card_id
          cross join lateral (
-           select count(*) filter (where m.winner = 'player')::int as wins,
-                  count(*) filter (where m.winner = 'opponent')::int as losses,
-                  count(*) filter (where m.winner = 'draw')::int as draws
+           select ${RECORD.wins} as wins, ${RECORD.losses} as losses, ${RECORD.draws} as draws
            from matches m
-           where m.entry_id = e.id and m.opponent_entry_id is not null
+           where m.entry_id = e.id
          ) record
          where e.player_id = any(:ids)${scope.sql}
        )
@@ -253,7 +252,7 @@ export default class FollowingManager {
         figures: score && {
           rank: at! + 1,
           entries: score.entries,
-          metaPercentage: score.metaPercentage,
+          metaRelevance: score.metaRelevance,
           winPercentage: score.winPercentage,
           metaWinPercentage: score.metaWinPercentage,
         },
@@ -267,3 +266,4 @@ export default class FollowingManager {
 const LEADER = leaderLabelSql('lc', 'e.leader_name')
 const BASE = baseArchetypeSql('bc', 'e.base_name')
 const ASPECT = aspectSql('bc', 'e.base_name')
+const RECORD = recordSql('m')

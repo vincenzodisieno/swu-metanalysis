@@ -60,6 +60,11 @@ Subito dopo arriva una mail con un link, e finché non lo apri l'account esiste 
 non entra: il link verifica che l'indirizzo sia davvero tuo. Aperto il link sei
 dentro, senza passare di nuovo dall'accesso.
 
+**Se un account ce l'avevi già**, la pagina risponde allo stesso modo, perché altrimenti
+chiunque potrebbe provare un indirizzo per sapere se è iscritto. Te lo dice la mail: il
+vecchio account è rimasto com'era, e un pulsante fa scegliere una password nuova se non
+ricordi la tua.
+
 Se la mail non si vede, prova la posta indesiderata. Se non c'è nemmeno lì, riprova
 ad accedere: quando la password è giusta ma l'indirizzo non è ancora confermato la
 pagina lo dice e offre *Mandamelo di nuovo*. Il link vale un giorno; scaduto, se ne
@@ -96,14 +101,33 @@ dell'aspetto: `Capital City` diventa `Vigilance`. Se è più rara, dà lei il no
 nome e, sotto, la base. I colori sono due: la **riga sotto il volto** è quella del
 **leader** (metà e metà per i pochi leader che ne hanno due), il **pallino** è quello
 della **base**. Dove il nome della base non ci sta, come nella mappa del meta o nel
-tabellone di un torneo, il pallino è nell'angolo del volto. Le barre della quota nella
-Panoramica e nella vista a barre della classifica, e le linee nel tempo, hanno il colore
-del leader.
+tabellone di un torneo, il pallino è nell'angolo del volto. Le barre della
+rilevanza nella Panoramica e nella vista a barre della classifica, e le linee nel tempo,
+hanno il colore del leader.
 
-**Match e partita.** Un *match* è uno scontro fra due giocatori. Una *partita* è un
-singolo gioco dentro quel match: un 2-1 sono tre partite. Dove non è specificato, le
-percentuali sono **sui match**, perché è quello che decide una classifica. Un
-pareggio vale mezza vittoria. I **bye** non contano in nessuna percentuale.
+**Match e game.** Un *match* è lo scontro intero fra due giocatori, di solito al meglio
+dei tre. Un *game* è una singola partita dentro quel match: un 2-1 sono tre game. Sono le
+parole di melee; il regolamento ufficiale in italiano li chiama *incontro* e *partita*. Il
+sito usa i due conti per due cose diverse:
+
+- le **percentuali** sono **sui game**, che dicono di più: un 2-0 e un 2-1 sono lo
+  stesso match vinto, ma non lo stesso scontro;
+- i **risultati** sono **in match**, scritti vittorie-sconfitte-pareggi, perché al torneo
+  sono i match a dare i punti: tre per una vittoria, uno per un pareggio.
+
+La percentuale sui match c'è lo stesso, dove serve: è una colonna in più nella classifica e
+fra i giocatori, e un numero da scegliere negli *Scontri* e in *Esplora i dati*.
+
+**Il pareggio** non alza e non abbassa nessuna percentuale, in tutto il sito. Un match
+finito 1-1 conta per quello che è successo, un game vinto e uno perso.
+
+Il **pareggio intenzionale**, quello che due giocatori decidono prima di cominciare, non
+conta niente: melee lo scrive come tre game pareggiati, ma nessuno si è seduto a giocare.
+Resta fuori dalle percentuali e anche dal **numero di match** scritto accanto, da cui
+dipende quanto fidarsi: se due mazzi sono stati abbinati otto volte e due volte i giocatori
+si sono accordati, leggi sei match. Resta invece nel risultato di un giocatore a un torneo,
+dove dà il suo punto. I **bye** seguono la stessa regola: contano nel risultato, non nelle
+statistiche.
 
 **Il campo.** Tutti i mazzi che potresti incontrare, ognuno con il suo peso. *Contro
 il campo* vuol dire contro quell'insieme, non contro un avversario preciso.
@@ -118,10 +142,10 @@ significato. La colonna che conta è l'ultima: **contro cosa si legge**.
 
 | Misura | Cosa dice | Contro cosa si legge |
 |---|---|---|
-| **Meta %** (o *Quota*) | La fetta di iscrizioni portata da quel mazzo in tutto il periodo scelto | Le quote degli altri mazzi. In un formato vario pochi punti sono già tanto |
-| **Vittorie %** | I match vinti contro gli avversari incontrati | Il 50%, che è la media del campo per costruzione. Quasi tutti i mazzi stanno in pochi punti intorno al 50%, quindi due o tre punti sopra sono un buon mazzo, non rumore |
+| **Rilevanza %** | Quali mazzi incontrerai adesso: la quota con più peso alle ultime settimane, moltiplicata per le vittorie | Le rilevanze degli altri mazzi, che sommano a cento. In un formato vario pochi punti sono già tanto |
+| **Vittorie %** | I game vinti contro gli avversari incontrati | Il 50%, che è la media del campo per costruzione. Quasi tutti i mazzi stanno in pochi punti intorno al 50%, quindi due o tre punti sopra sono un buon mazzo, non rumore |
 | **Vittorie sul meta %** (o *Contro il campo*) | Quanto vincerebbe contro tutto il campo, dando a ogni avversario il suo peso | La *Vittorie %* dello stesso mazzo: più alta vuol dire che batte proprio i mazzi che contano |
-| **Rilevanza %** | Quali mazzi incontrerai adesso: la quota con più peso alle ultime settimane, moltiplicata per le vittorie | La *Meta %* dello stesso mazzo: più alta vuol dire che sta crescendo, o che vince più della media |
+| **Meta %** (o *Quota*) | La fetta di iscrizioni portata da quel mazzo in tutto il periodo scelto | La *Rilevanza %* dello stesso mazzo: se è più bassa, il mazzo sta crescendo o vince più della media |
 | **Taglio** | Quante volte l'atteso il mazzo passa il primo taglio del torneo | 1×, cioè un mazzo qualsiasi negli stessi tornei. 2× è il doppio |
 | **Scarto** | Una differenza fra due letture, in punti e con il segno | Lo zero. Per le carte, gli scarti delle altre carte dello stesso mazzo |
 
@@ -189,8 +213,13 @@ buono che gioca mezza sala.
 intero, una della settimana prima la metà, una di due settimane prima un quarto. Serve
 perché i mazzi cambiano in fretta: uno portato da tutti all'uscita del set e poi
 abbandonato avrebbe ancora una *Meta %* alta, e ci si preparerebbe contro un avversario
-che non c'è più. La *Meta %* resta quella di tutto il periodo, quindi le due colonne
-possono dire cose diverse, ed è proprio quello che interessa.
+che non c'è più. La *Meta %* resta quella di tutto il periodo: in classifica è spenta
+all'inizio e si accende da *Colonne*, per chi vuole vedere le due una accanto all'altra.
+
+**La rilevanza è il numero che il sito usa ovunque** per dire quanto conta un mazzo: l'ordine
+degli elenchi, il peso degli avversari, la mappa, i confronti. La quota semplice resta solo
+dove la domanda è quanti l'hanno portato: una singola settimana, l'andamento nel tempo, la
+sala di un torneo.
 
 **La freccia** accanto alla rilevanza dice se il mazzo sta **crescendo** o **calando**:
 passandoci sopra si leggono le due quote. Compare solo quando la differenza è troppo
@@ -348,7 +377,7 @@ tabella.
 
 | Frase | Cosa dice |
 |---|---|
-| **Il più giocato** | Ogni quante partite lo incontri, e quanto vince contro il campo |
+| **Il più giocato** | Ogni quanti match lo incontri, e quanto vince contro il campo |
 | **Il più forte contro il campo** | Scelto sul caso peggiore del suo margine d'errore, non sulla percentuale più alta, che di solito è di chi ha giocato poco |
 | **Chi batte…** | L'avversario con la probabilità più alta contro il mazzo più giocato |
 | **Poco giocato, vince** | Un mazzo che portano in pochi e che è sopra il campo senza dubbio |
@@ -382,15 +411,16 @@ Una riga per mazzo, in ordine di rilevanza. Sopra la tabella ci sono i comandi:
   mazzi che hanno vinto abbastanza da entrarci.
 - **Cerca un mazzo** mostra solo i mazzi che corrispondono, e ognuno **tiene la sua
   posizione** in classifica.
-- **Colonne** sceglie cosa vedere: ci sono anche il *Record* per esteso e le *Partite %*,
-  spente all'inizio. La scelta resta per le visite successive.
+- **Colonne** sceglie cosa vedere: ci sono anche la *Meta %*, il *Record* in match e le
+  *Match %*, cioè le vittorie contate a match interi. La scelta resta per le visite
+  successive.
 - **Vista**: tabella, grafico a barre o la mappa, qui a pagina intera.
 
 Cliccando un'intestazione si ordina per quella colonna; da telefono c'è *Ordina per*, e
 la colonna scelta è quella che si vede.
 
 **Com'è fatto il campo**, sotto, raggruppa tutti i mazzi per **tipo di base** o per
-**leader con o senza Force** e mostra per ogni gruppo quota, vittorie e taglio. Serve a
+**leader con o senza Force** e mostra per ogni gruppo rilevanza, vittorie e taglio. Serve a
 vedere le abitudini che nessuna riga della classifica può mostrare, perché ogni
 archetipo da solo è pochi punti del campo.
 
@@ -413,16 +443,18 @@ uno schermo stretto fa perdere l'intestazione.
 
 **Numero** sceglie cosa c'è scritto nella casella:
 
-- **Match vinti**, quella di partenza, e **Partite vinte**: le percentuali così come sono
+- **Game vinti**, quella di partenza, e **Match vinti**: le percentuali così come sono
   registrate. Servono a capire contro chi perdi davvero, quindi cosa allenare.
-- **Attesa**: quanto ci si può aspettare di vincere. Parte dal rendimento generale del
-  mazzo e si sposta verso lo scontro diretto quanto i match giocati lo giustificano. Serve
+- **Attesa**: quanti game ci si può aspettare di vincere. Parte dal rendimento generale
+  del mazzo e si sposta verso lo scontro diretto quanto i game giocati lo giustificano. Serve
   a stimare un torneo intero, ma addolcisce gli scontri poco giocati: uno perso spesso
   in pochi match può sembrare quasi pari.
 
 Il **colore segue il numero che stai leggendo**: verde favorito, rosso sfavorito, e più è
 forte più lo scontro è netto. Con pochi match resta pallido, perché un 0-1 non dice ancora
-niente: il record sotto dice su quanti match si regge la percentuale. Il mirror è al 50%
+niente: il record sotto, in match, dice su quanto si regge la percentuale. Per questo le due
+possono non andare d'accordo: chi vince 2-1 e perde 0-2 ha un match per parte, ma due game
+su cinque. Il mirror è al 50%
 per costruzione, quindi non viene mostrato.
 
 Negli elenchi, dove c'è posto, la percentuale registrata è quella grande e l'attesa le sta
@@ -483,6 +515,8 @@ contro i leader più giocati?* e altre. Ognuna imposta righe, colonne e misura, 
 cambia quello che serve.
 
 - **Match minimi** nasconde le righe con troppo poco dietro.
+- **Vittorie %** è sui game, come nel resto del sito; **Match %** conta i match
+  interi.
 - Il pulsante accanto a ogni riga la **aggiunge ai filtri**: si scende nei dati un passo
   alla volta, da un leader alle sue basi, da una base ai suoi avversari.
 - **Con la carta…**, il giocatore e l'avversario sono filtri che ci sono solo qui.
@@ -502,7 +536,7 @@ scheda di un mazzo.
 # La scheda di un mazzo
 
 Si apre cliccando un mazzo ovunque compaia, e ha un indirizzo suo. In cima ci sono
-posizione, quota (con di quanto si è mossa nell'ultima settimana), iscrizioni, vittorie,
+posizione, rilevanza (con di quanto si è mossa la quota nell'ultima settimana), iscrizioni, vittorie,
 vittorie sul meta con il loro intervallo e taglio. I filtri valgono per tutta la scheda.
 
 ## Panoramica del mazzo
@@ -526,10 +560,10 @@ Due tabelle, mazzo principale e sideboard, divise per quanto sono diffuse le car
 | **Flessibili** | Sotto il 33%. Qui sta la scelta di chi costruisce |
 
 Per ogni carta: la **Diffusione**, cioè quante liste la giocano, le vittorie con **0, 1, 2
-e 3 copie**, e lo **Scarto** fra chi la gioca e chi no. Qui si contano le partite e non i
-match, perché una carta agisce dentro la singola partita.
+e 3 copie**, e lo **Scarto** fra chi la gioca e chi no. Qui si contano i game e non i
+match, perché una carta agisce dentro il singolo game.
 
-**Le colonne delle copie dicono quante giocarne.** Ognuna ha la percentuale di partite vinte
+**Le colonne delle copie dicono quante giocarne.** Ognuna ha la percentuale di game vinti
 dalle liste con quel numero di copie e, sotto, quante liste sono. Si leggono contro il
 rendimento del mazzo, scritto sopra la tabella: verde vuol dire che quelle liste vincono
 più del solito, rosso meno, grigio che sono troppo poche per dirlo. Se con due copie si
@@ -551,7 +585,7 @@ Due scelte sopra le tabelle ricalcolano tutto:
 
 - **Fra**: tutte le liste, solo le Top 8, solo i vincitori. È il modo più diretto per
   vedere cosa distingue una lista che vince da una che partecipa.
-- **Solo contro**: le stesse carte, contando solo le partite contro un avversario. Una
+- **Solo contro**: le stesse carte, contando solo i game contro un avversario. Una
   carta che sul campo intero sembra peso morto è spesso il motivo per cui il mazzo batte
   un avversario preciso. Sono pochi match, e la pagina lo dice.
 
@@ -570,7 +604,7 @@ intero, non per un avversario. Si costruisce in tre passi:
 1. **i pilastri**, cioè le carte che almeno l'80% delle liste gioca;
 2. **le scelte per il rendimento**: i posti che restano vanno alle carte con cui le liste
    hanno vinto di più rispetto a quelle che non le giocano, tolta l'incertezza del
-   campione. Una carta al 55% su cento partite passa davanti a una al 60% su due;
+   campione. Una carta al 55% su cento game passa davanti a una al 60% su due;
 3. se avanzano posti, le più giocate fra quelle rimaste.
 
 Le copie sono il numero che ha reso di più. Il main ha 50 carte, o quante ne chiede la
@@ -586,7 +620,7 @@ già**: le copie che possiedi su quelle che servono, quelle che mancano, quanto 
 
 ## Scontri del mazzo
 
-Tutti gli avversari con quota, record, percentuale registrata e attesa, come nella pagina
+Tutti gli avversari con rilevanza, record in match, percentuale registrata e attesa, come nella pagina
 *Scontri*. Per le carte
 che rendono di più contro uno di loro c'è *Solo contro*, nella vista *Carte*.
 
@@ -606,7 +640,7 @@ pubblicati, o rifiutati da melee.
 
 *Contro la gente che mi aspetto, cosa rende, e come se la cava il mio mazzo?*
 
-**Chi ti aspetti** è il campo. Parte dal meta dell'ambito: i primi dieci mazzi uno per
+**Chi ti aspetti** è il campo. Parte dalla rilevanza nell'ambito: i primi dieci mazzi uno per
 uno e tutti gli altri insieme. Ogni quota si cambia a mano — se nel tuo negozio un quinto
 della sala gioca Lando, scrivi 20 — si tolgono i mazzi che non ti aspetti e si aggiungono
 quelli che conosci. Il resto si adatta da solo.
@@ -629,25 +663,26 @@ uno o due mazzi. I mazzi con pochi match sono nascosti e si mostrano con un tocc
 **Il tuo mazzo** mostra la stessa cosa per uno solo: quanto dovrebbe vincere, contro
 quali avversari **guadagna** e contro quali **perde** punti (*Effetto*), e cosa vuol dire
 in una giornata di torneo: scegli quanti turni si giocano e leggi quante volte quel mazzo
-finisce con un certo record o meglio. È una stima semplice, che dà a ogni turno la stessa
-probabilità. *Carte contro* apre le carte che rendono di più in quel matchup.
+finisce con un certo record o meglio. Un turno è al meglio di tre, quindi chi vince il 55%
+dei game vince un po' più del 55% dei turni. È una stima semplice, che dà a ogni turno
+la stessa probabilità. *Carte contro* apre le carte che rendono di più in quel matchup.
 
-**Allenamenti** legge le tue partite su Karabast. Dalla pagina del tuo mazzo su Karabast
+**Allenamenti** legge i tuoi game su Karabast. Dalla pagina del tuo mazzo su Karabast
 scarichi il CSV degli avversari e lo carichi qui; il file resta nella pagina e **non viene
 salvato**.
 
 - **Margine** è la differenza fra le tue vittorie e quelle di un mazzo medio contro gli
   stessi avversari. Si legge contro lo zero, non contro il 50%: se tutto l'intervallo sta
-  sopra lo zero il mazzo funziona nelle tue mani, se lo comprende le partite sono ancora
-  troppo poche.
+  sopra lo zero il mazzo funziona nelle tue mani, se lo comprende i game sono ancora
+  troppo pochi.
 - **Da provare** sono i mazzi del campo che hai incontrato meno della metà delle volte che
   la loro quota farebbe aspettare.
-- **Da allenare** segna gli avversari contro cui sei indietro di almeno una partita
-  intera.
+- **Da allenare** segna gli avversari contro cui sei indietro di almeno un game
+  intero.
 
 Su Karabast si incontra chi è online, non i giocatori di un Planetary Qualifier: il
 margine misura te con quel mazzo, non se un altro mazzo sarebbe meglio. Tutto quello che
-scegli in questa pagina, tranne le partite di Karabast, sta nell'indirizzo: una
+scegli in questa pagina, tranne i game di Karabast, sta nell'indirizzo: una
 preparazione si manda a un compagno di squadra.
 
 ## Controlla una lista
@@ -711,9 +746,9 @@ Due ambiti uno accanto all'altro: prima e dopo un ban, un set contro il successi
 contro le Top 8, l'Italia contro il mondo. I confronti più utili sono **già pronti** in
 cima; altrimenti ogni lato ha la sua barra dei filtri.
 
-Per ogni mazzo ci sono la quota da una parte e dall'altra e lo **Scarto** in punti. *Ordina
-per* passa allo scarto di vittorie. Un trattino vuol dire che lì quel mazzo non l'ha
-portato nessuno: vale zero di quota, ma non ha una percentuale di vittorie, perché non
+Per ogni mazzo ci sono la rilevanza da una parte e dall'altra e lo **Scarto** in punti.
+*Ordina per* passa allo scarto di vittorie. Un trattino vuol dire che lì quel mazzo non l'ha
+portato nessuno: vale zero di rilevanza, ma non ha una percentuale di vittorie, perché non
 giocare non è perdere.
 
 ## Dove si gioca
@@ -726,7 +761,7 @@ quel paese con il resto del mondo e si prepara un torneo lì.
 **La pagina di un organizzatore** si apre dal nome accanto al luogo, e in cima ha la
 **classifica della stagione**: chi ha raccolto più punti nei suoi tornei del set in corso,
 tre per ogni match vinto e uno per ogni pareggio. Un turno di riposo dà i punti di una
-vittoria, come al torneo, ma resta fuori dal record, che conta solo le partite giocate. I
+vittoria, come al torneo, ma resta fuori dal record, che conta solo chi si è incontrato. I
 punti premiano chi gioca spesso, non solo chi vince: accanto ci sono i tornei e il miglior
 piazzamento, per distinguere le due cose. Si può scegliere un set passato o *Da sempre*, e
 l'indirizzo della pagina si può mandare al gruppo del negozio.
@@ -752,8 +787,8 @@ La pagina di un torneo ha cinque viste, ognuna con il suo indirizzo:
 | Vista | Cosa mostra |
 |---|---|
 | **Classifica** | Tutti i giocatori con mazzo, record e lista |
-| **Meta** | Com'era fatta la sala, e in cosa era diversa dal resto del formato |
-| **Carte** | Le più giocate, e quelle viste qui più che altrove |
+| **Meta** | Com'era fatta la sala, e in cosa era diversa da quello che si giocava in quelle settimane |
+| **Carte** | Le più giocate, e quelle viste qui più che altrove nelle stesse settimane |
 | **Tabellone** | Il taglio finale, dai primi incroci alla finale. Solo dove c'è stato |
 | **Turni** | Tutti gli accoppiamenti, turno per turno, con una casella per trovare un giocatore |
 
@@ -771,8 +806,18 @@ giocano: finché resta aperto un round, al posto del vincitore c'è *In corso* e
 classifica è provvisoria. I match già giocati contano subito nelle vittorie; i piazzamenti
 no, finché l'evento non è finito.
 
-Le vittorie di una sala sola sono **il record vero, non corretto**: su cinque o otto turni
-si leggono come un risultato, non come il valore del mazzo.
+**La sala si confronta con il suo momento**, non con i filtri che stavi usando altrove: gli
+altri tornei dello stesso set e formato, fino alla domenica di quel fine settimana, con più
+peso alle settimane più vicine. Così un torneo di settembre dice la stessa cosa oggi e fra
+un anno. *Più portati del previsto* e *Meno portati del previsto* elencano solo i mazzi che
+**il caso non spiega**: in una sala da dodici, un mazzo che ha l'8% del campo ci sarà una
+volta, nessuna o due, e nessuna delle tre dice qualcosa. Per questo nei tornei piccoli
+spesso non c'è niente da segnalare, e la pagina lo scrive. Nella tabella sotto, lo *Scarto
+dal campo* è colorato solo per quegli stessi mazzi.
+
+Le vittorie di una sala sola sono **quelle vere, non corrette**: la percentuale è sui
+game, con il record in match sotto. Su cinque o otto turni si leggono come un risultato,
+non come il valore del mazzo.
 
 ## Decklist
 
@@ -818,14 +863,15 @@ diventa la classifica nazionale.
 | Colonna | Come si legge |
 |---|---|
 | **Ultimo mazzo** | Quello che gioca adesso, non quello che ha giocato più spesso |
-| **Match vinti %** | Avvicinata alla media di tutti quando i match sono pochi, così tre vittorie su tre non guidano la classifica. Il 50% è il giocatore medio |
+| **Vittorie %** | I game vinti, avvicinati alla media di tutti quando sono pochi, così chi ha giocato un torneo solo non guida la classifica. Il 50% è il giocatore medio. I pareggi non la spostano |
 | **Top 8** e titoli | Solo negli eventi da 16 giocatori in su |
 | **Taglio** | Quante volte l'atteso ha passato il primo taglio: 1× è quello che farebbe chiunque negli stessi tornei |
 | **Eventi in positivo** | In quanti tornei ha vinto più match di quanti ne ha persi. Distingue chi arriva in fondo quasi sempre da chi ha vinto un torneo solo |
 
 Un trattino non è uno zero: vuol dire che non c'è niente dietro quel numero.
 
-La scheda di un giocatore ha i totali della carriera, l'**andamento** mese per mese, tutti
+La scheda di un giocatore ha i totali della carriera, con il **record in match** e la
+percentuale sui game, l'**andamento** mese per mese, tutti
 i **tornei** con piazzamento sul numero di iscritti, **cosa gioca** e come va con ogni
 mazzo, i risultati **per set**, i **matchup personali** (da tre match in su) e gli
 **avversari più frequenti**. I filtri in cima restringono tutto a un formato, un set o un
@@ -848,7 +894,7 @@ si ricaverebbero. Quello che non c'è è perché quell'anno non c'è stato, non 
 | Voce | Come si legge |
 |---|---|
 | **Tornei vinti e top 8** | Solo eventi finiti da 16 giocatori in su, come nel resto del sito |
-| **Vittorie di fila** | Match vinti uno dopo l'altro, anche da un torneo al successivo. Un pareggio interrompe la serie, un bye non conta |
+| **Vittorie di fila** | Match vinti uno dopo l'altro, anche da un torneo al successivo. Un pareggio giocato interrompe la serie; un bye e un pareggio intenzionale non contano |
 | **Miglior risultato** | Non il numero più basso, ma quello che ha lasciato dietro più gente in rapporto agli iscritti: quinto su novecento viene prima di primo su otto. Compare solo se è nella metà alta |
 | **Mazzo più giocato** | Quello portato in più tornei; a parità, quello con più match vinti |
 | **Più match vinti del …%** | Sul totale di chi ha fatto almeno un torneo quell'anno |
@@ -933,7 +979,7 @@ aggiungerlo, quando è attivo, è in fondo a ogni pagina.
 
 | Comando | Cosa risponde |
 |---|---|
-| `/meta` | I mazzi più giocati del set in corso, con quota e vittorie |
+| `/meta` | I mazzi più rilevanti del set in corso, con le vittorie |
 | `/mazzo` | Come va un mazzo, con gli scontri migliori e peggiori |
 | `/matchup` | Com'è andata tra due mazzi |
 
@@ -1157,13 +1203,19 @@ il catalogo carica prima quelle che mancano e poi si ferma sulla prima Prestige.
 Dalla carta, accanto alla versione che vuoi prestare: *Presta*. Quante copie, a
 chi e, se vuoi, **entro quando** devono tornare. A chi, in due modi.
 
-**A un iscritto**, scelto per nome da un elenco: è l'unico modo perché la carta
-compaia anche a lui. La vede aprendo quella stessa carta, sotto *Ti hanno
-prestato*, e nel catalogo fra le *Ricevute*.
+**Con l'email**, scritta per intero. Se quella persona ha un account qui con lo stesso
+indirizzo, la carta compare anche a lei: la vede aprendo quella stessa carta, sotto *Ti
+hanno prestato*, e nel catalogo fra le *Ricevute*. Il sito **non ti dice se ce l'ha**:
+risponde sempre allo stesso modo, altrimenti chiunque potrebbe provare gli indirizzi degli
+altri per sapere chi è iscritto. Per lo stesso motivo non c'è un elenco di iscritti da cui
+scegliere.
 
-**A qualcun altro**, scrivendo un nome: non tutti vogliono un account, e
-rifiutare di registrare un prestito perché la persona non si iscrive rende
-sbagliato il registro, non iscritta la persona. Quel nome serve solo a te.
+**Con un nome**, per chi non vuole un account o non vuole darti l'email: rifiutare di
+registrare un prestito perché la persona non si iscrive renderebbe sbagliato il registro.
+Quel nome lo vedi solo tu.
+
+**A chi hai già prestato** compare sotto la casella mentre scrivi, con quello che avevi
+scritto l'altra volta. Chi avevi scelto dal vecchio elenco è lì con il nome che aveva.
 
 Le copie prestate restano contate fra quelle che possiedi ma non fra quelle
 disponibili, e non puoi cancellare una riga né scendere sotto il numero che hai
@@ -1197,7 +1249,12 @@ scriverci «1» cancellerebbe il fatto che ne erano uscite tre.
 
 **Solo chi ha prestato può segnare la restituzione**, perché il registro dice
 dove sono le sue carte e solo lui sa che sono tornate. Chi ha ricevuto vede le
-stesse righe senza pulsanti.
+stesse righe e può solo dire *Non è un mio prestito*: il prestito sparisce dalla sua
+pagina e non torna, mentre chi l'ha segnato non viene avvisato e lo vede ancora fra i
+suoi. Serve perché un indirizzo lo può scrivere chiunque, anche sbagliando.
+
+Chi non ha mai scritto un nome nel suo account compare come *Un iscritto*: la sua email
+non è un nome e il sito non la mostra a nessuno, nemmeno in parte.
 
 ## Lista dei desideri
 
@@ -1478,7 +1535,7 @@ dove l'avevi lasciato.
 |---|---|
 | **Diffusione** | Quanti mazzi del campo la giocano nel mazzo principale |
 | **Copie per mazzo** | La media fra chi la gioca, e quanti ne giocano il massimo. Una carta cardine si gioca quasi sempre al massimo |
-| **Vittorie con** e **senza** | Le partite vinte dai mazzi che la giocano, e da quelli degli **stessi archetipi** che non la giocano |
+| **Vittorie con** e **senza** | I game vinti dai mazzi che la giocano, e da quelli degli **stessi archetipi** che non la giocano |
 | **Passa il taglio** | Quante volte l'atteso, come nella classifica |
 
 Sotto c'è la diffusione **settimana per settimana**, che dice se la carta sta entrando o
@@ -1772,14 +1829,21 @@ che si legge volentieri in qualunque momento.
 | Giorno | A pranzo | Il pomeriggio | La sera |
 |---|---|---|---|
 | Lunedì | La top 8 del torneo più grande del weekend, con le liste dei primi quattro | Quanto costa una top 8: la lista più economica del weekend e le più care | Il weekend intero: quanti tornei ha vinto ogni leader, poi tutti i vincitori |
-| Martedì | Chi sale e chi scende rispetto al weekend prima | Le carte che nessuno si aspettava nelle liste migliori del weekend, e chi le ha giocate | Le liste vincenti carta per carta, e le carte che hanno in comune |
-| Mercoledì | Una settimana sì e una no, come ha vinto qualcuno, turno per turno. Altrimenti le carte che fanno vincere uno dei mazzi più giocati | Il mazzo che è cambiato di più da quando è uscito il set, weekend dopo weekend | Le top 8 raggiunte con leader che non gioca quasi nessuno, con le liste |
-| Giovedì | Il mazzo che ogni paese gioca più degli altri paesi e, la settimana dopo, il meta del set in corso | Le carte che tutti tengono in sideboard, oppure i vincitori in Eternal | Uno dei mazzi più giocati contro gli altri: chi lo batte e chi batte |
-| Venerdì | Dove si gioca nel weekend | Un leader e tutte le sue basi: quale si gioca e quale vince | Un mazzo che giocano in pochi e che vince, con la sua lista migliore |
+| Martedì | Le carte che nessuno si aspettava nelle liste migliori del weekend, e chi le ha giocate | Chi sale e chi scende rispetto al weekend prima | Le liste vincenti carta per carta, e le carte che hanno in comune |
+| Mercoledì | Una settimana sì e una no, come ha vinto qualcuno, turno per turno. Altrimenti le carte che fanno vincere uno dei mazzi più giocati | Le carte che tutti tengono in sideboard | Le top 8 raggiunte con leader che non gioca quasi nessuno, con le liste |
+| Giovedì | Uno dei mazzi più giocati contro gli altri: chi lo batte e chi batte | Il mazzo che è cambiato di più da quando è uscito il set, weekend dopo weekend | Le carte che fanno vincere uno dei mazzi più giocati |
+| Venerdì | Dove si gioca nel weekend | Il mazzo che ogni paese gioca più degli altri paesi. Altrimenti un leader e tutte le sue basi: quale si gioca e quale vince | Un mazzo che giocano in pochi e che vince, con la sua lista migliore |
 | Sabato | Con che risultato si entra in top 8, oppure quanto costa perdere il primo turno | Chi ha vinto più tornei negli ultimi dodici mesi | Chi ha vinto quel giorno, più chi ha vinto nel resto della settimana |
 | Domenica | Un mazzo da indovinare da sei carte | Lato chiaro contro lato oscuro, oppure com'era il meta un anno fa | Le carte più giocate disegnate dallo stesso illustratore |
 
 I vincitori della domenica escono il lunedì, che racconta il weekend intero.
+
+**Due post vicini non si somigliano.** Sulla pagina stanno uno accanto all'altro, quindi prima di
+scriverne uno il sito guarda quelli intorno: non mette in copertina un leader che c'era già nei due
+giorni prima o dopo, non ripete lo stesso tipo di post per quattro giorni e non fa due copertine di
+fila disegnate allo stesso modo. Se l'argomento di quell'ora somiglierebbe a un vicino, passa al
+successivo. Le notizie fanno eccezione: chi ha vinto si dice comunque, anche se ha la faccia di ieri.
+Anche i titoli e le frasi cambiano a turno.
 
 **Quello che cambia piano non si ripete.** Con che risultato si entra in top 8, il primo turno
 perso, lato chiaro contro lato oscuro, chi ha vinto di più, le sideboard, l'Eternal e il meta di un
@@ -1824,8 +1888,8 @@ posto esce un'altra curiosità.
 **Lato chiaro e lato oscuro** sono i leader Heroism e i leader Villainy. Il titolo dice che uno dei
 due sta vincendo solo se la differenza fra gli scontri diretti è troppo grande per essere fortuna.
 
-**Le quote dei mazzi** nei post sono quelle recenti, dove le ultime settimane contano di più, come
-nella *Rilevanza* della classifica.
+**Il numero accanto a un mazzo** nei post è la *Rilevanza* della classifica, e le percentuali di
+vittorie sono sui game, come nel resto del sito.
 
 **Il mazzo di un paese** non è il più giocato, che sarebbe lo stesso quasi dappertutto: è quello
 che lì si gioca più che negli altri paesi messi insieme. Accanto alla sua quota c'è quella che ha
@@ -1838,7 +1902,7 @@ resta fuori.
   se è pubblicata. Esce al primo giro dopo che il torneo è finito. Chi ha vinto con un mazzo che
   nessuno conosce non ne ha una.
 - **Le curiosità**: uno scontro fra due mazzi, una carta, un prezzo, chi ha vinto senza perdere
-  una partita, un leader che non gioca nessuno arrivato in top 8, l'unico che ha battuto un campione,
+  un game, un leader che non gioca nessuno arrivato in top 8, l'unico che ha battuto un campione,
   chi ha perso il primo turno e ha vinto il torneo, la carta di una lista vincente che le altre dello
   stesso mazzo non hanno, il mazzo che un paese gioca più degli altri, chi vinceva un anno fa, un
   mazzo poco giocato che vince, quante probabilità dà un risultato, la top 8 più economica del
@@ -1958,7 +2022,9 @@ un mazzo entra comunque nella tabella. I numeri smussati e il grigio servono
 proprio a impedirgli di sembrare più di quello che è.
 
 **Le percentuali non tornano con quelle di un altro sito.** Controlla tre cose,
-nell'ordine: il set, il formato, e se stai leggendo match o partite.
+nell'ordine: il set, il formato, e se l'altro sito conta i match. Qui le percentuali sono
+sui game, e i pareggi non le spostano: chi conta i match, o dà mezza vittoria a ogni
+pareggio, trova numeri un po' diversi dagli stessi tornei.
 
 **Il prezzo di una carta non è quello che paghi tu.** Guarda prima di tutto da quale
 mercato viene: è scritto accanto, e si cambia da lì. Resta comunque una media delle
@@ -1969,7 +2035,7 @@ riprova ad accedere: se la password è giusta la pagina offre di rimandare il
 link. Il tasto risponde allo stesso modo qualunque indirizzo tu abbia scritto —
 non è un modo per scoprire chi ha un account qui — quindi se dopo il secondo
 tentativo non arriva nulla, controlla di aver scritto bene l'indirizzo
-registrandoti di nuovo.
+registrandoti di nuovo. La pagina mostra l'indirizzo a cui ha scritto.
 
 **Il link dell'invito non funziona più.** Vale tre giorni e si consuma al primo
 uso; se ne è stato mandato un altro nel frattempo, il primo è già stato

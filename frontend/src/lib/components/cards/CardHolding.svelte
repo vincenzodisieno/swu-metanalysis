@@ -1,13 +1,20 @@
 <script lang="ts">
 	import HandCoins from '@lucide/svelte/icons/hand-coins';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import X from '@lucide/svelte/icons/x';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { api } from '$lib/services/client';
 	import { m } from '$lib/paraglide/messages';
 	import Button from '$lib/components/common/Button.svelte';
 	import Input from '$lib/components/common/Input.svelte';
-	import Autocomplete from '$lib/components/common/Autocomplete.svelte';
-	import { errorOf, people, LOCALE_LABELS, type PersonOption } from '$lib/collection.svelte';
+	import Segmented from '$lib/components/common/Segmented.svelte';
+	import {
+		errorOf,
+		loanName,
+		loanPeople,
+		LOCALE_LABELS,
+		type Counterpart
+	} from '$lib/collection.svelte';
 	import { ownedClass } from '$lib/owned.svelte';
 	import { authState } from '$lib/auth.svelte';
 	import { toastState } from '$lib/toast.svelte';
@@ -26,9 +33,12 @@
 	let busy = $state(false);
 
 	let lending = $state<Row | null>(null);
-	let toMember = $state(true);
-	let member = $state<PersonOption[]>([]);
-	let outsider = $state('');
+	/** An address reaches whoever has an account under it; a name is a note to oneself. */
+	let byAddress = $state(true);
+	let written = $state('');
+	/** Somebody lent to before, taken from the suggestions instead of written again. */
+	let known = $state<Counterpart | null>(null);
+	let lentBefore = $state<Counterpart[]>([]);
 	let howMany = $state(1);
 	let dueOn = $state('');
 	let lendError = $state<string | null>(null);
@@ -70,6 +80,31 @@
 		await load();
 	}
 
+	function openLending(row: Row) {
+		lending = row;
+		written = '';
+		known = null;
+		howMany = 1;
+		dueOn = '';
+		lendError = null;
+		void loanPeople().then((people) => {
+			lentBefore = people.filter((person) => person.direction === 'out' && person.name !== null);
+		});
+	}
+
+	const SUGGESTED = 5;
+	const suggestions = $derived.by(() => {
+		const typed = written.trim().toLowerCase();
+		return lentBefore
+			.filter((person) => person.name?.toLowerCase().includes(typed))
+			.slice(0, SUGGESTED);
+	});
+
+	function borrower() {
+		if (known) return { sameAsLoan: known.lastLoanId };
+		return byAddress ? { borrowerEmail: written.trim() } : { borrowerName: written.trim() };
+	}
+
 	async function lend() {
 		if (!lending) return;
 		lendError = null;
@@ -78,7 +113,7 @@
 			.request('loans.loans.store', {
 				body: {
 					collectionItemId: lending.itemId,
-					...(toMember ? { borrowerId: member[0]?.id } : { borrowerName: outsider.trim() }),
+					...borrower(),
 					quantity: howMany,
 					dueOn: dueOn || null
 				}
@@ -92,10 +127,6 @@
 		}
 
 		lending = null;
-		member = [];
-		outsider = '';
-		howMany = 1;
-		dueOn = '';
 		await load();
 	}
 </script>
@@ -143,11 +174,7 @@
 								variant="outline"
 								size="sm"
 								disabled={busy}
-								onclick={() => {
-									lending = row;
-									howMany = 1;
-									lendError = null;
-								}}
+								onclick={() => openLending(row)}
 							>
 								{#snippet leadingIcon()}
 									<HandCoins class="size-4" aria-hidden="true" />
@@ -161,7 +188,7 @@
 								{#each row.loans as loan (loan.id)}
 									<li class="flex items-center justify-between gap-2 py-0.5">
 										<span class="inline-flex flex-wrap items-center gap-x-2">
-											{m.holding_lent_to({ count: loan.quantity, name: loan.borrower })}
+											{m.holding_lent_to({ count: loan.quantity, name: loanName(loan.borrower) })}
 											{#if loan.overdue}
 												<span class="inline-flex items-center gap-1 font-medium text-warning">
 													<TriangleAlert class="size-3.5" aria-hidden="true" />
@@ -197,7 +224,7 @@
 					{#each holding.borrowed as loan (loan.id)}
 						<li class="flex flex-wrap items-center gap-x-2">
 							<span class="text-foreground">
-								{m.holding_borrowed_from({ count: loan.quantity, name: loan.lender })}
+								{m.holding_borrowed_from({ count: loan.quantity, name: loanName(loan.lender) })}
 							</span>
 							<span>{loan.variantType} · {loan.set} {loan.number}</span>
 							{#if loan.overdue}
@@ -229,43 +256,58 @@
 				{lending.variantType} · {m.collection_all_available({ quantity: lending.available })}
 			</p>
 
-			<div class="flex gap-2">
-				<Button
-					variant={toMember ? 'primary' : 'outline'}
-					size="sm"
-					onclick={() => (toMember = true)}
-				>
-					{m.collection_lend_member()}
-				</Button>
-				<Button
-					variant={toMember ? 'outline' : 'primary'}
-					size="sm"
-					onclick={() => (toMember = false)}
-				>
-					{m.collection_lend_outsider()}
-				</Button>
-			</div>
-
-			{#if toMember}
-				<Autocomplete
-					label={m.collection_lend_who()}
-					single
-					hint={m.collection_lend_member_hint()}
-					bind:selected={member}
-					fetcher={async (search) => {
-						const rows = await people();
-						const needle = search.trim().toLowerCase();
-						return rows.filter((row) => row.name.toLowerCase().includes(needle));
-					}}
-					getId={(row: PersonOption) => row.id}
-					getLabel={(row: PersonOption) => row.name}
-				/>
+			{#if known}
+				<div class="flex flex-col gap-1">
+					<span class="text-sm font-medium">{m.collection_lend_who()}</span>
+					<span
+						class="flex items-center gap-2 rounded-md border border-input bg-background py-1 pr-1 pl-3 text-sm"
+					>
+						<span class="min-w-0 flex-1 truncate">{known.name}</span>
+						<button
+							type="button"
+							class="flex size-8 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+							aria-label={m.collection_lend_change()}
+							onclick={() => (known = null)}
+						>
+							<X class="size-4" aria-hidden="true" />
+						</button>
+					</span>
+				</div>
 			{:else}
+				<Segmented
+					label={m.collection_lend_who()}
+					segments={[
+						{ id: 'address', label: m.collection_lend_by_address() },
+						{ id: 'name', label: m.collection_lend_by_name() }
+					]}
+					value={byAddress ? 'address' : 'name'}
+					onchange={(id) => (byAddress = id === 'address')}
+				/>
 				<Input
 					label={m.collection_lend_who()}
-					hint={m.collection_lend_outsider_hint()}
-					bind:value={outsider}
+					hint={byAddress ? m.collection_lend_address_hint() : m.collection_lend_name_hint()}
+					type={byAddress ? 'email' : 'text'}
+					autocomplete="off"
+					bind:value={written}
 				/>
+				{#if suggestions.length > 0}
+					<div class="flex flex-col gap-1">
+						<span class="text-xs text-muted-foreground">{m.collection_lend_before()}</span>
+						<ul class="flex flex-wrap gap-1.5">
+							{#each suggestions as person (person.lastLoanId)}
+								<li class="max-w-full">
+									<button
+										type="button"
+										class="max-w-full truncate rounded-md border border-border px-2.5 py-1.5 text-sm hover:bg-accent"
+										onclick={() => (known = person)}
+									>
+										{person.name}
+									</button>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
 			{/if}
 
 			<Input
@@ -284,10 +326,7 @@
 
 			<div class="flex justify-end gap-2">
 				<Button variant="outline" onclick={() => (lending = null)}>{m.common_cancel()}</Button>
-				<Button
-					onclick={lend}
-					disabled={busy || (toMember ? member.length === 0 : outsider.trim() === '')}
-				>
+				<Button onclick={lend} disabled={busy || (known === null && written.trim() === '')}>
 					{m.collection_lend_submit()}
 				</Button>
 			</div>

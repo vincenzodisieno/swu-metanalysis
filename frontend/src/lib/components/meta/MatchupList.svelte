@@ -40,7 +40,7 @@
 	const ordered = $derived.by(() => {
 		const rows = [...matchups];
 		if (order !== 'field') return rows.sort(byRecordedRate(order));
-		return rows.sort((a, b) => b.share - a.share || b.matches - a.matches);
+		return rows.sort((a, b) => b.relevance - a.relevance || b.matches - a.matches);
 	});
 	const shown = $derived(limit === undefined || open ? ordered : ordered.slice(0, limit));
 </script>
@@ -63,9 +63,9 @@
 			class="flex h-9 items-center gap-3 border-b border-border bg-muted px-3 text-[0.8125rem] text-muted-foreground"
 		>
 			<span class="flex-1">{m.matchups_opponent()}</span>
-			<span class="w-14 text-right">{m.meta_share()}</span>
+			<span class="w-14 text-right">{m.meta_relevance_short()}</span>
 			<span class="hidden w-28 text-right sm:block">{m.matchups_played()}</span>
-			<span class="w-18 text-center">{m.matchups_figure_match()}</span>
+			<span class="w-18 text-center">{m.matchups_figure_game()}</span>
 		</div>
 		<ul class="divide-y divide-border/60">
 			{#each shown as row (row.label)}
@@ -79,7 +79,7 @@
 						<DeckName leader={row.leader} base={row.base} aspect={row.aspect} subtitle={false} />
 					</svelte:element>
 					<span class="flex w-14 shrink-0 flex-col items-end justify-center tabular-nums">
-						{percent(row.share)}
+						{percent(row.relevance)}
 						<span class="text-xs text-muted-foreground sm:hidden">
 							{row.wins}-{row.losses}{row.draws > 0 ? `-${row.draws}` : ''}
 						</span>

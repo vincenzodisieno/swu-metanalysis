@@ -12,6 +12,8 @@ import { DEFAULT_VARIANT, type PriceSource } from '#constants/prices'
 import { entryScope, mergeScopes, tournamentScope, type SqlScope } from '#managers/sql_scope'
 import { weekendOf, weekStartSql } from '#constants/weeks'
 import type { ListFilter } from '#constants/list_query'
+import { playedSql } from '#constants/matches'
+import { evidenceOf, winPercentageOf, winRate } from '#constants/rates'
 import {
   type Band,
   CUT_GROUPS,
@@ -126,27 +128,30 @@ export type DeckCardsReport = {
   cards: DeckCardStats[]
 }
 
-export type GameRecord = {
+/** What a deck did: in matches, as a result is told, and in games, as a rate is read. */
+export type PlayRecord = {
+  matches: number
+  wins: number
+  losses: number
+  draws: number
+  /** Won and lost, the ones the rate is over. */
   games: number
   gameWins: number
   gameLosses: number
-  gameDraws: number
-  gameWinPercentage: number
+  /** Over games; see #constants/rates. Null where every one of them was drawn. */
+  winPercentage: number | null
+  /** The same over matches. */
+  matchWinPercentage: number | null
 }
 
-export type MatchupArchetype = GameRecord & {
+export type MatchupArchetype = PlayRecord & {
   leader: string
   base: string
   aspect: string
   /** The row's name, whichever of the two above the axis filled in. */
   label: string
-  matches: number
-  wins: number
-  losses: number
-  draws: number
-  winPercentage: number
-  /** The deck's slice of the field, by entries: how often it is met. */
-  share: number
+  /** How likely it is to be met; see DeckScore.metaRelevance. */
+  relevance: number
 }
 
 /** A deck in the matrix, with the rate its whole record supports. */
@@ -155,18 +160,12 @@ export type MatrixDeck = MatchupArchetype & { shrunkWinPercentage: number }
 /** One opponent of a deck, with what to expect from the pairing. */
 export type DeckMatchup = MatchupArchetype & { expected: number }
 
-export type MatchupCell = GameRecord & {
+export type MatchupCell = PlayRecord & {
   player: number
   opponent: number
-  matches: number
-  wins: number
-  losses: number
-  draws: number
-  /** Match win rate, the measure a matchup is normally quoted in. */
-  winPercentage: number
   /**
    * What to expect from the pairing: the deck's own rate, moved by this matchup as far
-   * as its matches justify. See matchupExpectation.
+   * as its games justify. See matchupExpectation.
    */
   expected: number
 }
@@ -284,51 +283,6 @@ export type CardPriceMove = {
 export type CardPriceMoves = { days: number; risers: CardPriceMove[]; fallers: CardPriceMove[] }
 
 type PriceSpan = { cardId: number; previous: number; price: number; days: number }
-
-export type TournamentDeck = {
-  leader: string
-  base: string
-  aspect: string
-  entries: number
-  share: number
-  /** The same share over the field this event is read against. */
-  fieldShare: number | null
-  delta: number | null
-  matches: number
-  wins: number
-  draws: number
-  /** Raw, always: five rounds leave nothing to shrink toward. */
-  winPercentage: number | null
-  best: number | null
-}
-
-export type TournamentDecksReport = {
-  entries: number
-  fieldEntries: number
-  field: { set: string | null; format: string | null }
-  decks: TournamentDeck[]
-}
-
-export type TournamentCard = {
-  cardId: number | null
-  name: string
-  /** Decklists of this event with it in the main deck. */
-  decks: number
-  inclusion: number
-  /** The same share over the field this event is read against. Null if unplayed there. */
-  fieldInclusion: number | null
-  delta: number | null
-  averageCopies: number
-}
-
-export type TournamentCardsReport = {
-  /** Countable decklists in the event, and in the field it is compared against. */
-  decks: number
-  fieldDecks: number
-  field: { set: string | null; format: string | null }
-  mostPlayed: TournamentCard[]
-  standOut: TournamentCard[]
-}
 
 export type CardHighlightsReport = {
   /** The field the two shortlists are measured over, so a reader can size them. */
@@ -448,14 +402,16 @@ export type DeckScore = {
   entries: number
   /** Byes excluded: a free win is not evidence about the deck. */
   totalMatches: number
+  /** Won and lost, the ones the rate is over; see #constants/rates. */
   totalGames: number
   matchWins: number
   matchLosses: number
   matchDraws: number
-  rawWinPercentage: number
+  /** Over games, like every rate here. Null where none was won or lost. */
+  rawWinPercentage: number | null
   winPercentage: number
-  /** Games rather than matches. Always raw. */
-  gameWinPercentage: number
+  /** Matches rather than games. Always raw. */
+  matchWinPercentage: number | null
   metaPercentage: number
   /** The same share with the newest weeks counting most; see KEPT_EACH_WEEK. */
   recentPercentage: number
@@ -479,7 +435,7 @@ export type DeckScore = {
   winInterval: [number, number]
   /**
    * The win interval shifted to the meta win rate: matchups move the rate, not the
-   * evidence under it, which is the deck's own matches.
+   * evidence under it, which is the deck's own games.
    */
   metaWinInterval: [number, number]
   /** The label the meta win rate reads as; see bandOf. */
@@ -507,8 +463,9 @@ export type SplitGroup = {
   /** See CutRates.lift. Null where no event in scope had a cut. */
   conversionLift: number | null
   matches: number
+  games: number
   /** Raw: the groups together are the field, so shrinking would pull them into each other. */
-  winPercentage: number
+  winPercentage: number | null
 }
 
 export type SplitReport = {
@@ -519,10 +476,10 @@ export type SplitReport = {
 
 export type ComparedSide = {
   entries: number
-  share: number
+  relevance: number
   matches: number
   winPercentage: number
-  rawWinPercentage: number
+  rawWinPercentage: number | null
 }
 
 export type ComparedDeck = {
@@ -532,8 +489,8 @@ export type ComparedDeck = {
   label: string
   left: ComparedSide | null
   right: ComparedSide | null
-  /** Points of share gained or lost, counting an absence as zero. */
-  deltaShare: number
+  /** Points of relevance gained or lost, counting an absence as zero. */
+  deltaRelevance: number
   /** Null unless both sides played it; see compareScopes. */
   deltaWin: number | null
 }
@@ -543,6 +500,9 @@ export type ScopeComparison = {
   leftEntries: number
   rightEntries: number
 }
+
+/** For the counts taken as games and games won. Zero of none, where nobody reads the rate. */
+const shareWon = (won: number, games: number) => winPercentageOf(won, games - won) ?? 0
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max))
 const round2 = (value: number) => Number(value.toFixed(2))
@@ -559,18 +519,24 @@ const groupKey = (values: string[]) => values.join('||')
 
 const UNKNOWN_LABEL = 'Unknown'
 
-function gameRecord(row: Record<string, unknown>): GameRecord {
+/** The counts of a query, or of a pair, with the rates they make. */
+function playRecord(row: {
+  [count in 'matches' | 'wins' | 'losses' | 'draws' | 'gameWins' | 'gameLosses']?: unknown
+}): PlayRecord {
+  const wins = Number(row.wins ?? 0)
+  const losses = Number(row.losses ?? 0)
   const gameWins = Number(row.gameWins ?? 0)
   const gameLosses = Number(row.gameLosses ?? 0)
-  const gameDraws = Number(row.gameDraws ?? 0)
-  const games = gameWins + gameLosses + gameDraws
-
   return {
-    games,
+    matches: Number(row.matches ?? 0),
+    wins,
+    losses,
+    draws: Number(row.draws ?? 0),
+    games: gameWins + gameLosses,
     gameWins,
     gameLosses,
-    gameDraws,
-    gameWinPercentage: round2(rate(gameWins, gameDraws, games) * 100),
+    winPercentage: winPercentageOf(gameWins, gameLosses),
+    matchWinPercentage: winPercentageOf(wins, losses),
   }
 }
 
@@ -615,11 +581,6 @@ export const PALMARES_EVENT = `t.players >= 16 and t.finished`
 
 const PILOT_LIMIT = 10
 
-const TOURNAMENT_CARD_LIMIT = 12
-
-/** A card has to be in this share of the room before it can be a signature. */
-const STAND_OUT_FLOOR = 0.05
-
 const HIGHLIGHT_LIMIT = 5
 
 /**
@@ -636,13 +597,6 @@ const PRICE_FLOOR = 0.5
  * products, and a day matched to the serialized printing quotes a common at forty euro.
  */
 const PRICE_MAX_RATIO = 4
-
-/**
- * A draw is half a win. Counted as a loss, a deck that draws often looks beaten by decks
- * it never lost to, and SWU's timed rounds draw often enough to move a table.
- */
-const rate = (wins: number, draws: number, total: number) =>
-  total > 0 ? (wins + draws / 2) / total : 0
 
 export type Sample = {
   successes: number
@@ -762,16 +716,13 @@ export type PairRecord = {
   draws: number
   gameWins: number
   gameLosses: number
-  gameDraws: number
-  /** Wins plus half the draws, the numerator every rate here is taken over. */
-  successes: number
 }
 
 export type MatchupModel = {
   pairs: PairRecord[]
-  /** A deck's raw record over its pairs, which its matchups scatter around. */
+  /** A deck's raw rate over its pairs, which its matchups scatter around. */
   recordRate: (player: string) => number
-  /** Matches at which a matchup's departure from that record counts half. */
+  /** Trials, as evidenceOf counts them, at which a matchup's departure from it counts half. */
   strength: number
 }
 
@@ -786,18 +737,18 @@ export type ScoredField = {
 /**
  * The deck's shrunk rate plus this matchup's departure from its raw record, shrunk
  * toward zero. Shrinking the cell toward the shrunk rate instead would spend the deck's
- * matches twice and lift a deck above its own rate for meeting heavy-weighted decks.
+ * games twice and lift a deck above its own rate for meeting heavy-weighted decks.
  */
 export function matchupExpectation(
   model: MatchupModel,
-  pair: Pick<PairRecord, 'player' | 'matches' | 'successes'>,
+  pair: Pick<PairRecord, 'player' | 'gameWins' | 'gameLosses'>,
   own: number
 ): number {
-  if (pair.matches === 0) return own
-  const departure =
-    (pair.matches / (pair.matches + model.strength)) *
-    (pair.successes / pair.matches - model.recordRate(pair.player))
-  return clamp(own + departure, 0, 1)
+  const recorded = winRate(pair.gameWins, pair.gameLosses)
+  if (recorded === null) return own
+  const { trials } = evidenceOf(pair.gameWins, pair.gameLosses)
+  const trusted = trials / (trials + model.strength)
+  return clamp(own + trusted * (recorded - model.recordRate(pair.player)), 0, 1)
 }
 
 /** Every deck that met another, with its whole record, in the order of the ranking. */
@@ -814,21 +765,14 @@ function matrixDecks(pairs: PairRecord[], { scores, ownRate }: ScoredField): Mat
     const record = records.get(key)
     if (!record) continue
 
-    const { matches, wins, losses, draws } = record
-    const winPercentage = round2(rate(wins, draws, matches) * 100)
     decks.push({
       leader: score.leader,
       base: score.base,
       aspect: score.aspect,
       label: score.label,
-      share: score.metaPercentage,
-      shrunkWinPercentage: round2((ownRate.get(key) ?? winPercentage / 100) * 100),
-      matches,
-      wins,
-      losses,
-      draws,
-      winPercentage,
-      ...gameRecord(record),
+      relevance: score.metaRelevance,
+      shrunkWinPercentage: round2((ownRate.get(key) ?? 0.5) * 100),
+      ...playRecord(record),
     })
   }
   return decks
@@ -844,8 +788,6 @@ function addedUp(record: PairRecord, pair: PairRecord): PairRecord {
     draws: record.draws + pair.draws,
     gameWins: record.gameWins + pair.gameWins,
     gameLosses: record.gameLosses + pair.gameLosses,
-    gameDraws: record.gameDraws + pair.gameDraws,
-    successes: record.successes + pair.successes,
   }
 }
 
@@ -870,17 +812,11 @@ function matrixCells(
     const opponent = placeOf.get(pair.opponent)
     if (player === undefined || opponent === undefined) continue
 
-    const { matches, wins, losses, draws } = pair
     cells.push({
       expected: round2(matchupExpectation(model, pair, ownRate.get(pair.player) ?? 0.5) * 100),
       player,
       opponent,
-      matches,
-      wins,
-      losses,
-      draws,
-      winPercentage: round2(rate(wins, draws, matches) * 100),
-      ...gameRecord(pair),
+      ...playRecord(pair),
     })
   }
   return cells
@@ -900,12 +836,13 @@ export function weighMatchups(
   for (const pair of model.pairs) {
     const weight = weights.get(pair.opponent) ?? 0
     const own = ownRate.get(pair.player)
-    if (weight <= 0 || own === undefined || pair.matches === 0) continue
+    const recorded = winRate(pair.gameWins, pair.gameLosses)
+    if (weight <= 0 || own === undefined || recorded === null) continue
 
     const total = totals.get(pair.player) ?? { shift: 0, faced: 0, rawSum: 0 }
     total.shift += (weight / 100) * (matchupExpectation(model, pair, own) - own)
     total.faced += weight
-    total.rawSum += weight * (pair.successes / pair.matches)
+    total.rawSum += weight * recorded
     totals.set(pair.player, total)
   }
 
@@ -925,11 +862,11 @@ export function weighMatchups(
 }
 
 // From #constants/star_wars, so these queries and the TypeScript rule cannot drift apart.
-const LEADER = leaderLabelSql('lc', 'e.leader_name')
-const BASE = baseArchetypeSql('bc', 'e.base_name')
+export const LEADER = leaderLabelSql('lc', 'e.leader_name')
+export const BASE = baseArchetypeSql('bc', 'e.base_name')
 const OPP_LEADER = leaderLabelSql('olc', 'oe.leader_name')
 const OPP_BASE = baseArchetypeSql('obc', 'oe.base_name')
-const ASPECT = aspectSql('bc', 'e.base_name')
+export const ASPECT = aspectSql('bc', 'e.base_name')
 const OPP_ASPECT = aspectSql('obc', 'oe.base_name')
 
 /**
@@ -993,6 +930,9 @@ export function dimensionSql(
   }
 }
 
+/** Every count and every rate here is over the matches played; see playedSql. */
+const PLAYED = playedSql('m')
+
 /** tournaments is always joined: every report takes the list pages' tournament filters. */
 const FROM_PLAYER = `
   from matches m
@@ -1001,14 +941,14 @@ const FROM_PLAYER = `
   left join cards lc on lc.id = e.leader_card_id
   left join cards bc on bc.id = e.base_card_id`
 
-/** The inner join on the opponent excludes byes. */
+/** Only the matches played: who agreed on a draw never met that opponent. */
 const FROM_BOTH = `${FROM_PLAYER}
-  join entries oe on oe.id = m.opponent_entry_id
+  join entries oe on oe.id = m.opponent_entry_id and ${PLAYED}
   left join cards olc on olc.id = oe.leader_card_id
   left join cards obc on obc.id = oe.base_card_id`
 
 /** An entry whose leader and base both failed to resolve says nothing. */
-const KNOWN = `not (${LEADER} = 'Unknown' and ${BASE} = 'Unknown')`
+export const KNOWN = `not (${LEADER} = 'Unknown' and ${BASE} = 'Unknown')`
 
 /**
  * Lists whose cards can be counted (see DECK_STATES). A short or Not Valid list keeps its
@@ -1022,9 +962,9 @@ const OPP_KNOWN = `not (${OPP_LEADER} = 'Unknown' and ${OPP_BASE} = 'Unknown')`
 
 export default class MetaManager {
   /**
-   * Share counts entries (one player, one deck, one event). Win rate counts every match
-   * row from both sides, per match rather than per game, as swiss standings are. Byes are
-   * excluded from every rate: they belong to the bracket, not the deck.
+   * Share counts entries (one player, one deck, one event). Win rate counts the games of
+   * every match row, from both sides; see #constants/rates. Byes are excluded from every
+   * rate: they belong to the bracket, not the deck.
    */
   async getDeckScores(
     filters: ListFilter[] = [],
@@ -1061,19 +1001,17 @@ export default class MetaManager {
               ${group.aspect} as aspect,
               date_trunc('week', t."date")::date as week,
               count(distinct e.id)::int as "playCount",
-              count(*) filter (where m.opponent_entry_id is not null)::int as "matches",
+              count(*) filter (where ${PLAYED})::int as "matches",
               count(*) filter (
-                where m.opponent_entry_id is not null and m.winner = 'player'
+                where ${PLAYED} and m.winner = 'player'
               )::int as "matchWins",
               count(*) filter (
-                where m.opponent_entry_id is not null and m.winner = 'draw'
+                where ${PLAYED} and m.winner = 'draw'
               )::int as "matchDraws",
-              coalesce(sum(m.wins) filter (where m.opponent_entry_id is not null), 0)::int
+              coalesce(sum(m.wins) filter (where ${PLAYED}), 0)::int
                 as "gameWins",
-              coalesce(sum(m.losses) filter (where m.opponent_entry_id is not null), 0)::int
-                as "gameLosses",
-              coalesce(sum(m.draws) filter (where m.opponent_entry_id is not null), 0)::int
-                as "gameDraws"
+              coalesce(sum(m.losses) filter (where ${PLAYED}), 0)::int
+                as "gameLosses"
        ${FROM_PLAYER}
        where ${KNOWN}${scope.sql}
        group by 1, 2, 3, 4
@@ -1089,8 +1027,7 @@ export default class MetaManager {
               sum("matchWins")::int as "matchWins",
               sum("matchDraws")::int as "matchDraws",
               sum("gameWins")::int as "gameWins",
-              sum("gameLosses")::int as "gameLosses",
-              sum("gameDraws")::int as "gameDraws"
+              sum("gameLosses")::int as "gameLosses"
        from weighed
        group by 1, 2, 3`,
       scope.bindings
@@ -1099,7 +1036,7 @@ export default class MetaManager {
 
     const stats = (result.rows as Record<string, unknown>[]).map((row) => {
       const gameWins = Number(row.gameWins ?? 0)
-      const gameDraws = Number(row.gameDraws ?? 0)
+      const gameLosses = Number(row.gameLosses ?? 0)
       return {
         leader: String(row.leader),
         base: String(row.base),
@@ -1111,8 +1048,8 @@ export default class MetaManager {
         matchWins: Number(row.matchWins ?? 0),
         matchDraws: Number(row.matchDraws ?? 0),
         gameWins,
-        gameDraws,
-        games: gameWins + Number(row.gameLosses ?? 0) + gameDraws,
+        gameLosses,
+        played: evidenceOf(gameWins, gameLosses),
         cut: cuts.get(archetypeKey(String(row.leader), String(row.base))) ?? NO_CUT,
       }
     })
@@ -1122,9 +1059,7 @@ export default class MetaManager {
     const recentSquares = stats.reduce((sum, s) => sum + s.recentSquares, 0)
     const recentSpread = Math.max(0, recentSquares / recentTotal ** 2 - 1 / totalOccurrences)
 
-    const winPrior = shrinkage(
-      stats.map((s) => ({ successes: s.matchWins + s.matchDraws / 2, trials: s.matches }))
-    )
+    const winPrior = shrinkage(stats.map((s) => s.played))
     const cutPull = cutStrength(stats.map((s) => s.cut))
 
     const rated = stats.map((s) => ({
@@ -1132,8 +1067,8 @@ export default class MetaManager {
       key: archetypeKey(s.leader, s.base),
       metaPct: (s.playCount / totalOccurrences) * 100,
       recentPct: (s.recentCount / recentTotal) * 100,
-      smoothedWin: shrink(s.matchWins + s.matchDraws / 2, s.matches, winPrior) * 100,
-      winInterval: shrunkInterval(s.matchWins + s.matchDraws / 2, s.matches, winPrior),
+      smoothedWin: shrink(s.played.successes, s.played.trials, winPrior) * 100,
+      winInterval: shrunkInterval(s.played.successes, s.played.trials, winPrior),
     }))
 
     // The bar the pages grey a figure under, so a thin band and a grey number agree.
@@ -1166,6 +1101,7 @@ export default class MetaManager {
 
     const scores = rated.map((s) => {
       const against = metaWin.get(s.key)
+      const matchLosses = s.matches - s.matchWins - s.matchDraws
 
       return {
         leader: s.leader,
@@ -1175,13 +1111,13 @@ export default class MetaManager {
         label: [s.leader, s.base].filter(Boolean).join(' · ') || UNKNOWN_LABEL,
         entries: s.playCount,
         totalMatches: s.matches,
-        totalGames: s.games,
+        totalGames: s.gameWins + s.gameLosses,
         matchWins: s.matchWins,
         matchDraws: s.matchDraws,
-        matchLosses: s.matches - s.matchWins - s.matchDraws,
-        rawWinPercentage: round2(rate(s.matchWins, s.matchDraws, s.matches) * 100),
+        matchLosses,
+        rawWinPercentage: winPercentageOf(s.gameWins, s.gameLosses),
         winPercentage: round2(s.smoothedWin),
-        gameWinPercentage: round2(rate(s.gameWins, s.gameDraws, s.games) * 100),
+        matchWinPercentage: winPercentageOf(s.matchWins, matchLosses),
         metaPercentage: round2(s.metaPct),
         recentPercentage: round2(s.recentPct),
         movement: movementOf(
@@ -1251,22 +1187,21 @@ export default class MetaManager {
     const pairs = await this.pairRecords(filters, dimension)
 
     // The raw record over these pairs, not the shrunk rate, which is already pulled inward.
-    const rowRecord = new Map<string, { successes: number; matches: number }>()
+    const rowRecord = new Map<string, { won: number; lost: number }>()
     for (const pair of pairs) {
-      const record = rowRecord.get(pair.player) ?? { successes: 0, matches: 0 }
-      record.successes += pair.successes
-      record.matches += pair.matches
+      const record = rowRecord.get(pair.player) ?? { won: 0, lost: 0 }
+      record.won += pair.gameWins
+      record.lost += pair.gameLosses
       rowRecord.set(pair.player, record)
     }
     const recordRate = (player: string) => {
-      const record = rowRecord.get(player)
-      return record && record.matches > 0 ? record.successes / record.matches : 0.5
+      const { won, lost } = rowRecord.get(player) ?? { won: 0, lost: 0 }
+      return winRate(won, lost) ?? 0.5
     }
 
     const { strength } = shrinkage(
       pairs.map((pair) => ({
-        successes: pair.successes,
-        trials: pair.matches,
+        ...evidenceOf(pair.gameWins, pair.gameLosses),
         expected: recordRate(pair.player),
       }))
     )
@@ -1311,11 +1246,11 @@ export default class MetaManager {
                 count(*) filter (where m.winner = 'opponent')::int as losses,
                 count(*) filter (where m.winner = 'draw')::int as draws,
                 coalesce(sum(m.wins), 0)::int as "gameWins",
-                coalesce(sum(m.losses), 0)::int as "gameLosses",
-                coalesce(sum(m.draws), 0)::int as "gameDraws"
+                coalesce(sum(m.losses), 0)::int as "gameLosses"
          from matches m
          join numbered player on player.id = m.entry_id and player.placed
          join numbered opponent on opponent.id = m.opponent_entry_id
+         where ${PLAYED}
          group by player.deck, opponent.deck
        )
        select mine.leader, mine.base, theirs.leader as opp_leader, theirs.base as opp_base, met.*
@@ -1325,27 +1260,21 @@ export default class MetaManager {
       { ...played.bindings, ...placed.bindings }
     )
 
-    return (result.rows as Record<string, unknown>[]).map((row) => {
-      const wins = Number(row.wins)
-      const draws = Number(row.draws)
-      return {
-        player: archetypeKey(String(row.leader), String(row.base)),
-        opponent: archetypeKey(String(row.opp_leader), String(row.opp_base)),
-        matches: Number(row.matches),
-        wins,
-        losses: Number(row.losses),
-        draws,
-        gameWins: Number(row.gameWins),
-        gameLosses: Number(row.gameLosses),
-        gameDraws: Number(row.gameDraws),
-        successes: wins + draws / 2,
-      }
-    })
+    return (result.rows as Record<string, unknown>[]).map((row) => ({
+      player: archetypeKey(String(row.leader), String(row.base)),
+      opponent: archetypeKey(String(row.opp_leader), String(row.opp_base)),
+      matches: Number(row.matches),
+      wins: Number(row.wins),
+      losses: Number(row.losses),
+      draws: Number(row.draws),
+      gameWins: Number(row.gameWins),
+      gameLosses: Number(row.gameLosses),
+    }))
   }
 
   /**
    * The ranking for two scopes side by side, each shrunk against its own field. A deck
-   * missing from a side is a zero share and a null rate: nobody brought it, so no record.
+   * missing from a side has no relevance and a null rate: nobody brought it, so no record.
    */
   async compareScopes(
     left: ListFilter[],
@@ -1365,13 +1294,13 @@ export default class MetaManager {
       label: deck.label,
       left: null,
       right: null,
-      deltaShare: 0,
+      deltaRelevance: 0,
       deltaWin: null,
     })
 
     const side = (deck: DeckScore) => ({
       entries: deck.entries,
-      share: deck.metaPercentage,
+      relevance: deck.metaRelevance,
       matches: deck.totalMatches,
       winPercentage: deck.winPercentage,
       rawWinPercentage: deck.rawWinPercentage,
@@ -1391,14 +1320,14 @@ export default class MetaManager {
 
     const compared = [...rows.values()].map((row) => ({
       ...row,
-      deltaShare: round2((row.right?.share ?? 0) - (row.left?.share ?? 0)),
+      deltaRelevance: round2((row.right?.relevance ?? 0) - (row.left?.relevance ?? 0)),
       // Both sides only: a missing rate means "not played", not "lost every match".
       deltaWin:
         row.left && row.right ? round2(row.right.winPercentage - row.left.winPercentage) : null,
     }))
 
     return {
-      decks: compared.sort((a, b) => Math.abs(b.deltaShare) - Math.abs(a.deltaShare)),
+      decks: compared.sort((a, b) => Math.abs(b.deltaRelevance) - Math.abs(a.deltaRelevance)),
       leftEntries: was.reduce((sum, deck) => sum + deck.entries, 0),
       rightEntries: now.reduce((sum, deck) => sum + deck.entries, 0),
     }
@@ -1438,13 +1367,11 @@ export default class MetaManager {
                 bool_and(${AT_CUT}) as at_cut,
                 bool_and(${MADE_CUT}) as made_cut,
                 max(${CUT_ODDS}) as cut_odds,
-                count(*) filter (where m.opponent_entry_id is not null)::int as matches,
-                count(*) filter (
-                  where m.opponent_entry_id is not null and m.winner = 'player'
-                )::int as wins,
-                count(*) filter (
-                  where m.opponent_entry_id is not null and m.winner = 'draw'
-                )::int as draws
+                count(*) filter (where ${PLAYED})::int as matches,
+                coalesce(sum(m.wins) filter (where ${PLAYED}), 0)::int
+                  as won,
+                coalesce(sum(m.losses) filter (where ${PLAYED}), 0)::int
+                  as lost
          ${FROM_PLAYER}
          where ${KNOWN}${scope.sql}
          group by 1, 2
@@ -1455,8 +1382,8 @@ export default class MetaManager {
               count(*) filter (where at_cut and made_cut)::int as "cutMade",
               coalesce(sum(cut_odds) filter (where at_cut), 0)::float8 as "cutExpected",
               coalesce(sum(matches), 0)::int as matches,
-              coalesce(sum(wins), 0)::int as wins,
-              coalesce(sum(draws), 0)::int as draws
+              coalesce(sum(won), 0)::int as won,
+              coalesce(sum(lost), 0)::int as lost
        from decks
        group by grp`,
       scope.bindings
@@ -1477,7 +1404,8 @@ export default class MetaManager {
       if (!row) return []
 
       const count = Number(row.entries)
-      const matches = Number(row.matches)
+      const won = Number(row.won)
+      const lost = Number(row.lost)
 
       return [
         {
@@ -1485,8 +1413,9 @@ export default class MetaManager {
           entries: count,
           share: round2((count / entries) * 100),
           conversionLift: conversionFields(cutOf(row), strength).conversionLift,
-          matches,
-          winPercentage: round2(rate(Number(row.wins ?? 0), Number(row.draws ?? 0), matches) * 100),
+          matches: Number(row.matches),
+          games: won + lost,
+          winPercentage: winPercentageOf(won, lost),
         },
       ]
     })
@@ -1519,13 +1448,9 @@ export default class MetaManager {
               ${BASE} as base,
               ${ASPECT} as aspect,
               count(distinct e.id)::int as decks,
-              count(*) filter (where m.opponent_entry_id is not null)::int as matches,
-              count(*) filter (
-                where m.opponent_entry_id is not null and m.winner = 'player'
-              )::int as wins,
-              count(*) filter (
-                where m.opponent_entry_id is not null and m.winner = 'draw'
-              )::int as draws
+              count(*) filter (where ${PLAYED})::int as matches,
+              coalesce(sum(m.wins) filter (where ${PLAYED}), 0)::int as won,
+              coalesce(sum(m.losses) filter (where ${PLAYED}), 0)::int as lost
        ${FROM_PLAYER}
        where ${KNOWN} and t."date" is not null
          and t."date" < date_trunc('${unit}', current_date)${scope.sql}
@@ -1537,9 +1462,9 @@ export default class MetaManager {
     type Row = {
       bucket: string
       decks: number
-      wins: number
-      draws: number
       matches: number
+      won: number
+      lost: number
       cut: CutRecord
     }
     const byArchetype = new Map<string, Map<string, Row>>()
@@ -1558,9 +1483,9 @@ export default class MetaManager {
       periods.set(period, {
         bucket: period,
         decks,
-        wins: Number(raw.wins ?? 0),
-        draws: Number(raw.draws ?? 0),
         matches: Number(raw.matches ?? 0),
+        won: Number(raw.won ?? 0),
+        lost: Number(raw.lost ?? 0),
         cut: cuts.get(groupKey([period, String(raw.leader), String(raw.base)])) ?? NO_CUT,
       })
       byArchetype.set(key, periods)
@@ -1570,11 +1495,13 @@ export default class MetaManager {
     // One prior over every archetype-period: a single period cannot show how far decks spread.
     const periodPrior = shrinkage(
       [...byArchetype.values()].flatMap((periods) =>
-        [...periods.values()]
-          .filter((row) => row.matches > 0)
-          .map((row) => ({ successes: row.wins + row.draws / 2, trials: row.matches }))
+        [...periods.values()].map((row) => evidenceOf(row.won, row.lost))
       )
     )
+    const shrunkRate = ({ won, lost }: Row) => {
+      const { successes, trials } = evidenceOf(won, lost)
+      return trials > 0 ? round2(shrink(successes, trials, periodPrior) * 100) : null
+    }
     // A pull of its own: conversion rests on far fewer samples than win rate, and one
     // prior would over-smooth one and under-smooth the other.
     const cutPull = cutStrength(
@@ -1599,12 +1526,8 @@ export default class MetaManager {
           decks: row.decks,
           matches: row.matches,
           metaPercentage: round2((row.decks / bucketTotals.get(row.bucket)!) * 100),
-          winPercentage:
-            row.matches > 0
-              ? round2(shrink(row.wins + row.draws / 2, row.matches, periodPrior) * 100)
-              : null,
-          rawWinPercentage:
-            row.matches > 0 ? round2(rate(row.wins, row.draws, row.matches) * 100) : null,
+          winPercentage: shrunkRate(row),
+          rawWinPercentage: winPercentageOf(row.won, row.lost),
           ...conversionFields(row.cut, cutPull),
         })),
       }
@@ -1744,8 +1667,7 @@ export default class MetaManager {
               count(*) filter (where m.winner = 'opponent')::int as losses,
               count(*) filter (where m.winner = 'draw')::int as draws,
               coalesce(sum(m.wins), 0)::int as "gameWins",
-              coalesce(sum(m.losses), 0)::int as "gameLosses",
-              coalesce(sum(m.draws), 0)::int as "gameDraws"
+              coalesce(sum(m.losses), 0)::int as "gameLosses"
        ${FROM_BOTH}
        where ${KNOWN} and ${OPP_KNOWN}
          and ${LEADER} = :leader and ${BASE} = :base${scope.sql}
@@ -1755,27 +1677,22 @@ export default class MetaManager {
     )
 
     const { scores, model, ownRate } = await this.scoreDecks(filters)
-    const shareOf = new Map(scores.map((s) => [archetypeKey(s.leader, s.base), s.metaPercentage]))
+    const relevanceOf = new Map(
+      scores.map((s) => [archetypeKey(s.leader, s.base), s.metaRelevance])
+    )
     const player = archetypeKey(leader, base)
     const own = ownRate.get(player) ?? 0.5
 
     return (result.rows as Record<string, unknown>[]).map((row) => {
-      const matches = Number(row.matches)
-      const draws = Number(row.draws)
-      const pair = { player, matches, successes: Number(row.wins) + draws / 2 }
+      const record = playRecord(row)
       return {
-        share: shareOf.get(archetypeKey(String(row.leader), String(row.base))) ?? 0,
-        expected: round2(matchupExpectation(model, pair, own) * 100),
         leader: String(row.leader),
         base: String(row.base),
         aspect: String(row.aspect ?? ''),
         label: [String(row.leader), String(row.base)].filter(Boolean).join(' · ') || UNKNOWN_LABEL,
-        matches,
-        wins: Number(row.wins),
-        losses: Number(row.losses),
-        draws,
-        winPercentage: round2(rate(Number(row.wins), draws, matches) * 100),
-        ...gameRecord(row),
+        relevance: relevanceOf.get(archetypeKey(String(row.leader), String(row.base))) ?? 0,
+        expected: round2(matchupExpectation(model, { player, ...record }, own) * 100),
+        ...record,
       }
     })
   }
@@ -1856,8 +1773,7 @@ export default class MetaManager {
     const trx = transactionService.getTransaction()
 
     // Against one opponent, baseline, splits and without-groups all come from the same
-    // matches, with the opponent scoped as in getDeckMatchups. Cards count games, not
-    // matches: a 2-1 is one match and three games.
+    // matches, with the opponent scoped as in getDeckMatchups.
     const scope = opponent
       ? mergeScopes(tournamentScope(filters), entryScope(filters), entryScope(filters, 'oe'))
       : mergeScopes(tournamentScope(filters), entryScope(filters))
@@ -1876,16 +1792,12 @@ export default class MetaManager {
       ...scope.bindings,
     }
 
-    // Byes excluded, as in the scores: their free game wins belong to the bracket.
-    const PLAYED = `m.opponent_entry_id is not null`
-
     const baselineResult = await trx.rawQuery(
       `select max(${ASPECT}) as aspect,
               count(distinct e.id)::int as decks,
               count(*) filter (where ${PLAYED})::int as matches,
-              coalesce(sum(m.wins + m.losses + m.draws) filter (where ${PLAYED}), 0)::int as games,
-              coalesce(sum(m.wins) filter (where ${PLAYED}), 0)::int as wins,
-              coalesce(sum(m.draws) filter (where ${PLAYED}), 0)::int as draws
+              coalesce(sum(m.wins + m.losses) filter (where ${PLAYED}), 0)::int as games,
+              coalesce(sum(m.wins) filter (where ${PLAYED}), 0)::int as wins
        ${FROM}
        where ${LEADER} = :leader and ${BASE} = :base
          and ${COUNTABLE_DECK}${AGAINST}${scope.sql}`,
@@ -1895,17 +1807,16 @@ export default class MetaManager {
     const baselineRow = (baselineResult.rows as Record<string, unknown>[])[0]
     const baselineGames = Number(baselineRow?.games ?? 0)
     const baselineWins = Number(baselineRow?.wins ?? 0)
-    const baselineDraws = Number(baselineRow?.draws ?? 0)
     const baseline = {
       decks: Number(baselineRow?.decks ?? 0),
       matches: Number(baselineRow?.matches ?? 0),
       games: baselineGames,
-      winPercentage: round2(rate(baselineWins, baselineDraws, baselineGames) * 100),
+      winPercentage: shareWon(baselineWins, baselineGames),
     }
 
     // Collapsed per entry first, so an entry counts once per card, not once per match.
     const ENTRY_STATS = `arch as (
-         select e.id as entry_id, m.wins, m.losses, m.draws
+         select e.id as entry_id, m.wins, m.losses
          ${FROM}
          where ${LEADER} = :leader and ${BASE} = :base and ${PLAYED}
            and ${COUNTABLE_DECK}${AGAINST}${scope.sql}
@@ -1914,8 +1825,7 @@ export default class MetaManager {
          select entry_id,
                 count(*) as matches,
                 sum(wins) as wins,
-                sum(draws) as draws,
-                sum(wins + losses + draws) as games
+                sum(wins + losses) as games
          from arch
          group by entry_id
        )`
@@ -1928,8 +1838,7 @@ export default class MetaManager {
               count(distinct dc.entry_id)::int as decks,
               sum(es.matches)::int as matches,
               sum(es.games)::int as games,
-              sum(es.wins)::int as wins,
-              sum(es.draws)::int as draws
+              sum(es.wins)::int as wins
        from deck_cards dc
        join entry_stats es on es.entry_id = dc.entry_id
        group by dc.name, dc.zone, dc.quantity
@@ -1958,7 +1867,7 @@ export default class MetaManager {
         decks: Number(row.decks),
         matches: Number(row.matches),
         games,
-        winPercentage: round2(rate(Number(row.wins), Number(row.draws), games) * 100),
+        winPercentage: shareWon(Number(row.wins), games),
       })
       byCard.set(name, card)
     }
@@ -1975,8 +1884,7 @@ export default class MetaManager {
               count(*)::int as decks,
               sum(es.matches)::int as matches,
               sum(es.games)::int as games,
-              sum(es.wins)::int as wins,
-              sum(es.draws)::int as draws
+              sum(es.wins)::int as wins
        from card_entries ce
        join entry_stats es on es.entry_id = ce.entry_id
        group by ce.name`,
@@ -1996,10 +1904,7 @@ export default class MetaManager {
               decks: baseline.decks - card.decks,
               matches: baseline.matches - Number(row.matches),
               games,
-              winPercentage: round2(
-                rate(baselineWins - Number(row.wins), baselineDraws - Number(row.draws), games) *
-                  100
-              ),
+              winPercentage: shareWon(baselineWins - Number(row.wins), games),
             }
           : null
     }
@@ -2018,8 +1923,7 @@ export default class MetaManager {
               count(*)::int as decks,
               sum(es.matches)::int as matches,
               sum(es.games)::int as games,
-              sum(es.wins)::int as wins,
-              sum(es.draws)::int as draws
+              sum(es.wins)::int as wins
        from card_zone_entries cze
        join entry_stats es on es.entry_id = cze.entry_id
        group by cze.name, cze.zone`,
@@ -2037,20 +1941,14 @@ export default class MetaManager {
         decks: Number(row.decks),
         matches: Number(row.matches),
         games,
-        winPercentage: round2(rate(Number(row.wins), Number(row.draws), games) * 100),
+        winPercentage: shareWon(Number(row.wins), games),
         without:
           withoutGames > 0
             ? {
                 decks: baseline.decks - Number(row.decks),
                 matches: baseline.matches - Number(row.matches),
                 games: withoutGames,
-                winPercentage: round2(
-                  rate(
-                    baselineWins - Number(row.wins),
-                    baselineDraws - Number(row.draws),
-                    withoutGames
-                  ) * 100
-                ),
+                winPercentage: shareWon(baselineWins - Number(row.wins), withoutGames),
               }
             : null,
       })
@@ -2167,9 +2065,12 @@ export default class MetaManager {
                 bool_and(${AT_CUT}) as at_cut,
                 bool_and(${MADE_CUT}) as made_cut,
                 max(${CUT_ODDS}) as odds,
-                count(*) filter (where m.opponent_entry_id is not null)::int as matches,
-                coalesce(sum(m.wins), 0)::int as wins,
-                coalesce(sum(m.wins + m.losses + m.draws), 0)::int as games
+                count(*) filter (where ${PLAYED})::int as matches,
+                coalesce(sum(m.wins) filter (where ${PLAYED}), 0)::int
+                  as wins,
+                coalesce(
+                  sum(m.wins + m.losses) filter (where ${PLAYED}), 0
+                )::int as games
          ${FROM_PLAYER}
          where ${KNOWN} and ${COUNTABLE_DECK}${scope.sql}
          group by 1, 2, 3, 4
@@ -2221,9 +2122,9 @@ export default class MetaManager {
         const archetypeDecks = Number(row.archetypeDecks ?? 0)
         const games = Number(row.games ?? 0)
         const gamesWithout = Number(row.gamesWithout ?? 0)
-        const winPercentage = games > 0 ? (Number(row.wins ?? 0) / games) * 100 : 0
+        const winPercentage = shareWon(Number(row.wins ?? 0), games)
         const withoutWinPercentage =
-          gamesWithout > 0 ? (Number(row.winsWithout ?? 0) / gamesWithout) * 100 : null
+          gamesWithout > 0 ? shareWon(Number(row.winsWithout ?? 0), gamesWithout) : null
 
         return {
           leader: String(row.leader),
@@ -2235,8 +2136,8 @@ export default class MetaManager {
           averageCopies: round2(Number(row.averageCopies ?? 0)),
           matches: Number(row.matches ?? 0),
           games,
-          winPercentage: round2(winPercentage),
-          withoutWinPercentage: withoutWinPercentage === null ? null : round2(withoutWinPercentage),
+          winPercentage,
+          withoutWinPercentage,
           delta:
             withoutWinPercentage === null ? null : round2(winPercentage - withoutWinPercentage),
         }
@@ -2254,207 +2155,6 @@ export default class MetaManager {
       summary: cardSummary(rows, archetypes, decks),
       trend: await this.getCardTrend(cardId, scope),
       archetypes,
-    }
-  }
-
-  /**
-   * The event's archetypes, each share against its share over every event of the same set
-   * and format. Win rate stays raw: a few rounds give nothing to shrink toward.
-   */
-  async getTournamentDecks(tournamentId: number): Promise<TournamentDecksReport> {
-    const trx = transactionService.getTransaction()
-
-    const event = await trx.rawQuery(`select "set", format from tournaments where id = :id`, {
-      id: tournamentId,
-    })
-    const row = (event.rows as Record<string, unknown>[])[0]
-    if (!row) throw new Error(`No tournament with id ${tournamentId}`)
-
-    const set = (row.set as string | null) ?? null
-    const format = (row.format as string | null) ?? null
-
-    // Entries lead the join, so a deck dropped before round one still counts in the room.
-    const result = await trx.rawQuery(
-      `with here as (
-         select e.id as entry_id, ${LEADER} as leader, ${BASE} as base, ${ASPECT} as aspect,
-                min(e."rank") as rank,
-                count(m.id) filter (where m.opponent_entry_id is not null)::int as matches,
-                count(m.id) filter (
-                  where m.opponent_entry_id is not null and m.winner = 'player'
-                )::int as wins,
-                count(m.id) filter (
-                  where m.opponent_entry_id is not null and m.winner = 'draw'
-                )::int as draws
-         from entries e
-         left join cards lc on lc.id = e.leader_card_id
-         left join cards bc on bc.id = e.base_card_id
-         left join matches m on m.entry_id = e.id
-         where e.tournament_id = :id and ${KNOWN}
-         group by e.id, 2, 3, 4
-       ),
-       field as (
-         select ${LEADER} as leader, ${BASE} as base, count(distinct e.id)::int as entries
-         from entries e
-         join tournaments t on t.id = e.tournament_id
-         left join cards lc on lc.id = e.leader_card_id
-         left join cards bc on bc.id = e.base_card_id
-         where ${KNOWN}
-           and (:set = '' or t."set" = :set)
-           and (:format = '' or t.format = :format)
-         group by 1, 2
-       )
-       select h.leader, h.base, max(h.aspect) as aspect,
-              count(*)::int as entries,
-              min(h.rank)::int as best,
-              coalesce(sum(h.matches), 0)::int as matches,
-              coalesce(sum(h.wins), 0)::int as wins,
-              coalesce(sum(h.draws), 0)::int as draws,
-              max(f.entries)::int as "fieldEntries",
-              (select count(*) from here)::int as "hereTotal",
-              (select coalesce(sum(entries), 0) from field)::int as "fieldTotal"
-       from here h
-       left join field f on f.leader = h.leader and f.base = h.base
-       group by h.leader, h.base`,
-      // Empty strings rather than nulls; see getTournamentCards.
-      { id: tournamentId, set: set ?? '', format: format ?? '' }
-    )
-
-    const rows = result.rows as Record<string, unknown>[]
-    const entries = Number(rows[0]?.hereTotal ?? 0)
-    const fieldEntries = Number(rows[0]?.fieldTotal ?? 0)
-
-    const decks: TournamentDeck[] = rows
-      .map((deck) => {
-        const count = Number(deck.entries ?? 0)
-        const share = entries > 0 ? round2((count / entries) * 100) : 0
-        const inField = deck.fieldEntries === null ? null : Number(deck.fieldEntries)
-        const fieldShare =
-          inField === null || fieldEntries === 0 ? null : round2((inField / fieldEntries) * 100)
-        const matches = Number(deck.matches ?? 0)
-        const wins = Number(deck.wins ?? 0)
-        const draws = Number(deck.draws ?? 0)
-
-        return {
-          leader: String(deck.leader),
-          base: String(deck.base),
-          aspect: String(deck.aspect ?? ''),
-          entries: count,
-          share,
-          fieldShare,
-          delta: fieldShare === null ? null : round2(share - fieldShare),
-          matches,
-          wins,
-          draws,
-          // A draw is half a win, as everywhere else on this site.
-          winPercentage: matches > 0 ? round2(((wins + draws / 2) / matches) * 100) : null,
-          best: deck.best === null ? null : Number(deck.best),
-        }
-      })
-      .sort((a, b) => b.entries - a.entries || a.leader.localeCompare(b.leader))
-
-    return { entries, fieldEntries, field: { set, format }, decks }
-  }
-
-  /**
-   * The event's cards against the same set and format over every event, which decide
-   * legality (mixing in Limited would flag the whole pool). The event stays in its own
-   * baseline, or a large event would stand out against a field it largely is.
-   */
-  async getTournamentCards(
-    tournamentId: number,
-    limit = TOURNAMENT_CARD_LIMIT
-  ): Promise<TournamentCardsReport> {
-    const trx = transactionService.getTransaction()
-    const size = Math.max(1, Math.trunc(limit))
-
-    const event = await trx.rawQuery(`select "set", format from tournaments where id = :id`, {
-      id: tournamentId,
-    })
-    const row = (event.rows as Record<string, unknown>[])[0]
-    if (!row) throw new Error(`No tournament with id ${tournamentId}`)
-
-    const set = (row.set as string | null) ?? null
-    const format = (row.format as string | null) ?? null
-
-    // Decks, not copies: a four-of is one deck. Average copies ride along, since one copy
-    // and four are the same inclusion but not the same choice.
-    const result = await trx.rawQuery(
-      `with here as (
-         select e.id
-         from entries e
-         where e.tournament_id = :id and ${COUNTABLE_DECK}
-       ),
-       field as (
-         select e.id
-         from entries e
-         join tournaments t on t.id = e.tournament_id
-         where ${COUNTABLE_DECK}
-           and (:set = '' or t."set" = :set)
-           and (:format = '' or t.format = :format)
-       ),
-       here_cards as (
-         select dc.card_id, min(dc.name) as name,
-                count(distinct dc.entry_id)::int as decks,
-                avg(dc.quantity)::float8 as copies
-         from deck_cards dc
-         join here on here.id = dc.entry_id
-         where dc.zone = 'main'
-         group by dc.card_id
-       ),
-       field_cards as (
-         select dc.card_id, count(distinct dc.entry_id)::int as decks
-         from deck_cards dc
-         join field on field.id = dc.entry_id
-         where dc.zone = 'main'
-         group by dc.card_id
-       )
-       select h.card_id as "cardId", h.name, h.decks, h.copies,
-              f.decks as "fieldDecks",
-              (select count(*) from here)::int as "hereTotal",
-              (select count(*) from field)::int as "fieldTotal"
-       from here_cards h
-       left join field_cards f on f.card_id is not distinct from h.card_id`,
-      // Empty strings, not nulls: a bound null would need casting on both sides to compare.
-      { id: tournamentId, set: set ?? '', format: format ?? '' }
-    )
-
-    const rows = result.rows as Record<string, unknown>[]
-    const decks = Number(rows[0]?.hereTotal ?? 0)
-    const fieldDecks = Number(rows[0]?.fieldTotal ?? 0)
-
-    const cards: TournamentCard[] = rows.map((card) => {
-      const here = Number(card.decks ?? 0)
-      const inField = card.fieldDecks === null ? null : Number(card.fieldDecks)
-      const inclusion = decks > 0 ? round2((here / decks) * 100) : 0
-      const fieldInclusion =
-        inField === null || fieldDecks === 0 ? null : round2((inField / fieldDecks) * 100)
-
-      return {
-        cardId: card.cardId === null ? null : Number(card.cardId),
-        name: String(card.name ?? ''),
-        decks: here,
-        inclusion,
-        fieldInclusion,
-        delta: fieldInclusion === null ? null : round2(inclusion - fieldInclusion),
-        averageCopies: round2(Number(card.copies ?? 0)),
-      }
-    })
-
-    // At least two decks and scaled to the event (as confidenceFloor on the frontend):
-    // "a few decks" means different things at 600 players and at 14.
-    const floor = Math.max(2, Math.ceil(decks * STAND_OUT_FLOOR))
-
-    return {
-      decks,
-      fieldDecks,
-      field: { set, format },
-      mostPlayed: [...cards]
-        .sort((a, b) => b.decks - a.decks || a.name.localeCompare(b.name))
-        .slice(0, size),
-      standOut: cards
-        .filter((card) => card.delta !== null && card.decks >= floor)
-        .sort((a, b) => (b.delta ?? 0) - (a.delta ?? 0))
-        .slice(0, size),
     }
   }
 
@@ -2478,11 +2178,10 @@ export default class MetaManager {
          select e.id as entry_id,
                 ${LEADER} as leader,
                 ${BASE} as base,
-                coalesce(sum(m.wins) filter (where m.opponent_entry_id is not null), 0)::int
+                coalesce(sum(m.wins) filter (where ${PLAYED}), 0)::int
                   as wins,
                 coalesce(
-                  sum(m.wins + m.losses + m.draws) filter (where m.opponent_entry_id is not null),
-                  0
+                  sum(m.wins + m.losses) filter (where ${PLAYED}), 0
                 )::int as games
          ${FROM_PLAYER}
          where ${KNOWN} and ${COUNTABLE_DECK}${scope.sql}
@@ -2524,11 +2223,10 @@ export default class MetaManager {
          select e.id as entry_id,
                 ${LEADER} as leader,
                 ${BASE} as base,
-                coalesce(sum(m.wins) filter (where m.opponent_entry_id is not null), 0)::int
+                coalesce(sum(m.wins) filter (where ${PLAYED}), 0)::int
                   as wins,
                 coalesce(
-                  sum(m.wins + m.losses + m.draws) filter (where m.opponent_entry_id is not null),
-                  0
+                  sum(m.wins + m.losses) filter (where ${PLAYED}), 0
                 )::int as games
          ${FROM_PLAYER}
          where ${KNOWN}${scope.sql}

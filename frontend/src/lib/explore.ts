@@ -53,7 +53,7 @@ export const METRIC_LABELS: Record<ExploreMetric, () => string> = {
 	matches: m.explore_metric_matches,
 	winPercentage: m.explore_metric_win,
 	rawWinPercentage: m.explore_metric_raw_win,
-	gameWinPercentage: m.explore_metric_game_win,
+	matchWinPercentage: m.explore_metric_match_win,
 	conversionLift: m.explore_metric_cut,
 	top8: m.explore_metric_top8,
 	titles: m.explore_metric_titles
@@ -90,10 +90,10 @@ export function sampleOf(metric: ExploreMetric, figures: ExploreFigures): string
 	return null;
 }
 
-const RATES: readonly ExploreMetric[] = ['winPercentage', 'rawWinPercentage', 'gameWinPercentage'];
+const RATES: readonly ExploreMetric[] = ['winPercentage', 'rawWinPercentage', 'matchWinPercentage'];
 const PERCENTAGES: readonly ExploreMetric[] = [...RATES, 'share'];
-/** Twice the expected cut rate is as remarkable as a win rate of 64%. */
-const POINTS_PER_LIFT = 14;
+/** Twice the expected cut rate is as remarkable as winning 59% of the games. */
+const POINTS_PER_LIFT = 9;
 
 /** What a group is called; the server names months, weeks and bands by a sortable code. */
 export function groupName(dimension: ExploreDimension, group: ExploreGroup): string {

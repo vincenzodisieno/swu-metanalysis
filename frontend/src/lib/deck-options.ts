@@ -1,7 +1,7 @@
 import { api } from '$lib/services/client';
 import { slug } from '$lib/archetype';
 
-export type DeckOption = { leader: string; base: string; aspect: string; share: number };
+export type DeckOption = { leader: string; base: string; aspect: string; relevance: number };
 
 /** A deck in an address: short, readable, and matched back against the decks that exist. */
 export const deckId = (deck: { leader: string; base: string }) =>
@@ -10,7 +10,7 @@ export const deckId = (deck: { leader: string; base: string }) =>
 const answers: Record<string, Promise<DeckOption[]>> = {};
 
 /**
- * Every deck of a scope, most played first, for the controls that pick one.
+ * Every deck of a scope, the likeliest to be met first, for the controls that pick one.
  *
  * Asked once per scope and shared: three pages open on the same picker, and the list
  * is the standings' own.
@@ -33,6 +33,6 @@ async function fetchDecks(q: string): Promise<DeckOption[]> {
 		leader: deck.leader,
 		base: deck.base,
 		aspect: deck.aspect,
-		share: deck.metaPercentage
+		relevance: deck.metaRelevance
 	}));
 }

@@ -121,24 +121,24 @@
 	});
 
 	const SORTS = [
-		{ value: 'share', label: m.compare_sort_share() },
+		{ value: 'relevance', label: m.compare_sort_relevance() },
 		{ value: 'win', label: m.compare_sort_win() }
 	];
-	let sort = $state('share');
+	let sort = $state('relevance');
 
 	const decks = $derived.by(() => {
 		const rows = (report?.decks ?? []).map((row) => ({
 			leader: row.leader,
 			base: row.base,
 			aspect: row.aspect,
-			before: row.left?.share ?? null,
-			after: row.right?.share ?? null,
-			delta: row.deltaShare,
+			before: row.left?.relevance ?? null,
+			after: row.right?.relevance ?? null,
+			delta: row.deltaRelevance,
 			winBefore: row.left?.winPercentage ?? null,
 			winAfter: row.right?.winPercentage ?? null,
 			deltaWin: row.deltaWin
 		}));
-		if (sort === 'share') return rows;
+		if (sort === 'relevance') return rows;
 		// Only decks with a record on both sides have a win rate that moved.
 		return rows
 			.filter((row) => row.deltaWin !== null)
@@ -229,7 +229,7 @@
 		title={m.compare_title()}
 		help={[
 			{ label: m.compare_gap(), note: m.compare_hint() },
-			{ label: m.meta_share(), note: m.meta_help_share(), topic: 'share' }
+			{ label: m.meta_relevance(), note: m.meta_help_relevance(), topic: 'relevance' }
 		]}
 	/>
 

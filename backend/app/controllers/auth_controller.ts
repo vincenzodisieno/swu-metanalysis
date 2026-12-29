@@ -1,7 +1,7 @@
 import app from '@adonisjs/core/services/app'
 import User from '#models/user'
 import UserManager from '#managers/user_manager'
-import PasswordResetManager from '#managers/password_reset_manager'
+import PasswordResetManager, { SETS_A_PASSWORD } from '#managers/password_reset_manager'
 import type { HttpContext } from '@adonisjs/core/http'
 import UserTransformer from '#transformers/user_transformer'
 import {
@@ -23,12 +23,12 @@ const AUTH_COOKIE_OPTIONS = {
 }
 
 export default class AuthController {
-  /** No session and no token: the address is confirmed first, see UserManager.signup. */
+  /** No session, no token, and one answer for every address; see UserManager.signup. */
   async signup({ request }: HttpContext) {
     const payload = await request.validateUsing(signupValidator)
     await new UserManager().signup(payload)
 
-    return { message: 'Check your inbox to confirm the address' }
+    return { message: 'Check your inbox: the way in is there' }
   }
 
   /**
@@ -107,7 +107,7 @@ export default class AuthController {
 
   /** Lets the page tell "this link is spent" from "this password is too short". */
   async checkResetToken({ params }: HttpContext) {
-    const found = await new PasswordResetManager().verify(params.token)
+    const found = await new PasswordResetManager().verify(params.token, SETS_A_PASSWORD)
 
     return { data: { valid: found !== null, email: found?.user.email ?? null } }
   }

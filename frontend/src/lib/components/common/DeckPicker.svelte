@@ -130,7 +130,7 @@
 				>
 					<DeckName leader={deck.leader} base={deck.base} aspect={deck.aspect} class="flex-1" />
 					<span class="shrink-0 text-xs text-muted-foreground tabular-nums">
-						{percent(deck.share)}
+						{percent(deck.relevance)}
 					</span>
 				</button>
 			{:else}

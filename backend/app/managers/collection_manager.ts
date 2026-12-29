@@ -23,10 +23,9 @@ import {
   type Prices,
 } from '#constants/prices'
 import { isOverdue } from '#constants/loans'
+import { borrowerOf, lenderOf } from '#managers/loan_people'
 import { pricesOfCards } from '#managers/market_prices'
 import { DateTime } from 'luxon'
-
-const nameOf = (user: User | null | undefined) => user?.fullName ?? user?.email?.split('@')[0] ?? ''
 
 function holdingLoan(loan: Loan) {
   const dueOn = loan.dueOn?.toISODate() ?? null
@@ -83,7 +82,7 @@ export type CardHolding = {
     quantity: number
     lent: number
     available: number
-    loans: (HoldingLoan & { borrower: string })[]
+    loans: (HoldingLoan & { borrower: string | null })[]
   }[]
   /**
    * Somebody else's copies of this card the reader is holding.
@@ -93,7 +92,7 @@ export type CardHolding = {
    * lives anywhere else is a list nobody opens.
    */
   borrowed: (HoldingLoan & {
-    lender: string
+    lender: string | null
     variantType: string
     set: string
     number: string
@@ -244,7 +243,7 @@ export default class CollectionManager {
         available: item.quantity - lent,
         loans: open.map((loan) => ({
           ...holdingLoan(loan),
-          borrower: loan.borrowerName ?? nameOf(loan.borrower),
+          borrower: borrowerOf(loan).name,
         })),
       }
     })
@@ -261,7 +260,7 @@ export default class CollectionManager {
 
     const borrowed = held.map((loan) => ({
       ...holdingLoan(loan),
-      lender: nameOf(loan.lender),
+      lender: lenderOf(loan).name,
       variantType: loan.collectionItem?.cardVariant?.variantType ?? 'Standard',
       set: loan.collectionItem?.cardVariant?.set ?? '',
       number: loan.collectionItem?.cardVariant?.number ?? '',

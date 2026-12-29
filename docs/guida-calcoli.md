@@ -20,19 +20,36 @@ oneste avrebbero potuto fare diversamente.
 Prima di ogni formula ci sono tre convenzioni. Valgono in ogni pagina, e se non
 le hai in testa metà dei numeri sembrano sbagliati.
 
-**Un pareggio vale mezza vittoria.** Dividere le vittorie per il totale dei
-match tratta un pareggio come una sconfitta, e in Star Wars: Unlimited i turni
-a tempo ne producono abbastanza da spostare una classifica: un mazzo lento che
-pareggia spesso sembrerebbe battuto da mazzi che non l'hanno mai battuto.
-Quindi ovunque si legga una percentuale di vittoria, sotto c'è
+**Un pareggio non sposta nessuna percentuale.** Ovunque si legga una percentuale
+di vittoria, sotto c'è
 
 ```
-(vittorie + pareggi / 2) / match giocati
+game vinti / (game vinti + game persi)
 ```
+
+Un match finito 1-1 entra quindi per quello che è successo: un game vinto e
+uno perso. Un pareggio intenzionale, deciso prima di giocare, non entra affatto,
+perché non dice niente né sul mazzo né su chi lo gioca. Le due regole provate
+prima sbagliavano in due modi diversi: dividere per il totale dei match tratta
+il pareggio come una sconfitta, e contarlo mezza vittoria tira verso il 50%
+chiunque pareggi spesso, cioè abbassa proprio chi vince di più. Vale allo stesso
+modo dove si contano i match interi: vinti diviso vinti più persi.
+
+**Un pareggio intenzionale non è un match giocato.** Melee lo scrive come tre game
+pareggiati, e nell'archivio sono quattro pareggi su dieci, quasi tutti negli ultimi
+due turni. Non basta tenerlo fuori dalla percentuale: il numero di match dice quanto
+fidarsi di quella percentuale, decide quali righe sono grigie e quanto si accende un
+colore, e contarci scontri mai avvenuti farebbe sembrare più solido un dato che non lo
+è. Quindi, ovunque ci sia una statistica, un match conta se almeno un game è stato
+vinto.
+
+Il pareggio non sparisce: resta nel risultato di un giocatore a un torneo e nella
+stagione di un organizzatore, dove vale il suo punto.
 
 **I bye non contano.** Un turno senza avversario è una proprietà del tabellone,
 non del mazzo. Un mazzo che ne ha pescati due si porterebbe dietro due vittorie
-gratis in ogni percentuale.
+gratis in ogni percentuale. Nel *record* di un singolo torneo invece il bye c'è,
+come vittoria, perché lì dà i suoi tre punti.
 
 **Ogni numero vive dentro l'ambito.** Set, formato, paese, tipo, data,
 piazzamento: cambiarli non filtra una tabella già calcolata, la ricalcola da
@@ -41,23 +58,36 @@ torna più volte qui sotto.
 
 ---
 
-## Match o partite?
+## Match o game?
 
 Sono due misure diverse e la differenza è concreta.
 
-- Un **match** è lo scontro fra due giocatori: si vince o si perde (o si
+- Un **match** è lo scontro intero fra due giocatori: si vince o si perde (o si
   pareggia). È l'unità con cui si costruisce una classifica di torneo.
-- Una **partita** è un singolo gioco dentro il match. Un 2-1 sono tre partite.
+- Un **game** è una singola partita dentro il match. Un 2-1 sono tre game.
 
-Dove non è scritto altrimenti, **le percentuali sono sui match**: uno swiss si
-vince vincendo match, e un mazzo che vince 2-0 e perde 1-2 non è più forte del
-suo record. Le partite restano disponibili dove servono a capire *quanto sono
-stati combattuti* quei match.
+**Le percentuali sono sui game, i risultati in match.** Un torneo si conta in
+match, perché sono quelli a dare tre punti o uno: per questo il record accanto a
+un giocatore o a un mazzo è scritto in match. Ma se la domanda è *quanto è forte*,
+il game dice di più: un 2-0 e un 2-1 sono lo stesso match vinto e non lo stesso
+scontro, e di game ce ne sono più del doppio.
 
-Fa eccezione tutto ciò che riguarda le **carte** (la vista *Carte* di un mazzo e
-la pagina di una carta): lì si contano le partite. Una carta agisce dentro
-la singola partita, e i match sono un campione troppo grossolano per
-distinguere due scelte di costruzione.
+Non è solo un ragionamento: abbiamo provato a prevedere i risultati di una parte
+dell'archivio con l'altra parte. Per i giocatori i game prevedono meglio; per
+i mazzi le due misure valgono uguale, e allora tanto vale usare la stessa ovunque.
+
+C'è una cautela. I game di uno stesso match condividono giocatori, liste e
+giornata, quindi tre game dello stesso match dicono meno di tre game di
+match diversi. Lo abbiamo misurato: i risultati di un mazzo oscillano 1,15 volte
+quello che farebbero game del tutto indipendenti. Quando il sito pesa una
+percentuale per la quantità di dati che ha sotto, divide quindi i game per
+quel numero.
+
+La percentuale **sui match** c'è ancora dove serve: la colonna *Match %*, il numero
+da scegliere negli *Scontri*, *Esplora i dati*. In *Prepara un torneo* le vittorie
+in una giornata si contano a turni, e un turno è al meglio di tre: da una
+percentuale `p` sui game si passa a quella sul match con `p² × (3 − 2p)`. Chi
+vince il 55% dei game vince circa il 57% dei turni.
 
 ---
 
@@ -69,7 +99,7 @@ leggi una sola sezione, leggi questa.
 ### Il problema
 
 Un mazzo portato a un torneo, che ha vinto due match su due, ha una percentuale
-di vittoria del 100%. Un altro con 400 match ne ha vinti il 54%. Ordinando per
+di vittoria del 100%. Un altro con 400 match ha vinto il 54% dei game. Ordinando per
 percentuale, il primo sta sopra il secondo. È chiaramente sbagliato, ma
 *perché* è sbagliato non è chiaro: il 100% è un conto giusto, nessuno ha fatto
 errori di aritmetica.
@@ -150,8 +180,8 @@ raccontarli spiega meglio della formula:
 
 ### Perché la media del campo è il 50% (e quando non lo è)
 
-Sui match funziona una simmetria comoda: ogni match è registrato **due volte**,
-una per lato. La vittoria di un mazzo è la sconfitta di un altro, quindi la
+Sulle vittorie funziona una simmetria comoda: ogni match è registrato **due
+volte**, una per lato. Il game vinto da un mazzo è perso da un altro, quindi la
 media di tutto il campo è il 50% per costruzione. Tirare verso il 50% non è
 un'assunzione, è un fatto.
 
@@ -197,7 +227,10 @@ diventare grigia tutta la pagina insieme.
 
 ## Quota di meta
 
-La più semplice delle percentuali, ma il denominatore va detto.
+La più semplice delle percentuali, ma il denominatore va detto. Risponde a *quanti
+l'hanno portato*, e si usa dove la domanda è quella: una singola settimana,
+l'andamento nel tempo, la sala di un torneo. Per dire quanto conta un mazzo **adesso**
+il sito usa ovunque la rilevanza, che è qui sotto.
 
 ```
 quota di meta = iscrizioni dell'archetipo / iscrizioni totali nell'ambito
@@ -232,8 +265,14 @@ l'ordine.
 ### Rilevanza
 
 ```
-Rilevanza = (Meta % × Vittorie %) / Σ (Meta % × Vittorie %)
+Rilevanza = (quota recente × Vittorie %) / Σ (quota recente × Vittorie %)
 ```
+
+La **quota recente** è la quota di meta in cui ogni lista pesa la metà per ogni
+settimana che la separa dall'ultima dell'ambito: una di questa settimana conta uno,
+una della scorsa mezzo, una di due settimane fa un quarto. Il dimezzamento non è
+scelto a occhio: su sette set passati è quello che prevedeva meglio la settimana
+dopo. Prolungare la tendenza non aggiungeva niente.
 
 La somma è su tutti i mazzi dell'ambito, quindi la rilevanza somma a cento come
 la quota. Risponde a **"per quale parte del campo devo prepararmi"**: un mazzo
@@ -242,8 +281,8 @@ incontra. Un mazzo fortissimo che quasi nessuno gioca resta sotto un mazzo buono
 che gioca metà sala, perché chi si prepara a un torneo deve prepararsi al
 secondo.
 
-- Si legge **contro la Meta %**: sopra la quota vuol dire che il mazzo vince più
-  della media del campo, sotto che vince meno.
+- Si legge **contro la Meta %**: sopra la quota vuol dire che il mazzo sta
+  crescendo, o che vince più della media del campo; sotto il contrario.
 - Le **Vittorie %** sono quelle **smussate**, mai le grezze: con le grezze un
   mazzo portato una volta e finito 3-0 peserebbe quanto uno portato due volte e
   finito in pari.
@@ -268,8 +307,8 @@ della matrice si regge su due o tre match, e un 2-0 contro il mazzo più giocato
 entrerebbe come 100% con il peso più grande della somma. Quindi:
 
 - `matchup(A contro B)` è le **Vittorie % smussate di A più lo scarto del
-  matchup dal record di A**, e lo scarto è ridotto in proporzione ai match:
-  `n / (n + k)`, dove `n` sono i match fra A e B.
+  matchup dal record di A**, e lo scarto è ridotto in proporzione ai game:
+  `n / (n + k)`, dove `n` sono i game fra A e B.
 - `k` si stima dai dati come lo smussamento delle vittorie, ma sugli scarti:
   quanto i matchup si allontanano davvero dal record del loro mazzo, tolto
   quello che farebbe il caso da solo. Più i matchup sono polarizzati, più `k` è
@@ -297,14 +336,14 @@ non pesa.
 
 ### Intervalli e fasce
 
-La percentuale smussata è la media di una distribuzione Beta: i match del mazzo
-più i match fittizi del prior. L'intervallo al 95% si legge dalla stessa
-distribuzione (media ± 1,96 deviazioni standard), quindi un mazzo con pochi
-match ha l'ampiezza del prior, non quella dei suoi tre match.
+La percentuale smussata è la media di una distribuzione Beta: i game del mazzo
+(divise per 1,15, vedi sopra) più quelle fittizie del prior. L'intervallo al 95% si
+legge dalla stessa distribuzione (media ± 1,96 deviazioni standard), quindi un mazzo
+con pochi match ha l'ampiezza del prior, non quella dei suoi tre match.
 
 Per le vittorie sul meta si usa la stessa ampiezza, spostata dove i matchup
 portano il numero: i matchup pesati spostano la percentuale, non le prove che ci
-stanno sotto, che restano i match del mazzo.
+stanno sotto, che restano i game del mazzo.
 
 La fascia è un'etichetta su questo intervallo, con una regola sola:
 
@@ -353,7 +392,7 @@ torneo. Il taglio è quello che ogni torneo ha avuto davvero, letto dai suoi tur
   dimezza la sala. Il numero di turni del day 1 dichiarato nella struttura non
   si usa, perché a volte è sbagliato;
 - **la top cut** negli altri: il tabellone a eliminazione riconosciuto dalla sua
-  forma (una partita, poi due, poi quattro, ognuna fra vincitori della
+  forma (una sfida, poi due, poi quattro, ognuna fra vincitori della
   precedente), perché melee spesso chiama quei turni come quelli svizzeri. Se il
   tabellone comincia prima del primo dimezzamento, come in un torneo da 12
   persone con top 8, vale il tabellone;
@@ -405,11 +444,11 @@ Da qui la proprietà che rende la matrice controllabile a occhio: **le due metà
 si rispecchiano**. Se A batte B al 60%, la cella di B contro A dice 40%. Se non
 tornano, è la cella a essere sospetta, non il lettore.
 
-La casella mostra di partenza i **match vinti così come sono registrati**, perché chi si
-prepara deve vedere contro chi perde davvero. Sopra la tabella si possono scegliere le
-partite vinte e l'**attesa**, che è lo stesso `matchup(A contro B)` delle vittorie sul
+La casella mostra di partenza i **game vinti così come sono registrati**, perché chi si
+prepara deve vedere contro chi perde davvero. Sopra la tabella si possono scegliere i
+match vinti e l'**attesa**, che è lo stesso `matchup(A contro B)` delle vittorie sul
 meta: il rendimento smussato del mazzo in riga più lo scarto dello scontro diretto, ridotto
-in proporzione ai match su cui si regge. Un 2-0 sposta quindi l'attesa di poco, e un
+in proporzione ai game su cui si regge. Un 2-0 sposta quindi l'attesa di poco, e un
 avversario mai incontrato la lascia al rendimento solito del mazzo. È il numero giusto per
 stimare un torneo intero, ma con pochi match fa sembrare quasi pari anche uno scontro perso:
 per questo non è quello di partenza.
@@ -423,6 +462,31 @@ Nella vista *Un mazzo* e nella scheda di un mazzo la stessa informazione compare
 **elenco**. I migliori e i peggiori sono ordinati per percentuale registrata, ma prima
 vengono gli scontri giocati abbastanza da contare: altrimenti un 2-0 contro un mazzo di
 frontiera starebbe sopra ogni matchup su cui si può davvero decidere qualcosa.
+
+---
+
+## La sala di un torneo
+
+La vista *Meta* di un torneo risponde a «in cosa era diversa questa sala». Serve un
+termine di paragone, e poi una regola per non chiamare diverso quello che è solo caso.
+
+**Il paragone è il suo momento.** Gli altri tornei dello stesso set e formato, fino alla
+domenica di quel fine settimana, senza il torneo stesso; le settimane contano come nella
+rilevanza, la metà per ognuna che passa. Non dipende dai filtri aperti altrove, e non
+cambia con il tempo: quello che si è giocato dopo non può rendere strana una sala di
+prima.
+
+**Si segnala solo quello che il caso non spiega.** Si parte dalla quota che il mazzo aveva
+nel campo e ci si chiede quante persone l'avrebbero portato in una sala di quella
+grandezza se fosse stata pescata da lì. Se il numero visto, o uno più estremo, capitava
+meno di una volta su cento, il mazzo entra fra i *più* o i *meno portati del previsto*. Fra i
+primi servono almeno due persone: una sola è una persona, non una tendenza. Il conto
+tiene presente che anche la quota di partenza è incerta quando nel campo ci sono poche
+liste (è una distribuzione beta-binomiale).
+
+Un esempio: in una sala da dodici un mazzo che ha poco più dell'8% del campo è atteso una
+volta. Vederlo una volta è esattamente il previsto, non vederlo capita più di una volta su
+tre: nessuna delle due cose si segnala.
 
 ---
 
@@ -446,8 +510,8 @@ Altrimenti ogni numero racconterebbe quanto è grande il paese, non cosa ci si g
 
 ## Il controllo di una lista
 
-*Controlla una lista* non dà un voto alla lista: non esistono abbastanza partite
-giocate con quelle esatte sessanta carte per darne uno. Mette insieme quattro letture
+*Controlla una lista* non dà un voto alla lista: non esistono abbastanza game
+giocati con quelle esatte sessanta carte per darne uno. Mette insieme quattro letture
 che si possono verificare.
 
 - **Contro il campo** e **posizione** sono dell'archetipo: le vittorie sul meta con il
@@ -493,8 +557,8 @@ trovate a forza di sbagliare:
 1. **Prima si smussa ogni archetipo**, come tutto il resto del sito. Quasi ogni
    archetipo ha uno o due mazzi che la carta l'hanno lasciata fuori, e un mazzo
    che ha fatto 0-2 contribuisce uno 0% con la stessa forza con cui un mazzo da
-   quaranta partite contribuisce un 51%.
-2. **Poi si pesa sul numero di partite della carta stessa.** Senza il peso, la
+   quaranta game contribuisce un 51%.
+2. **Poi si pesa sul numero di game della carta stessa.** Senza il peso, la
    risposta dipenderebbe da quali archetipi esistono invece che dalla carta.
 
 Senza la prima correzione una carta diffusa risultava rendere decine di punti in
@@ -576,12 +640,13 @@ grande possibile, in ogni altro senso il più piccolo.
 
 ## I prezzi
 
-I prezzi arrivano da un mercato statunitense e sono quotati in dollari; il sito
-li mostra **in euro**, al cambio ufficiale del giorno in cui li leggi.
+I prezzi arrivano da due mercati che non si mescolano mai: Cardmarket, europeo e in
+euro, e TCGplayer, americano e in dollari. Il sito mostra quello scelto da chi legge,
+**nella sua valuta**, al cambio ufficiale del giorno.
 
 **Il cambio è sempre quello di oggi, anche per i punti vecchi del grafico.**
 Convertire ogni giorno al proprio cambio mescolerebbe due movimenti in una
-linea: quello della carta e quello dell'euro. Con un cambio solo, la linea
+linea: quello della carta e quello della moneta. Con un cambio solo, la linea
 racconta la carta.
 
 Lo storico **parte dal primo import**, non dall'uscita della carta: prima non

@@ -12,7 +12,7 @@ const post = (kind: SocialKind, caption: string, slides: SocialSlide[]) =>
 
 test.group('Posts as Discord messages', () => {
   test('the answer of a quiz stays hidden until somebody clicks', async ({ assert }) => {
-    const caption = captionOf('Which one is it?', [], 'Qual è?')
+    const caption = captionOf('quiz', { opening: 'Which one is it?', italian: 'Qual è?' })
     const [message] = messagesOf([post('quiz', caption, [NUMBER, NUMBER, NUMBER, CLOSING])])
     assert.deepEqual(
       message.pictures.map(({ isHidden }) => isHidden),
@@ -22,7 +22,7 @@ test.group('Posts as Discord messages', () => {
   })
 
   test('a name with underscores is not read as italics', async ({ assert }) => {
-    const caption = captionOf('_Bob_ won', [], 'Ha vinto')
+    const caption = captionOf('winners', { opening: '_Bob_ won', italian: 'Ha vinto' })
     const [message] = messagesOf([post('winners', caption, [NUMBER, CLOSING])])
     assert.include(message.text, String.raw`\_Bob\_ won`)
   })

@@ -3,7 +3,8 @@ export const ENOUGH_MATCHES = 8;
 
 interface Recorded {
 	matches: number;
-	winPercentage: number;
+	/** Over games; null where none was won or lost. */
+	winPercentage: number | null;
 }
 
 /**
@@ -16,6 +17,8 @@ export function byRecordedRate(order: 'best' | 'worst') {
 		const aProven = a.matches >= ENOUGH_MATCHES;
 		const bProven = b.matches >= ENOUGH_MATCHES;
 		if (aProven !== bProven) return aProven ? -1 : 1;
-		return direction * (a.winPercentage - b.winPercentage) || b.matches - a.matches;
+		return direction * (rateOf(a) - rateOf(b)) || b.matches - a.matches;
 	};
 }
+
+const rateOf = ({ winPercentage }: Recorded) => winPercentage ?? 50;

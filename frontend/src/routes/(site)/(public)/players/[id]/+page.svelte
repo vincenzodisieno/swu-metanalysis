@@ -22,7 +22,7 @@
 	import TrendChart from '$lib/components/common/TrendChart.svelte';
 	import PlayerActions from '$lib/components/following/PlayerActions.svelte';
 	import PlayerEvents from '$lib/components/players/PlayerEvents.svelte';
-	import ScoredRows, { type ScoredRow } from '$lib/components/players/ScoredRows.svelte';
+	import ScoredRows, { rateTone, type ScoredRow } from '$lib/components/players/ScoredRows.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import type { PageProps } from './$types';
 	import { percent } from '$lib/figures';
@@ -86,6 +86,8 @@
 	}
 
 	const bySet = $derived(recordsBySet(player.tournaments));
+	const recordOf = ({ wins, losses, draws }: Player['stats']) =>
+		draws > 0 ? `${wins}-${losses}-${draws}` : `${wins}-${losses}`;
 	const titles = $derived(player.tournaments.filter((event) => event.placement === 1).length);
 
 	/** The year worth looking back at now, if they played in it. */
@@ -96,10 +98,10 @@
 	});
 
 	/** Below this a set's win rate is a coin flip with a decimal point. */
-	const MIN_GAMES = 10;
+	const MIN_GAMES = 20;
 	const setTone = (win: number | null, games: number) => {
 		if (win === null || games < MIN_GAMES) return 'text-muted-foreground';
-		return win >= 55 ? 'text-success' : win <= 45 ? 'text-destructive' : '';
+		return rateTone(win);
 	};
 
 	const plays = $derived<ScoredRow[] | null>(
@@ -145,7 +147,15 @@
 {#snippet figure(label: string, value: string)}
 	<div class="flex min-w-0 flex-col">
 		<dt class="text-[0.8125rem] text-muted-foreground">{label}</dt>
-		<dd class="font-display text-2xl leading-7 font-semibold tabular-nums">{value}</dd>
+		<!-- One line whatever the career: a third of a phone holds 24px figures, not 355-169-30. -->
+		<dd
+			class="font-display text-2xl leading-7 font-semibold whitespace-nowrap tabular-nums max-sm:tracking-tight {value.length >
+			8
+				? 'max-sm:text-xl max-sm:leading-7'
+				: ''}"
+		>
+			{value}
+		</dd>
 	</div>
 {/snippet}
 
@@ -205,8 +215,8 @@
 			{@render figure(m.players_stat_titles(), String(titles))}
 			{@render figure(m.players_stat_top8(), String(player.stats.top8))}
 			{@render figure(m.players_stat_best(), String(player.stats.bestPlacement ?? '—'))}
-			{@render figure(m.players_stat_games(), formatCount(player.stats.games))}
-			{@render figure(m.players_stat_win(), percent(player.stats.gameWinPercentage))}
+			{@render figure(m.players_stat_record(), recordOf(player.stats))}
+			{@render figure(m.players_stat_win(), percent(player.stats.winPercentage))}
 		</dl>
 
 		<div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]">

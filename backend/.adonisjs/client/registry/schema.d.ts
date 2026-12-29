@@ -43,6 +43,30 @@ export interface Registry {
       errorResponse: unknown
     }
   }
+  'usage.usage.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/usage'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/usage').usageEventsValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/usage').usageEventsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/usage_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/usage_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'usage.error_reports.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/usage/errors'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/usage').errorReportValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/usage').errorReportValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/error_reports_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/error_reports_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'auth.auth.signup': {
     methods: ["POST"]
     pattern: '/api/v1/auth/signup'
@@ -1963,18 +1987,6 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
-  'loans.loans.people': {
-    methods: ["GET","HEAD"]
-    pattern: '/api/v1/loans/people'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['people']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['people']>>>
-    }
-  }
   'loans.loans.counterparts': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/loans/counterparts'
@@ -2023,28 +2035,16 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['returned']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
-  'usage.usage.store': {
+  'loans.loans.disown': {
     methods: ["POST"]
-    pattern: '/api/v1/usage'
+    pattern: '/api/v1/loans/:id/disown'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/usage').usageEventsValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/usage').usageEventsValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/usage_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/usage_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'usage.error_reports.store': {
-    methods: ["POST"]
-    pattern: '/api/v1/usage/errors'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/usage').errorReportValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/usage').errorReportValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/error_reports_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/error_reports_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['disown']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/loans_controller').default['disown']>>>
     }
   }
   'usage.usage.index': {

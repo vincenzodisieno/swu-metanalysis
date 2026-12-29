@@ -15,9 +15,10 @@ export const saveScopeValidator = vine.create({
   ...listQueryFields,
 })
 
+/** Nothing here says that an address is taken; see UserManager.signup. */
 export const signupValidator = vine.create({
   fullName: vine.string().nullable(),
-  email: email().unique({ table: 'users', column: 'email' }),
+  email: email(),
   password: password(),
   passwordConfirmation: password().sameAs('password'),
 })

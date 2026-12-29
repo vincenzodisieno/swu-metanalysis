@@ -5,25 +5,12 @@ import { BaseTransformer } from '@adonisjs/core/transformers'
 export default class PlayerTransformer extends BaseTransformer<Player> {
   toObject() {
     const extras = this.resource.$extras
-    const games = Number(extras.gamePlayed ?? 0)
-    const matches = Number(extras.matchCount ?? 0)
-
     return {
       ...this.pick(this.resource, PLAYER_READ_FIELDS),
       tournamentCount: Number(extras.tournamentCount ?? 0),
-      matchCount: matches,
-      games,
-      // Game win rate, the same measure the meta table ranks archetypes by.
-      gameWinPercentage:
-        games > 0 ? Number(((Number(extras.gameWins ?? 0) / games) * 100).toFixed(1)) : 0,
-      /*
-       * The database's figure, which counts a draw as half a win - the measure
-       * every other rate on this site uses, and the one the sortable column and
-       * the corrected rate are built on. Recomputed here without the draws, it
-       * disagreed with both: a player read 65.6 raw and 68.6 corrected, and a
-       * correction that raises a rate above the field average is not one.
-       */
-      matchWinPercentage: Number(extras.matchWinPercentage ?? 0),
+      matchCount: Number(extras.matchCount ?? 0),
+      // Over games, as recorded; `rating` below is the same rate corrected.
+      winPercentage: Number(extras.winPercentage ?? 0),
       /*
        * The three the ranking is actually read by, corrected for how much each
        * player has played; see PlayerManager.readPriors. Null rather than zero

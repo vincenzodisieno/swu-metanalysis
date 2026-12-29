@@ -18,7 +18,15 @@ import {
   toCents,
   type PriceSource,
 } from '#constants/prices'
-import { matchResult, type DeckState, type MatchRecord, type MatchResult } from '#constants/matches'
+import { winPercentageOf } from '#constants/rates'
+import {
+  matchResult,
+  playedSql,
+  recordSql,
+  type DeckState,
+  type MatchRecord,
+  type MatchResult,
+} from '#constants/matches'
 import transactionService from '#services/transaction_service'
 import localeService from '#services/locale_service'
 
@@ -65,7 +73,7 @@ export type EntrySummary = {
   base: string
   aspect: string
   cardCount: number
-  /** Byes out. Null where the event published standings and no pairings. */
+  /** As the event counts it, a bye being a match won. Null where it published no pairings. */
   record: MatchRecord | null
   decklistUrl: string | null
   tournament: {
@@ -138,14 +146,14 @@ const BASE_ARCHETYPE_EXPRESSION = baseArchetypeSql('base_cards', 'entries.base_n
 const LEADER_LABEL_EXPRESSION = leaderLabelSql('leader_cards', 'entries.leader_name')
 
 /** Correlated, because it is only ever read for the page of lists in front of somebody. */
+const RECORD = recordSql('m')
+const PLAYED = playedSql('m')
 const ENTRY_RECORD = `(
-  select case when count(*) = 0 then null else json_build_object(
-           'wins', count(*) filter (where m.winner = 'player'),
-           'losses', count(*) filter (where m.winner = 'opponent'),
-           'draws', count(*) filter (where m.winner = 'draw')
+  select case when count(m.opponent_entry_id) = 0 then null else json_build_object(
+           'wins', ${RECORD.wins}, 'losses', ${RECORD.losses}, 'draws', ${RECORD.draws}
          ) end
   from matches m
-  where m.entry_id = entries.id and m.opponent_entry_id is not null
+  where m.entry_id = entries.id
 ) as "record"`
 
 export type EntriesSummary = {
@@ -229,8 +237,8 @@ export default class EntryManager extends ReadManager<typeof Entry> {
   }
 
   /**
-   * Runs over the list's own query so the two agree on which lists are meant.
-   * Byes out, draws as half a win.
+   * Runs over the list's own query so the two agree on which lists are meant. Only the
+   * matches played: together the lists are a statistic, not somebody's record.
    */
   async summary(encoded?: string): Promise<EntriesSummary> {
     const trx = transactionService.getTransaction()
@@ -242,13 +250,15 @@ export default class EntryManager extends ReadManager<typeof Entry> {
 
     const result = await trx.rawQuery(
       `select count(distinct ids.id)::int as entries,
-              count(m.id) filter (where m.opponent_entry_id is not null)::int as matches,
+              count(m.id) filter (where ${PLAYED})::int as matches,
               count(m.id) filter (
-                where m.opponent_entry_id is not null and m.winner = 'player'
+                where ${PLAYED} and m.winner = 'player'
               )::int as wins,
               count(m.id) filter (
-                where m.opponent_entry_id is not null and m.winner = 'draw'
-              )::int as draws
+                where ${PLAYED} and m.winner = 'draw'
+              )::int as draws,
+              coalesce(sum(m.wins) filter (where ${PLAYED}), 0)::int as won,
+              coalesce(sum(m.losses) filter (where ${PLAYED}), 0)::int as lost
        from (${ids}) ids
        left join matches m on m.entry_id = ids.id`
     )
@@ -263,7 +273,7 @@ export default class EntryManager extends ReadManager<typeof Entry> {
       wins,
       draws,
       losses: matches - wins - draws,
-      winPercentage: matches > 0 ? Number((((wins + draws / 2) / matches) * 100).toFixed(2)) : null,
+      winPercentage: winPercentageOf(Number(row.won ?? 0), Number(row.lost ?? 0)),
     }
   }
 

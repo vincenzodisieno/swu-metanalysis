@@ -6,6 +6,46 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.8.0] - 2026-12-29
+
+### Changed
+
+- **Relevance everywhere.** Every page now says how much a deck is played today, not how much it has
+  been played since the set came out: matchups, comparisons, a deck's page, preparation, the Discord
+  bot. *Meta %* is still among the columns of the standings, off to begin with.
+- **Win rates are about games**, which say more than matches: a 2-0 and a 2-1 are not the same
+  matchup. The results of a tournament stay in matches, because those are what gives the points.
+  Figures will be a little different from yesterday's. The rate over matches is still there, where it
+  helps.
+- **A draw no longer lowers anybody's win rate.** A 1-1 counts as one game won and one lost, and the
+  rule is the same on the whole site.
+- **Intentional draws are out of the statistics.** When two players agree on one before they start,
+  melee writes three drawn games: they used to drag the rates and to make matches that never began
+  look played. They stay in the result of the tournament, where they give their point.
+- **The *Meta* tab of a tournament compares it with what was played in those weeks**, and points out
+  only the decks that chance cannot explain. In a room of twelve, a deck brought by one person could
+  show up as *brought less* with a gap of zero.
+- **To lend a card you write the other person's email**, or just a name. You used to pick from a list
+  with the names of every member, which is gone. The site suggests whoever you have written before.
+- **The Instagram and Discord posts repeat themselves less**: two next to each other never share the
+  leader on the cover, the subject or the drawing.
+
+### Added
+
+- **If a loan is not yours, take it off your page** with *This is not my loan*.
+
+### Fixed
+
+- **The site no longer freezes when many people open it at the same moment.** With about thirty pages
+  opened in the same instant it could stop answering everybody for a couple of minutes.
+- **When the site cannot do what you ask, it now says why**, also where it used to just tell you to
+  try again.
+- A page opened right after an update no longer uses data saved from the version before.
+- **Signing up no longer tells who already has an account.** The page always answers the same way, and
+  if the address is already here the mail says so, with the way back in.
+- The site left a cookie in your browser that did nothing and that the *Privacy* page did not mention:
+  it is gone.
+
 ## [2.7.0] - 2026-12-28
 
 ### Added

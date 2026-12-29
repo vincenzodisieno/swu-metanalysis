@@ -47,7 +47,10 @@ test.group('Decklists', () => {
     }
   })
 
-  test('each list carries its record, byes left out', async ({ client, assert }) => {
+  test('each list carries its record as the event counts it, a bye included', async ({
+    client,
+    assert,
+  }) => {
     const event = await createEvent(COUNTRY)
     const winner = await enterWithList(event, HERA, { rank: 1 })
     const loser = await enterWithList(event, THRAWN, { rank: 2 })
@@ -58,7 +61,7 @@ test.group('Decklists', () => {
     const { data } = await ask(client, 'entries')
     const recordOf = (id: number) => data.find((entry: { id: number }) => entry.id === id).record
 
-    assert.deepEqual(recordOf(winner.id), { wins: 1, losses: 0, draws: 0 })
+    assert.deepEqual(recordOf(winner.id), { wins: 2, losses: 0, draws: 0 })
     assert.isNull(recordOf(unpaired.id), 'no pairings published is not a record of zero')
   })
 
@@ -217,7 +220,7 @@ test.group('Matchup matrix', () => {
         candidate.player === index && candidate.opponent !== index
     )
 
-    assert.equal(data.archetypes[index].share, 50)
+    assert.isAbove(data.archetypes[index].relevance, 50, 'half the lists, and the better half')
     assert.equal(cell.winPercentage, 100)
     assert.isBelow(cell.expected, 100, 'one match is no certainty')
     assert.isAtLeast(cell.expected, 50)

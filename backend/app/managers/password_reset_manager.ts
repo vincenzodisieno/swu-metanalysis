@@ -8,6 +8,7 @@ import localeService from '#services/locale_service'
 import { siteUrl } from '#services/site_url'
 import { PASSWORD_TOKEN_TTL_HOURS, type PasswordTokenType } from '#constants/auth'
 import type { CardLocale } from '#constants/cards'
+import AlreadyHere from '#mails/already_here'
 import InviteUser from '#mails/invite_user'
 import ResetPassword from '#mails/reset_password'
 import VerifyEmail from '#mails/verify_email'
@@ -71,11 +72,18 @@ export default class PasswordResetManager {
     return recent !== null
   }
 
-  /** The user a live link belongs to, or null for one that is spent, expired or invented. */
-  async verify(token: string): Promise<{ record: PasswordResetToken; user: User } | null> {
+  /**
+   * The user a live link belongs to, or null for one that is spent, expired, invented, or was
+   * sent to do something else.
+   */
+  async verify(
+    token: string,
+    sentTo: readonly PasswordTokenType[]
+  ): Promise<{ record: PasswordResetToken; user: User } | null> {
     const trx = transactionService.getTransaction()
     const record = await PasswordResetToken.query({ client: trx })
       .where('tokenHash', hashToken(token))
+      .whereIn('type', [...sentTo])
       .whereNull('usedAt')
       .where('expiresAt', '>', DateTime.now().toSQL()!)
       .preload('user')
@@ -90,9 +98,11 @@ export default class PasswordResetManager {
    * Every access token the account holds is dropped with it: a password is
    * reset because the old one may be in someone else's hands, and a session
    * opened with it would outlive the password it was opened under.
+   *
+   * Not with a confirmation link: that one goes out to an address nobody has proven yet.
    */
   async consume(token: string, password: string): Promise<User | null> {
-    const found = await this.verify(token)
+    const found = await this.verify(token, SETS_A_PASSWORD)
     if (!found) return null
 
     const trx = transactionService.getTransaction()
@@ -125,8 +135,8 @@ export default class PasswordResetManager {
    * change the password of any account whose confirmation mail was intercepted.
    */
   async confirmEmail(token: string): Promise<User | null> {
-    const found = await this.verify(token)
-    if (!found || found.record.type !== 'verify') return null
+    const found = await this.verify(token, ['verify'])
+    if (!found) return null
 
     const trx = transactionService.getTransaction()
     const { record, user } = found
@@ -148,6 +158,10 @@ export default class PasswordResetManager {
     await mail.send(new ResetPassword(user, this.link('reset-password', issued), issued))
   }
 
+  async sendAlreadyHere(user: User, issued: IssuedToken) {
+    await mail.send(new AlreadyHere(user, this.link('reset-password', issued), issued))
+  }
+
   async sendVerification(user: User, issued: IssuedToken) {
     await mail.send(new VerifyEmail(user, this.link('verify-email', issued), issued))
   }
@@ -160,3 +174,5 @@ export default class PasswordResetManager {
     return siteUrl(`/${path}/${encodeURIComponent(token)}`, locale)
   }
 }
+
+export const SETS_A_PASSWORD: readonly PasswordTokenType[] = ['reset', 'invite']

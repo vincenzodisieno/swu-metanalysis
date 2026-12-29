@@ -79,7 +79,7 @@ test.group('Loan dates', () => {
 
     const late = await lend(client, owner, {
       collectionItemId: itemId,
-      borrowerId: friend.id,
+      borrowerEmail: friend.email,
       quantity: 1,
       dueOn: DateTime.now().minus({ days: 2 }).toISODate(),
     })
@@ -108,7 +108,7 @@ test.group('Loan dates', () => {
     const itemId = await own(client, owner, variant.id, 1)
     const loan = await lend(client, owner, {
       collectionItemId: itemId,
-      borrowerId: friend.id,
+      borrowerEmail: friend.email,
       quantity: 1,
     })
 
@@ -131,7 +131,7 @@ test.group('Partial returns', () => {
     const itemId = await own(client, owner, variant.id, 3)
     const loan = await lend(client, owner, {
       collectionItemId: itemId,
-      borrowerId: friend.id,
+      borrowerEmail: friend.email,
       quantity: 3,
     })
 
@@ -166,7 +166,7 @@ test.group('Partial returns', () => {
     const itemId = await own(client, owner, variant.id, 2)
     const loan = await lend(client, owner, {
       collectionItemId: itemId,
-      borrowerId: friend.id,
+      borrowerEmail: friend.email,
       quantity: 2,
     })
 
@@ -187,8 +187,16 @@ test.group('People on the other end', () => {
     const myItem = await own(client, owner, mine.id, 2)
     const theirItem = await own(client, friend, theirs.id, 1)
 
-    await lend(client, owner, { collectionItemId: myItem, borrowerId: friend.id, quantity: 2 })
-    await lend(client, friend, { collectionItemId: theirItem, borrowerId: owner.id, quantity: 1 })
+    await lend(client, owner, {
+      collectionItemId: myItem,
+      borrowerEmail: friend.email,
+      quantity: 2,
+    })
+    await lend(client, friend, {
+      collectionItemId: theirItem,
+      borrowerEmail: owner.email,
+      quantity: 1,
+    })
 
     const people = await client.get('/api/v1/loans/counterparts').loginAs(owner)
     const rows = dataOf<{ direction: string; id: number | null; name: string; open: number }[]>(
@@ -196,18 +204,19 @@ test.group('People on the other end', () => {
     )
     assert.deepInclude(
       rows.map(({ direction, id, open }) => ({ direction, id, open })),
-      { direction: 'out', id: friend.id, open: 2 }
+      { direction: 'out', id: null, open: 2 }
     )
     assert.deepInclude(
       rows.map(({ direction, id, open }) => ({ direction, id, open })),
       { direction: 'in', id: friend.id, open: 1 }
     )
 
-    const withFriend = await client.get('/api/v1/loans').qs({ personId: friend.id }).loginAs(owner)
-    assert.sameMembers(
-      dataOf<{ direction: string }[]>(withFriend.body()).map((row) => row.direction),
-      ['out', 'in']
-    )
+    const between = async (who: Record<string, unknown>) => {
+      const response = await client.get('/api/v1/loans').qs(who).loginAs(owner)
+      return dataOf<{ direction: string }[]>(response.body()).map((row) => row.direction)
+    }
+    assert.deepEqual(await between({ personId: friend.id }), ['in'])
+    assert.deepEqual(await between({ personName: friend.email.toUpperCase() }), ['out'])
   })
 
   test('the borrower sees what they hold on the card itself', async ({ client, assert }) => {
@@ -215,7 +224,11 @@ test.group('People on the other end', () => {
     const friend = await person('card-holder')
     const { card, variant } = await printing('Held Unit')
     const itemId = await own(client, owner, variant.id, 1)
-    await lend(client, owner, { collectionItemId: itemId, borrowerId: friend.id, quantity: 1 })
+    await lend(client, owner, {
+      collectionItemId: itemId,
+      borrowerEmail: friend.email,
+      quantity: 1,
+    })
 
     const holding = await client.get(`/api/v1/collection/cards/${card.id}`).loginAs(friend)
     const data = dataOf<{ rows: unknown[]; borrowed: { lender: string; quantity: number }[] }>(
@@ -237,7 +250,11 @@ test.group('Collection summary', () => {
     const { variant } = await printing('Summary Unit')
     await printing('Summary Missing Unit')
     const itemId = await own(client, owner, variant.id, 3)
-    await lend(client, owner, { collectionItemId: itemId, borrowerId: friend.id, quantity: 1 })
+    await lend(client, owner, {
+      collectionItemId: itemId,
+      borrowerEmail: friend.email,
+      quantity: 1,
+    })
 
     const response = await client.get('/api/v1/collection/summary').loginAs(owner)
     response.assertStatus(200)

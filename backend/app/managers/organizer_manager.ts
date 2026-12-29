@@ -160,7 +160,7 @@ export default class OrganizerManager extends ReadManager<typeof Organizer> {
    *
    * Three for a match won and one for a draw, as every event counts them, a bye included:
    * who was left without an opponent did not lose the round. The record beside the points
-   * leaves byes out, like every other record on the site.
+   * leaves byes out: over a season it is read to compare people, not to add the points up.
    */
   async season(id: number, asked: string | null): Promise<Season> {
     const sets = await this.setsPlayed(id)

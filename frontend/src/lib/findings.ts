@@ -23,8 +23,8 @@ export type Finding = Deck &
  * from, what nobody is expecting, what is changing.
  *
  * Each rule reads the figures the full pages show and says nothing where the evidence
- * does not carry it, so a young scope gets three sentences instead of six guesses. Shares
- * are the recent ones: a deck everybody has dropped is not one to prepare for.
+ * does not carry it, so a young scope gets three sentences instead of six guesses. How much
+ * a deck is played is its relevance: one everybody has dropped is not one to prepare for.
  */
 export function findingsOf(
 	decks: DeckScore[],
@@ -44,7 +44,7 @@ export function findingsOf(
 		findings.push({
 			...deckOf(popular),
 			kind: 'popular',
-			share: popular.recentPercentage,
+			share: popular.metaRelevance,
 			metaWin: popular.metaWinPercentage
 		});
 		if (strongest) {
@@ -83,7 +83,7 @@ export function findingsOf(
 function mostPlayed(decks: DeckScore[]): DeckScore | null {
 	let best: DeckScore | null = null;
 	for (const deck of decks) {
-		if (!best || deck.recentPercentage > best.recentPercentage) best = deck;
+		if (!best || deck.metaRelevance > best.metaRelevance) best = deck;
 	}
 	return best;
 }
@@ -95,7 +95,7 @@ function mostPlayed(decks: DeckScore[]): DeckScore | null {
 function strongestOf(decks: DeckScore[]): DeckScore | null {
 	let best: DeckScore | null = null;
 	for (const deck of decks) {
-		if (deck.band === 'thin' || deck.recentPercentage < COMMON_SHARE) continue;
+		if (deck.band === 'thin' || deck.metaRelevance < COMMON_SHARE) continue;
 		if (!best || deck.metaWinInterval[0] > best.metaWinInterval[0]) best = deck;
 	}
 	return best;
@@ -103,7 +103,7 @@ function strongestOf(decks: DeckScore[]): DeckScore | null {
 
 function dominantFigures(deck: DeckScore) {
 	return {
-		share: deck.recentPercentage,
+		share: deck.metaRelevance,
 		metaWin: deck.metaWinPercentage,
 		interval: deck.metaWinInterval
 	};
@@ -131,14 +131,14 @@ function sleeperOf(decks: DeckScore[], strongest: DeckScore | null): Finding | n
 	let best: DeckScore | null = null;
 	for (const deck of decks) {
 		if (deck === strongest || deck.band !== 'above') continue;
-		if (deck.recentPercentage >= SLEEPER_SHARE) continue;
+		if (deck.metaRelevance >= SLEEPER_SHARE) continue;
 		if (!best || deck.metaWinInterval[0] > best.metaWinInterval[0]) best = deck;
 	}
 	if (!best) return null;
 	return {
 		...deckOf(best),
 		kind: 'sleeper',
-		share: best.recentPercentage,
+		share: best.metaRelevance,
 		metaWin: best.metaWinPercentage,
 		matches: best.totalMatches
 	};
@@ -146,7 +146,7 @@ function sleeperOf(decks: DeckScore[], strongest: DeckScore | null): Finding | n
 
 /** Among the most played, the one doing worst - only where it really is under even. */
 function trapOf(decks: DeckScore[]): Finding | null {
-	const played = [...decks].sort((a, b) => b.recentPercentage - a.recentPercentage);
+	const played = [...decks].sort((a, b) => b.metaRelevance - a.metaRelevance);
 	let worst: { deck: DeckScore; rank: number } | null = null;
 	for (const [index, deck] of played.slice(0, TRAP_AMONG).entries()) {
 		if (deck.band === 'thin' || deck.metaWinPercentage >= TRAP_CEILING) continue;
@@ -159,7 +159,7 @@ function trapOf(decks: DeckScore[]): Finding | null {
 		...deckOf(worst.deck),
 		kind: 'trap',
 		rank: worst.rank,
-		share: worst.deck.recentPercentage,
+		share: worst.deck.metaRelevance,
 		metaWin: worst.deck.metaWinPercentage
 	};
 }
@@ -170,6 +170,6 @@ const deckOf = ({ leader, base, aspect }: Deck): Deck => ({ leader, base, aspect
 const COMMON_SHARE = 1;
 const SLEEPER_SHARE = 2;
 const TRAP_AMONG = 10;
-const TRAP_CEILING = 49.5;
+const TRAP_CEILING = 49.7;
 const COUNTER_MATCHES = 8;
-const COUNTER_CEILING = 49;
+const COUNTER_CEILING = 49.3;

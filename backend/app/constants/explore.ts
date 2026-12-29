@@ -52,7 +52,7 @@ export const EXPLORE_METRICS = [
   'matches',
   'winPercentage',
   'rawWinPercentage',
-  'gameWinPercentage',
+  'matchWinPercentage',
   'conversionLift',
   'top8',
   'titles',

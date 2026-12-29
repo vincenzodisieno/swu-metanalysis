@@ -143,7 +143,7 @@ export const GET: RequestHandler = async (event) => {
 				subtitle: null,
 				stats: [
 					{ label: m.meta_win_rate(), value: percent(deck.winPercentage) },
-					{ label: m.meta_share(), value: percent(deck.metaPercentage) },
+					{ label: m.meta_relevance(), value: percent(deck.metaRelevance) },
 					{ label: m.meta_matches(), value: String(deck.totalMatches) }
 				],
 				siteName

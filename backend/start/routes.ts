@@ -1,4 +1,5 @@
 import { middleware } from '#start/kernel'
+import { openTransactionsLast } from '#start/transactions'
 import router from '@adonisjs/core/services/router'
 import { controllers } from '#generated/controllers'
 import { PERMISSION_SLUGS } from '#constants/permissions'
@@ -50,7 +51,25 @@ router.get('/', () => {
   return { hello: 'world' }
 })
 
+/*
+ * What a reader's page says about itself, so no session; what it adds up to is the
+ * admin's, further down.
+ *
+ * Out of the group below, and so without a transaction. Both are written on a connection
+ * of their own, and a request that already held one waited for a second: thirty pages
+ * opened in the same instant took every connection there was, and each waited for another
+ * to give one back. The API answered nobody for two minutes.
+ */
 router
+  .group(() => {
+    router.post('/', [controllers.Usage, 'store'])
+    router.post('errors', [controllers.ErrorReports, 'store'])
+  })
+  .prefix('/api/v1/usage')
+  .as('usage')
+  .use(throttleUsage)
+
+const api = router
   .group(() => {
     router
       .group(() => {
@@ -599,11 +618,11 @@ router
     router
       .group(() => {
         router.get('/', [controllers.Loans, 'index'])
-        router.get('people', [controllers.Loans, 'people'])
         router.get('counterparts', [controllers.Loans, 'counterparts'])
         router.post('/', [controllers.Loans, 'store'])
         router.patch(':id', [controllers.Loans, 'update'])
         router.post(':id/returned', [controllers.Loans, 'returned'])
+        router.post(':id/disown', [controllers.Loans, 'disown'])
       })
       .prefix('loans')
       .as('loans')
@@ -616,27 +635,16 @@ router
      */
     router
       .group(() => {
-        // Sent by every reader's page, so no session; what they add up to is the admin's.
-        router
-          .group(() => {
-            router.post('/', [controllers.Usage, 'store'])
-            router.post('errors', [controllers.ErrorReports, 'store'])
-          })
-          .use(throttleUsage)
-
-        router
-          .group(() => {
-            router.get('/', [controllers.Usage, 'index'])
-            router.get('errors', [controllers.ErrorReports, 'index'])
-            router.put('errors/:id/resolve', [controllers.ErrorReports, 'resolve'])
-          })
-          .use([
-            middleware.auth(),
-            middleware.permission({ permissions: [PERMISSION_SLUGS.USAGE_VIEW] }),
-          ])
+        router.get('/', [controllers.Usage, 'index'])
+        router.get('errors', [controllers.ErrorReports, 'index'])
+        router.put('errors/:id/resolve', [controllers.ErrorReports, 'resolve'])
       })
       .prefix('usage')
       .as('usage')
+      .use([
+        middleware.auth(),
+        middleware.permission({ permissions: [PERMISSION_SLUGS.USAGE_VIEW] }),
+      ])
 
     router
       .group(() => {
@@ -667,3 +675,5 @@ router
       ])
   })
   .prefix('/api/v1')
+
+openTransactionsLast(api)

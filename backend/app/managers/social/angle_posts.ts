@@ -15,13 +15,15 @@ import {
   ROWS,
   STRIPS,
   aYearBefore,
-  byShare,
   captionOf,
   closed,
   count,
   daysAfter,
   deckName,
   deckRow,
+  faceKey,
+  fieldShare,
+  inTurn,
   leaderAlone,
   percent,
   shortDate,
@@ -81,11 +83,10 @@ export default class AnglePosts {
         ],
         'sides'
       ),
-      caption: captionOf(
-        `Heroism against Villainy: ${count(played)} matches, ${count(meetings.light)} won by the light side and ${count(meetings.dark)} by the dark one. ${verdict}. Which side are you on?`,
-        [],
-        'Lato chiaro contro lato oscuro, in numeri. Tu da che parte stai?'
-      ),
+      caption: captionOf('sides', {
+        opening: `Heroism against Villainy: ${count(played)} matches, ${count(meetings.light)} won by the light side and ${count(meetings.dark)} by the dark one. ${verdict}. Which side are you on?`,
+        italian: 'Lato chiaro contro lato oscuro, in numeri. Tu da che parte stai?',
+      }),
       subjects: [],
     }
   }
@@ -131,13 +132,14 @@ export default class AnglePosts {
   /** One leader, and every base people pair with it. */
   async bases(day: IsoDate, told: ReadonlySet<string>): Promise<Composed | null> {
     const { era, filters } = await this.sources.scopeOn(day)
-    const scores = byShare(await this.sources.meta.getDeckScores(filters))
+    const scores = await this.sources.meta.getDeckScores(filters)
     const leaders = new Set(scores.map((score) => score.leader))
     for (const leader of leaders) {
       const decks = scores.filter(
         (score) => score.leader === leader && score.entries >= LISTS_OF_A_BASE
       )
-      if (decks.length < FEWEST_COVERED || told.has(basesKey(leader))) continue
+      if (decks.length < FEWEST_COVERED) continue
+      if (told.has(basesKey(leader)) || told.has(faceKey(leader))) continue
       return this.basesOf(leader, decks, era, filters, day)
     }
     return null
@@ -159,7 +161,11 @@ export default class AnglePosts {
     const slides: FeedSlide[] = [
       {
         kind: 'bars',
-        title: `${name}, but which base?`,
+        title: inTurn(day, [
+          `${name}, but which base?`,
+          `One ${name}, many bases`,
+          `Where does ${name} live?`,
+        ]),
         note: `Out of ${count(lists)} lists in Premier, ${era}`,
         bars: decks.slice(0, BARS).map((deck) => ({
           deck: socialDeck(deck, art),
@@ -186,16 +192,28 @@ export default class AnglePosts {
     return {
       kind: 'bases',
       slides: closed(slides, 'bases'),
-      caption: captionOf(
-        `Everybody knows ${name}. But with which base? These are the choices, and how each one does against the field. Which one is yours?`,
-        byWins
+      caption: captionOf('bases', {
+        ...inTurn(day, [
+          {
+            opening: `Everybody knows ${name}. But with which base? These are the choices, and how each one does against the field. Which one is yours?`,
+            italian: 'Stesso leader, basi diverse: quale si gioca e quale vince. La tua qual è?',
+          },
+          {
+            opening: `${count(lists)} lists with ${name}, and they do not agree on the base. ${byWins[0].base} does best against the field, ${decks[0].base} is the one you will see.`,
+            italian: 'La base che si vede di più non è sempre quella che vince di più.',
+          },
+          {
+            opening: `Changing base changes everything ${name} can do. This is what each choice has been worth so far.`,
+            italian: 'Cambiare base cambia il mazzo. Ecco quanto è valsa finora ogni scelta.',
+          },
+        ]),
+        lines: byWins
           .slice(0, ROWS)
           .map(
             (deck) =>
               `${deck.base}: ${count(deck.entries)} lists, wins ${percent(deck.metaWinPercentage)}`
           ),
-        'Stesso leader, basi diverse: quale si gioca e quale vince. La tua qual è?'
-      ),
+      }),
       subjects: [basesKey(leader)],
     }
   }
@@ -210,7 +228,7 @@ export default class AnglePosts {
       { field: 'date', operator: 'lte', value: lastDay },
     ])
     const [course] = trend.decks
-      .filter((deck) => !told.has(courseKey(deck)))
+      .filter((deck) => !told.has(courseKey(deck)) && !told.has(faceKey(deck.leader)))
       .map((deck) => courseOf(deck, trend.buckets.slice(-BARS), trend.decks))
       .filter((found) => found !== null)
       .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
@@ -223,8 +241,9 @@ export default class AnglePosts {
     const slides: FeedSlide[] = [
       {
         kind: 'bars',
-        title: isRising ? `The rise of ${name}` : `The fall of ${name}`,
-        note: `${deckName(deck)}, share of the Premier decks`,
+        // The whole name: another deck of the same leader may be going the other way.
+        title: `The ${isRising ? 'rise' : 'fall'} of ${deckName(deck)}`,
+        note: 'Share of the Premier decks, a weekend a bar',
         bars: weekends.map(({ week, share }) => ({
           deck: socialDeck(deck, art),
           value: share,
@@ -234,7 +253,8 @@ export default class AnglePosts {
         })),
       },
     ]
-    const score = byShare(await this.sources.meta.getDeckScores(filters)).find(
+    const scores = await this.sources.meta.getDeckScores(filters)
+    const score = scores.find(
       (candidate) => candidate.leader === deck.leader && candidate.base === deck.base
     )
     const met = score ? await this.sources.toldMatchups(score, filters) : []
@@ -254,13 +274,15 @@ export default class AnglePosts {
     return {
       kind: 'trajectory',
       slides: closed(slides, 'trajectory'),
-      caption: captionOf(
-        `${deckName(deck)} was ${percent(first.share)} of the field on ${shortDate(weekendOf(first.week))}. Now it is ${percent(last.share)}. ${isRising ? 'Are you ready for it?' : 'Would you still bring it?'}`,
-        weekends.map(({ week, share }) => `${shortDate(weekendOf(week))}: ${percent(share)}`),
-        isRising
+      caption: captionOf('trajectory', {
+        opening: `${deckName(deck)} was ${percent(first.share)} of the field on ${shortDate(weekendOf(first.week))}. Now it is ${percent(last.share)}. ${isRising ? 'Are you ready for it?' : 'Would you still bring it?'}`,
+        lines: weekends.map(
+          ({ week, share }) => `${shortDate(weekendOf(week))}: ${percent(share)}`
+        ),
+        italian: isRising
           ? 'Un mazzo che weekend dopo weekend giocano sempre di più. Sei pronto ad affrontarlo?'
-          : 'Un mazzo che weekend dopo weekend giocano sempre meno. Tu lo porteresti ancora?'
-      ),
+          : 'Un mazzo che weekend dopo weekend giocano sempre meno. Tu lo porteresti ancora?',
+      }),
       subjects: [courseKey(deck)],
     }
   }
@@ -269,12 +291,12 @@ export default class AnglePosts {
   async yearAgo(day: IsoDate): Promise<Composed | null> {
     const then = await this.sources.scopeOn(aYearBefore(day))
     const now = await this.sources.scopeOn(day)
-    const played = byShare(await this.sources.meta.getDeckScores(then.filters))
+    const played = await this.sources.meta.getDeckScores(then.filters)
     const lists = played.reduce((sum, deck) => sum + deck.entries, 0)
     if (lists < FEWEST_LISTS || then.era === now.era) return null
 
     const scores = await this.sources.meta.getDeckScores(now.filters)
-    const shareNow = new Map(scores.map((deck) => [deck.label, deck.recentPercentage]))
+    const shareNow = new Map(scores.map((deck) => [deck.label, deck.metaRelevance]))
     const art = await this.sources.leaderArt()
     const slides: FeedSlide[] = [
       {
@@ -283,8 +305,8 @@ export default class AnglePosts {
         note: `What everybody was playing, Premier, ${then.era}`,
         bars: played.slice(0, BARS).map((deck) => ({
           deck: socialDeck(deck, art),
-          value: deck.recentPercentage,
-          figure: percent(deck.recentPercentage),
+          value: deck.metaRelevance,
+          figure: fieldShare(deck),
           name: shortName(deck.leader),
           detail: deck.base,
         })),
@@ -292,13 +314,13 @@ export default class AnglePosts {
       {
         kind: 'rows',
         title: 'Where are they now?',
-        note: `Share of the decks, ${then.era} and ${now.era}`,
+        note: `How much of the field, ${then.era} and ${now.era}`,
         columns: ['then', 'now'],
         rows: played.slice(0, ROWS).map((deck) => ({
           deck: socialDeck(deck, art),
           name: shortName(deck.leader),
           detail: deck.base,
-          figures: [percent(deck.recentPercentage), shareOrGone(shareNow.get(deck.label))],
+          figures: [fieldShare(deck), shareOrGone(shareNow.get(deck.label))],
           tone: null,
         })),
       },
@@ -311,13 +333,13 @@ export default class AnglePosts {
     return {
       kind: 'yearago',
       slides: closed(slides, 'yearago'),
-      caption: captionOf(
-        `One year ago the set was ${then.era}, and this is what you had to beat. Were you already playing?`,
-        played
+      caption: captionOf('yearago', {
+        opening: `One year ago the set was ${then.era}, and this is what you had to beat. Were you already playing?`,
+        lines: played
           .slice(0, BARS)
-          .map((deck) => `${deckName(deck)}: ${percent(deck.recentPercentage)} of the field`),
-        'Un anno fa si giocava così. Tu c’eri già?'
-      ),
+          .map((deck) => `${deckName(deck)}: ${fieldShare(deck)} of the field`),
+        italian: 'Un anno fa si giocava così. Tu c’eri già?',
+      }),
       subjects: [],
     }
   }
@@ -347,11 +369,12 @@ export default class AnglePosts {
     return {
       kind: 'eternal',
       slides: closed(slides, 'eternal'),
-      caption: captionOf(
-        'Every card ever printed, in one format. These are the last Eternal champions, with their lists. Do you play it?',
-        winners.map(inOneLine),
-        'E intanto in Eternal, dove valgono tutte le carte. Tu lo giochi?'
-      ),
+      caption: captionOf('eternal', {
+        opening:
+          'Every card ever printed, in one format. These are the last Eternal champions, with their lists. Do you play it?',
+        lines: winners.map(inOneLine),
+        italian: 'E intanto in Eternal, dove valgono tutte le carte. Tu lo giochi?',
+      }),
       subjects: [],
     }
   }

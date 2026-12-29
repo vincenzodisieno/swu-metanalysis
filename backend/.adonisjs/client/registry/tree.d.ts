@@ -5,6 +5,17 @@ export interface ApiDefinition {
   eventStream: typeof routes['event_stream']
   subscribe: typeof routes['subscribe']
   unsubscribe: typeof routes['unsubscribe']
+  usage: {
+    usage: {
+      store: typeof routes['usage.usage.store']
+      index: typeof routes['usage.usage.index']
+    }
+    errorReports: {
+      store: typeof routes['usage.error_reports.store']
+      index: typeof routes['usage.error_reports.index']
+      resolve: typeof routes['usage.error_reports.resolve']
+    }
+  }
   auth: {
     auth: {
       signup: typeof routes['auth.auth.signup']
@@ -313,22 +324,11 @@ export interface ApiDefinition {
   loans: {
     loans: {
       index: typeof routes['loans.loans.index']
-      people: typeof routes['loans.loans.people']
       counterparts: typeof routes['loans.loans.counterparts']
       store: typeof routes['loans.loans.store']
       update: typeof routes['loans.loans.update']
       returned: typeof routes['loans.loans.returned']
-    }
-  }
-  usage: {
-    usage: {
-      store: typeof routes['usage.usage.store']
-      index: typeof routes['usage.usage.index']
-    }
-    errorReports: {
-      store: typeof routes['usage.error_reports.store']
-      index: typeof routes['usage.error_reports.index']
-      resolve: typeof routes['usage.error_reports.resolve']
+      disown: typeof routes['loans.loans.disown']
     }
   }
   signIns: {

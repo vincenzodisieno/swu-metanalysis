@@ -14,6 +14,8 @@ import {
   type IsoDate,
 } from '#constants/weeks'
 import type { ListFilter } from '#constants/list_query'
+import { playedSql } from '#constants/matches'
+import { winPercentageOf } from '#constants/rates'
 
 const LEADER = leaderLabelSql('lc', 'e.leader_name')
 const BASE = baseArchetypeSql('bc', 'e.base_name')
@@ -180,10 +182,6 @@ export type WeeklyReport = {
 }
 
 const round2 = (value: number) => Math.round(value * 100) / 100
-
-/** A draw is half a win, here as everywhere. */
-const rate = (wins: number, draws: number, total: number) =>
-  total > 0 ? (wins + draws / 2) / total : 0
 
 /**
  * One week of tournaments, read as a story rather than as a table.
@@ -453,7 +451,7 @@ export default class WeeklyManager {
          select count(*)::int as matches
          from matches m
          join rounds r on r.id = m.round_id
-         where r.tournament_id = t.id and m.original and m.opponent_entry_id is not null
+         where r.tournament_id = t.id and m.original and ${playedSql('m')}
        ) mm on true
        where true${scope.sql}`,
       scope.bindings
@@ -579,13 +577,11 @@ export default class WeeklyManager {
     const result = await trx.rawQuery(
       `with week as (
          select ${PAIR},
-                count(*)::int as matches,
-                count(*) filter (where m.winner = 'player')::int as wins,
-                count(*) filter (where m.winner = 'draw')::int as draws
+                count(*)::int as matches, sum(m.wins)::int as won, sum(m.losses)::int as lost
          from matches m
          join entries e on e.id = m.entry_id
          join tournaments t on t.id = e.tournament_id
-         join entries oe on oe.id = m.opponent_entry_id
+         join entries oe on oe.id = m.opponent_entry_id and ${playedSql('m')}
          left join cards lc on lc.id = e.leader_card_id
          left join cards bc on bc.id = e.base_card_id
          left join cards olc on olc.id = oe.leader_card_id
@@ -596,13 +592,11 @@ export default class WeeklyManager {
        ),
        history as (
          select ${HISTORY_PAIR},
-                count(*)::int as matches,
-                count(*) filter (where hm.winner = 'player')::int as wins,
-                count(*) filter (where hm.winner = 'draw')::int as draws
+                sum(hm.wins)::int as won, sum(hm.losses)::int as lost
          from matches hm
          join entries he on he.id = hm.entry_id
          join tournaments ht on ht.id = he.tournament_id
-         join entries hoe on hoe.id = hm.opponent_entry_id
+         join entries hoe on hoe.id = hm.opponent_entry_id and ${playedSql('hm')}
          left join cards hlc on hlc.id = he.leader_card_id
          left join cards hbc on hbc.id = he.base_card_id
          left join cards holc on holc.id = hoe.leader_card_id
@@ -612,8 +606,7 @@ export default class WeeklyManager {
          having count(*) >= ${SHIFT_MIN_HISTORY}
        )
        select w.leader, w.base, w."oppLeader", w."oppBase",
-              w.matches, w.wins, w.draws,
-              h.matches as "beforeMatches", h.wins as "beforeWins", h.draws as "beforeDraws"
+              w.matches, w.won, w.lost, h.won as "wonBefore", h.lost as "lostBefore"
        from week w
        join history h
          on h.leader = w.leader and h.base = w.base
@@ -623,12 +616,9 @@ export default class WeeklyManager {
 
     const rows = (result.rows as Record<string, unknown>[])
       .map((row) => {
-        const winPercentage = round2(
-          rate(Number(row.wins), Number(row.draws), Number(row.matches)) * 100
-        )
-        const beforeWinPercentage = round2(
-          rate(Number(row.beforeWins), Number(row.beforeDraws), Number(row.beforeMatches)) * 100
-        )
+        const winPercentage = winPercentageOf(Number(row.won), Number(row.lost)) ?? 50
+        const beforeWinPercentage =
+          winPercentageOf(Number(row.wonBefore), Number(row.lostBefore)) ?? 50
         return {
           leader: String(row.leader),
           base: String(row.base),

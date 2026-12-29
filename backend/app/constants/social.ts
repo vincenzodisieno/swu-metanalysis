@@ -105,8 +105,12 @@ export const WEEKEND_CURIOSITIES: readonly CuriositySlot[] = ['morning', 'noon',
  * a day share no subject, or a quiet day would say the same thing twice.
  *
  * Midday and evening follow the tournaments. The afternoon, and the weekend while the events
- * are being played, belong to what does not need last weekend's results: what a record is
- * worth, a deck to guess, how a year ago looked. Saturday's winners wait for the evening.
+ * are being played, belong mostly to what does not need last weekend's results: what a record
+ * is worth, a deck to guess, how a year ago looked. Saturday's winners wait for the evening.
+ *
+ * Two hours in a row are never two covers made the same way - faces as bars, a grid of cards,
+ * one leader alone - because on the page they stand side by side; `social/covers.ts` moves on
+ * to the next subject when what is written already would make them alike.
  *
  * `preview` and `room` speak only around a big event, so its weeks change shape by
  * themselves: Friday says what to expect there, Tuesday who got through and Wednesday how it
@@ -124,23 +128,23 @@ export const SOCIAL_WEEK: readonly Record<FeedSlot, readonly FeedKind[]>[] = [
     evening: ['winners', 'meta', 'quiz'],
   },
   {
-    midday: ['room', 'movers', 'matchups'],
-    afternoon: ['techs', 'trajectory'],
-    evening: ['lists', 'spotlight', 'bases', 'quiz'],
+    midday: ['room', 'techs', 'matchups'],
+    afternoon: ['movers', 'trajectory', 'quiz'],
+    evening: ['lists', 'spotlight', 'bases', 'artist'],
   },
   {
     midday: ['journey', 'cards', 'spotlight', 'matchups'],
-    afternoon: ['trajectory', 'bases', 'artist'],
+    afternoon: ['sideboards', 'artist', 'bases'],
     evening: ['underdogs', 'meta', 'movers', 'quiz'],
   },
   {
-    midday: ['countries', 'meta', 'cards'],
-    afternoon: ['sideboards', 'eternal', 'artist'],
-    evening: ['matchups', 'spotlight', 'bases'],
+    midday: ['matchups', 'meta', 'quiz'],
+    afternoon: ['trajectory', 'bases', 'eternal'],
+    evening: ['cards', 'spotlight', 'artist'],
   },
   {
-    midday: ['preview', 'calendar', 'cards', 'matchups'],
-    afternoon: ['bases', 'quiz'],
+    midday: ['preview', 'calendar', 'matchups', 'cards'],
+    afternoon: ['countries', 'bases', 'quiz'],
     evening: ['spotlight', 'meta', 'movers', 'artist'],
   },
   {
@@ -275,7 +279,7 @@ export type ListSlide = Decklist & {
 export type VersusSlide = {
   kind: 'versus'
   decks: [SocialDeck, SocialDeck]
-  /** Whole percentages of the matches played, the first deck's and the second's. */
+  /** Whole percentages of the games played, the first deck's and the second's. */
   rates: [string, string]
   note: string
 }

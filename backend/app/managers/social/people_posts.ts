@@ -46,11 +46,12 @@ export default class PeoplePosts {
         pilotSlides(pilots, 'Nobody won more than them', 'the last twelve months'),
         'pilots'
       ),
-      caption: captionOf(
-        'The players with the most Premier titles in the last twelve months. Know one of them? Tag them.',
-        pilots.slice(0, ROWS).map(yearInWords),
-        'Chi ha vinto più tornei negli ultimi dodici mesi. Ne conosci qualcuno? Taggalo.'
-      ),
+      caption: captionOf('pilots', {
+        opening:
+          'The players with the most Premier titles in the last twelve months. Know one of them? Tag them.',
+        lines: pilots.slice(0, ROWS).map(yearInWords),
+        italian: 'Chi ha vinto più tornei negli ultimi dodici mesi. Ne conosci qualcuno? Taggalo.',
+      }),
       subjects: [],
     }
   }

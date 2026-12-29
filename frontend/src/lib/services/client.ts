@@ -1,5 +1,6 @@
 import { createTuyau } from '@tuyau/core/client';
 import type { ErrorOf, RequestArgs, ResponseOf, SchemaEndpoint } from '@tuyau/core/types';
+import { version } from '$app/environment';
 import { registry } from '$api-registry';
 import { getLocale } from '$lib/paraglide/runtime';
 import { guestState } from '$lib/guest.svelte';
@@ -38,6 +39,10 @@ interface ApiClient {
  *
  * The API falls back to `Accept-Language` and then to English when this is
  * missing, so a request made outside the browser is still answered.
+ *
+ * It says which version of the site is asking too. A browser keeps a public answer for a
+ * few minutes and reuses it only for the same headers (see public_cache_middleware), so a
+ * page opened right after a release does not read an answer written for the one before.
  */
 const client: unknown = createTuyau({
 	registry,
@@ -46,6 +51,7 @@ const client: unknown = createTuyau({
 		beforeRequest: [
 			(request) => {
 				request.headers.set('x-locale', getLocale());
+				request.headers.set('x-site-version', version);
 			}
 		],
 		/*

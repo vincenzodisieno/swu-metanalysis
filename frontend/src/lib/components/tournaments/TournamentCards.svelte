@@ -7,6 +7,7 @@
 	import Skeleton from '$lib/components/common/Skeleton.svelte';
 	import type { Registry } from '$api-registry/schema';
 	import { decimal, percent, signed } from '$lib/figures';
+	import { formatCount, formatDate } from '$lib/utils';
 
 	type Report = Registry['tournaments.tournaments.cards']['types']['response']['data'];
 	type Row = Report['mostPlayed'][number];
@@ -47,7 +48,7 @@
 			figureOf(
 				row,
 				m.tournament_cards_versus_field({
-					field: decimal(row.fieldInclusion ?? 0, 0),
+					field: decimal(row.fieldShare ?? 0, 0),
 					delta: signed(row.delta ?? 0, 0)
 				})
 			)
@@ -55,10 +56,13 @@
 		return [
 			{
 				title: m.tournament_cards_stand_out(),
-				note: m.tournament_cards_stand_out_hint({
-					set: report.field.set ?? '—',
-					decks: report.fieldDecks
-				}),
+				note: report.field
+					? m.tournament_cards_stand_out_hint({
+							set: report.field.set,
+							decks: formatCount(report.field.lists),
+							until: formatDate(report.field.until)
+						})
+					: m.tournament_meta_gaps_no_field(),
 				cards: own
 			},
 			{
@@ -73,7 +77,7 @@
 		id: row.cardId,
 		name: row.name,
 		detail,
-		figure: percent(row.inclusion, 0)
+		figure: percent(row.share, 0)
 	});
 </script>
 

@@ -31,7 +31,7 @@
 				<span
 					class="flex shrink-0 flex-col items-end justify-center text-sm leading-tight tabular-nums"
 				>
-					{m.archetype_of_field({ share: decimal(opponent.share) })}
+					{m.archetype_of_field({ share: decimal(opponent.relevance) })}
 					<span class="text-xs text-muted-foreground">
 						{opponent.matches === 0
 							? m.prepare_never_met()

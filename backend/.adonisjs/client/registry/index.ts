@@ -24,6 +24,18 @@ const routes = {
     tokens: [{"old":"/__transmit/unsubscribe","type":0,"val":"__transmit","end":""},{"old":"/__transmit/unsubscribe","type":0,"val":"unsubscribe","end":""}],
     types: placeholder as Registry['unsubscribe']['types'],
   },
+  'usage.usage.store': {
+    methods: ["POST"],
+    pattern: '/api/v1/usage',
+    tokens: [{"old":"/api/v1/usage","type":0,"val":"api","end":""},{"old":"/api/v1/usage","type":0,"val":"v1","end":""},{"old":"/api/v1/usage","type":0,"val":"usage","end":""}],
+    types: placeholder as Registry['usage.usage.store']['types'],
+  },
+  'usage.error_reports.store': {
+    methods: ["POST"],
+    pattern: '/api/v1/usage/errors',
+    tokens: [{"old":"/api/v1/usage/errors","type":0,"val":"api","end":""},{"old":"/api/v1/usage/errors","type":0,"val":"v1","end":""},{"old":"/api/v1/usage/errors","type":0,"val":"usage","end":""},{"old":"/api/v1/usage/errors","type":0,"val":"errors","end":""}],
+    types: placeholder as Registry['usage.error_reports.store']['types'],
+  },
   'auth.auth.signup': {
     methods: ["POST"],
     pattern: '/api/v1/auth/signup',
@@ -984,12 +996,6 @@ const routes = {
     tokens: [{"old":"/api/v1/loans","type":0,"val":"api","end":""},{"old":"/api/v1/loans","type":0,"val":"v1","end":""},{"old":"/api/v1/loans","type":0,"val":"loans","end":""}],
     types: placeholder as Registry['loans.loans.index']['types'],
   },
-  'loans.loans.people': {
-    methods: ["GET","HEAD"],
-    pattern: '/api/v1/loans/people',
-    tokens: [{"old":"/api/v1/loans/people","type":0,"val":"api","end":""},{"old":"/api/v1/loans/people","type":0,"val":"v1","end":""},{"old":"/api/v1/loans/people","type":0,"val":"loans","end":""},{"old":"/api/v1/loans/people","type":0,"val":"people","end":""}],
-    types: placeholder as Registry['loans.loans.people']['types'],
-  },
   'loans.loans.counterparts': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/loans/counterparts',
@@ -1014,17 +1020,11 @@ const routes = {
     tokens: [{"old":"/api/v1/loans/:id/returned","type":0,"val":"api","end":""},{"old":"/api/v1/loans/:id/returned","type":0,"val":"v1","end":""},{"old":"/api/v1/loans/:id/returned","type":0,"val":"loans","end":""},{"old":"/api/v1/loans/:id/returned","type":1,"val":"id","end":""},{"old":"/api/v1/loans/:id/returned","type":0,"val":"returned","end":""}],
     types: placeholder as Registry['loans.loans.returned']['types'],
   },
-  'usage.usage.store': {
+  'loans.loans.disown': {
     methods: ["POST"],
-    pattern: '/api/v1/usage',
-    tokens: [{"old":"/api/v1/usage","type":0,"val":"api","end":""},{"old":"/api/v1/usage","type":0,"val":"v1","end":""},{"old":"/api/v1/usage","type":0,"val":"usage","end":""}],
-    types: placeholder as Registry['usage.usage.store']['types'],
-  },
-  'usage.error_reports.store': {
-    methods: ["POST"],
-    pattern: '/api/v1/usage/errors',
-    tokens: [{"old":"/api/v1/usage/errors","type":0,"val":"api","end":""},{"old":"/api/v1/usage/errors","type":0,"val":"v1","end":""},{"old":"/api/v1/usage/errors","type":0,"val":"usage","end":""},{"old":"/api/v1/usage/errors","type":0,"val":"errors","end":""}],
-    types: placeholder as Registry['usage.error_reports.store']['types'],
+    pattern: '/api/v1/loans/:id/disown',
+    tokens: [{"old":"/api/v1/loans/:id/disown","type":0,"val":"api","end":""},{"old":"/api/v1/loans/:id/disown","type":0,"val":"v1","end":""},{"old":"/api/v1/loans/:id/disown","type":0,"val":"loans","end":""},{"old":"/api/v1/loans/:id/disown","type":1,"val":"id","end":""},{"old":"/api/v1/loans/:id/disown","type":0,"val":"disown","end":""}],
+    types: placeholder as Registry['loans.loans.disown']['types'],
   },
   'usage.usage.index': {
     methods: ["GET","HEAD"],

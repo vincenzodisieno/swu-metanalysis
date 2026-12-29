@@ -81,6 +81,13 @@ export async function beats({ round }: Event, winner: Entry, loser: Entry) {
   })
 }
 
+/** Two players who agree before the first game: melee writes three drawn ones. */
+export async function agreeToDraw({ round }: Event, one: Entry, other: Entry) {
+  const drawn = { roundId: round.id, winner: 'draw' as const, wins: 0, losses: 0, draws: 3 }
+  await Match.create({ ...drawn, entryId: one.id, opponentEntryId: other.id, original: true })
+  await Match.create({ ...drawn, entryId: other.id, opponentEntryId: one.id, original: false })
+}
+
 export async function bye({ round }: Event, entry: Entry) {
   await Match.create({
     roundId: round.id,

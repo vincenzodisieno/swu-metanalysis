@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import Player from '#models/player'
 import {
+  agreeToDraw,
   beats,
   bye,
   createEvent,
@@ -60,6 +61,17 @@ test.group("A player's year", () => {
 
     const response = await client.get(`/api/v1/players/${ada.id}/years/${YEAR}`)
     assert.equal(response.body().data.streak, 4)
+  })
+
+  test('a draw agreed before playing does not end a run of wins', async ({ client, assert }) => {
+    const ada = await somebody('Ada')
+    const spring = await inYear(4)
+    const entry = await winsAt(spring, ada, HERA, 2)
+    await agreeToDraw(spring, entry, await enter(spring, THRAWN))
+    await beats(spring, entry, await enter(spring, THRAWN))
+
+    const response = await client.get(`/api/v1/players/${ada.id}/years/${YEAR}`)
+    assert.equal(response.body().data.streak, 3)
   })
 
   test('the best finish is the one that left the most people behind', async ({

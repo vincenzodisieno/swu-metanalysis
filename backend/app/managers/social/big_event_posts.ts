@@ -7,13 +7,13 @@ import {
   FEWEST_COVERED,
   ROWS,
   STRIPS,
-  byShare,
   captionOf,
   closed,
   count,
   daysAfter,
   deckName,
   deckRow,
+  fieldShare,
   longDate,
   ordinal,
   percent,
@@ -36,7 +36,7 @@ export default class BigEventPosts {
     if (events.length === 0) return null
 
     const { era, filters } = await this.sources.scopeOn(day)
-    const scores = byShare(await this.sources.meta.getDeckScores(filters))
+    const scores = await this.sources.meta.getDeckScores(filters)
     if (scores.length < BARS) return null
 
     const art = await this.sources.leaderArt()
@@ -49,8 +49,8 @@ export default class BigEventPosts {
         note: `${event.tier}, ${longDate(event.date)}`,
         bars: scores.slice(0, BARS).map((deck) => ({
           deck: socialDeck(deck, art),
-          value: deck.recentPercentage,
-          figure: percent(deck.recentPercentage),
+          value: deck.metaRelevance,
+          figure: fieldShare(deck),
           name: shortName(deck.leader),
           detail: deck.base,
         })),
@@ -67,9 +67,7 @@ export default class BigEventPosts {
         columns: ['of the field', 'wins'],
         rows: winning
           .slice(0, ROWS)
-          .map((deck) =>
-            deckRow(deck, [percent(deck.recentPercentage), percent(deck.metaWinPercentage)], art)
-          ),
+          .map((deck) => deckRow(deck, [fieldShare(deck), percent(deck.metaWinPercentage)], art)),
       })
     }
     const growing = scores
@@ -80,18 +78,18 @@ export default class BigEventPosts {
     return {
       kind: 'preview',
       slides: closed(slides, 'preview'),
-      caption: captionOf(
-        `${placeOf(event)} is next: ${event.tier}, ${longDate(event.date)}. This is what people are bringing right now. What will you bring?`,
-        [
+      caption: captionOf('preview', {
+        opening: `${placeOf(event)} is next: ${event.tier}, ${longDate(event.date)}. This is what people are bringing right now. What will you bring?`,
+        lines: [
           ...scores
             .slice(0, BARS)
-            .map((deck) => `${deckName(deck)}: ${percent(deck.recentPercentage)} of the field`),
+            .map((deck) => `${deckName(deck)}: ${fieldShare(deck)} of the field`),
           ...events
             .slice(1)
             .map((other) => `Also on: ${other.tier} in ${placeOf(other)}, ${other.country}`),
         ],
-        'Questo weekend si gioca un torneo grande: ecco cosa aspettarsi. Tu cosa porti?'
-      ),
+        italian: 'Questo weekend si gioca un torneo grande: ecco cosa aspettarsi. Tu cosa porti?',
+      }),
       subjects: [],
     }
   }
@@ -150,14 +148,14 @@ export default class BigEventPosts {
     return {
       kind: 'room',
       slides: closed(slides, 'room'),
-      caption: captionOf(
-        `${count(winner.players)} players in ${townOf(winner)}, and ${room.cut} got through. Some decks did it far more than others.`,
-        judged.map(
+      caption: captionOf('room', {
+        opening: `${count(winner.players)} players in ${townOf(winner)}, and ${room.cut} got through. Some decks did it far more than others.`,
+        lines: judged.map(
           ({ deck, brought, made }) =>
             `${deckName(deck)}: ${brought} brought it, ${made} got through`
         ),
-        'Cosa hanno portato, e cosa è passato davvero. Il tuo mazzo com’è andato?'
-      ),
+        italian: 'Cosa hanno portato, e cosa è passato davvero. Il tuo mazzo com’è andato?',
+      }),
       subjects: [],
     }
   }

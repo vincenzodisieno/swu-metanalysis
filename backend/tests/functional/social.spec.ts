@@ -383,9 +383,9 @@ test.group('Social posts', () => {
       const event = await createEvent(country, { date: PAST_SATURDAY })
       for (let seat = 0; seat < 60; seat += 1) await enter(event, seat < 40 ? HERA : deck)
     }
-    await run({ day: PAST_THURSDAY, slot: 'midday', publish: 'no' })
+    await run({ day: PAST_FRIDAY, slot: 'afternoon', publish: 'no' })
 
-    const post = await postOf(PAST_THURSDAY, 'midday')
+    const post = await postOf(PAST_FRIDAY, 'afternoon')
     assert.equal(post.kind, 'countries')
     const [cover] = post.slides as BarsSlide[]
     assert.sameMembers(
@@ -623,9 +623,9 @@ test.group('Social posts', () => {
     for (const rank of [1, 2, 3]) {
       await listed(await enter(event, HERA, { rank }), usual, await createCard(`Odd ${rank}`))
     }
-    await run({ day: PAST_TUESDAY, slot: 'afternoon', publish: 'no' })
+    await run({ day: PAST_TUESDAY, slot: 'midday', publish: 'no' })
 
-    const post = await postOf(PAST_TUESDAY, 'afternoon')
+    const post = await postOf(PAST_TUESDAY, 'midday')
     assert.equal(post.kind, 'techs')
     const [cover] = post.slides as CardsSlide[]
     assert.deepEqual(

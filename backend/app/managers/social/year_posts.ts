@@ -21,10 +21,12 @@ import {
   shortDate,
   shortName,
   type Composed,
+  type Words,
 } from '#managers/social/words'
 import { siteUrl } from '#services/site_url'
 import transactionService from '#services/transaction_service'
 import { YEAR_CHAPTERS, type FeedSlide, type SocialDeck, type YearChapter } from '#constants/social'
+import { playedSql } from '#constants/matches'
 import { DEFAULT_FORMAT } from '#constants/tournaments'
 import type { IsoDate } from '#constants/weeks'
 
@@ -216,7 +218,7 @@ export default class YearPosts {
                from matches m
                join rounds r on r.id = m.round_id
                join played on played.id = r.tournament_id
-               where m.original and m.opponent_entry_id is not null)::int as matches`,
+               where m.original and ${playedSql('m')})::int as matches`,
       { from: firstDayOf(day), to: day }
     )
     return result.rows[0]
@@ -230,16 +232,13 @@ type LeaderRow = {
   titles: number
 }
 
-type YearWords = { opening: string; lines: string[]; italian: string }
-
-const yearPost = (day: IsoDate, slides: FeedSlide[], words: YearWords): Composed => ({
+const yearPost = (day: IsoDate, slides: FeedSlide[], words: Words): Composed => ({
   kind: 'year',
   slides: closed(slides, 'year'),
-  caption: captionOf(
-    `${words.opening}\n\n${invitationTo(yearOf(day))}`,
-    words.lines,
-    words.italian
-  ),
+  caption: captionOf('year', {
+    ...words,
+    opening: `${words.opening}\n\n${invitationTo(yearOf(day))}`,
+  }),
   subjects: [],
 })
 

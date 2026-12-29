@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import type { HttpContext } from '@adonisjs/core/http'
-import { recordablePath } from '#services/usage_service'
+import { recordablePath, ROBOTS } from '#services/usage_service'
 import type { ErrorSource } from '#constants/usage'
 
 export type Failure = {
@@ -88,15 +88,25 @@ function fingerprintOf(failure: Failure): string {
     .digest('hex')
 }
 
-/** Not ours to fix: the browser's own chatter, extensions, a connection that dropped. */
+/**
+ * Not ours to fix: the browser's own chatter, extensions, a connection that dropped, and
+ * what the apps that open pages inside themselves run in them.
+ */
 const NOISE = [
   /ResizeObserver loop/i,
   /^Script error\.?$/i,
   /(chrome|moz|safari-web)-extension:/i,
   /AbortError|The user aborted|NetworkError when attempting|Load failed|Failed to fetch$/i,
+  /__firefox__|iabjs:|Java object is gone/i,
 ]
-const isNoise = ({ message, stack }: Failure) =>
-  NOISE.some((pattern) => pattern.test(message) || pattern.test(stack?.slice(0, 500) ?? ''))
+
+function isNoise({ source, message, stack, agent }: Failure): boolean {
+  // A crawler keeps files for days and runs pages made of two versions. What is really
+  // broken breaks for the readers too.
+  if (source === 'browser' && ROBOTS.test(agent ?? '')) return true
+  const beginning = stack?.slice(0, 500) ?? ''
+  return NOISE.some((pattern) => pattern.test(message) || pattern.test(beginning))
+}
 
 const clip = (text: string | null | undefined, limit: number) => text?.slice(0, limit) ?? null
 

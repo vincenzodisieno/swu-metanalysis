@@ -74,6 +74,7 @@ export default class DiscordBotManager {
     const percent = percentIn(language)
     const matchups = await this.meta.getDeckMatchups(deck.leader, deck.base, filters)
     const ranked = matchups
+      .filter(isRated)
       .filter((matchup) => matchup.matches >= MATCHES_TO_RANK && !isMirror(deck, matchup))
       .sort((a, b) => b.winPercentage - a.winPercentage)
     const best = ranked.filter((matchup) => matchup.winPercentage > 50).slice(0, MATCHUPS_LISTED)
@@ -84,7 +85,7 @@ export default class DiscordBotManager {
 
     const lines = [
       texts.deckRate(percent(deck.winPercentage), deck.totalMatches),
-      texts.deckShare(percent(deck.metaPercentage), deck.entries),
+      texts.deckRelevance(percent(deck.metaRelevance), deck.entries),
     ]
     if (best.length > 0) lines.push('', `**${texts.best}**`, ...best.map(matchupLine(language)))
     if (worst.length > 0) lines.push('', `**${texts.worst}**`, ...worst.map(matchupLine(language)))
@@ -105,7 +106,7 @@ export default class DiscordBotManager {
     const met = matchups.find((matchup) => keyOf(matchup) === keyOf(opponent))
     const title = `${deck.label} — ${opponent.label}`
 
-    if (!met) {
+    if (!met || !isRated(met)) {
       return embed(title, deckUrl(deck, language), [texts.neverMet, '', texts.scope(set)])
     }
     return embed(title, deckUrl(deck, language), [
@@ -120,13 +121,10 @@ export default class DiscordBotManager {
 function metaReply(scores: DeckScore[], set: string | null, language: SiteLanguage): DiscordEmbed {
   const texts = TEXTS[language]
   const percent = percentIn(language)
-  const lines = [...scores]
-    .sort((a, b) => b.metaPercentage - a.metaPercentage)
-    .slice(0, DECKS_LISTED)
-    .map((deck, index) => {
-      const figures = texts.deckLine(percent(deck.metaPercentage), percent(deck.winPercentage))
-      return `${index + 1}. **[${deck.label}](${deckUrl(deck, language)})**: ${figures}`
-    })
+  const lines = scores.slice(0, DECKS_LISTED).map((deck, index) => {
+    const figures = texts.deckLine(percent(deck.metaRelevance), percent(deck.winPercentage))
+    return `${index + 1}. **[${deck.label}](${deckUrl(deck, language)})**: ${figures}`
+  })
   if (lines.length === 0) lines.push(texts.nothingYet)
   return embed(texts.metaTitle, siteUrl('/meta', language), [...lines, '', texts.scope(set)])
 }
@@ -136,7 +134,11 @@ const unknownDeck = (option: DiscordOption | undefined, language: SiteLanguage) 
     TEXTS[language].unknownDeck(clip(String(option?.value ?? '').replaceAll('`', "'"))),
   ])
 
-const matchupLine = (language: SiteLanguage) => (matchup: DeckMatchup) =>
+type RatedMatchup = DeckMatchup & { winPercentage: number }
+/** Whether a game between the two was ever won: some only ever agreed to a draw. */
+const isRated = (matchup: DeckMatchup): matchup is RatedMatchup => matchup.winPercentage !== null
+
+const matchupLine = (language: SiteLanguage) => (matchup: RatedMatchup) =>
   `- ${matchup.label}: ${percentIn(language)(matchup.winPercentage)} (${recordOf(matchup)})`
 
 function embed(title: string, url: string, lines: string[]): DiscordEmbed {
@@ -192,17 +194,17 @@ const percentIn = (language: SiteLanguage) => (value: number) =>
 
 const TEXTS = {
   it: {
-    metaTitle: 'I mazzi più giocati',
+    metaTitle: 'I mazzi del momento',
     nothingYet: 'Non c’è ancora nessun torneo.',
-    deckLine: (share: string, wins: string) => `${share} del campo, ${wins} di vittorie`,
+    deckLine: (relevance: string, wins: string) => `rilevanza ${relevance}, ${wins} di vittorie`,
     deckRate: (wins: string, matches: number) =>
-      `**${wins}** di vittorie su ${matches.toLocaleString('it')} incontri`,
-    deckShare: (share: string, lists: number) =>
-      `**${share}** del campo, ${lists.toLocaleString('it')} liste`,
+      `**${wins}** di vittorie su ${matches.toLocaleString('it')} match`,
+    deckRelevance: (relevance: string, lists: number) =>
+      `**${relevance}** di rilevanza, ${lists.toLocaleString('it')} liste`,
     best: 'I matchup migliori',
     worst: 'I matchup peggiori',
     record: (wins: string, record: string, matches: number) =>
-      `**${wins}** di vittorie per il primo mazzo: ${record} su ${matches} incontri`,
+      `**${wins}** di vittorie per il primo mazzo: ${record} su ${matches} match`,
     estimate: (usual: string, rate: string) =>
       `In generale vince il ${usual}: mettendo insieme i due dati, la stima per questo scontro è circa il ${rate}`,
     neverMet: 'Nei tornei registrati non si sono mai incontrati.',
@@ -212,13 +214,13 @@ const TEXTS = {
     scope: (set: string | null) => `-# Tornei Premier${set ? `, ${set}` : ''}`,
   },
   en: {
-    metaTitle: 'The most played decks',
+    metaTitle: 'The decks of the moment',
     nothingYet: 'There are no tournaments yet.',
-    deckLine: (share: string, wins: string) => `${share} of the field, ${wins} win rate`,
+    deckLine: (relevance: string, wins: string) => `relevance ${relevance}, ${wins} win rate`,
     deckRate: (wins: string, matches: number) =>
       `**${wins}** win rate over ${matches.toLocaleString('en')} matches`,
-    deckShare: (share: string, lists: number) =>
-      `**${share}** of the field, ${lists.toLocaleString('en')} lists`,
+    deckRelevance: (relevance: string, lists: number) =>
+      `**${relevance}** relevance, ${lists.toLocaleString('en')} lists`,
     best: 'Best matchups',
     worst: 'Worst matchups',
     record: (wins: string, record: string, matches: number) =>

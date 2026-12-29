@@ -16,9 +16,9 @@ or Disney.
 
 - **Overview**: the format in six sentences (what is played most, what beats it,
   what wins and nobody plays, what is growing), each shown only when the data can
-  back it, and a map of every deck by share and by win rate against the field.
-- **Meta table and matchup matrix**: every archetype (leader + base) ranked by meta
-  share and by a win rate weighted against the field, with confidence intervals,
+  back it, and a map of every deck by relevance and by win rate against the field.
+- **Meta table and matchup matrix**: every archetype (leader + base) ranked by
+  relevance (recent share times win rate) and by a win rate weighted against the field, with confidence intervals,
   and how many times as often as any deck it makes each event's real cut (top cut,
   or day 2). Matchups show the recorded rate, and their colour fades when few
   matches are behind it.
@@ -55,12 +55,20 @@ phone at 390px.
 
 ## How the numbers work
 
+Win rates count games, and a draw moves nobody's: a 1-1 is one game won and one
+lost, and a draw agreed before playing counts as no match at all. What a
+tournament gave somebody is written in matches, draws included, because matches
+are what gives the points.
+
 A deck seen in three games should not top the table, so win rates are shrunk
 toward 50% with a Bayesian prior sized from the spread of the whole field; both
 the raw and the smoothed rate are returned. The "meta win rate" weighs each
 matchup by how often you will meet that opponent, shrinking each matchup's
 departure from the deck's own record so thin evidence moves it little.
-Ranking by share and ranking by win rate stay two separate sorts on purpose:
+A deck's relevance halves the weight of a list for every week behind the newest one, the
+rate that best foresaw the week after over seven past sets. A tournament's own page compares
+its room with the field of those weeks, and names only what chance cannot explain.
+Ranking by relevance and ranking by win rate stay two separate sorts on purpose:
 one answers "what will I face", the other "what wins".
 
 The full method, written for players, is in [docs/guida-calcoli.md](docs/guida-calcoli.md)

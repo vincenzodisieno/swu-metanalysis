@@ -215,7 +215,7 @@ test.group('Wishlist and coverage', () => {
     })
     await client
       .post('/api/v1/loans')
-      .json({ collectionItemId: item.id, borrowerId: friend.id, quantity: 1 })
+      .json({ collectionItemId: item.id, borrowerEmail: friend.email, quantity: 1 })
       .loginAs(reader)
 
     const response = await client
