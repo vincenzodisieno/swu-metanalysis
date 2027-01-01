@@ -690,9 +690,38 @@ export class PermissionSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class PlayerJoinSchema extends BaseModel {
+  static $columns = ['createdAt', 'formerId', 'formerTournaments', 'id', 'joinedId', 'joinedWas', 'playerId', 'playerWas', 'undoneAt', 'updatedAt'] as const
+  $columns = PlayerJoinSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare formerId: number
+  @column()
+  declare formerTournaments: any
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare joinedId: number
+  @column()
+  declare joinedWas: any | null
+  @column()
+  declare playerId: number
+  @column()
+  declare playerWas: any | null
+  @column.dateTime()
+  declare undoneAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class PlayerSchema extends BaseModel {
-  static $columns = ['createdAt', 'hiddenName', 'id', 'name', 'profileImageUrl', 'updatedAt'] as const
+  static $columns = ['checkFailedAt', 'checkedAt', 'createdAt', 'hiddenName', 'id', 'name', 'profileImageUrl', 'updatedAt', 'username'] as const
   $columns = PlayerSchema.$columns
+  @column.dateTime()
+  declare checkFailedAt: DateTime | null
+  @column.dateTime()
+  declare checkedAt: DateTime | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column()
@@ -705,6 +734,8 @@ export class PlayerSchema extends BaseModel {
   declare profileImageUrl: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare username: string | null
 }
 
 export class QueueJobSchema extends BaseModel {
@@ -960,7 +991,7 @@ export class SocialPostSchema extends BaseModel {
 }
 
 export class TournamentSchema extends BaseModel {
-  static $columns = ['country', 'createdAt', 'cutSize', 'date', 'finished', 'format', 'id', 'location', 'meleeLink', 'organizerId', 'players', 'set', 'structure', 'type', 'updatedAt'] as const
+  static $columns = ['country', 'createdAt', 'cutSize', 'date', 'finished', 'format', 'id', 'location', 'meleeLink', 'namesFailedAt', 'namesReadAt', 'organizerId', 'players', 'set', 'structure', 'type', 'updatedAt'] as const
   $columns = TournamentSchema.$columns
   @column()
   declare country: string
@@ -980,6 +1011,10 @@ export class TournamentSchema extends BaseModel {
   declare location: string
   @column()
   declare meleeLink: string
+  @column.dateTime()
+  declare namesFailedAt: DateTime | null
+  @column.dateTime()
+  declare namesReadAt: DateTime | null
   @column()
   declare organizerId: number | null
   @column()

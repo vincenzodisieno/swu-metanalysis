@@ -1,6 +1,7 @@
 import { Exception } from '@adonisjs/core/exceptions'
 import Player from '#models/player'
 import { PALMARES_EVENT } from '#managers/meta_manager'
+import { survivorOf } from '#managers/player_joins'
 import SocialSources from '#managers/social/sources'
 import responseCache from '#services/response_cache_service'
 import transactionService from '#services/transaction_service'
@@ -62,7 +63,8 @@ type YearField = { events: number[]; matchWins: number[] }
  */
 export default class PlayerYearManager {
   /** Throws a 404 on a year in which they played nothing. */
-  async read(id: number, year: number): Promise<PlayerYear> {
+  async read(asked: number, year: number): Promise<PlayerYear> {
+    const id = await survivorOf(asked)
     const player = await Player.query()
       .useTransaction(transactionService.getTransaction())
       .where('id', id)

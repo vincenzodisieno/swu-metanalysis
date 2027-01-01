@@ -10,7 +10,7 @@
 	 * What is kept about people. Every sentence here is something the code does: whoever
 	 * changes what is stored, or for how long, changes this page and its date with it.
 	 */
-	const UPDATED = '2026-12-29';
+	const UPDATED = '2027-01-01';
 	const MAILBOX = 'starflashswu@gmail.com';
 
 	const sections: ProseSection[] = [
@@ -30,7 +30,7 @@
 		{ title: m.privacy_cookies_title(), paragraphs: [m.privacy_cookies_p1()] },
 		{
 			title: m.privacy_players_title(),
-			paragraphs: [m.privacy_players_p1(), m.privacy_players_p2()]
+			paragraphs: [m.privacy_players_p1(), m.privacy_players_names(), m.privacy_players_p2()]
 		},
 		{
 			title: m.privacy_account_title(),

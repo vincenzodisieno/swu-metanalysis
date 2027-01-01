@@ -1,4 +1,5 @@
 import BaseJob from '#jobs/base_job'
+import FollowPlayerNames from '#jobs/follow_player_names'
 import type { JobOptions } from '@adonisjs/queue/types'
 import { chromium, type Browser } from 'playwright'
 import { DateTime } from 'luxon'
@@ -136,6 +137,9 @@ export default class ImportMeleeTournaments extends BaseJob<ImportMeleeTournamen
 
       // Includes events with no rounds published yet: exactly what `retryLinks` should rerun.
       this.failures.push(...scraped.failed)
+
+      // The names never seen are on the site from now: who they are is asked at once.
+      if (this.saved > 0) await FollowPlayerNames.dispatch({})
 
       return this.summary()
     } finally {

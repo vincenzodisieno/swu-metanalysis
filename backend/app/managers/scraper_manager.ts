@@ -1,4 +1,5 @@
 import { type Page } from 'playwright'
+import { setTimeout as wait } from 'node:timers/promises'
 import { DateTime } from 'luxon'
 import {
   BASE_LIMIT,
@@ -10,6 +11,7 @@ import {
   type DeckState,
 } from '#constants/matches'
 import type { Format, LeaderboardEntry } from '#constants/tournaments'
+import type { NamedRow } from '#managers/player_renames'
 
 export type TournamentData = {
   organizer?: MeleeOrganizer | null
@@ -239,15 +241,19 @@ export function parseMeleeOrganizer(html: string, meleeId: number): MeleeOrganiz
 
 export default class ScraperManager {
   private page?: Page
+  private readonly pace: number
+  private lastRequestAt = 0
   /** A day often holds several flights of the same organizer. */
   private organizationTournaments = new Map<string, MeleeOrgTournamentRow[]>()
 
   /**
    * Only the competitivehub methods need a browser; melee is plain HTTP, so
-   * following a known event needs no Chromium.
+   * following a known event needs no Chromium. `pace` is the least time between two
+   * requests for a table or a tournament, for who asks melee many of them in a row.
    */
-  constructor(page?: Page) {
+  constructor(page?: Page, pace = 0) {
     this.page = page
+    this.pace = pace
   }
 
   private get browser(): Page {
@@ -676,6 +682,7 @@ export default class ScraperManager {
           leaderboard.push({
             rank: Number(row.Rank ?? 0),
             playerName: name,
+            username: player?.Username ?? null,
             leader: deck.leader,
             base: deck.base,
             decklistUrl: deck.url,
@@ -791,10 +798,46 @@ export default class ScraperManager {
     }
   }
 
+  /**
+   * Who played a tournament, under the names they have today: melee writes a new name on
+   * the old tournaments too. A top cut's rounds have no standings, so they are asked last.
+   */
+  public async standingsNow(meleeLink: string): Promise<NamedRow[]> {
+    const { rounds } = await this.fetchTournamentPage(meleeLink)
+    const latestFirst = [...rounds].reverse()
+    const isCut = (round: MeleeRound) => /final/i.test(round.name)
+    const toAsk = [
+      ...latestFirst.filter((round) => !isCut(round)),
+      ...latestFirst.filter((round) => isCut(round)),
+    ]
+
+    for (const round of toAsk) {
+      const standings = await this.fetchStandings(round.id)
+      if (standings.length > 0) return standings.map(toNamedRow)
+    }
+    return []
+  }
+
+  /** The number of every tournament an account played, whatever its name was then. */
+  public async eventsOf(username: string): Promise<Set<number>> {
+    const results = await this.postDataTables<MeleeResultRow>(
+      `${MELEE_ORIGIN}/Profile/GetResults/${encodeURIComponent(username)}`,
+      RESULT_COLUMNS
+    )
+    return new Set(results.map((row) => Number(row.TournamentId)))
+  }
+
+  private async keepPace(): Promise<void> {
+    const since = Date.now() - this.lastRequestAt
+    if (since < this.pace) await wait(this.pace - since)
+    this.lastRequestAt = Date.now()
+  }
+
   /** One GET: the server-rendered page holds the round ids, the format and the organizer. */
   private async fetchTournamentPage(
     tournamentUrl: string
   ): Promise<{ rounds: MeleeRound[]; format?: Format; organizerId?: number }> {
+    await this.keepPace()
     const response = await fetch(tournamentUrl, {
       headers: { 'user-agent': MELEE_USER_AGENT, 'accept-language': 'en-US' },
       signal: AbortSignal.timeout(MELEE_TIMEOUT_MS),
@@ -880,6 +923,7 @@ export default class ScraperManager {
       body.set('search[value]', '')
       body.set('search[regex]', 'false')
 
+      await this.keepPace()
       const response = await fetch(url, {
         method: 'POST',
         headers: {
@@ -1068,6 +1112,16 @@ const STANDING_COLUMNS: DataTablesColumn[] = [
   column('OpponentCount', true, true),
 ]
 
+const RESULT_COLUMNS: DataTablesColumn[] = [
+  column('TournamentStartDate', false, true),
+  column('TournamentName', true, true),
+  column('Game', false, true),
+  column('DecklistId'),
+  column('Rank', false, true),
+  column('Record'),
+  column('Format', false, true),
+]
+
 type MeleePlayer = {
   /** The player's registration in this event, which is what GetPlayerDetails takes. */
   ID?: number | null
@@ -1094,8 +1148,11 @@ type MeleeOrgTournamentRow = {
   StartDate?: string | null
   ParticipatingCount?: number | null
 }
+type MeleeResultRow = { TournamentId?: number | null }
 type MeleeStandingRow = {
   Rank?: number | null
+  /** Won, lost and drawn, a bye among the won: `5-2-0`. */
+  MatchRecord?: string | null
   Team?: { Players?: MeleePlayer[] | null } | null
   Decklists?: MeleeDecklist[] | null
 }
@@ -1106,6 +1163,14 @@ function playerName(players?: MeleePlayer[] | null): string {
   // Shared by standings and pairings, so the name a player is keyed by matches.
   return decodeEntities(players?.[0]?.DisplayName?.trim() ?? '') || 'Unknown'
 }
+
+const toNamedRow = (row: MeleeStandingRow): NamedRow => ({
+  name: playerName(row.Team?.Players),
+  username: row.Team?.Players?.[0]?.Username ?? null,
+  rank: row.Rank ?? null,
+  record: row.MatchRecord ?? null,
+  decklistIds: (row.Decklists ?? []).map((deck) => deck.DecklistId ?? '').filter(Boolean),
+})
 
 /** "Leader, Subtitle - Base", split on the last hyphen: leaders can contain one (Obi-Wan). */
 export function parseDeckName(input: string): { leader: string; base: string } {

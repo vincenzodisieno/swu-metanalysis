@@ -1,4 +1,4 @@
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { m } from '$lib/paraglide/messages';
 import { resolve } from '$lib/paths';
 import type { PlayerYear } from '$lib/player-year';
@@ -11,7 +11,14 @@ type Player = Registry['players.players.show']['types']['response']['data'];
 export const load: PageServerLoad = async (event) => {
 	const { id, year } = event.params;
 	const told = await apiGet<PlayerYear>(`players/${id}/years/${year}`, optionsFrom(event));
-	const name = told?.player.name ?? (await nameOf(event));
+	const player = told?.player ?? (await playerOf(event));
+	// They changed name since this address was shared, and the API answers with who they are now.
+	// Not for ever: a browser keeps a permanent redirect, and two players can be split again.
+	if (player.id !== Number(id)) {
+		const now = { id: String(player.id), year };
+		redirect(307, resolve('/(site)/(public)/players/[id]/[year=year]', now));
+	}
+	const { name } = player;
 	const picture = resolve('/(site)/(public)/players/[id]/[year=year].jpg', { id, year });
 
 	return {
@@ -28,8 +35,8 @@ export const load: PageServerLoad = async (event) => {
 };
 
 /** Somebody who sat that year out still gets a page that says so. */
-async function nameOf(event: Parameters<PageServerLoad>[0]): Promise<string> {
+async function playerOf(event: Parameters<PageServerLoad>[0]): Promise<Player> {
 	const player = await apiGet<Player>(`players/${event.params.id}`, optionsFrom(event));
 	if (!player) error(404, 'Not found');
-	return player.name;
+	return player;
 }

@@ -2064,6 +2064,7 @@
 	"privacy_feedback_p1": "We keep the message, the page you write from, the type of browser and your contact, if you leave one. The text is not published: the public list only shows a title we write.",
 	"privacy_players_title": "If you play in events",
 	"privacy_players_p1": "Names, profile pictures, results, pairings and lists are the ones already public on melee.gg and swu-competitivehub.com. We collect them to study the game, and some finishes also appear on our Instagram and Discord channels.",
+	"privacy_players_names": "If you change name on melee.gg, your events stay on a single page, under the name you have today. The one before is shown nowhere: we keep it only to be able to undo a wrong match, and we delete it if you ask not to appear.",
 	"privacy_players_p2": "If you would rather not appear, write to us: we remove your name and picture, from the events you will play in the future too. The matches still count in the decks' statistics, without saying whose they are.",
 	"privacy_basis_title": "Why we are allowed to",
 	"privacy_basis_p1": "The account rests on the service you ask for by opening it. The Monday mail on your consent, which you can withdraw at any time. The counts, the technical logs and the event results on the legitimate interest in running the site and studying data that is already public, which you can object to.",

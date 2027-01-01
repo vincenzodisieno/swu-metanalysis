@@ -16,6 +16,8 @@ export type Format = (typeof FORMATS)[number]
 export type LeaderboardEntry = {
   rank: number
   playerName: string
+  /** What melee looks an account up by; most people show it as their name, some do not. */
+  username?: string | null
   leader: string
   base: string
   decklistUrl?: string | null

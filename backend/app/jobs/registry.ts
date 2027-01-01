@@ -12,6 +12,7 @@ import SendWeeklyDigest from '#jobs/send_weekly_digest'
 import FillSocialPage from '#jobs/fill_social_page'
 import PublishSocialPosts from '#jobs/publish_social_posts'
 import PublishSocialStories from '#jobs/publish_social_stories'
+import FollowPlayerNames from '#jobs/follow_player_names'
 import VerifyDecklists from '#jobs/verify_decklists'
 import TrackMeleeTournament from '#jobs/track_melee_tournament'
 import { IMPORT_MELEE_KEY, SOCIAL_POSTS_KEY, SOCIAL_STORIES_KEY } from '#constants/jobs'
@@ -288,6 +289,19 @@ export const JOB_DEFINITIONS: JobDefinition[] = [
     label: 'Site report to Discord',
     job: SendSiteReport,
     fields: [],
+  },
+  {
+    key: 'player-names',
+    label: 'Players who changed name',
+    job: FollowPlayerNames,
+    fields: [
+      {
+        name: 'past',
+        label: 'Past tournaments',
+        type: 'text',
+        hint: 'Optional. "yes" also reads again the names of the tournaments not checked yet, six hours at most. It starts from the largest and goes on from where it stopped.',
+      },
+    ],
   },
   {
     key: 'verify-decklists',

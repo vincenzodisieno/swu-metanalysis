@@ -12,6 +12,17 @@ stravolge il modo di leggere i dati, `y` per una funzione nuova, `z` per una
 correzione. Le intestazioni delle sezioni sono libere; quelle usate qui sono
 Aggiunto, Cambiato, Corretto, Rimosso.
 
+## [2.10.0] - 2027-01-01
+
+### Cambiato
+
+- **Chi cambia nome su melee resta lo stesso giocatore.** Finora un nome nuovo apriva una pagina nuova,
+  con la storia divisa in due. Adesso tornei, statistiche, *Segui* e *Sono io* stanno insieme sotto il
+  nome che melee mostra oggi, e i vecchi link portano alla pagina giusta. I tornei già in archivio si
+  ricontrollano a poco a poco: nei prossimi giorni alcuni giocatori vedranno la propria storia
+  allungarsi. Se due persone diverse sono finite sulla stessa pagina, scrivici: si può annullare.
+- **Chi ha chiesto di non comparire resta nascosto anche se cambia nome.**
+
 ## [2.9.0] - 2026-12-30
 
 ### Cambiato

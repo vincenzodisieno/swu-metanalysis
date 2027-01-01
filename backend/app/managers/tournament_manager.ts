@@ -8,7 +8,7 @@ import ReadManager, { type QueryContext } from '#managers/read_manager'
 import { equals } from '#managers/filters'
 import type { ModifierMap } from '#managers/modifiers'
 import type { ListSort } from '#constants/list_query'
-import { FORMATS } from '#constants/tournaments'
+import { FORMATS, type LeaderboardEntry } from '#constants/tournaments'
 import { bracketRanks, firstCut, type Pairing } from '#constants/bracket'
 import {
   SET_IN_ORDER,
@@ -22,6 +22,9 @@ import FormatChangeManager from '#managers/format_change_manager'
 import Entry from '#models/entry'
 import DeckCard from '#models/deck_card'
 import { hiddenAmong } from '#managers/hidden_players'
+import { lockPlayers } from '#managers/player_joins'
+import { renamedAt, takeName } from '#managers/player_names'
+import type { NamedRow } from '#managers/player_renames'
 import Player from '#models/player'
 import CardManager from '#managers/card_manager'
 import { cardKey } from '#constants/cards'
@@ -287,6 +290,7 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
       throw new Error(`Missing date for tournament: ${data.tournament.meleeLink}`)
     }
     const trx = transactionService.getTransaction()
+    await lockPlayers()
 
     /*
      * Contact details are refreshed on every sighting. A page that names no
@@ -321,10 +325,13 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
         finished: data.tournament.finished ?? true,
         cutSize: firstCut(pairingsOf(data), data.tournament.structure ?? ''),
         date: DateTime.fromFormat(data.tournament.date, 'yyyy-MM-dd'),
+        namesReadAt: DateTime.now(),
         ...(organizer ? { organizerId: organizer.id } : {}),
       },
       { client: trx }
     )
+
+    await this.followRenames(tournament.id, data)
 
     // Rebuilt rather than merged (deletes cascade to deck cards and matches), so
     // cards dropped from a list edited on melee do not linger.
@@ -343,6 +350,18 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     }
 
     return tournament
+  }
+
+  /**
+   * Whoever changed name between two imports of one tournament, while the first is still
+   * there to compare: rebuilt under the new name, it would be the tournament of a stranger.
+   * Only the certain ones; the others are looked up on melee afterwards.
+   */
+  private async followRenames(tournamentId: number, data: ScrapedTournamentData): Promise<void> {
+    const rows = data.leaderboard.map(namedRowOf)
+    for (const renamed of await renamedAt(tournamentId, rows)) {
+      if (renamed.byDeck && renamed.row.playerId === null) await takeName(renamed)
+    }
   }
 
   /**
@@ -454,9 +473,15 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
         .map((entry) => [entry.playerName, entry.profileImageUrl!])
     )
 
+    const usernameByPlayer = new Map<string, string>()
+    for (const { playerName, username } of data.leaderboard) {
+      if (username) usernameByPlayer.set(playerName, username)
+    }
+
     const playerIdByName = await this.upsertPlayers(
       drafts.map((draft) => draft.playerName),
-      avatarByPlayer
+      avatarByPlayer,
+      usernameByPlayer
     )
 
     // One lookup per tournament, not per entry: the same cards recur across lists.
@@ -556,7 +581,8 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
 
   private async upsertPlayers(
     names: string[],
-    avatarByPlayer: Map<string, string> = new Map()
+    avatarByPlayer: Map<string, string>,
+    usernameByPlayer: Map<string, string>
   ): Promise<Map<string, number>> {
     const trx = transactionService.getTransaction()
     const unique = [...new Set(names)]
@@ -564,15 +590,20 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
 
     const hidden = await hiddenAmong(unique)
 
-    // The avatar key is omitted when none was found, so an update cannot blank
-    // one an earlier run stored.
+    // A key is omitted when nothing was found for it, so an update cannot blank
+    // what an earlier run stored.
     const players = await Player.updateOrCreateMany(
       ['name'],
       unique
         .filter((name) => !hidden.has(name))
         .map((name) => {
           const profileImageUrl = avatarByPlayer.get(name)
-          return profileImageUrl ? { name, profileImageUrl } : { name }
+          const username = usernameByPlayer.get(name)
+          return {
+            name,
+            ...(profileImageUrl ? { profileImageUrl } : {}),
+            ...(username ? { username } : {}),
+          }
         }),
       { client: trx }
     )
@@ -620,6 +651,15 @@ export default class TournamentManager extends ReadManager<typeof Tournament> {
     })
   }
 }
+
+/** An import never compares records, so it says none: the same decklist is what counts. */
+const namedRowOf = (entry: LeaderboardEntry): NamedRow => ({
+  name: entry.playerName,
+  username: entry.username ?? null,
+  rank: entry.rank,
+  record: null,
+  decklistIds: entry.decklistUrl ? [entry.decklistUrl.split('/').at(-1)!] : [],
+})
 
 /** The rounds as pairings of player names; a bye's empty seat is null. */
 function pairingsOf(data: ScrapedTournamentData): Pairing<string>[][] {

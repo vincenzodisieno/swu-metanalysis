@@ -20,11 +20,15 @@ export default class HidePlayer extends BaseCommand {
   async run() {
     // Loaded here: ace reads every command before the application, and its models, start.
     const { hidePlayer } = await import('#managers/hidden_players')
+    const { survivorOf } = await import('#managers/player_joins')
     const trx = await db.transaction()
     try {
-      const player = await transactionService.runWithTrx(trx, () => hidePlayer(Number(this.id)))
+      // The address may be the one they had before changing name.
+      const player = await transactionService.runWithTrx(trx, async () =>
+        hidePlayer(await survivorOf(Number(this.id)))
+      )
       await trx.commit()
-      this.logger.success(`Player ${this.id} is now "${player.name}".`)
+      this.logger.success(`Player ${player.id} is now "${player.name}".`)
     } catch (error) {
       await trx.rollback()
       throw error

@@ -1,4 +1,4 @@
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { apiGet, optionsFrom } from '$lib/server/api';
 import { m } from '$lib/paraglide/messages';
 import { resolve } from '$lib/paths';
@@ -24,6 +24,12 @@ export const load: PageServerLoad = async (event) => {
 		query: { q }
 	});
 	if (!player) error(404, 'Not found');
+	// They changed name since this address was shared, and the API answers with who they are now.
+	// Not for ever: a browser keeps a permanent redirect, and two players can be split again.
+	if (player.id !== Number(event.params.id)) {
+		const id = String(player.id);
+		redirect(307, resolve('/(site)/(public)/players/[id]', { id }) + event.url.search);
+	}
 
 	return {
 		q,

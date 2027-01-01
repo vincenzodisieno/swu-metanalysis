@@ -885,6 +885,14 @@ periodo.
 I tornei di chi non ha pubblicato la lista contano nel record ma non in *Cosa gioca*, dove
 sarebbero il mazzo più giocato di tutti senza dire niente.
 
+**Chi cambia nome su melee resta lo stesso giocatore.** La pagina prende il nome che melee mostra
+oggi e tiene tutti i tornei, anche quelli giocati con il nome di prima; chi lo segue continua a
+seguirlo, e un vecchio link porta alla pagina giusta. Un nome appena arrivato può restare separato
+per qualche ora, finché il sito non ha controllato su melee chi è. Due nomi diventano uno solo quando
+melee mostra il nome nuovo su un torneo già giocato con quello vecchio, o quando la foto è dello stesso
+account; mai se i due hanno giocato lo stesso torneo. Se la pagina mette insieme due persone diverse,
+scrivicelo da *Segnalazioni*: si può annullare.
+
 ### Il tuo anno
 
 Da metà dicembre a fine gennaio la Panoramica si apre con *Il tuo 2026*, o l'anno che si sta
@@ -1022,8 +1030,8 @@ se la lasci, la tua email; se sei entrato, anche il tuo account. Servono a capir
 problema e a risponderti, e non vengono pubblicati.
 
 **Un giocatore può chiedere di non comparire**, scrivendo all'indirizzo della pagina *Privacy*. Il suo
-nome diventa *Anonymous* seguito da un numero e la foto sparisce, anche nei tornei importati dopo; i
-suoi match restano nelle statistiche dei mazzi.
+nome diventa *Anonymous* seguito da un numero e la foto sparisce, anche nei tornei importati dopo e
+anche se cambia nome su melee; i suoi match restano nelle statistiche dei mazzi.
 
 ---
 
@@ -1976,9 +1984,27 @@ link su una storia pubblicata così: chi vuole il sito lo trova nel profilo.
 ## Chi chiede di non comparire
 
 Si fa dal server, con `node ace players:hide` e il numero che sta nell'indirizzo della pagina del
-giocatore. Non si torna indietro: il nome vero non viene conservato, solo un'impronta che permette
+giocatore; va bene anche quello di prima che cambiasse nome. Non si torna indietro: il nome vero non viene conservato, solo un'impronta che permette
 agli import di riconoscerlo. Le pagine già aperte da poco lo mostrano ancora per un quarto d'ora. I
 post di Instagram e di Discord che lo nominano vanno tolti a mano.
+
+Se cambia nome su melee il sito lo riconosce e lo tiene nascosto, ma solo dopo aver controllato chi è:
+al primo torneo con il nome nuovo può comparire per qualche minuto dopo l'importazione.
+
+## Giocatori che hanno cambiato nome
+
+Se ne occupa il lavoro *Players who changed name*, da solo: dopo ogni importazione cerca su melee i
+nomi mai visti, e di notte rilegge i tornei che non ha ancora controllato, dai più grandi. Fa una
+richiesta ogni cinque secondi, si ferma dopo sei ore e la notte dopo riprende da dove era. Quello a
+cui melee non risponde passa in fondo, così non trattiene il resto. Dalla pagina
+dei lavori si può lanciare a mano, con *yes* in *Past tournaments* per rileggere anche il passato.
+
+Se due persone diverse sono finite insieme, si dividono dal server con `node ace players:split` e il
+numero che sta nell'indirizzo della pagina. Annulla l'ultima unione di quel giocatore; ripetuto, quella
+prima. Ognuno riprende il suo nome e i suoi tornei, e i due non verranno più uniti. Se intanto era nata
+un'altra pagina con quel nome, torna insieme alla sua; solo se i due hanno giocato lo stesso torneo sono
+due persone, e accanto al nome resta il numero della pagina. Chi ne seguiva uno continua a seguire quello
+rimasto.
 
 ## Nomi risolti a mano
 

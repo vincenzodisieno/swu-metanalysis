@@ -345,6 +345,18 @@ stays visible to everybody and opens `AccountPopover` when nobody is signed in.
   people, or for how long, changes the page and its `UPDATED`. Who asks not to appear is hidden with
   `node ace players:hide <id>` (`hidden_players.ts`), and the import knows them by a keyed fingerprint:
   anything new that writes players by name has to ask `hiddenAmong` first.
+- **A player who changes name stays one row** (`FollowPlayerNames`, `player_names.ts`): an import knows
+  people by name, so a new one is a stranger until the job has asked melee. Melee writes the new name
+  on old tournaments too, so reading one again pairs it with ours, by the same decklist or the same
+  rank and record (`player_renames.ts`; 80 of 80 on twelve tournaments, never two answers). Unless the
+  decklist is the same and the name is new here, everything both did must also be in that account's own
+  list of results. Two at one tournament are never one. `joinPlayers` keeps the older row, so shared
+  addresses hold, and leaves in `player_joins` what `players:split` needs; `survivorOf` turns an old id
+  into the current one. **No former name is ever shown or returned.** Imports and joins take
+  `lockPlayers` before writing anything. `tournaments.names_read_at` and `players.checked_at` are where
+  the job has got to; what failed (`names_failed_at`, `check_failed_at`) goes behind everything else on
+  the nights after, too. Compare tournaments by melee's number, never by address: some were copied with
+  `www.` or a `#`.
 - **A decklist has one order** everywhere, `app/constants/deck_groups.ts`: ground units, space
   units, events, upgrades, each by cost and then name.
 

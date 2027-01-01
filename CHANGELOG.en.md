@@ -6,6 +6,17 @@ The Italian file is where the version comes from; this one carries the same
 versions in the same shape, for readers on the English locale. A version present
 in one file and missing from the other is published with the text it has.
 
+## [2.10.0] - 2027-01-01
+
+### Changed
+
+- **Whoever changes name on melee stays the same player.** Until now a new name opened a new page, with
+  their history split in two. Now events, statistics, *Follow* and *That's me* stay together under the
+  name melee shows today, and old links lead to the right page. The events already in the archive are
+  checked again little by little: over the next days some players will see their history grow. If two
+  different people have ended up on one page, write to us: it can be undone.
+- **Whoever asked not to appear stays hidden after a change of name too.**
+
 ## [2.9.0] - 2026-12-30
 
 ### Changed

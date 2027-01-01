@@ -228,6 +228,14 @@ export const SCHEDULES: ScheduleDefinition[] = [
     why: 'Sunday night, when nothing else is running: it walks the whole catalog.',
   },
   {
+    key: 'player-names',
+    label: 'notte',
+    cron: '30 0 * * *',
+    timezone: ROME,
+    payload: { past: 'yes' },
+    why: 'After the last weekend import and before the first of the morning. It reads the names of the tournaments imported before 2.10.0 until none is left, some hours in all, and then only what melee did not answer during the day.',
+  },
+  {
     key: 'verify-decklists',
     label: 'controllo liste',
     cron: '0 6 * * 1',

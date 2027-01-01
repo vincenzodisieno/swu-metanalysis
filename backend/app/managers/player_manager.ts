@@ -3,6 +3,7 @@ import { ModelPaginator } from '@adonisjs/lucid/orm'
 import db from '@adonisjs/lucid/services/db'
 import Player from '#models/player'
 import ReadManager, { type QueryContext } from '#managers/read_manager'
+import { survivorOf } from '#managers/player_joins'
 import { applyListQuery, type ModifierMap } from '#managers/modifiers'
 import { EMPTY_SCOPE, mergeScopes, tournamentScope, type SqlScope } from '#managers/sql_scope'
 import responseCache from '#services/response_cache_service'
@@ -137,6 +138,11 @@ export default class PlayerManager extends ReadManager<typeof Player> {
     const answer = new ModelPaginator(players, perPage, page, ...rows)
     answer.namingStrategy = Player.namingStrategy
     return answer
+  }
+
+  /** An address shared before somebody changed name still finds them. */
+  async get(id: number | string) {
+    return super.get(await survivorOf(await this.validateId(id)))
   }
 
   private rememberedField() {
